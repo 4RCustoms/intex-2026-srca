@@ -6,7 +6,7 @@
       <% if (item.kind === 'business') { %><a href="/businesses/<%= item.slug %>"><%= titleCase(item.name) %></a><% } else { %><%= titleCase(item.name) %><% } %>
     </<%= level %>>
     <p><%= item.description %></p>
-    <p class="card__meta"><%= item.province %> · since <%= formatDate(item.start_date) %><% if (item.employees != null) { %> · <strong><%= item.employees %> employed</strong><% } %><% if (item.costsCovered != null) { %> · covers <%= item.costsCovered %>% of its costs<% } %></p>
+    <p class="card__meta"><%= item.province %> · <%= item.start_date ? 'since ' + formatDate(item.start_date) : '6-month pilot, starting soon' %><% if (item.employees != null) { %> · <strong><%= item.employees %> employed</strong><% } %><% if (item.costsCovered != null) { %> · covers <%= item.costsCovered %>% of its costs<% } %></p>
   </li>
   <% }) %>
 </ul>

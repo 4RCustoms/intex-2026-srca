@@ -11,7 +11,7 @@
       <h2>At a Glance</h2>
       <dl class="facts">
         <div><dt>Location</dt><dd><%= business.province %></dd></div>
-        <div><dt>Started</dt><dd><%= formatDate(business.start_date) %></dd></div>
+        <div><dt>Started</dt><dd><%= business.start_date ? formatDate(business.start_date) : 'Not yet: 6-month pilot' %></dd></div>
         <% if (business.reported_on) { %>
         <div><dt>People employed</dt><dd><%= formatNumber(business.employees) %></dd></div>
         <div><dt>Hours worked last month</dt><dd><%= formatNumber(business.hours_worked) %></dd></div>

@@ -384,7 +384,7 @@ if (placePanel) {
       selectPlace(null);
     }
   });
-  // A shared link such as /impact-map#honiara-bakery opens with that place shown.
+  // A shared link such as /impact-map#cafe-shave-ice-shop opens with that place shown.
   const fromLink = document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (fromLink && fromLink.classList.contains('place-bio')) selectPlace(fromLink.id);
 }

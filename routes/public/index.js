@@ -13,7 +13,7 @@ const getPillars = () => db('pillars').orderBy('sort_order');
 
 // Which headline figures each pillar page shows. Jobs and businesses mean
 // nothing on the Education page, so each pillar shows only its own results.
-// Keys are fields of results.headline().
+// Keys are fields of results.headline(); a fixed value is used as is.
 const pillarFigures = {
   education: [
     { label: 'Students enrolled', key: 'studentsEnrolled' },
@@ -22,9 +22,11 @@ const pillarFigures = {
     { label: 'Tuition paid (US dollars)', key: 'tuitionPaidUsd' },
   ],
   'basic-needs': [{ label: 'People served', key: 'peopleServed' }],
+  // SRCA's two businesses are pilots with no monthly reports yet, so this page
+  // shows SRCA's own program figures (November 2026) instead of report totals.
   'job-creation': [
-    { label: 'People employed', key: 'peopleEmployed' },
-    { label: 'Businesses running', key: 'businesses' },
+    { label: 'Local employees', value: 110 },
+    { label: 'Business pilots planned', value: 2 },
   ],
 };
 
@@ -72,7 +74,7 @@ router.get('/our-work/:slug', async (req, res, next) => {
     pillar,
     projects,
     asOf: headline.asOf,
-    figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: headline[f.key] })),
+    figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: f.value ?? headline[f.key] })),
     rateNote:
       pillar.slug === 'education'
         ? `Tuition is paid in Solomon Islands dollars and shown here at ${results.SBD_PER_USD} to 1 US dollar.`
