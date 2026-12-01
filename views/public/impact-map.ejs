@@ -3,7 +3,7 @@
 <section class="section section--compact section--sky">
   <div class="wrap">
     <p class="label">Impact map</p>
-    <h1>Where SRCA works</h1>
+    <h1>Where SRCA Works</h1>
 
     <% if (places.length) { %>
     <%# Map on the left, details of the selected place on the right (below the
@@ -16,8 +16,8 @@
       <svg viewBox="0 0 <%= mapSize.width %> <%= mapSize.height %>" role="group" aria-label="Map of the Solomon Islands with <%= places.length %> places">
         <image href="/img/solomon-islands.svg" width="<%= mapSize.width %>" height="<%= mapSize.height %>"/>
         <% places.forEach((place, i) => { if (!place.point) return; %>
-        <a href="#<%= place.slug %>" data-place="<%= place.slug %>" data-kind="<%= place.kind %>" aria-label="<%= place.name %>, <%= place.province %>">
-          <title><%= place.name %></title>
+        <a href="#<%= place.slug %>" data-place="<%= place.slug %>" data-kind="<%= place.kind %>" aria-label="<%= titleCase(place.name) %>, <%= place.province %>">
+          <title><%= titleCase(place.name) %></title>
           <%# An invisible wider circle keeps the tap target at least 24px on a
               phone, though the marker itself is small. %>
           <circle class="map__hit" cx="<%= place.point.x %>" cy="<%= place.point.y %>" r="36"/>
@@ -44,10 +44,10 @@
       <%# Shown until a place is chosen. The list also reaches places the
           drawing cannot show, such as Temotu. %>
       <div class="place-pick">
-        <h2>Select a place</h2>
+        <h2>Select a Place</h2>
         <ol>
           <% places.forEach((place, i) => { %>
-          <li data-kind="<%= place.kind %>"><a href="#<%= place.slug %>" data-place="<%= place.slug %>"><%= place.name %></a></li>
+          <li data-kind="<%= place.kind %>"><a href="#<%= place.slug %>" data-place="<%= place.slug %>"><%= titleCase(place.name) %></a></li>
           <% }) %>
         </ol>
       </div>
@@ -57,7 +57,7 @@
           <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a></p>
           <a class="place-bio__back" href="#" data-place-back>All places</a>
         </div>
-        <h2><% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= place.name %></a><% } else { %><%= place.name %><% } %></h2>
+        <h2><% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= titleCase(place.name) %></a><% } else { %><%= titleCase(place.name) %><% } %></h2>
         <p><%= place.description %></p>
         <% if (place.note) { %><p class="place-bio__note">Latest update: <%= place.note %></p><% } %>
         <%# Facts two to a row, so a whole place fits beside the map. %>
@@ -75,7 +75,7 @@
     <%# The places as data for the Google map script. "<" is escaped so text
         from the database can never close the script tag early. %>
     <script type="application/json" id="map-places"><%- JSON.stringify(places.map((p) => ({
-      name: p.name, kind: p.kind, slug: p.slug,
+      name: titleCase(p.name), kind: p.kind, slug: p.slug,
       lat: Number(p.latitude), lng: Number(p.longitude),
     }))).replace(/</g, '\\u003c') %></script>
     <% } %>

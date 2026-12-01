@@ -67,9 +67,9 @@
     University projects is reached from the footer and the Get involved page. %>
 <%
   const navLinks = [
-    { href: '/about', label: 'About us', sub: [{ href: '/our-work', label: 'Our work' }, { href: '/businesses', label: 'Our businesses' }] },
-    { href: '/impact-map', label: 'Impact map' }, { href: '/accountability', label: 'Accountability' },
-    { href: '/contact', label: 'Contact us' },
+    { href: '/about', label: 'About Us', sub: [{ href: '/our-work', label: 'Our Work' }, { href: '/businesses', label: 'Our Businesses' }] },
+    { href: '/impact-map', label: 'Impact Map' }, { href: '/accountability', label: 'Accountability' },
+    { href: '/contact', label: 'Contact Us' },
   ];
   const isHere = (href) => currentPath === href || currentPath.startsWith(href + '/');
 %>
@@ -100,7 +100,7 @@
       <% }) %>
     </ul>
   </nav>
-  <a class="button site-header__cta" href="/get-involved">Get involved</a>
+  <a class="button site-header__cta" href="/get-involved">Get Involved</a>
   <%# A link to #menu, so the menu opens even with scripts blocked. %>
   <a class="menu-button" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="menu-button__bars" d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="menu-button__x" d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -117,7 +117,7 @@
       <% if (link.sub) { %><ul class="menu__sub"><% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %></ul><% } %>
     </li>
     <% }) %>
-    <li class="menu__cta"><a class="button" href="/get-involved">Get involved</a></li>
+    <li class="menu__cta"><a class="button" href="/get-involved">Get Involved</a></li>
   </ul>
   <%# Only needed when scripts are blocked; otherwise the Menu button closes it. %>
   <a class="menu__close" href="#" role="button" data-menu-close>Close menu</a>

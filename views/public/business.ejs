@@ -4,11 +4,11 @@
   <div class="wrap split">
     <div>
       <p class="badge"><a href="/businesses">Our businesses</a></p>
-      <h1><%= business.name %></h1>
+      <h1><%= titleCase(business.name) %></h1>
       <p class="lead"><%= business.description %></p>
     </div>
     <div>
-      <h2>At a glance</h2>
+      <h2>At a Glance</h2>
       <dl class="facts">
         <div><dt>Location</dt><dd><%= business.province %></dd></div>
         <div><dt>Started</dt><dd><%= formatDate(business.start_date) %></dd></div>
@@ -18,7 +18,7 @@
         <% } %>
       </dl>
       <% if (business.costsCovered !== null) { %>
-      <h2>Paying its own way</h2>
+      <h2>Paying Its Own Way</h2>
       <p><strong>Covers <%= business.costsCovered %>% of its costs</strong></p>
       <div class="meter" aria-hidden="true"><span style="width: <%= business.costsCovered %>%"></span></div>
       <%# Revenue and costs sit side by side so the whole profile fits one

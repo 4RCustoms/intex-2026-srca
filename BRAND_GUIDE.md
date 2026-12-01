@@ -37,7 +37,8 @@ Text pairs that pass 4.5:1: ocean on white, sky, sand or sun; white on ocean or 
 ## Type
 
 - **One family: Outfit** (free, Google Fonts), weights 400 to 600. Fallback: Avenir Next, Segoe UI, Arial.
-- Headings are weight 500, tight line height, sentence case. One phrase in a heading may take the accent color (`<span class="accent">`).
+- Headings are weight 500, tight line height, title case (use `titleCase()` from `services/titleCase.js` for headings built from data). Navigation and buttons are title case too. One phrase in a heading may take the accent color (`<span class="accent">`).
+- Lists of three or more use the serial (Oxford) comma: "school, clean water, and jobs".
 - Body 17 to 18 px, line height 1.6, lines up to 66 characters.
 - Small uppercase labels (`.badge`) with a short sun-colored line before them.
 - No visible breadcrumbs; pages open straight on the label and heading.

@@ -10,7 +10,7 @@ module.exports = {
         name: 'What SRCA provides',
         items: [
           'Tuition fees for children and youth from nursery to Form 7',
-          'Uniforms, books and other school essentials for families in genuine need, especially those with no income',
+          'Uniforms, books, and other school essentials for families in genuine need, especially those with no income',
           'Mentoring for students',
           'Help reaching higher education and vocational training where possible',
         ],
@@ -28,14 +28,14 @@ module.exports = {
       {
         name: 'Housing repair',
         items: [
-          'Structural repairs for vulnerable families: widows, the elderly and single parents',
+          'Structural repairs for vulnerable families: widows, the elderly, and single parents',
           'Strengthening homes against natural disasters',
-          'Safe, clean and liveable housing',
+          'Safe, clean, and livable housing',
         ],
       },
       {
         name: 'Humanitarian help',
-        items: ['Aid during emergencies and disasters', 'Support for widows, the elderly and families with disabilities'],
+        items: ['Aid during emergencies and disasters', 'Support for widows, the elderly, and families with disabilities'],
       },
     ],
   },
@@ -48,7 +48,7 @@ module.exports = {
       {
         name: 'How it works',
         items: [
-          'Local crews build the water tanks, sinks and home repairs',
+          'Local crews build the water tanks, sinks, and home repairs',
           'Small businesses started by SRCA are staffed by community members',
           'Small business classes for adults',
         ],

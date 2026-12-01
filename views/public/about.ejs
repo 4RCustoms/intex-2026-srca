@@ -47,13 +47,13 @@
 
 <section class="section" aria-labelledby="vision-heading">
   <div class="wrap narrow center">
-    <h2 id="vision-heading">Vision and mission</h2>
+    <h2 id="vision-heading">Vision and Mission</h2>
     <p class="statement statement--sm"><%= org.vision %></p>
     <p>SRCA exists to serve vulnerable families and communities through:</p>
     <ul class="aims">
       <li><strong>Education support</strong> From nursery to Form 7, so every child has the chance to learn and grow.</li>
       <li><strong>Housing repair and improvement</strong> Turning shelters into safe and dignified homes.</li>
-      <li><strong>Clean water</strong> Tanks, sinks and sanitation facilities for healthier living.</li>
+      <li><strong>Clean water</strong> Tanks, sinks, and sanitation facilities for healthier living.</li>
       <li><strong>Humanitarian aid</strong> In partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
     </ul>
     <p>The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
@@ -62,7 +62,7 @@
 
 <section class="section section--sky" aria-labelledby="values-heading">
   <div class="wrap center">
-    <h2 id="values-heading">Core values</h2>
+    <h2 id="values-heading">Core Values</h2>
     <%# One value per slide. Without JavaScript it is still a row you can swipe
         or scroll; site.js adds the arrows' behaviour and the dots. It never
         moves on its own, so nobody loses their place while reading. %>
@@ -71,7 +71,7 @@
         <% org.values.forEach(([name, meaning], i) => { %>
         <li class="carousel__slide" role="group" aria-roledescription="slide" aria-label="<%= i + 1 %> of <%= org.values.length %>: <%= name %>">
           <span class="carousel__icon"><%- icon(name) %></span>
-          <h3><%= name %></h3>
+          <h3><%= titleCase(name) %></h3>
           <p><%= meaning %></p>
         </li>
         <% }) %>
@@ -91,7 +91,7 @@
 
 <section class="section" aria-labelledby="serve-heading">
   <div class="wrap narrow center">
-    <h2 id="serve-heading">Who SRCA serves</h2>
+    <h2 id="serve-heading">Who SRCA Serves</h2>
     <p class="lead">The primary beneficiaries of SRCA are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
     <p>SRCA also extends help to others in the wider community when directed by Church leadership.</p>
   </div>
@@ -101,7 +101,7 @@
   <div class="wrap split split--even">
     <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
     <div>
-      <h2 id="founders-heading">Our founders</h2>
+      <h2 id="founders-heading">Our Founders</h2>
       <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
       <p>With local Solomon Islanders, they founded and continue to fund SRCA after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints.</p>
     </div>
@@ -121,7 +121,7 @@
           <button type="button" class="history__point" role="tab" id="history-tab-<%= i %>" aria-controls="history-panel-<%= i %>" aria-selected="<%= i === 0 %>"<% if (i) { %> tabindex="-1"<% } %>>
             <span class="history__dot" aria-hidden="true"></span>
             <span class="history__when"><%= e.short || e.date %></span>
-            <span class="history__what"><%= e.title %></span>
+            <span class="history__what"><%= titleCase(e.title) %></span>
           </button>
         </li>
         <% }) %>
@@ -130,7 +130,7 @@
         <% history.forEach((e, i) => { %>
         <article class="history__panel" role="tabpanel" id="history-panel-<%= i %>" aria-labelledby="history-tab-<%= i %>" tabindex="0">
           <p class="history__date"><%= e.date %></p>
-          <h3><%= e.title %></h3>
+          <h3><%= titleCase(e.title) %></h3>
           <p><%= e.text %></p>
           <% if (e.place) { %><p class="history__place"><%= e.place %>. <a class="arrow" href="<%= e.href %>">Read more</a></p><% } %>
         </article>
@@ -143,7 +143,7 @@
 <section class="section section--sky" aria-labelledby="model-heading">
   <div class="wrap split split--photo">
     <div>
-      <h2 id="model-heading">How the jobs model works</h2>
+      <h2 id="model-heading">How the Jobs Model Works</h2>
       <p>SRCA starts small businesses and hires local people to run them. The goal is that each business covers its own costs, and that staff go on to start businesses of their own.</p>
       <div class="actions"><a class="arrow" href="/businesses">See the businesses</a></div>
     </div>
@@ -154,7 +154,7 @@
 <section class="section" id="board" aria-labelledby="board-heading">
   <div class="wrap">
     <div class="narrow center">
-      <h2 id="board-heading">Board and leadership</h2>
+      <h2 id="board-heading">Board and Leadership</h2>
       <p>Decisions are guided by a committee in consultation with donors and partners.</p>
     </div>
     <ul class="people">
@@ -165,7 +165,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
           <span class="sr-only">Photo to come</span><% } %>
         </div>
-        <h3><%= l.name || 'Name to come' %></h3>
+        <h3><%= titleCase(l.name || 'Name to come') %></h3>
         <p><%= l.role %></p>
       </li>
       <% }) %>
@@ -175,27 +175,27 @@
 
 <section class="section section--sky" aria-labelledby="legal-heading">
   <div class="wrap">
-    <h2 id="legal-heading" class="center">Legal status</h2>
+    <h2 id="legal-heading" class="center">Legal Status</h2>
     <%# Four credentials at a glance, like the seals on a certificate. The
         details are the same ones the old fact list showed. %>
     <ul class="creds">
-      <li><span class="creds__icon"><%- icon('seal') %></span><h3>Non-profit charitable trust</h3><p><%= org.registration %></p></li>
-      <li><span class="creds__icon"><%- icon('pin') %></span><h3>Registered in the <%= org.country %></h3><p>Serving families across the islands</p></li>
-      <li><span class="creds__icon"><%- icon('building') %></span><h3>Office in <%= org.address.locality %></h3><p><%= org.address.street %><br><%= org.address.postal %></p></li>
-      <li><span class="creds__icon"><%- icon('people') %></span><h3>About 115 staff</h3><p>Employees across SRCA’s work</p></li>
+      <li><span class="creds__icon"><%- icon('seal') %></span><h3>Non-Profit Charitable Trust</h3><p><%= org.registration %></p></li>
+      <li><span class="creds__icon"><%- icon('pin') %></span><h3>Registered in the <%= titleCase(org.country) %></h3><p>Serving families across the islands</p></li>
+      <li><span class="creds__icon"><%- icon('building') %></span><h3>Office in <%= titleCase(org.address.locality) %></h3><p><%= org.address.street %><br><%= org.address.postal %></p></li>
+      <li><span class="creds__icon"><%- icon('people') %></span><h3>About 115 Staff</h3><p>Employees across SRCA’s work</p></li>
     </ul>
   </div>
 </section>
 
 <section class="section" aria-labelledby="partners-heading">
   <div class="wrap split">
-    <h2 id="partners-heading">Who makes this work possible</h2>
+    <h2 id="partners-heading">Who Makes This Work Possible</h2>
     <div>
       <ul class="rows">
-        <li><h3>The Lindley family</h3><p>Their giving has been the foundation of SRCA’s work.</p></li>
+        <li><h3>The Lindley Family</h3><p>Their giving has been the foundation of SRCA’s work.</p></li>
         <li><h3>The Church of Jesus Christ of Latter-day Saints</h3><p>Guidance and direction, including when to extend help beyond Church membership.</p></li>
-        <li><h3>Local Church leaders, Relief Society sisters and volunteers</h3><p>They help identify the families most in need.</p></li>
-        <li><h3>Families and community members</h3><p>They contribute their talents and faith.</p></li>
+        <li><h3>Local Church Leaders, Relief Society Sisters, and Volunteers</h3><p>They help identify the families most in need.</p></li>
+        <li><h3>Families and Community Members</h3><p>They contribute their talents and faith.</p></li>
       </ul>
       <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SRCA</a></div>
     </div>

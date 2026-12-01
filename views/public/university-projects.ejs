@@ -4,7 +4,7 @@
   <div class="wrap split">
     <div>
       <p class="label">Get involved · Universities</p>
-      <h1>University project board</h1>
+      <h1>University Project Board</h1>
     </div>
     <div>
       <p class="lead">Real problems from SRCA's field work that a student team can take on for a semester.</p>
@@ -14,18 +14,18 @@
 
 <section class="section" aria-labelledby="problems-heading">
   <div class="wrap">
-    <h2 id="problems-heading">Open problems</h2>
+    <h2 id="problems-heading">Open Problems</h2>
     <% if (problems.length) { %>
     <ul class="rows">
       <% problems.forEach((u) => { %>
       <li>
         <div>
-          <h3><%= u.title %></h3>
+          <h3><%= titleCase(u.title) %></h3>
           <p><%= u.description %></p>
           <p class="rows__meta">Skills: <%= u.skills %></p>
         </div>
         <div>
-          <p class="rows__meta"><%= u.pillar_name %><% if (u.project_name) { %> · <%= u.project_name %><% } %> · posted <%= formatDate(u.posted_on) %></p>
+          <p class="rows__meta"><%= titleCase(u.pillar_name) %><% if (u.project_name) { %> · <%= titleCase(u.project_name) %><% } %> · posted <%= formatDate(u.posted_on) %></p>
           <% if (u.status === 'open') { %>
           <p><a href="/contact?type=university&amp;problem=<%= u.slug %>">Apply for this problem</a></p>
           <% } else { %>
