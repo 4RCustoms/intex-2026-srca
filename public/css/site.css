@@ -328,6 +328,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .check input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--teal); }
 .field--error input, .field--error select, .field--error textarea { border-color: var(--error); }
 .error { color: var(--error); font-weight: 600; margin: 6px 0 0; }
+/* Inquiry form steps (site.js). */
+.step__status { font-weight: 600; color: var(--teal); margin: 0 0 var(--s2); }
+.step__status:focus { outline: none; }
+.step__nav { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .error-summary { border-left: 6px solid var(--error); background: var(--white); border-radius: 8px; padding: var(--s2); margin-bottom: var(--s4); }
 .error-summary h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; margin-bottom: var(--s1); }
 .error-summary ul { margin: 0; padding-left: 20px; }
