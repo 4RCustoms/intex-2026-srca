@@ -174,6 +174,58 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
   .admin-nav__brand img { width: 40px; }
   .admin-nav__group { display: none; }
 }
+
+.consent-section { /* Why: Separate consent records by media type for staff scanning. */
+  margin-top: var(--s4); /* Why: Keep each section clear of the preceding admin content. */
+} /* Why: Finish consent section spacing. */
+.consent-list { /* Why: Stack record cards on narrow staff screens. */
+  display: grid; /* Why: Use native CSS layout without another library. */
+  gap: var(--s2); /* Why: Separate items for quick scanning and touch use. */
+} /* Why: Finish the consent record list. */
+.consent-card { /* Why: Group a media item with its permission evidence and actions. */
+  min-width: 0; /* Why: Let long story text wrap instead of widening the page. */
+  padding: var(--s3); /* Why: Give forms and status text comfortable room on phones. */
+  border: 1px solid var(--rule); /* Why: Use the approved shared border color. */
+  border-radius: var(--radius); /* Why: Match the established card shape. */
+  background: var(--white); /* Why: Separate staff records from the sky page background. */
+  overflow-wrap: anywhere; /* Why: Keep long identifiers and story text within the card. */
+} /* Why: Finish the consent record card. */
+.consent-card h3 { /* Why: Keep media identifiers below the page's main heading. */
+  margin-top: 0; /* Why: Align the title with the card's top padding. */
+} /* Why: Finish consent card heading spacing. */
+.consent-status, .consent-notice { /* Why: Make state and form feedback easy to find. */
+  padding: var(--s1) var(--s2); /* Why: Give status text a clear bounded area. */
+  background: var(--sky); /* Why: Use an approved light brand tint. */
+  color: var(--ocean); /* Why: Keep the status contrast readable. */
+} /* Why: Finish consent feedback styles. */
+.consent-form { /* Why: Keep permission fields in a clear single-column flow. */
+  display: grid; /* Why: Align labels, fields and actions without a CSS framework. */
+  gap: var(--s1); /* Why: Separate each field while keeping the form compact. */
+  margin-top: var(--s2); /* Why: Distinguish form controls from record context. */
+} /* Why: Finish the consent form layout. */
+.consent-form input, .consent-form select { /* Why: Keep controls touch-friendly and within the card. */
+  width: 100%; /* Why: Use the full available phone width. */
+  min-height: 48px; /* Why: Exceed the minimum target size for touch input. */
+  box-sizing: border-box; /* Why: Keep borders inside the card width. */
+  padding: 10px 12px; /* Why: Keep entered values readable. */
+  border: 1px solid var(--slate); /* Why: Use an approved high-contrast form border. */
+  border-radius: 8px; /* Why: Match the existing staff control shape. */
+  background: var(--white); /* Why: Keep the control surface clear. */
+  color: var(--ocean); /* Why: Use the approved text color. */
+  font: inherit; /* Why: Keep controls aligned with the brand type system. */
+} /* Why: Finish consent form control styles. */
+.consent-form label { /* Why: Keep each permission field's purpose visible. */
+  margin-top: var(--s1); /* Why: Separate a label from the prior field. */
+  font-weight: 600; /* Why: Distinguish field names from their values. */
+} /* Why: Finish consent form label styles. */
+.consent-story { /* Why: Preserve line breaks from field story text when present. */
+  white-space: pre-wrap; /* Why: Keep staff-entered paragraphs readable. */
+} /* Why: Finish story text formatting. */
+@media (min-width: 700px) { /* Why: Use wider screens for two record cards per row. */
+  .consent-list { /* Why: Expand the list only when there is enough room. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two cards balanced without overflow. */
+  } /* Why: Finish the wider consent list. */
+} /* Why: Finish the desktop consent layout. */
 .crm-list { /* Why: Keep the recent inquiry queue readable as cards on narrow screens. */
   display: grid; /* Why: Stack record summaries without a wide table. */
   gap: var(--s2); /* Why: Separate records with the established spacing scale. */
@@ -287,6 +339,67 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
     align-items: end; /* Why: Align labels and controls to a common baseline. */
   } /* Why: Finish the desktop filter grid. */
 } /* Why: Finish the wider CRM filter layout. */
+.crm-checklist { /* Why: Group editable normalized inquiry answers with clear labels. */
+  display: grid; /* Why: Let each checkbox occupy its own predictable row. */
+  gap: var(--s1); /* Why: Keep checkbox labels separated for phone touch use. */
+  margin: var(--s2) 0; /* Why: Separate each answer group from adjacent form fields. */
+  padding: var(--s2); /* Why: Keep choice labels inside the group boundary. */
+  border: 1px solid var(--rule); /* Why: Use the approved staff panel divider color. */
+  border-radius: 8px; /* Why: Match the existing admin form controls. */
+} /* Why: Finish grouping the checkbox choices. */
+.crm-checklist label { /* Why: Keep each checkbox aligned with its full text label. */
+  display: flex; /* Why: Prevent long answer text from separating from its control. */
+  align-items: flex-start; /* Why: Align wrapped labels to the checkbox top edge. */
+  gap: var(--s1); /* Why: Leave room between checkbox and answer text. */
+} /* Why: Finish the checkbox label layout. */
+.crm-checklist input[type="checkbox"] { /* Why: Keep checkbox controls compact inside the full-width staff form. */
+  width: auto; /* Why: Override the text-field width rule for native checkboxes. */
+  min-height: 24px; /* Why: Meet the minimum touch target height. */
+  margin: 0; /* Why: Align the native control with its label. */
+} /* Why: Finish the checkbox sizing. */
+.crm-archive-notice { /* Why: Make an archived record's status clear before staff edit its history. */
+  width: auto; /* Why: Let the notice use the full available page width. */
+  margin-top: var(--s3); /* Why: Separate the archive state from the page heading. */
+  border-left: 4px solid var(--teal); /* Why: Use an approved brand color to mark recoverable status. */
+} /* Why: Finish the archived inquiry notice. */
+.crm-archive-notice h2 { /* Why: Keep the archive heading compact inside its notice. */
+  margin-top: 0; /* Why: Align the heading with the notice's top padding. */
+} /* Why: Finish archive notice heading spacing. */
+.crm-archive-form { /* Why: Separate reversible archive actions from ordinary edit forms. */
+  margin-top: var(--s2); /* Why: Keep the action from touching adjacent content. */
+} /* Why: Finish archive action spacing. */
+.crm-archive-button { /* Why: Give reversible archive actions a clear secondary appearance. */
+  min-height: 44px; /* Why: Keep the action easy to use on a touch screen. */
+  padding: 8px 12px; /* Why: Preserve a comfortable click target. */
+  border: 1px solid var(--slate); /* Why: Use an existing accessible admin border color. */
+  border-radius: 8px; /* Why: Match the other staff form actions. */
+  background: var(--white); /* Why: Keep the action visually secondary to save buttons. */
+  color: var(--ocean); /* Why: Preserve contrast using approved brand colors. */
+  font: inherit; /* Why: Keep the action consistent with the staff type system. */
+  cursor: pointer; /* Why: Show that the label is an available action. */
+} /* Why: Finish reversible archive action styling. */
+.crm-inline-edit { /* Why: Keep editing controls close to the note or contact they change. */
+  margin-top: var(--s2); /* Why: Separate edit controls from the record summary. */
+  padding-top: var(--s2); /* Why: Leave breathing room above the form fields. */
+  border-top: 1px solid var(--rule); /* Why: Distinguish edit controls from saved content. */
+} /* Why: Finish inline CRM edit spacing. */
+.crm-archived-item { /* Why: Distinguish retained history from current notes and contacts. */
+  padding: var(--s2); /* Why: Give archived content a clear visual boundary. */
+  border: 1px solid var(--rule); /* Why: Use the existing muted divider token. */
+  border-radius: 8px; /* Why: Match other staff content groups. */
+  background: var(--sky); /* Why: Use the approved low-contrast admin surface tint. */
+} /* Why: Finish archived child record styling. */
+.crm-archived-label { /* Why: Name archived state for staff and screen readers. */
+  display: inline-block; /* Why: Keep the state label beside its record heading. */
+  margin-left: var(--s1); /* Why: Separate the label from the person's or author's name. */
+  color: var(--slate); /* Why: Use the approved supporting text color. */
+  font-size: 0.9rem; /* Why: Match other CRM supporting details. */
+  font-weight: 600; /* Why: Keep the state legible without relying on color alone. */
+} /* Why: Finish the archived state label. */
+.crm-audit-panel { /* Why: Give the change log the full inquiry page width. */
+  width: auto; /* Why: Let the timeline use the available content area. */
+  margin-top: var(--s3); /* Why: Separate the audit history from editable CRM sections. */
+} /* Why: Finish the inquiry audit panel layout. */
 
 /* ---- Data Tables: a spreadsheet-style grid ---- */
 .dt-tabs { display: flex; gap: 4px; overflow-x: auto; margin: var(--s2) 0 var(--s1); border-bottom: 1px solid var(--rule); }

@@ -73,6 +73,8 @@ router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
   res.render('admin/index', { title: 'Today | SR&C staff', description: 'Staff overview for SR&C.', noindex: true, metrics: res.locals.adminCounts });
 });
 
+// Why: Give authenticated staff a route for consent records on public photos and stories.
+router.use('/admin/consent', require('./consent')); // Why: Keep media permission actions inside the private admin area.
 // Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
 router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
 
