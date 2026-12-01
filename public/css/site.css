@@ -297,7 +297,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .steps li { margin-bottom: var(--s1); }
 
 .film video { width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--ocean); border-radius: var(--radius); }
-.film__note { font-size: 0.9375rem; color: var(--slate); margin-top: var(--s1); }
+.film__note { font-size: 0.9375rem; color: var(--slate); }
 
 .split { display: grid; gap: var(--s4); }
 
@@ -328,8 +328,20 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .check input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--teal); }
 .field--error input, .field--error select, .field--error textarea { border-color: var(--error); }
 .error { color: var(--error); font-weight: 600; margin: 6px 0 0; }
+/* Inquiry form: on wider screens, short questions sit in pairs and the
+   checkboxes in two columns, so each step stays about as tall as the
+   contact details beside it. Phones keep one column for easy tapping. */
+@media (min-width: 700px) {
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s2); align-items: start; }
+  .field-row .hint { display: inline; margin-left: 6px; }
+  .form fieldset.field { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s2); }
+  .form fieldset.field legend, .form fieldset.field .error { grid-column: 1 / -1; }
+}
+.form .field { margin-bottom: var(--s2); }
+.form .field textarea { min-height: 120px; }
+.form .field label, .form .field legend { margin-bottom: 4px; }
 /* Inquiry form steps (site.js). */
-.step__status { font-weight: 600; color: var(--teal); margin: 0 0 var(--s2); }
+.step__status { font-weight: 600; color: var(--teal); margin: 0 0 var(--s1); }
 .step__status:focus { outline: none; }
 .step__nav { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .error-summary { border-left: 6px solid var(--error); background: var(--white); border-radius: 8px; padding: var(--s2); margin-bottom: var(--s4); }

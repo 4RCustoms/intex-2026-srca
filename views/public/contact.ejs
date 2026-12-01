@@ -54,6 +54,7 @@
         <% if (has('inquiry_type')) { %><p class="error" id="inquiry_type-error"><%= errors.inquiry_type %></p><% } %>
       </div>
 
+      <div class="field-row">
       <div class="<%= cls('full_name') %>">
         <label for="full_name">Name</label>
         <input type="text" id="full_name" name="full_name" autocomplete="name" required value="<%= v.full_name || '' %>"<%- describe('full_name') %>>
@@ -65,7 +66,9 @@
         <input type="email" id="email" name="email" autocomplete="email" required value="<%= v.email || '' %>"<%- describe('email') %>>
         <% if (has('email')) { %><p class="error" id="email-error"><%= errors.email %></p><% } %>
       </div>
+      </div>
 
+      <div class="field-row">
       <div class="field">
         <label for="phone">Phone <span class="hint">Optional</span></label>
         <input type="tel" id="phone" name="phone" autocomplete="tel" value="<%= v.phone || '' %>">
@@ -76,8 +79,10 @@
         <input type="text" id="organization" name="organization" autocomplete="organization" required value="<%= v.organization || '' %>"<%- describe('organization') %>>
         <% if (has('organization')) { %><p class="error" id="organization-error"><%= errors.organization %></p><% } %>
       </div>
+      </div>
 
 
+      <div class="field-row">
       <div class="<%= cls('country') %>">
         <label for="country">Country</label>
         <select id="country" name="country" autocomplete="country-name" required<%- describe('country') %>>
@@ -92,6 +97,7 @@
       <div class="field">
         <label for="state_region">State or province <span class="hint">Optional</span></label>
         <input type="text" id="state_region" name="state_region" autocomplete="address-level1" value="<%= v.state_region || '' %>">
+      </div>
       </div>
 
       </div>
