@@ -35,6 +35,7 @@
   <% if (locals.adminPage) { %><link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>"><% } %>
   <%# Marks the page as script-enabled before it paints, so scroll animations
       never flash. Without scripts everything is simply visible. %>
+  <%# Why: This exact script is allowed by its hash in services/securityHeaders.js. Changing it means updating that hash. %>
   <script>document.documentElement.classList.add('js')</script>
   <% if (locals.googleVerification) { %><meta name="google-site-verification" content="<%= googleVerification %>"><% } %>
   <% if (locals.bingVerification) { %><meta name="msvalidate.01" content="<%= bingVerification %>"><% } %>

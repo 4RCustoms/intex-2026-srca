@@ -23,6 +23,8 @@ app.set('views', path.join(__dirname, 'views'));
 // header. Trusting one proxy hop makes rate limiting count real visitors.
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+// Why: First, so pages, photos and static files all get the security headers.
+app.use(require('./services/securityHeaders'));
 
 // In production static files are cached for a week: on costly mobile data a
 // repeat visit should download almost nothing. In development nothing is
