@@ -47,7 +47,7 @@
     Over a hero photo it is see-through with the white logo; once the visitor
     scrolls (or on pages with no hero) it becomes a white bar. %>
 <header class="site-header" data-header>
-  <a class="site-header__logo" href="/"><span class="sr-only"><%= org.name %>, home</span></a>
+  <a class="site-header__logo" href="/#vision"><span class="sr-only"><%= org.name %>, home</span></a>
   <%# A link to #menu, so the menu opens even with scripts blocked. %>
   <a class="menu-tab" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
     <svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><path d="M1 2h26M1 12h26" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -58,7 +58,7 @@
 
 <nav class="menu" id="menu" aria-label="Main">
   <div class="menu__inner wrap">
-    <a class="menu__logo" href="/"><span class="sr-only"><%= org.name %>, home</span></a>
+    <a class="menu__logo" href="/#vision"><span class="sr-only"><%= org.name %>, home</span></a>
     <ul class="menu__links">
       <%
         const links = [

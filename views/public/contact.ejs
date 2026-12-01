@@ -7,7 +7,7 @@
   const describe = (name) => (has(name) ? ` aria-invalid="true" aria-describedby="${name}-error"` : '');
 %>
 
-<section class="section">
+<section class="section section--compact">
   <div class="wrap split">
     <div>
       <p class="badge">Contact</p>
@@ -20,7 +20,6 @@
         <li><span>Phone</span><% org.phones.forEach((phone, i) => { %><% if (i) { %> or <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %></li>
         <li><span>Email</span><a href="mailto:<%= org.email %>"><%= org.email %></a></li>
       </ul>
-      <p>The name of the staff member who handles inquiries will be added here. <span class="tag">To come</span></p>
     </div>
 
     <form class="form" method="post" action="/contact" novalidate>
@@ -41,6 +40,9 @@
         <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
       </div>
 
+      <%# Three steps so the form is shorter on screen. site.js shows one at a
+          time; without JavaScript all three show as one page and still send. %>
+      <div class="step" data-step="About you">
       <div class="<%= cls('inquiry_type') %>">
         <label for="inquiry_type">I am contacting SRCA as</label>
         <select id="inquiry_type" name="inquiry_type" required<%- describe('inquiry_type') %>>
@@ -52,6 +54,7 @@
         <% if (has('inquiry_type')) { %><p class="error" id="inquiry_type-error"><%= errors.inquiry_type %></p><% } %>
       </div>
 
+      <div class="field-row">
       <div class="<%= cls('full_name') %>">
         <label for="full_name">Name</label>
         <input type="text" id="full_name" name="full_name" autocomplete="name" required value="<%= v.full_name || '' %>"<%- describe('full_name') %>>
@@ -63,24 +66,9 @@
         <input type="email" id="email" name="email" autocomplete="email" required value="<%= v.email || '' %>"<%- describe('email') %>>
         <% if (has('email')) { %><p class="error" id="email-error"><%= errors.email %></p><% } %>
       </div>
-
-      <div class="field">
-        <label for="phone">Phone <span class="hint">Optional</span></label>
-        <input type="tel" id="phone" name="phone" autocomplete="tel" value="<%= v.phone || '' %>">
       </div>
 
-      <div class="<%= cls('organization') %>" data-show-for="funder university business">
-        <label for="organization">Organization and your role</label>
-        <input type="text" id="organization" name="organization" autocomplete="organization" value="<%= v.organization || '' %>"<%- describe('organization') %>>
-        <% if (has('organization')) { %><p class="error" id="organization-error"><%= errors.organization %></p><% } %>
-      </div>
-
-      <div class="<%= cls('university_program') %>" data-show-for="university">
-        <label for="university_program">University and program</label>
-        <input type="text" id="university_program" name="university_program" value="<%= v.university_program || '' %>"<%- describe('university_program') %>>
-        <% if (has('university_program')) { %><p class="error" id="university_program-error"><%= errors.university_program %></p><% } %>
-      </div>
-
+      <div class="field-row">
       <div class="<%= cls('country') %>">
         <label for="country">Country</label>
         <select id="country" name="country" autocomplete="country-name" required<%- describe('country') %>>
@@ -96,8 +84,26 @@
         <label for="state_region">State or province <span class="hint">Optional</span></label>
         <input type="text" id="state_region" name="state_region" autocomplete="address-level1" value="<%= v.state_region || '' %>">
       </div>
+      </div>
 
-      <fieldset class="<%= cls('pillars') %>" id="pillars"<%- describe('pillars') %>>
+
+      <div class="field-row">
+      <div class="field">
+        <label for="phone">Phone <span class="hint">Optional</span></label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" value="<%= v.phone || '' %>">
+      </div>
+
+      <div class="<%= cls('organization') %>" data-show-for="funder university business">
+        <label for="organization">Organization and your role</label>
+        <input type="text" id="organization" name="organization" autocomplete="organization" required value="<%= v.organization || '' %>"<%- describe('organization') %>>
+        <% if (has('organization')) { %><p class="error" id="organization-error"><%= errors.organization %></p><% } %>
+      </div>
+      </div>
+
+      </div>
+
+      <div class="step" data-step="Your interest">
+      <fieldset class="<%= cls('pillars') %>" id="pillars" data-required-group="Choose at least one area of work."<%- describe('pillars') %>>
         <legend>Which areas of work interest you?</legend>
         <% pillars.forEach((pillar) => { %>
         <label class="check"><input type="checkbox" name="pillars" value="<%= pillar.pillar_id %>"<%= v.pillars.includes(pillar.pillar_id) ? ' checked' : '' %>> <%= pillar.name %></label>
@@ -105,7 +111,7 @@
         <% if (has('pillars')) { %><p class="error" id="pillars-error"><%= errors.pillars %></p><% } %>
       </fieldset>
 
-      <fieldset class="<%= cls('support_types') %>" id="support_types"<%- describe('support_types') %>>
+      <fieldset class="<%= cls('support_types') %>" id="support_types" data-required-group="Choose at least one kind of support."<%- describe('support_types') %>>
         <legend>What kind of support do you have in mind?</legend>
         <% Object.entries(form.SUPPORT_TYPES).forEach(([value, label]) => { %>
         <label class="check"><input type="checkbox" name="support_types" value="<%= value %>"<%= v.support_types.includes(value) ? ' checked' : '' %>> <%= label %></label>
@@ -113,16 +119,26 @@
         <% if (has('support_types')) { %><p class="error" id="support_types-error"><%= errors.support_types %></p><% } %>
       </fieldset>
 
-      <div class="field" data-show-for="donor funder">
-        <label for="giving_range">Giving range <span class="hint">Optional. Helps us send you to the right person.</span></label>
-        <select id="giving_range" name="giving_range">
+      <div class="<%= cls('giving_range') %>" data-show-for="donor funder">
+        <label for="giving_range">Giving range <span class="hint">Helps us send you to the right person. "Not sure yet" is fine.</span></label>
+        <select id="giving_range" name="giving_range" required<%- describe('giving_range') %>>
           <option value="">Choose one</option>
           <% form.GIVING_RANGES.forEach((range) => { %>
           <option<%= v.giving_range === range ? ' selected' : '' %>><%= range %></option>
           <% }) %>
         </select>
+        <% if (has('giving_range')) { %><p class="error" id="giving_range-error"><%= errors.giving_range %></p><% } %>
       </div>
 
+      <div class="<%= cls('university_program') %>" data-show-for="university">
+        <label for="university_program">University and program</label>
+        <input type="text" id="university_program" name="university_program" required value="<%= v.university_program || '' %>"<%- describe('university_program') %>>
+        <% if (has('university_program')) { %><p class="error" id="university_program-error"><%= errors.university_program %></p><% } %>
+      </div>
+
+      </div>
+
+      <div class="step" data-step="Your message">
       <div class="<%= cls('message') %>">
         <label for="message">Message</label>
         <textarea id="message" name="message" required<%- describe('message') %>><%= v.message || '' %></textarea>
@@ -139,6 +155,7 @@
       </div>
 
       <button class="button" type="submit">Send inquiry</button>
+      </div>
     </form>
   </div>
 </section>
