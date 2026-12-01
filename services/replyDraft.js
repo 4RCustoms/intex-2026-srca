@@ -40,7 +40,7 @@ async function draft({ firstName, typeKey, typeLabel, message }) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: instruction(typeLabel, TYPE_HINTS[typeKey]) }] },
       contents: [{ role: 'user', parts: [{ text: `First name: ${name}\n--- MESSAGE START ---\n${safeMessage}\n--- MESSAGE END ---` }] }],
-      generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+      generationConfig: { temperature: 0.4, maxOutputTokens: 2000 },
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -52,6 +52,7 @@ async function draft({ firstName, typeKey, typeLabel, message }) {
   }
   const payload = await response.json();
   const text = payload.candidates?.[0]?.content?.parts?.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
+  if (payload.candidates?.[0]?.finishReason === 'MAX_TOKENS') throw new Error('Gemini draft was cut off.');
   if (!text || text.length > 3000) throw new Error('Gemini returned no usable draft.');
   return text;
 }
