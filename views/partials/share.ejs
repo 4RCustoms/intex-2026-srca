@@ -1,6 +1,7 @@
 <%#
   "Share our message" panel. Pass `url` (the page to share; defaults to this
-  page) and optionally `heading`.
+  page) and optionally `heading`. Pass `compact: true` for the small card in
+  the footer.
 
   What each button can really do from a website:
   - X and Facebook have share links that open a ready-made post. They work
@@ -18,17 +19,26 @@
   const caption = `Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water and school. See the work: ${shareUrl}`;
   const xText = 'Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water and school.';
 %>
+<% if (locals.compact) { %>
+<div class="share-card" aria-labelledby="share-heading">
+  <h2 id="share-heading"><%= locals.heading || 'Help for free: share our message' %></h2>
+<% } else { %>
 <section class="section section--sand share" aria-labelledby="share-heading">
   <div class="wrap center">
     <h2 id="share-heading"><%= locals.heading || 'Help for free: share our message' %></h2>
     <p class="lead">One share puts SRCA in front of people we could never reach on our own.</p>
+<% } %>
     <div class="share__buttons" data-caption="<%= caption %>" data-story="/img/share/story.jpg">
-      <a class="button" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram story</a>
-      <a class="button" href="/img/share/story.jpg" download="srca-story.jpg" data-share="tiktok">TikTok</a>
-      <a class="button" href="https://x.com/intent/post?text=<%= encodeURIComponent(xText) %>&amp;url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">X</a>
-      <a class="button" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">Facebook</a>
-      <button class="button button--plain" type="button" data-share="copy" hidden>Copy link</button>
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram story</a>
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="tiktok">TikTok</a>
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://x.com/intent/post?text=<%= encodeURIComponent(xText) %>&amp;url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">X</a>
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">Facebook</a>
+      <button class="button button--plain<%= locals.compact ? ' button--small' : '' %>" type="button" data-share="copy" hidden>Copy link</button>
     </div>
     <p class="share__status" role="status" aria-live="polite"></p>
+<% if (locals.compact) { %>
+</div>
+<% } else { %>
   </div>
 </section>
+<% } %>
