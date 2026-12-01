@@ -34,6 +34,7 @@ nav .brand{font:700 1.2rem var(--display);margin-bottom:12px}
 nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between}
 nav a[aria-current=page]{background:var(--teal)}
 nav .count{background:var(--sun);color:var(--ocean);border-radius:999px;padding:0 8px;font-size:.85rem}
+nav .count:empty{display:none}
 nav .who{margin-top:auto;font-size:.9rem}
 nav .who select{margin-top:4px}
 main{flex:1;padding:24px;min-width:0}
@@ -49,6 +50,13 @@ main{flex:1;padding:24px;min-width:0}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.filters select{width:auto}
 .toast{position:sticky;bottom:12px;background:var(--ocean);color:#fff;border-radius:999px;padding:8px 18px;display:inline-block;margin-top:12px}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule)}
+.gridwrap{overflow:auto;border:1px solid var(--rule);border-radius:var(--radius);max-height:60vh}
+.grid th{position:sticky;top:0;background:var(--sky);cursor:pointer;white-space:nowrap;z-index:1}
+.grid td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.grid td.edit{cursor:text}.grid td.edit:hover{background:var(--sand)}
+.grid td.key{color:var(--slate);background:#f6fbfa}
+.grid td input,.grid td select{padding:2px 6px;min-width:120px}
+.grid th small{font-weight:400;color:var(--slate);display:block}
 .view{display:none}.view.on{display:block}
 .hint{background:var(--sand);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:8px 0}
 .field-error{color:var(--error);font-weight:700}
@@ -87,6 +95,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
     <a href="#inquiries" data-v="inquiries">Inquiries <span class="count" id="n-inq"></span></a>
     <a href="#review" data-v="review">Review queue <span class="count" id="n-rev"></span></a>
     <a href="#pages" data-v="pages">Pages and consent <span class="count" id="n-pg"></span></a>
+    <a href="#data" data-v="data">Data tables</a>
     <a href="#audit" data-v="audit">Audit log</a>
     <div class="who"><span id="who"></span><br><button class="btn btn--ghost" id="logout" style="margin-top:8px">Sign out</button></div>
   </nav>
@@ -145,6 +154,20 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
           <div id="consents"></div>
         </div>
       </div>
+    </section>
+
+    <section id="v-data" class="view">
+      <h1>Data tables</h1>
+      <p class="muted">Every table in the database. Click a cell to edit it. Keys are fixed. Deleting is for admins.</p>
+      <div class="filters">
+        <label class="muted" style="margin:0;align-self:center" for="tbl-pick">Table</label>
+        <select id="tbl-pick"></select>
+        <label class="muted" style="margin:0;align-self:center" for="tbl-find">Find</label>
+        <input id="tbl-find" style="width:220px" placeholder="Type to filter rows">
+        <button class="btn" id="tbl-add" type="button">Add row</button>
+      </div>
+      <p class="muted" id="tbl-meta"></p>
+      <div class="gridwrap"><table class="grid" id="grid"></table></div>
     </section>
 
     <section id="v-audit" class="view">
@@ -225,7 +248,7 @@ function render() {
     (S.entries.length ? `<p><span class="badge">Waiting</span> ${S.entries.length} field entries are not on the public site yet. <a href="#review">Review</a></p>` : '<p>Nothing urgent.</p>');
   $('#asof').textContent = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   $('#numbers').innerHTML = `<tr><td>Approved field entries</td><td><b>${S.approved}</b></td></tr><tr><td>Pending review</td><td><b>${S.entries.length}</b></td></tr>`;
-  renderInquiries(); renderEntries(); renderPages(); renderConsents();
+  renderInquiries(); renderEntries(); renderPages(); renderConsents(); renderData();
   $('#audit-rows').innerHTML = S.audit.map((r)=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
 }
 document.addEventListener('click', (e) => { const a=e.target.closest('[data-open]'); if (a) S.sel=+a.dataset.open; });
@@ -305,6 +328,77 @@ function renderConsents() {
 }
 document.addEventListener('click', (e) => { const w=e.target.dataset.withdraw; if(!w) return; if(!can('edit')) return noAccess();
   const c=S.consents.find((x)=>x.id===w); c.live=false; log('Withdrew consent item: '+c.item); toast('Withdrawn. It is off the public site.'); render(); });
+
+// Data tables: one entry per table in the database. Columns and keys follow db/migrations.
+const T = {
+  pillars:{pk:'pillar_id',cols:[['pillar_id','int'],['slug','text'],['name','text'],['sort_order','int']],rows:[[1,'education','Education',1],[2,'basic-needs','Basic human needs',2],[3,'jobs','Job creation',3]]},
+  projects:{pk:'project_id',cols:[['project_id','int'],['kind','project | business'],['name','text'],['pillar_id','FK pillars'],['province','text'],['latitude','decimal'],['longitude','decimal'],['is_sample','bool']],rows:[[1,'project','Sample WASH station, Honiara',2,'Guadalcanal',-9.43,159.95,true],[2,'business','Sample cafe pilot',3,'Guadalcanal',-9.44,159.96,true]]},
+  field_entries:{pk:'entry_id',cols:[['entry_id','uuid'],['entry_type','visit | people_served | business_metrics | story'],['project_id','FK projects'],['review_status','pending | approved | rejected'],['monthly_revenue','decimal'],['monthly_costs','decimal'],['note','text'],['created_at','timestamp']],rows:[['a1f0-sample','visit',1,'approved','','','Sample note: tank installed','2026-11-20'],['b2c4-sample','business_metrics',2,'pending',900,1100,'Sample note: 4 staff','2026-11-28']]},
+  university_problems:{pk:'problem_id',cols:[['problem_id','int'],['slug','text'],['title','text'],['skills','text'],['pillar_id','FK pillars'],['status','open | team_selected | closed'],['posted_on','date'],['is_sample','bool']],rows:[[1,'sample-inventory','Sample: inventory tool for a small business','Web, databases',3,'open','2026-11-25',true]]},
+  contacts:{pk:'contact_id',cols:[['contact_id','int'],['email','text, unique'],['full_name','text'],['organization','text'],['country','text'],['newsletter_opt_in','bool'],['created_at','timestamp']],rows:[[1,'donor1@example.com','Sample Donor One','','United States',true,'2026-11-26'],[2,'prof@example.edu','Sample Professor','Sample University','United States',false,'2026-11-27']]},
+  inquiries:{pk:'inquiry_id',cols:[['inquiry_id','int'],['contact_id','FK contacts'],['inquiry_type','donor | funder | university | business | volunteer | other'],['status','new | contacted | in_conversation | partner_donor | closed'],['message','text'],['consent_to_contact','bool'],['created_at','timestamp']],rows:[[1,1,'donor','new','Sample message: sponsor school fees',true,'2026-11-26'],[2,2,'university','contacted','Sample message: class project',true,'2026-11-28']]},
+  inquiry_pillars:{pk:null,cols:[['inquiry_id','FK inquiries'],['pillar_id','FK pillars']],rows:[[1,1],[2,3]]},
+  inquiry_support_types:{pk:null,cols:[['inquiry_id','FK inquiries'],['support_type','funding | student_projects | mentoring | expertise | in_kind']],rows:[[1,'funding'],[2,'student_projects']]}
+};
+let tbl = 'inquiries', sortBy = null, sortDir = 1, editing = null;
+function renderData() {
+  const pick = $('#tbl-pick');
+  if (!pick.options.length) pick.innerHTML = Object.keys(T).map((k) => `<option value="${k}">${k}</option>`).join('');
+  pick.value = tbl;
+  const t = T[tbl], q = $('#tbl-find').value.toLowerCase();
+  const idx = t.rows.map((r, i) => i).filter((i) => !q || t.rows[i].join(' ').toLowerCase().includes(q));
+  if (sortBy !== null) idx.sort((a, b) => String(t.rows[a][sortBy]).localeCompare(String(t.rows[b][sortBy]), undefined, {numeric: true}) * sortDir);
+  $('#tbl-meta').textContent = `${idx.length} of ${t.rows.length} rows. ` + (t.pk ? 'Key: ' + t.pk : 'Linking table: the two columns together are the key.');
+  $('#tbl-add').setAttribute('aria-disabled', !can('edit'));
+  const head = t.cols.map((c, j) => `<th data-sort="${j}">${c[0]}${sortBy === j ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}<small>${esc(c[1])}</small></th>`).join('');
+  const body = idx.map((i) => {
+    const cells = t.rows[i].map((v, j) => {
+      if (editing && editing[0] === i && editing[1] === j) {
+        const type = t.cols[j][1], choices = type.includes('|') ? type.split('|').map((x) => x.trim()) : null;
+        return '<td>' + (choices ? `<select id="cell">${choices.map((c) => `<option${c === v ? ' selected' : ''}>${c}</option>`).join('')}</select>` : `<input id="cell" value="${esc(v)}">`) + '</td>';
+      }
+      return `<td class="${t.cols[j][0] === t.pk ? 'key' : 'edit'}" ${t.cols[j][0] === t.pk ? '' : `data-cell="${i},${j}"`}>${esc(v)}</td>`;
+    }).join('');
+    return `<tr><td><button class="btn btn--danger" style="padding:2px 10px" data-del="${i}" type="button">Delete</button></td>${cells}</tr>`;
+  }).join('');
+  $('#grid').innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody>`;
+  const c = $('#cell'); if (c) c.focus();
+}
+function commitCell() {
+  if (!editing) return;
+  const [i, j] = editing, v = $('#cell').value; editing = null;
+  if (String(T[tbl].rows[i][j]) !== v) { T[tbl].rows[i][j] = v; log(`Edited ${tbl}.${T[tbl].cols[j][0]}, row ${i + 1}`); toast('Saved.'); }
+  renderData();
+}
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'cell') return;
+  if (editing && !e.target.closest('[data-cell]')) commitCell();
+  const th = e.target.closest('[data-sort]');
+  if (th) { const j = +th.dataset.sort; sortDir = sortBy === j ? -sortDir : 1; sortBy = j; return renderData(); }
+  const cell = e.target.closest('[data-cell]');
+  if (cell) { if (!can('edit')) return toast('Viewers can read tables but not edit them.'); editing = cell.dataset.cell.split(',').map(Number); return renderData(); }
+  const d = e.target.dataset.del;
+  if (d !== undefined) {
+    if (!can('export')) return toast('Only admins can delete rows.');
+    if (!confirm('Delete this row from ' + tbl + '? This cannot be undone.')) return;
+    T[tbl].rows.splice(+d, 1); log('Deleted a row from ' + tbl); toast('Row deleted.'); return render();
+  }
+  if (e.target.id === 'tbl-add') {
+    if (!can('edit')) return toast('Viewers can read tables but not edit them.');
+    const t = T[tbl], next = t.pk && typeof t.rows[0]?.[0] === 'number' ? Math.max(0, ...t.rows.map((r) => +r[0])) + 1 : '';
+    t.rows.push(t.cols.map((c, j) => (j === 0 && t.pk ? next : ''))); log('Added a row to ' + tbl); toast('Row added. Click its cells to fill them in.'); render();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'cell') return;
+  if (e.key === 'Enter') commitCell();
+  if (e.key === 'Escape') { editing = null; renderData(); }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'tbl-pick') { tbl = e.target.value; sortBy = null; editing = null; renderData(); }
+  if (e.target.id === 'cell') commitCell();
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'tbl-find') renderData(); });
 </script>
 </body>
 </html>
