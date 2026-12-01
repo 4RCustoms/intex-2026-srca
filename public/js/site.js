@@ -328,6 +328,71 @@ if (shareBox) {
   });
 }
 
+// ---------- Impact map: details panel ----------
+// Every map marker and list item links to #place-slug, which already works
+// without this script through CSS :target. Here the page skips the jump,
+// highlights the chosen marker and keeps the map in view.
+const placePanel = document.querySelector('[data-place-panel]');
+let selectPlace = () => {};
+if (placePanel) {
+  // Matches the width below which the CSS puts the panel under the map.
+  const stackedPanel = window.matchMedia('(max-width: 959px)');
+  selectPlace = (slug, fromClick) => {
+    placePanel.querySelectorAll('.place-bio').forEach((bio) => bio.classList.toggle('is-shown', bio.id === slug));
+    placePanel.classList.toggle('has-place', Boolean(slug));
+    document.querySelectorAll('.map [data-place]').forEach((a) => a.classList.toggle('is-selected', a.dataset.place === slug));
+    document.dispatchEvent(new CustomEvent('placeselect', { detail: slug }));
+    if (slug && fromClick) {
+      const bio = document.getElementById(slug);
+      // Focus moves to the details for keyboard and screen reader users. On
+      // narrow screens the panel is under the map, so it is scrolled into view;
+      // on wide ones it sits beside the map and the page stays still.
+      bio.focus({ preventScroll: true });
+      if (stackedPanel.matches) bio.scrollIntoView({ block: 'start', behavior: motionOK ? 'smooth' : 'auto' });
+    }
+  };
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-impact] [data-place]');
+    if (link) {
+      event.preventDefault();
+      history.replaceState(null, '', `#${link.dataset.place}`);
+      selectPlace(link.dataset.place, true);
+    } else if (event.target.closest('[data-place-back]')) {
+      event.preventDefault();
+      history.replaceState(null, '', location.pathname);
+      selectPlace(null);
+    }
+  });
+  // A shared link such as /impact-map#honiara-bakery opens with that place shown.
+  const fromLink = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (fromLink && fromLink.classList.contains('place-bio')) selectPlace(fromLink.id);
+}
+
+// ---------- Impact map: key as a filter ----------
+// Pressing "Projects" or "Businesses" shows only that kind on the map and in
+// the list; pressing it again shows everything. A place that is open in the
+// panel closes if the filter hides it.
+const keyButtons = document.querySelectorAll('[data-filter]');
+const resetButton = document.querySelector('[data-filter-reset]');
+const setFilter = (kind) => {
+  keyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
+  resetButton.hidden = !kind;
+  document.querySelectorAll('[data-impact] [data-kind]').forEach((el) => {
+    el.classList.toggle('is-filtered', Boolean(kind) && el.dataset.kind !== kind);
+  });
+  const open = document.querySelector('.place-bio.is-shown');
+  const openKind = open && document.querySelector(`.place-pick [data-place="${open.id}"]`).closest('[data-kind]').dataset.kind;
+  if (open && kind && openKind !== kind) {
+    history.replaceState(null, '', location.pathname);
+    selectPlace(null);
+  }
+  document.dispatchEvent(new CustomEvent('placefilter', { detail: kind }));
+};
+keyButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setFilter(btn.getAttribute('aria-pressed') === 'true' ? null : btn.dataset.filter));
+});
+if (resetButton) resetButton.addEventListener('click', () => setFilter(null));
+
 // ---------- Impact map: Google map when the site has a key ----------
 // The built-in island drawing is already on the page. The Google script is
 // only fetched when a key is set, and the drawing comes back if Google rejects
@@ -363,7 +428,7 @@ if (gmapFigure && gmapData) {
       mapTypeControl: false,
       streetViewControl: false,
     });
-    const info = new google.maps.InfoWindow();
+    const markers = {};
     const bounds = new google.maps.LatLngBounds();
     places.forEach((place) => {
       const business = place.kind === 'business';
@@ -372,31 +437,41 @@ if (gmapFigure && gmapData) {
       const marker = new google.maps.Marker({
         map: gmap,
         position: { lat: place.lat, lng: place.lng },
-        title: `${place.number}. ${place.name}`,
-        label: { text: String(place.number), color: '#FFFFFF', fontWeight: '600' },
+        title: place.name,
         icon: business
-          ? { path: 'M -12 -12 H 12 V 12 H -12 Z', fillColor: '#153C48', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 1.1 }
-          : { path: google.maps.SymbolPath.CIRCLE, fillColor: '#177A70', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 14 },
+          ? { path: 'M -12 -12 H 12 V 12 H -12 Z', fillColor: '#153C48', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 0.6 }
+          : { path: google.maps.SymbolPath.CIRCLE, fillColor: '#177A70', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 8 },
       });
       bounds.extend(marker.getPosition());
+      // A click shows the place in the panel beside the map, like the drawing.
       marker.addListener('click', () => {
-        // Built with DOM nodes, not HTML strings, so a name can never inject markup.
-        const box = document.createElement('div');
-        box.className = 'gmap__info';
-        const kind = document.createElement('p');
-        kind.textContent = `${business ? 'Business' : 'Project'} · ${place.province}`;
-        const name = document.createElement('strong');
-        name.textContent = place.name;
-        const link = document.createElement('a');
-        link.href = `#${place.slug}`;
-        link.textContent = 'Read about this place';
-        link.addEventListener('click', () => info.close());
-        box.append(kind, name, link);
-        info.setContent(box);
-        info.open({ map: gmap, anchor: marker });
+        history.replaceState(null, '', `#${place.slug}`);
+        selectPlace(place.slug, true);
       });
+      markers[place.slug] = marker;
     });
+    // The chosen place's marker gets a sun-yellow ring, like the drawing.
+    const highlight = (slug) => Object.entries(markers).forEach(([key, marker]) => {
+      const icon = marker.getIcon();
+      const on = key === slug;
+      marker.setIcon({ ...icon, strokeColor: on ? '#EBAA3A' : '#FFFFFF', strokeWeight: on ? 4 : 2 });
+      marker.setZIndex(on ? 10 : 1);
+    });
+    document.addEventListener('placeselect', (event) => highlight(event.detail));
+    highlight(document.querySelector('.place-bio.is-shown')?.id);
     if (places.length > 1) gmap.fitBounds(bounds, 40);
+    // The key's filter hides markers too, and the map zooms to what is left.
+    document.addEventListener('placefilter', (event) => {
+      const shown = new google.maps.LatLngBounds();
+      let count = 0;
+      places.forEach((place) => {
+        const visible = !event.detail || place.kind === event.detail;
+        markers[place.slug].setVisible(visible);
+        if (visible) { shown.extend(markers[place.slug].getPosition()); count += 1; }
+      });
+      if (count > 1) gmap.fitBounds(shown, 40);
+      else if (count === 1) gmap.panTo(shown.getCenter());
+    });
   };
 
   const script = document.createElement('script');

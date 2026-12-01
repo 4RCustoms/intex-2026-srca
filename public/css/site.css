@@ -151,7 +151,9 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 }
 .menu:target, .menu.is-open { opacity: 1; transform: none; visibility: visible; transition: opacity 200ms, transform 200ms var(--ease), visibility 0s; }
 .menu-open { overflow: hidden; }
-.menu__links { list-style: none; margin: 0 auto; padding-top: var(--s1); padding-bottom: var(--s3); }
+/* .menu prefix so .wrap's padding on wider screens can't wipe out the
+   space above and below the list. */
+.menu .menu__links { list-style: none; margin: 0 auto; padding-top: var(--s1); padding-bottom: var(--s4); }
 .menu__links > li { border-bottom: 1px solid var(--rule); }
 .menu__links a { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
 .menu__links a:hover, .menu__links a[aria-current] { color: var(--teal); }
@@ -292,7 +294,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .facts dd { margin: 0; font-weight: 500; text-align: right; }
 .facts + h2 { margin-top: var(--s6); }
 
-.rows, .timeline, .places, .values { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.rows, .timeline, .values { list-style: none; margin: var(--s3) 0 0; padding: 0; }
 .rows li, .timeline li { background: var(--sky); border-radius: var(--radius); padding: var(--s2) var(--s3); margin-bottom: var(--s1); display: grid; gap: 4px; }
 .section--sky .rows li, .section--mist .rows li, .section--sand .rows li, .section--sky .timeline li, .section--mist .timeline li { background: var(--white); }
 .rows li > *, .timeline li > * { justify-self: start; }
@@ -322,22 +324,74 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* The rule above would otherwise beat the hidden attribute the map script sets. */
 .map svg[hidden] { display: none; }
 .map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
+.map__hit { fill: transparent; }
 .map__marker--business { fill: var(--ocean); }
-.map a:hover .map__marker, .map a:focus-visible .map__marker { stroke: var(--sun); stroke-width: 6; }
+.map a:hover .map__marker, .map a:focus-visible .map__marker, .map a.is-selected .map__marker { stroke: var(--sun); stroke-width: 5; }
 .map a:focus-visible { outline: none; }
-.map__number { fill: var(--white); font: 600 20px var(--font); text-anchor: middle; pointer-events: none; }
-.map figcaption { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
-.map__key { display: inline-flex; align-items: center; gap: var(--s1); }
+.map figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
+/* Key buttons. The pressed one is the active filter; while a filter is on,
+   the other button fades. */
+.map__key { display: inline-flex; align-items: center; gap: var(--s1); min-height: 32px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--white); color: var(--ocean); font: inherit; font-weight: 500; cursor: pointer; }
+.map__key:hover { border-color: var(--teal); }
+.map__key[aria-pressed="true"] { background: var(--sky); border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+.map figcaption:has([aria-pressed="true"]) .map__key[aria-pressed="false"] { opacity: 0.55; }
+.map__reset { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; }
+.map__reset[hidden] { display: none; }
+.map [data-kind].is-filtered, .place-pick li.is-filtered { display: none; }
+/* Impact map page: the map and a details panel for the chosen place. */
+.impact { display: grid; gap: var(--s3); margin-top: var(--s3); }
+.impact .map { margin: 0; position: relative; }
+/* The key sits on the map's top-left corner at every size. Google keeps that
+   corner free; its logo and controls use the others. */
+.impact .map figcaption { position: absolute; top: var(--s1); left: var(--s1); z-index: 1; margin: 0; padding: 6px; background: var(--white); border-radius: 12px; box-shadow: 0 2px 8px rgba(18, 60, 70, 0.12); }
+/* On phones the Temotu note would cover half the map, so it shows only beside wider maps. */
+.impact .map__note { display: none; padding-right: 6px; }
+@media (min-width: 960px) { .impact .map__note { display: inline; } }
+.place-panel { background: var(--sky); border-radius: var(--radius); padding: var(--s3); align-self: start; }
+.place-panel h2 { font-size: 1.5rem; margin: 0 0 var(--s1); }
+.place-pick ol { list-style: none; margin: 0; padding: 0; }
+.place-pick a { display: flex; gap: 12px; padding: 10px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
+/* A rule between shown items only, so a filtered list has no stray line. */
+.place-pick li:not(.is-filtered) ~ li a { border-top: 1px solid var(--rule); }
+.place-pick a:hover { color: var(--teal); }
+/* A small dot or square before each name, matching the map's markers. */
+.place-pick a::before { content: ""; flex: none; width: 12px; height: 12px; margin-top: 0.45em; border-radius: 50%; background: var(--teal); }
+.place-pick li[data-kind="business"] a::before { border-radius: 2px; background: var(--ocean); }
+/* One place at a time. With scripts, the is-shown class picks it; without,
+   the #slug in the address does. The list hides once a place is showing. */
+.place-bio { display: none; scroll-margin-top: calc(var(--header) + 16px); }
+.place-bio:focus { outline: none; }
+.place-bio.is-shown, html:not(.js) .place-bio:target { display: block; }
+.place-panel.has-place .place-pick, html:not(.js) .place-panel:has(.place-bio:target) .place-pick { display: none; }
+.place-bio__top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
+.place-bio__top .label { margin: 0; }
+.place-bio__back { flex: none; font-size: 0.9375rem; }
+.place-bio__back::before { content: "← "; }
+.place-bio p { margin-bottom: var(--s1); }
+.place-bio__note { color: var(--slate); }
+.place-bio .facts { background: var(--white); margin: var(--s2) 0 0; }
+.place-bio .facts { row-gap: var(--s1); padding: var(--s2) var(--s3); }
+.place-bio .facts div { padding: 0; }
+@media (min-width: 960px) {
+  /* The map is capped by height, so extra width goes to the panel instead. */
+  .impact { grid-template-columns: 3fr 2fr; align-items: start; }
+  /* The panel scrolls on its own if a place's details run longer than the map. */
+  /* Map and panel share one height: what is left of the screen under the
+     header and heading, within sensible limits, so the page needs no scroll. */
+  .impact { --map-h: clamp(360px, calc(100vh - 290px), 640px); }
+  /* The key sits on the map's top-left corner instead of its own row. Google
+     keeps that corner free; its logo and controls use the others. */
+  .place-panel { height: var(--map-h); overflow: auto; }
+  /* Extra width beside the drawing is filled with its own sea colour. */
+  .impact .map > svg { height: var(--map-h); background: #E8F0ED; }
+  .impact .gmap { height: var(--map-h); }
+}
 /* The Google map, when the site has a key. A fixed height, because the map
    has no size of its own; shorter on phones so the list below stays in reach. */
 .gmap { height: 420px; border-radius: var(--radius); overflow: hidden; background: var(--sky); }
 .gmap__info { display: grid; gap: 4px; max-width: 220px; font: 400 0.9375rem var(--font); color: var(--ocean); }
 .gmap__info p { margin: 0; color: var(--slate); }
 @media (min-width: 700px) { .gmap { height: min(640px, 70vh); } }
-.places > li { display: grid; gap: var(--s3); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--header) + 16px); }
-.places h3 { font-size: 1.375rem; }
-.places__number { display: inline-block; min-width: 1.6em; color: var(--teal); }
-.places__note { color: var(--slate); }
 .steps { margin: 0; padding-left: 1.25em; }
 .steps li { margin-bottom: var(--s1); }
 
@@ -451,7 +505,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .split { grid-template-columns: 5fr 7fr; gap: var(--s8); }
   .split--even { grid-template-columns: 1fr 1fr; align-items: center; }
   .split--photo { grid-template-columns: 6fr 5fr; align-items: center; }
-  .places > li { grid-template-columns: 7fr 5fr; gap: var(--s6); align-items: start; }
   .form { padding: var(--s4); }
   .shore__palms { width: 420px; height: 340px; right: 4%; opacity: 0.22; }
   .site-footer__row { grid-template-columns: minmax(260px, 2fr) 3fr; gap: var(--s8); }
