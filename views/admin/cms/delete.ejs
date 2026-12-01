@@ -1,0 +1,13 @@
+<%- include('../../partials/top') %>
+<link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
+<p class="admin-eyebrow">Staff workspace</p>
+<h1>Delete this <%= kind.one %>?</h1>
+<div class="ed-confirm">
+  <p><strong><%= entry.title %></strong> (<%= kind.live(entry.slug) %>)</p>
+  <p>It will be removed for good, together with its saved versions. <% if (entry.status === 'published') { %>It is live now, so visitors will no longer find it. <% } %>This cannot be undone.</p>
+  <form method="post" action="<%= kind.base %>/<%= entry.entry_id %>/delete" class="ed-actions">
+    <button class="ed-btn ed-btn--danger ed-big" type="submit">Yes, delete this <%= kind.one %></button>
+    <a class="button ed-big" href="<%= kind.base %>/<%= entry.entry_id %>">No, keep it</a>
+  </form>
+</div>
+<%- include('../../partials/bottom') %>
