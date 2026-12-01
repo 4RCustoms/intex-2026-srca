@@ -6,20 +6,45 @@ const FROM = process.env.EMAIL_FROM || 'SRCA <no-reply@localhost>';
 // Until the CRM has owners (staff accounts), every new inquiry goes to one
 // shared inbox. Left empty, no staff notice is sent.
 const STAFF_INBOX = process.env.STAFF_NOTIFY_EMAIL || '';
+const PRODUCTION = process.env.NODE_ENV === 'production';
 
-// The one place that talks to an email service. The service is not chosen
-// yet (see README "Still open"), so for now a message is written to the
-// server log, which is enough to check the wording. Replace the body of this
-// function with the real send; the callers do not change.
+// Real sending is switched on with EMAIL_PROVIDER=ses. It also needs an AWS
+// region and a sender address that SES has verified. If any of that is
+// missing the site keeps working and falls back to logging, and says why once
+// at start-up, so a mistake in the settings cannot take the site down or stop
+// an inquiry being saved.
+const WANTS_SES = process.env.EMAIL_PROVIDER === 'ses';
+const SES_READY = WANTS_SES && Boolean(process.env.AWS_REGION) && !FROM.includes('localhost');
+if (WANTS_SES && !SES_READY) console.warn('EMAIL_PROVIDER is ses but AWS_REGION or a real EMAIL_FROM is missing: emails will only be logged.');
+
+let ses; // the SES client, created on the first send so the app starts without the AWS SDK loading
+
+// The one place that talks to an email service. SES uses the credentials of
+// the server's AWS role, so no key or password is kept here.
 async function deliver({ to, subject, text }) {
-  // Server logs are kept by AWS and read by more people than the CRM, so in
-  // production only the fact that a message would be sent is logged, never
-  // the visitor's address or words.
-  if (process.env.NODE_ENV === 'production') {
-    console.log(`[email] not sent (no email service yet): "${subject}"`);
+  if (SES_READY) {
+    const { SESv2Client, SendEmailCommand } = require('@aws-sdk/client-sesv2');
+    ses = ses || new SESv2Client({ region: process.env.AWS_REGION });
+    await ses.send(new SendEmailCommand({
+      FromEmailAddress: FROM,
+      Destination: { ToAddresses: [to] },
+      Content: { Simple: { Subject: { Data: subject, Charset: 'UTF-8' }, Body: { Text: { Data: text, Charset: 'UTF-8' } } } },
+    }));
     return;
   }
-  console.log(`[email] from ${FROM} to ${to}\nSubject: ${subject}\n\n${text}\n`);
+  // No email service set up: write the message to the server log, enough to
+  // check the wording. Server logs are kept by AWS and read by more people
+  // than the CRM, so in production only the fact that a message would have
+  // been sent is logged, never the visitor's address or words.
+  if (PRODUCTION) {
+    console.log(`[email] not sent (no email service set up): "${subject}"`);
+    return;
+  }
+  console.log(`[email] from ${FROM} to ${to}
+Subject: ${subject}
+
+${text}
+`);
 }
 
 function autoReply(inquiry) {
@@ -57,7 +82,8 @@ async function sendInquiryEmails(inquiry, typeLabel) {
     try {
       await deliver(message);
     } catch (err) {
-      console.error(`Email to ${message.to} failed for inquiry ${inquiry.inquiry_id}:`, err);
+      // An AWS error message can contain the address, so production logs only its name.
+      console.error(`Email failed for inquiry ${inquiry.inquiry_id}${PRODUCTION ? `: ${err.name}` : ` to ${message.to}:`}`, PRODUCTION ? '' : err);
     }
   }
 }
