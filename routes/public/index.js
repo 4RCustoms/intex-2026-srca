@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const db = require('../../db/knex');
 const results = require('../../services/results');
 const form = require('../../services/inquiryForm');
+const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
 
@@ -233,7 +234,7 @@ router.post('/contact', inquiryLimit, async (req, res) => {
 
   // One transaction: an inquiry is never saved without its contact or its
   // multi-select answers.
-  await db.transaction(async (trx) => {
+  const inquiryId = await db.transaction(async (trx) => {
     const contactFields = {
       full_name: values.full_name,
       phone: values.phone || null,
@@ -265,7 +266,12 @@ router.post('/contact', inquiryLimit, async (req, res) => {
     await trx('inquiry_support_types').insert(
       values.support_types.map((support_type) => ({ inquiry_id: inquiry.inquiry_id, support_type }))
     );
+    return inquiry.inquiry_id;
   });
+
+  // Saved first; a failed email is logged inside sendInquiryEmails and never
+  // stops the visitor seeing the thank-you page.
+  await email.sendInquiryEmails({ inquiry_id: inquiryId, ...values }, form.INQUIRY_TYPES[values.inquiry_type]);
 
   // Redirect after saving so a page refresh cannot send the form twice.
   res.redirect('/contact/thanks');

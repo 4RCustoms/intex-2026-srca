@@ -91,7 +91,8 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
-- Put sending code in `services/email.js`. A failed email must not lose the inquiry: catch the error, log it, still redirect.
+- Built: `services/email.js` sends an auto-reply and a notice to the `STAFF_NOTIFY_EMAIL` inbox from `POST /contact`. A failed email is logged and does not lose the inquiry.
+- Still to do: the real send (only `deliver()` in `services/email.js` changes; today it writes to the server log), and notifying the inquiry's owner once staff accounts exist.
 
 ### AI triage and draft replies
 - Same connection point as email, or a button in the CRM. Put calls in `services/ai.js`.
