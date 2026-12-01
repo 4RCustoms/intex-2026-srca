@@ -104,7 +104,9 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### CRM
 - Inquiries arrive in `contacts` and `inquiries` from `POST /contact`. The CRM reads and updates those tables; it does not need its own copy.
-- Statuses already exist in `inquiries.status`. Still to add by migration: owner (`owner_user_id`), notes table, extra contacts, first-response timestamp for the 5-business-day flag.
+- The staff inquiry queue is `GET /admin/inquiries`; a record is `GET /admin/inquiries/:id`. Viewers can read the queue and record, while editors and admins can change status and owner, add private notes, and attach additional contacts.
+- Statuses already exist in `inquiries.status`. Migration `20261201_03_admin_crm_record_details` adds nullable `inquiries.owner_user_id` (a staff user), `inquiry_notes` and `inquiry_additional_contacts`. The first-response timestamp for the 5-business-day flag remains to add.
+- New notes and additional-contact tables have row level security enabled without public policies, so only the app's database connection can read them.
 - Filters by type, status and pillar join through `inquiry_pillars`. Labels for types come from `services/inquiryForm.js`; import them instead of retyping.
 - CSV export: admins only, and write an audit log row.
 

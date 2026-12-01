@@ -174,3 +174,86 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
   .admin-nav__brand img { width: 40px; }
   .admin-nav__group { display: none; }
 }
+.crm-list { /* Why: Keep the recent inquiry queue readable as cards on narrow screens. */
+  display: grid; /* Why: Stack record summaries without a wide table. */
+  gap: var(--s2); /* Why: Separate records with the established spacing scale. */
+  margin-top: var(--s4); /* Why: Give the queue room below its heading. */
+} /* Why: Finish the inquiry list layout. */
+.crm-row { /* Why: Make each inquiry a clear, keyboard-accessible record link. */
+  display: grid; /* Why: Place related summary fields in a compact grid. */
+  gap: var(--s1); /* Why: Keep summary details distinct on phone screens. */
+  padding: var(--s3); /* Why: Give touch users comfortable room around the record link. */
+  border: 1px solid var(--rule); /* Why: Separate inquiry cards with the shared approved rule color. */
+  border-radius: 14px; /* Why: Match the existing rounded card style. */
+  background: var(--white); /* Why: Keep records legible against the staff page background. */
+  color: var(--ocean); /* Why: Maintain the brand's high-contrast text color. */
+  text-decoration: none; /* Why: Let the full card act as a clean navigation target. */
+} /* Why: Finish the clickable inquiry summary. */
+.crm-row:hover, .crm-row:focus-visible { /* Why: Show staff which record link is active. */
+  outline: 3px solid var(--sun); /* Why: Keep keyboard focus visible with an approved brand accent. */
+  outline-offset: 2px; /* Why: Separate the focus ring from the card border. */
+} /* Why: Finish the active inquiry card state. */
+.crm-row__person, .crm-contacts li { /* Why: Group names with their optional organization or role. */
+  display: grid; /* Why: Keep secondary contact details from crowding the name. */
+  gap: 4px; /* Why: Use a small gap for labels attached to one person. */
+} /* Why: Finish grouped person details. */
+.crm-row__person span, .crm-row__email, .crm-meta, .crm-history time { /* Why: Give supporting record details a consistent quiet style. */
+  color: var(--slate); /* Why: Use the brand's approved supporting text color. */
+  font-size: 0.9rem; /* Why: Keep secondary values below the contact name in hierarchy. */
+} /* Why: Finish the supporting inquiry text rules. */
+.crm-status { /* Why: Keep status readable without relying on color alone. */
+  font-weight: 600; /* Why: Make the workflow state easy to scan. */
+} /* Why: Finish the inquiry status label. */
+.crm-detail-grid { /* Why: Let inquiry content and contact details fit one mobile column. */
+  display: grid; /* Why: Create a simple layout that can widen on desktop. */
+  gap: var(--s3); /* Why: Separate record panels without adding heavy decoration. */
+  margin-top: var(--s3); /* Why: Keep panels below the page heading and notice. */
+} /* Why: Finish the record detail grid. */
+.crm-panel h2 { /* Why: Match panel headings to the staff type scale. */
+  margin-top: 0; /* Why: Align panel headings to the top edge. */
+} /* Why: Finish the panel heading spacing. */
+.crm-panel h3 { /* Why: Separate inquiry subsections with a smaller heading level. */
+  margin: var(--s3) 0 var(--s1); /* Why: Keep each label close to its saved value. */
+  font-size: 1rem; /* Why: Keep subsections below their panel title. */
+} /* Why: Finish the inquiry subsection headings. */
+.crm-message { /* Why: Preserve line breaks in a message written in a form textarea. */
+  white-space: pre-wrap; /* Why: Keep paragraphs and line breaks legible without HTML rendering. */
+  overflow-wrap: anywhere; /* Why: Prevent long unbroken text from widening the page. */
+} /* Why: Finish safe inquiry message presentation. */
+.crm-form { /* Why: Add space between the record fields and the one save action. */
+  margin-top: var(--s3); /* Why: Separate forms from the main contact details. */
+} /* Why: Finish CRM form spacing. */
+.crm-form textarea, .crm-form select, .crm-form input { /* Why: Keep staff inputs inside their panel at phone widths. */
+  width: 100%; /* Why: Make fields easy to tap and prevent overflow. */
+  box-sizing: border-box; /* Why: Keep borders inside the panel width. */
+} /* Why: Finish CRM input sizing. */
+.crm-history, .crm-contacts { /* Why: Keep notes and contacts in an understandable list. */
+  display: grid; /* Why: Stack history entries with consistent spacing. */
+  gap: var(--s2); /* Why: Separate each item without adding decoration. */
+  margin: var(--s3) 0 0; /* Why: Start the list below its form or heading. */
+  padding-left: 1.25rem; /* Why: Preserve the list marker and readable indentation. */
+} /* Why: Finish note and contact list spacing. */
+.crm-history li, .crm-contacts li { /* Why: Make each saved item a distinct content group. */
+  padding-left: var(--s1); /* Why: Keep text clear of its list marker. */
+  overflow-wrap: anywhere; /* Why: Keep long notes and addresses within the panel. */
+} /* Why: Finish saved item layout. */
+.crm-history time { /* Why: Keep a note's timestamp visible beside its author. */
+  margin-left: var(--s2); /* Why: Separate the date from the staff name. */
+} /* Why: Finish note timestamp spacing. */
+.crm-notice { /* Why: Make a successful form save visible to assistive technology and staff. */
+  padding: var(--s2); /* Why: Give the short status message room to read. */
+  background: var(--sky); /* Why: Use an approved light brand tint for feedback. */
+  color: var(--ocean); /* Why: Keep the feedback text above contrast requirements. */
+} /* Why: Finish the CRM saved notice. */
+@media (min-width: 760px) { /* Why: Use available desktop width for record context and follow-up. */
+  .crm-detail-grid { /* Why: Pair the inquiry with its main contact on wider screens. */
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.8fr); /* Why: Give the original message more room than contact controls. */
+  } /* Why: Finish the primary detail columns. */
+  .crm-detail-grid--secondary { /* Why: Give notes and additional contacts balanced space. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two secondary sections equal without overflow. */
+  } /* Why: Finish the secondary detail columns. */
+  .crm-row { /* Why: Show more inquiry summary fields on a desktop screen. */
+    grid-template-columns: minmax(150px, 1.2fr) minmax(120px, 1fr) minmax(110px, 0.8fr) minmax(120px, 1fr) minmax(180px, 1.2fr); /* Why: Balance each value while allowing names and emails to wrap. */
+    align-items: center; /* Why: Keep each inquiry row easy to scan horizontally. */
+  } /* Why: Finish the desktop queue layout. */
+} /* Why: Finish the wide CRM layout. */
