@@ -98,6 +98,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use('/', require('./routes/field')); // Offline field app at /field/ and its API.
 app.use('/', require('./routes/admin')); // Register staff routes before public fallbacks so login and admin paths resolve.
 app.use('/', require('./routes/public'));
 

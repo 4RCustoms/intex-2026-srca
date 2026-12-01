@@ -1,0 +1,161 @@
+// The offline field app: an installable web app at /field/ for staff in the
+// Solomon Islands. The page itself holds no data and works with no signal;
+// reports are saved on the phone and sent to the API below when there is
+// signal. Every new report waits in the admin Review Queue.
+
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const express = require('express');
+const db = require('../../db/knex');
+const { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg } = require('../../services/fieldEntries');
+
+const router = express.Router();
+
+// The service worker keeps the app's files on the phone. Its cache is named
+// after a hash of those files, so it only re-downloads them when one of them
+// actually changed, and every server behind the load balancer agrees.
+const SHELL_FILES = ['public/field/app.js', 'public/field/store.js', 'public/field/field.css', 'views/field/app.ejs', 'views/field/sw.js'];
+const root = path.join(__dirname, '..', '..');
+const FIELD_VERSION = crypto.createHash('sha1').update(SHELL_FILES.map((f) => fs.readFileSync(path.join(root, f))).join('')).digest('hex').slice(0, 10);
+const SW_SOURCE = fs.readFileSync(path.join(root, 'views/field/sw.js'), 'utf8').replaceAll('__VERSION__', FIELD_VERSION);
+
+// API calls answer in JSON. A signed-out phone gets 401, keeps its reports
+// and shows a "Sign in to send" link instead of being redirected.
+function requireStaff(req, res, next) {
+  if (!req.staffUser) return res.status(401).json({ error: 'Sign in to send reports.' });
+  res.set('Cache-Control', 'no-store');
+  next();
+}
+
+// Express treats /field and /field/ as the same route, so check the real
+// address: the service worker's scope is /field/ and needs the slash.
+router.get('/field', (req, res) => {
+  if (!req.originalUrl.startsWith('/field/')) return res.redirect(301, '/field/');
+  res.set('Cache-Control', 'no-cache');
+  res.render('field/app', { fieldVersion: FIELD_VERSION, entryTypes: ENTRY_TYPES });
+});
+
+router.get('/field/sw.js', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/javascript').send(SW_SOURCE);
+});
+
+router.get('/field/manifest.webmanifest', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/manifest+json').send(JSON.stringify({
+    id: '/field/',
+    name: 'SRCA Field Reports',
+    short_name: 'SRCA Field',
+    description: 'Record project visits, results, stories and photos with or without signal.',
+    start_url: '/field/',
+    scope: '/field/',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#FBF3E3',
+    theme_color: '#123C46',
+    icons: [
+      { src: '/img/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/img/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/img/brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  }));
+});
+
+// Proves to Android that the Play Store app and this site belong together,
+// so the app opens without a browser address bar. Only answers once the
+// signing certificate is known (see docs/FIELD_APP.md).
+router.get('/.well-known/assetlinks.json', (req, res, next) => {
+  const fingerprint = process.env.ANDROID_CERT_SHA256;
+  if (!fingerprint) return next();
+  res.json([{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: { namespace: 'android_app', package_name: process.env.ANDROID_PACKAGE || 'org.solomonrise.field', sha256_cert_fingerprints: fingerprint.split(',').map((f) => f.trim()) },
+  }]);
+});
+
+// The project list is the same one the public site shows, so it needs no
+// sign-in. The phone keeps a copy for when there is no signal.
+router.get('/field/api/projects', async (req, res, next) => {
+  try {
+    const projects = await db('projects as p')
+      .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
+      .select('p.project_id', 'p.name', 'p.kind', 'p.province', 'pl.name as pillar')
+      .orderBy([{ column: 'pl.pillar_id' }, { column: 'p.name' }]);
+    res.set('Cache-Control', 'no-store');
+    res.json(projects);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/field/api/me', requireStaff, (req, res) => {
+  res.json({ name: req.staffUser.full_name });
+});
+
+// One report. The phone made entry_id when staff pressed Save, so sending the
+// same report twice (a dropped connection, a retry) changes nothing.
+router.post('/field/api/entries', requireStaff, express.json({ limit: '50kb' }), async (req, res, next) => {
+  try {
+    if (!req.is('application/json')) return res.status(415).json({ errors: ['Send the report as JSON.'] });
+    const projects = await db('projects').pluck('project_id');
+    const { row, consent, errors } = checkEntry(req.body, new Set(projects));
+    if (errors.length) return res.status(400).json({ errors });
+
+    const saved = await db.transaction(async (trx) => {
+      const inserted = await trx('field_entries')
+        .insert({ ...row, recorded_by: req.staffUser.staff_user_id, review_status: 'pending' })
+        .onConflict('entry_id').ignore()
+        .returning('entry_id');
+      if (inserted.length && consent) {
+        await trx('media_consent_events').insert({ target_type: 'story', target_key: row.entry_id, event_type: 'consent', ...consent, changed_by: req.staffUser.staff_user_id });
+      }
+      return inserted.length > 0;
+    });
+    res.status(saved ? 201 : 200).json({ entry_id: row.entry_id, duplicate: !saved });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// One photo, sent as the JPEG body after its report is saved. Photos go one
+// at a time so a dropped connection only repeats the photo it was sending.
+router.put('/field/api/photos/:photoId', requireStaff, express.raw({ type: 'image/jpeg', limit: '4mb' }), async (req, res, next) => {
+  try {
+    const { photoId } = req.params;
+    const entryId = String(req.query.entry_id || '');
+    if (!UUID.test(photoId) || !UUID.test(entryId)) return res.status(400).json({ errors: ['This photo has no valid ID.'] });
+    const jpeg = cleanJpeg(req.body);
+    if (!jpeg) return res.status(400).json({ errors: ['This photo could not be read. Take it again.'] });
+
+    const entry = await db('field_entries').where({ entry_id: entryId.toLowerCase() }).first('entry_id', 'entry_date');
+    // The phone sends the report again, then this photo.
+    if (!entry) return res.status(404).json({ errors: ['Send the report first.'] });
+
+    const entryDate = new Date(entry.entry_date).toISOString().slice(0, 10);
+    const { showsPeople, event } = checkPhotoConsent(req.query, entryDate);
+    const saved = await db.transaction(async (trx) => {
+      const inserted = await trx('field_photos')
+        .insert({ photo_id: photoId.toLowerCase(), entry_id: entry.entry_id, bytes: jpeg.bytes, width: jpeg.width, height: jpeg.height, size_bytes: jpeg.bytes.length, shows_people: showsPeople, uploaded_by: req.staffUser.staff_user_id })
+        .onConflict('photo_id').ignore()
+        .returning('photo_id');
+      if (inserted.length && event) {
+        await trx('media_consent_events').insert({ target_type: 'photo', target_key: `field:${photoId.toLowerCase()}`, event_type: 'consent', ...event, changed_by: req.staffUser.staff_user_id });
+      }
+      return inserted.length > 0;
+    });
+    res.status(saved ? 201 : 200).json({ photo_id: photoId, duplicate: !saved });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// A JSON body over the size limit or with broken JSON gets a JSON answer the
+// phone can show, not the HTML error page.
+router.use('/field/api', (err, req, res, next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ errors: ['This is too large to send. Use a smaller photo.'] });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ errors: ['The report could not be read.'] });
+  next(err);
+});
+
+module.exports = router;
