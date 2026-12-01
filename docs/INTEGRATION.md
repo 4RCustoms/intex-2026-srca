@@ -68,6 +68,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `inquiry_support_types` | (`inquiry_id`, `support_type`) | Multi-select answers |
 | `staff_users` | `staff_user_id` | Staff email, password hash, role, encrypted TOTP factor and active state. Roles are `admin`, `editor` and `viewer`. |
 | `staff_sessions` | `sid` | Server-side Express sessions shared by app instances through PostgreSQL. |
+| `media_consent_events` | `media_consent_event_id` | Append-only photo and story consent or withdrawal history, with staff author and guardian evidence where required. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
 
@@ -129,6 +130,13 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Lives in admin. Approving sets `field_entries.review_status = 'approved'`.
 - That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
 - **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
+
+### Story and photo consent
+- Staff review the catalog and field stories at `GET /admin/consent`; editor and admin roles can record permission or append a withdrawal event.
+- Migration `20261201_04_admin_media_consent` creates `media_consent_events` with row level security enabled and no public policies.
+- Each event identifies the person who gave permission and the date staff recorded it. If children appear, the record also requires a guardian name and consent date.
+- The newest event controls public display. Photos without current consent render as unavailable, and direct image URLs are checked too; images are not cached so a withdrawal takes effect on the next request. Stories appear at `/stories` only when approved, non-sample and currently consented.
+- No supplied photo or sample story is treated as consent evidence. Staff must record real permission before an item becomes public.
 
 ### Impact map
 - `GET /impact-map`. Data comes from `results.mapPlaces()`: projects with at least one approved field entry. Approving an entry in the review queue is all it takes for a place to appear.

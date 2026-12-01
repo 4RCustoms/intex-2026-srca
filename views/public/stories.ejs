@@ -1,0 +1,30 @@
+<%# Why: Use the public site's shared head and footer for the consented story list. %>
+<%- include('../partials/top') %>
+<%# Why: Give the story page one descriptive heading. %>
+<h1>Stories from SRCA's work</h1>
+<%# Why: Explain that stories appear only after staff review and consent. %>
+<p class="lead">These stories have been reviewed by staff and shared with permission.</p>
+<% if (stories.length) { %>
+<%# Why: Group each approved update into a readable page section. %>
+<section class="section" aria-label="Stories">
+<%# Why: Reuse the existing content width and card grid. %>
+<div class="wrap consent-public-list">
+<% stories.forEach((story) => { %>
+<%# Why: Keep each story's project and date attached to its text. %>
+<article class="consent-public-card">
+<%# Why: Identify where the field story came from without exposing private consent details. %>
+<h2><%= story.project_name %></h2>
+<%# Why: Show when staff recorded the field update. %>
+<p class="rows__meta"><time datetime="<%= new Date(story.entry_date).toISOString().slice(0, 10) %>"><%= formatDate(story.entry_date) %></time></p>
+<%# Why: Escape field text so it is displayed as text rather than executable markup. %>
+<p><%= story.note %></p>
+</article>
+<% }); %>
+</div>
+</section>
+<% } else { %>
+<%# Why: Avoid implying there are publishable stories when none have current consent. %>
+<p class="wrap">There are no stories available to share right now.</p>
+<% } %>
+<%# Why: Close the site's shared public layout. %>
+<%- include('../partials/bottom') %>

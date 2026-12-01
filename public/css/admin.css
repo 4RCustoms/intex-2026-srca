@@ -174,3 +174,55 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
   .admin-nav__brand img { width: 40px; }
   .admin-nav__group { display: none; }
 }
+
+.consent-section { /* Why: Separate consent records by media type for staff scanning. */
+  margin-top: var(--s4); /* Why: Keep each section clear of the preceding admin content. */
+} /* Why: Finish consent section spacing. */
+.consent-list { /* Why: Stack record cards on narrow staff screens. */
+  display: grid; /* Why: Use native CSS layout without another library. */
+  gap: var(--s2); /* Why: Separate items for quick scanning and touch use. */
+} /* Why: Finish the consent record list. */
+.consent-card { /* Why: Group a media item with its permission evidence and actions. */
+  min-width: 0; /* Why: Let long story text wrap instead of widening the page. */
+  padding: var(--s3); /* Why: Give forms and status text comfortable room on phones. */
+  border: 1px solid var(--rule); /* Why: Use the approved shared border color. */
+  border-radius: var(--radius); /* Why: Match the established card shape. */
+  background: var(--white); /* Why: Separate staff records from the sky page background. */
+  overflow-wrap: anywhere; /* Why: Keep long identifiers and story text within the card. */
+} /* Why: Finish the consent record card. */
+.consent-card h3 { /* Why: Keep media identifiers below the page's main heading. */
+  margin-top: 0; /* Why: Align the title with the card's top padding. */
+} /* Why: Finish consent card heading spacing. */
+.consent-status, .consent-notice { /* Why: Make state and form feedback easy to find. */
+  padding: var(--s1) var(--s2); /* Why: Give status text a clear bounded area. */
+  background: var(--sky); /* Why: Use an approved light brand tint. */
+  color: var(--ocean); /* Why: Keep the status contrast readable. */
+} /* Why: Finish consent feedback styles. */
+.consent-form { /* Why: Keep permission fields in a clear single-column flow. */
+  display: grid; /* Why: Align labels, fields and actions without a CSS framework. */
+  gap: var(--s1); /* Why: Separate each field while keeping the form compact. */
+  margin-top: var(--s2); /* Why: Distinguish form controls from record context. */
+} /* Why: Finish the consent form layout. */
+.consent-form input, .consent-form select { /* Why: Keep controls touch-friendly and within the card. */
+  width: 100%; /* Why: Use the full available phone width. */
+  min-height: 48px; /* Why: Exceed the minimum target size for touch input. */
+  box-sizing: border-box; /* Why: Keep borders inside the card width. */
+  padding: 10px 12px; /* Why: Keep entered values readable. */
+  border: 1px solid var(--slate); /* Why: Use an approved high-contrast form border. */
+  border-radius: 8px; /* Why: Match the existing staff control shape. */
+  background: var(--white); /* Why: Keep the control surface clear. */
+  color: var(--ocean); /* Why: Use the approved text color. */
+  font: inherit; /* Why: Keep controls aligned with the brand type system. */
+} /* Why: Finish consent form control styles. */
+.consent-form label { /* Why: Keep each permission field's purpose visible. */
+  margin-top: var(--s1); /* Why: Separate a label from the prior field. */
+  font-weight: 600; /* Why: Distinguish field names from their values. */
+} /* Why: Finish consent form label styles. */
+.consent-story { /* Why: Preserve line breaks from field story text when present. */
+  white-space: pre-wrap; /* Why: Keep staff-entered paragraphs readable. */
+} /* Why: Finish story text formatting. */
+@media (min-width: 700px) { /* Why: Use wider screens for two record cards per row. */
+  .consent-list { /* Why: Expand the list only when there is enough room. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two cards balanced without overflow. */
+  } /* Why: Finish the wider consent list. */
+} /* Why: Finish the desktop consent layout. */
