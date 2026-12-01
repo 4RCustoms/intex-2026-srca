@@ -5,64 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>SR&C admin prototype</title>
-<!-- Throwaway prototype to test flow. All people, numbers and text are Sample. Colors and type come from BRAND_GUIDE.md. -->
+<!-- Throwaway prototype to test flow. All people, numbers and text are Sample. Colors and type come from BRAND_GUIDE.md.
+     Boxes marked "Open questions" are decisions for the team before the real build. -->
 <style>
 :root{--ocean:#153C48;--teal:#177A70;--sun:#E0A23C;--lagoon:#2FB5A6;--sky:#DDF3F0;--sand:#FFF4DC;--slate:#4A5E64;--rule:#BFDCD8;--error:#A92D3B;--radius:16px;
 --display:"Baloo 2","Trebuchet MS",sans-serif;--body:"Nunito","Trebuchet MS",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;font:400 16px/1.5 var(--body);color:var(--ocean);background:#fff}
-h1,h2,h3{font-family:var(--display);margin:0 0 8px;line-height:1.2}h1{font-size:1.6rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
+h1,h2,h3{font-family:var(--display);margin:0 0 8px;line-height:1.2}h1{font-size:1.6rem}h2{font-size:1.25rem}h3{font-size:1.05rem;margin-top:16px}
 p{margin:0 0 8px}a{color:var(--teal);font-weight:700}
 :focus-visible{outline:3px solid var(--ocean);outline-offset:2px}
 button,select,input,textarea{font:inherit;color:inherit}
 label{display:block;font-weight:700;margin:12px 0 4px}
 input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--slate);border-radius:8px;background:#fff}
+input[type=checkbox]{width:auto}
 textarea{min-height:110px}
 .btn{display:inline-block;width:auto;border:0;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer;background:var(--sun);color:var(--ocean)}
 .btn--ghost{background:#fff;border:1px solid var(--ocean)}
 .btn--danger{background:#fff;border:1px solid var(--error);color:var(--error)}
+.btn--sm{padding:2px 12px;font-size:.9rem}
 .btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:700;background:var(--sand)}
-.badge--late{background:var(--error);color:#fff}.badge--ok{background:var(--sky)}
-.muted{color:var(--slate)}
-.sample{font-size:.8rem;color:var(--slate)}
-/* shell */
-#app{display:none;min-height:100vh}
-#app.on{display:flex}
-nav{width:220px;background:var(--ocean);color:#fff;padding:16px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.badge--late{background:var(--error);color:#fff}.badge--ok{background:var(--sky)}.badge--spam{background:var(--ocean);color:#fff}
+.muted{color:var(--slate)}.sample{font-size:.8rem;color:var(--slate)}
+#app{display:none;min-height:100vh}#app.on{display:flex}
+nav{width:230px;background:var(--ocean);color:#fff;padding:16px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
 nav .brand{font:700 1.2rem var(--display);margin-bottom:12px}
 nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between}
 nav a[aria-current=page]{background:var(--teal)}
 nav .count{background:var(--sun);color:var(--ocean);border-radius:999px;padding:0 8px;font-size:.85rem}
 nav .count:empty{display:none}
-nav .who{margin-top:auto;font-size:.9rem}
-nav .who select{margin-top:4px}
-main{flex:1;padding:24px;min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:16px 0}
+nav .sep{font-size:.8rem;opacity:.7;margin:12px 10px 4px}
+nav .who{margin-top:auto;font-size:.9rem;padding-top:16px}
+main{flex:1;padding:24px;min-width:0;max-width:1200px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:16px 0}
 .tile{background:var(--sky);border-radius:var(--radius);padding:16px;text-decoration:none;color:var(--ocean);display:block}
-.tile b{display:block;font:700 2rem var(--display)}
-.tile--late{background:var(--sand)}
+.tile b{display:block;font:700 2rem var(--display)}.tile--late{background:var(--sand)}
 .panel{border:1px solid var(--rule);border-radius:var(--radius);padding:16px;margin:16px 0;background:#fff}
-.split{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px}
+.split{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;align-items:start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .list{border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
 .row{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--rule);padding:10px 14px;cursor:pointer}
 .row[aria-pressed=true]{background:var(--sky)}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.filters select{width:auto}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}.filters select,.filters input{width:auto}
+.filters label{margin:0;font-weight:400;color:var(--slate)}
 .toast{position:sticky;bottom:12px;background:var(--ocean);color:#fff;border-radius:999px;padding:8px 18px;display:inline-block;margin-top:12px}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.view{display:none}.view.on{display:block}
+.hint{background:var(--sand);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:8px 0}
+.q{border:2px dashed var(--sun);border-radius:var(--radius);padding:8px 16px;margin:24px 0;background:#fffdf6}
+.q h3{margin-top:0}.q ul{margin:0;padding-left:20px}
+.field-error{color:var(--error);font-weight:700}
+.bar{display:flex;align-items:center;gap:8px;margin:4px 0}.bar i{display:block;height:14px;background:var(--teal);border-radius:7px}
+.photo{display:inline-block;width:72px;height:72px;border-radius:8px;background:var(--sky);border:1px solid var(--rule);text-align:center;font-size:.75rem;padding-top:26px;margin-right:6px}
+.tl{border-left:3px solid var(--rule);padding-left:12px;margin:8px 0}.tl p{margin:0 0 4px;font-size:.9rem}
 .gridwrap{overflow:auto;border:1px solid var(--rule);border-radius:var(--radius);max-height:60vh}
 .grid th{position:sticky;top:0;background:var(--sky);cursor:pointer;white-space:nowrap;z-index:1}
 .grid td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
-.grid td.edit{cursor:text}.grid td.edit:hover{background:var(--sand)}
-.grid td.key{color:var(--slate);background:#f6fbfa}
+.grid td.edit{cursor:text}.grid td.edit:hover{background:var(--sand)}.grid td.key{color:var(--slate);background:#f6fbfa}
 .grid td input,.grid td select{padding:2px 6px;min-width:120px}
 .grid th small{font-weight:400;color:var(--slate);display:block}
-.view{display:none}.view.on{display:block}
-.hint{background:var(--sand);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:8px 0}
-.field-error{color:var(--error);font-weight:700}
-/* login */
+.seg{display:inline-flex;border:1px solid var(--ocean);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ocean);color:#fff}
 #login{max-width:400px;margin:48px auto;padding:0 16px}
-@media(max-width:800px){#app.on{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}nav .who{margin:0}.split{grid-template-columns:1fr}}
+@media(max-width:900px){#app.on{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}nav .who{margin:0}nav .sep{display:none}.split,.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -83,7 +89,6 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
       <label for="code">Code</label><input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
       <p id="code-err" class="field-error" role="alert"></p>
       <button class="btn" type="submit">Sign in</button>
-      <p class="hint">Prototype: any 6 digits work.</p>
     </div>
   </form>
 </section>
@@ -92,244 +97,247 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
   <nav aria-label="Admin">
     <div class="brand">SR&amp;C admin</div>
     <a href="#today" data-v="today">Today</a>
-    <a href="#inquiries" data-v="inquiries">Inquiries <span class="count" id="n-inq"></span></a>
-    <a href="#review" data-v="review">Review queue <span class="count" id="n-rev"></span></a>
-    <a href="#pages" data-v="pages">Pages and consent <span class="count" id="n-pg"></span></a>
+    <div class="sep">Work queues</div>
+    <a href="#inquiries" data-v="inquiries">Inquiries <span class="count" id="n-inquiries"></span></a>
+    <a href="#review" data-v="review">Review queue <span class="count" id="n-review"></span></a>
+    <a href="#pages" data-v="pages">Pages and consent <span class="count" id="n-pages"></span></a>
+    <div class="sep">Records</div>
     <a href="#data" data-v="data">Data tables</a>
+    <a href="#emails" data-v="emails">Emails</a>
+    <div class="sep">Admin</div>
+    <a href="#users" data-v="users">Staff accounts</a>
     <a href="#audit" data-v="audit">Audit log</a>
-    <div class="who"><span id="who"></span><br><button class="btn btn--ghost" id="logout" style="margin-top:8px">Sign out</button></div>
+    <div class="who"><span id="who"></span><br><button class="btn btn--ghost btn--sm" id="logout" style="margin-top:8px">Sign out</button></div>
   </nav>
   <main>
     <p class="sample">All names, numbers and messages here are Sample.</p>
-
-    <section id="v-today" class="view">
-      <h1>Today</h1>
-      <p class="muted">Three queues need a person. Nothing else is waiting.</p>
-      <div class="tiles" id="tiles"></div>
-      <div class="panel"><h2>Needs action first</h2><div id="urgent"></div></div>
-      <div class="panel"><h2>Headline numbers</h2>
-        <p>Calculated from approved field entries only. As of <span id="asof"></span>.</p>
-        <table><tbody id="numbers"></tbody></table></div>
-    </section>
-
-    <section id="v-inquiries" class="view">
-      <h1>Inquiries</h1>
-      <div class="filters">
-        <label class="muted" style="margin:0;align-self:center" for="f-status">Status</label>
-        <select id="f-status"><option value="">All</option><option>New</option><option>Contacted</option><option>In conversation</option><option>Partner/Donor</option><option>Closed</option></select>
-        <label class="muted" style="margin:0;align-self:center" for="f-type">Type</label>
-        <select id="f-type"><option value="">All</option><option>Donor</option><option>Funder</option><option>University</option><option>Business</option><option>Volunteer</option></select>
-        <label class="muted" style="margin:0;align-self:center" for="f-owner">Owner</label>
-        <select id="f-owner"><option value="">All</option><option>Unassigned</option><option>Sample staff A</option><option>Sample staff B</option></select>
-        <button class="btn btn--ghost" id="export" type="button">Export CSV</button>
-      </div>
-      <div class="split">
-        <div class="list" id="inq-list" role="list"></div>
-        <div class="panel" id="inq-detail" style="margin:0"></div>
-      </div>
-    </section>
-
-    <section id="v-review" class="view">
-      <h1>Review queue</h1>
-      <p class="muted">Field entries stay off the public site until someone approves them.</p>
-      <div id="entries"></div>
-    </section>
-
-    <section id="v-pages" class="view">
-      <h1>Pages and consent</h1>
-      <div class="split">
-        <div class="panel" style="margin:0">
-          <h2>Edit a page</h2>
-          <label for="page-pick">Page</label>
-          <select id="page-pick"><option>About: history</option><option>Our work: education</option></select>
-          <label for="page-text">Text</label><textarea id="page-text"></textarea>
-          <p><button class="btn btn--ghost" id="save-draft" type="button">Save draft</button>
-          <button class="btn" id="publish" type="button">Publish</button></p>
-          <p id="draft-state" class="muted"></p>
-          <h3>Version history</h3><ul id="history"></ul>
-        </div>
-        <div class="panel" style="margin:0">
-          <h2>Consent records</h2>
-          <p class="muted">Withdrawing an item removes it from the public site.</p>
-          <div id="consents"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="v-data" class="view">
-      <h1>Data tables</h1>
-      <p class="muted">Every table in the database. Click a cell to edit it. Keys are fixed. Deleting is for admins.</p>
-      <div class="filters">
-        <label class="muted" style="margin:0;align-self:center" for="tbl-pick">Table</label>
-        <select id="tbl-pick"></select>
-        <label class="muted" style="margin:0;align-self:center" for="tbl-find">Find</label>
-        <input id="tbl-find" style="width:220px" placeholder="Type to filter rows">
-        <button class="btn" id="tbl-add" type="button">Add row</button>
-      </div>
-      <p class="muted" id="tbl-meta"></p>
-      <div class="gridwrap"><table class="grid" id="grid"></table></div>
-    </section>
-
-    <section id="v-audit" class="view">
-      <h1>Audit log</h1><p class="muted">Every publish, approval, withdrawal and export.</p>
-      <div class="panel"><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody id="audit-rows"></tbody></table></div>
-    </section>
-
+    <div id="view"></div>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
 
 <script>
-// Sample state. A real build reads these from PostgreSQL.
+// ---------- Sample state. A real build reads these from PostgreSQL. ----------
+const STATUSES = ['New','Contacted','In conversation','Partner/Donor','Closed'];
+const OWNERS = ['Unassigned','Sample staff A','Sample staff B'];
 const S = {
-  user: null,
+  user: null, sel: 1, revTab: 'pending', pageSel: 'About: history', pageView: 'edit',
   inquiries: [
-    {id:1,name:'Sample Donor One',type:'Donor',status:'New',owner:'Unassigned',days:6,pillar:'Education',support:'Funding',msg:'Sample message: I would like to sponsor school fees for a few students. Who can I talk to?',notes:[],contacts:[],draft:''},
-    {id:2,name:'Sample University Team',type:'University',status:'Contacted',owner:'Sample staff A',days:2,pillar:'Jobs',support:'Student projects',msg:'Sample message: Our class can build a small inventory tool. How do we apply?',notes:['Sample note: sent the project board link.'],contacts:['Sample Professor, prof@example.edu'],draft:''},
-    {id:3,name:'Sample Foundation',type:'Funder',status:'In conversation',owner:'Sample staff B',days:1,pillar:'Basic needs',support:'Funding',msg:'Sample message: We fund clean water work. Please send your governance documents.',notes:[],contacts:[],draft:''},
-    {id:4,name:'Sample Business Owner',type:'Business',status:'New',owner:'Unassigned',days:0,pillar:'Jobs',support:'Expertise',msg:'Sample message: We can offer a few hours of bookkeeping mentoring a month.',notes:[],contacts:[],draft:''}
+    {id:1,name:'Sample Donor One',email:'donor1@example.com',type:'Donor',status:'New',owner:'Unassigned',days:6,pillar:'Education',support:'Funding',msg:'Sample message: I would like to sponsor school fees for a few students. Who can I talk to?',notes:[],contacts:[],draft:'',repeat:1,
+      ai:{type:'Donor',pillar:'Education',value:'Medium',spam:false,owner:'Sample staff A',done:false},tl:['Form submitted','Auto-reply sent to submitter','Notice sent to staff inbox']},
+    {id:2,name:'Sample University Team',email:'prof@example.edu',type:'University',status:'Contacted',owner:'Sample staff A',days:2,pillar:'Jobs',support:'Student projects',msg:'Sample message: Our class can build a small inventory tool. How do we apply?',notes:['Sample note: sent the project board link.'],contacts:['Sample Professor, prof@example.edu'],draft:'',repeat:2,
+      ai:{type:'University',pillar:'Jobs',value:'High',spam:false,owner:'Sample staff A',done:true},tl:['Form submitted','Auto-reply sent to submitter','Owner set to Sample staff A','Status set to Contacted']},
+    {id:3,name:'Sample Foundation',email:'grants@example.org',type:'Funder',status:'In conversation',owner:'Sample staff B',days:1,pillar:'Basic needs',support:'Funding',msg:'Sample message: We fund clean water work. Please send your governance documents.',notes:[],contacts:[],draft:'',repeat:1,
+      ai:{type:'Funder',pillar:'Basic needs',value:'High',spam:false,owner:'Sample staff B',done:true},tl:['Form submitted','Auto-reply sent to submitter']},
+    {id:4,name:'Win cash now',email:'x@spam.example',type:'Business',status:'New',owner:'Unassigned',days:0,pillar:'Jobs',support:'Expertise',msg:'Sample spam: Click this link to win money fast.',notes:[],contacts:[],draft:'',repeat:1,
+      ai:{type:'Business',pillar:'Jobs',value:'Low',spam:true,owner:'Unassigned',done:false},tl:['Form submitted']}
   ],
+  aiLog: [],
   entries: [
-    {id:'e1',kind:'Visit',project:'Sample WASH station, Honiara',who:'Sample field officer',note:'Sample note: tank installed, family trained.',photos:2,consent:'Recorded'},
-    {id:'e2',kind:'People served',project:'Sample school fees round',who:'Sample field officer',note:'Sample note: 40 students paid.',photos:0,consent:'Not needed'},
-    {id:'e3',kind:'Business metrics',project:'Sample cafe pilot',who:'Sample field officer',note:'Sample note: 4 staff, revenue 900, costs 1,100.',photos:1,consent:'Missing'}
+    {id:'e1',kind:'Visit',project:'Sample WASH station, Honiara',who:'Sample field officer',note:'Sample note: tank installed, family trained.',photos:2,consent:'Recorded',gps:'-9.43, 159.95',served:0,when:'1 Dec'},
+    {id:'e2',kind:'People served',project:'Sample school fees round',who:'Sample field officer',note:'Sample note: 40 students paid.',photos:0,consent:'Not needed',gps:'-9.44, 159.96',served:40,when:'1 Dec'},
+    {id:'e3',kind:'Business metrics',project:'Sample cafe pilot',who:'Sample field officer',note:'Sample note: 4 staff, revenue 900, costs 1,100.',photos:1,consent:'Missing',gps:'-9.44, 159.96',served:0,when:'30 Nov'}
   ],
-  approved: 12,
-  pageText: {'About: history':'Sample text. SR&C was founded in 2025 by a couple serving a mission in the Solomon Islands.','Our work: education':'Sample text. SR&C helps families pay school fees and keeps children in school.'},
-  draft: {}, history: {'About: history':['v2, Sample editor, 28 Nov','v1, Sample editor, 20 Nov'],'Our work: education':['v1, Sample editor, 20 Nov']},
-  consents: [{id:'c1',item:'Photo: water tank crew',by:'Sample guardian',on:'12 Nov',live:true},{id:'c2',item:'Story: school uniforms',by:'Sample parent',on:'14 Nov',live:true}],
-  audit: [['1 Dec 09:10','Sample admin','Exported CRM to CSV']],
-  sel: 1
+  decided: [], served: 310, approved: 12,
+  pageText: {'About: history':'Sample text. SR&C was founded in 2025 by a couple serving a mission in the Solomon Islands.','Our work: education':'Sample text. SR&C helps families pay school fees and keeps children in school.','Our businesses: cafe':'Sample text. A six-month pilot led by the SR&C women\'s team.'},
+  draft: {}, history: {'About: history':['v2, Sample editor, 28 Nov','v1, Sample editor, 20 Nov'],'Our work: education':['v1, Sample editor, 20 Nov'],'Our businesses: cafe':['v1, Sample editor, 22 Nov']},
+  oldText: {'About: history':{'v1, Sample editor, 20 Nov':'Sample text, first version.'}},
+  consents: [{id:'c1',item:'Photo: water tank crew',by:'Sample adult',child:false,on:'12 Nov',live:true},{id:'c2',item:'Photo: school uniforms',by:'Sample guardian',child:true,on:'14 Nov',live:true},{id:'c3',item:'Story: cafe team',by:'Sample adult',child:false,on:'16 Nov',live:false,why:'Asked to remove'}],
+  emails: {reply:'Hello {name},\n\nThank you for writing to Solomon Rise & Care Association (SR&C). A member of our staff will reply within five working days.\n\nSR&C',staff:'New inquiry #{id} from {name} <{email}>, type {type}.\n\n{message}'},
+  sent: [{to:'donor1@example.com',what:'Auto-reply',when:'26 Nov',ok:true},{to:'staff@example.org',what:'Staff notice',when:'26 Nov',ok:true},{to:'grants@example.org',what:'Auto-reply',when:'29 Nov',ok:false}],
+  users: [{name:'Sample admin',email:'admin@example.org',role:'admin',mfa:true},{name:'Sample staff A',email:'a@example.org',role:'editor',mfa:true},{name:'Sample staff B',email:'b@example.org',role:'viewer',mfa:false}],
+  audit: [['1 Dec 09:10','Sample admin','Exported CRM to CSV'],['30 Nov 16:02','Sample staff A','Published About: history']]
 };
 const $ = (s) => document.querySelector(s);
-const can = (a) => ({viewer:[],editor:['edit','review'],admin:['edit','review','export']}[S.user.role].includes(a));
-const log = (what) => { S.audit.unshift([new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), S.user.role, what]); };
-const toast = (m) => { const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,3500); };
-const esc = (s) => String(s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const noAccess = () => toast('Your role cannot do this. Ask an editor or admin.');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const can = (a) => ({viewer:[],editor:['edit','review'],admin:['edit','review','export','users','delete']}[S.user.role].includes(a));
+const log = (what) => S.audit.unshift([new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), S.user.email, what]);
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 4000); };
+const need = (a, msg) => { if (can(a)) return true; toast(msg || 'Your role cannot do this. Ask an editor or admin.'); return false; };
+const opts = (arr, v) => arr.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+const overdue = (i) => i.days >= 5 && i.status === 'New' && !i.ai.spam;
+const questions = (...q) => `<div class="q"><h3>Open questions for the team</h3><ul>${q.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
 
-// Login: step 1 email, step 2 MFA code
+// ---------- Login ----------
 $('#login-form').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!$('#step-2').hidden) {
-    if (!/^\d{6}$/.test($('#code').value)) { $('#code-err').textContent='Enter the 6 digits from your app.'; return; }
-    S.user = {email:$('#email').value, role:$('#role-pick').value};
-    $('#login').style.display='none'; $('#app').classList.add('on');
+    if (!/^\d{6}$/.test($('#code').value)) { $('#code-err').textContent = 'Enter the 6 digits from your app.'; return; }
+    S.user = {email: $('#email').value, role: $('#role-pick').value};
+    $('#login').style.display = 'none'; $('#app').classList.add('on');
     $('#who').textContent = S.user.email + ' (' + S.user.role + ')';
     route(); return;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#email').value)) { $('#login-err').textContent='Enter an email address like name@example.org.'; return; }
-  $('#step-1').hidden=true; $('#step-2').hidden=false; $('#code').focus();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#email').value)) { $('#login-err').textContent = 'Enter an email address like name@example.org.'; return; }
+  $('#step-1').hidden = true; $('#step-2').hidden = false; $('#code').focus();
 });
 $('#logout').addEventListener('click', () => location.reload());
 
-// Routing
+// ---------- Routing: each tab is one function that returns HTML ----------
+const VIEWS = {};
 function route() {
   if (!S.user) return;
   const v = (location.hash || '#today').slice(1);
-  document.querySelectorAll('.view').forEach((x) => x.classList.toggle('on', x.id==='v-'+v));
-  document.querySelectorAll('nav a[data-v]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.v===v) || a.removeAttribute('aria-current'));
-  document.querySelectorAll('nav a[data-v]').forEach((a) => { if (a.dataset.v===v) a.setAttribute('aria-current','page'); });
-  render();
+  const name = VIEWS[v] ? v : 'today';
+  document.querySelectorAll('nav a[data-v]').forEach((a) => a.dataset.v === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  draw(name);
+}
+function draw(name) {
+  name = name || draw.cur || (location.hash || '#today').slice(1);
+  draw.cur = name;
+  const keep = document.activeElement && document.activeElement.id;
+  $('#view').innerHTML = (VIEWS[name] || VIEWS.today)();
+  if (keep && $('#' + keep)) { const el = $('#' + keep); el.focus(); if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length); }
+  $('#n-inquiries').textContent = S.inquiries.filter((i) => i.status === 'New' && !i.ai.spam).length;
+  $('#n-review').textContent = S.entries.length;
+  $('#n-pages').textContent = Object.keys(S.draft).length;
+  if (VIEWS[name + '_after']) VIEWS[name + '_after']();
 }
 addEventListener('hashchange', route);
 
-const overdue = (i) => i.days >= 5 && i.status === 'New';
-function render() {
-  const late = S.inquiries.filter(overdue).length, fresh = S.inquiries.filter((i)=>i.status==='New').length;
-  $('#n-inq').textContent = fresh; $('#n-rev').textContent = S.entries.length;
-  $('#n-pg').textContent = Object.keys(S.draft).length || '';
-  $('#tiles').innerHTML =
-    `<a class="tile" href="#inquiries"><b>${fresh}</b>New inquiries</a>
-     <a class="tile tile--late" href="#inquiries"><b>${late}</b>No reply after 5 working days</a>
-     <a class="tile" href="#review"><b>${S.entries.length}</b>Field entries to review</a>
-     <a class="tile" href="#pages"><b>${Object.keys(S.draft).length}</b>Drafts to publish</a>`;
-  $('#urgent').innerHTML = (late ? S.inquiries.filter(overdue).map((i)=>`<p><span class="badge badge--late">Overdue</span> ${esc(i.name)}, ${i.days} days with no reply. <a href="#inquiries" data-open="${i.id}">Open</a></p>`).join('') : '') +
-    (S.entries.length ? `<p><span class="badge">Waiting</span> ${S.entries.length} field entries are not on the public site yet. <a href="#review">Review</a></p>` : '<p>Nothing urgent.</p>');
-  $('#asof').textContent = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  $('#numbers').innerHTML = `<tr><td>Approved field entries</td><td><b>${S.approved}</b></td></tr><tr><td>Pending review</td><td><b>${S.entries.length}</b></td></tr>`;
-  renderInquiries(); renderEntries(); renderPages(); renderConsents(); renderData();
-  $('#audit-rows').innerHTML = S.audit.map((r)=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
-}
-document.addEventListener('click', (e) => { const a=e.target.closest('[data-open]'); if (a) S.sel=+a.dataset.open; });
+// One delegated click and change handler. Buttons carry data-act and data-arg.
+const ACT = {};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && ACT[b.dataset.act]) ACT[b.dataset.act](b.dataset.arg, b); });
+document.addEventListener('change', (e) => { const b = e.target.closest('[data-chg]'); if (b && ACT[b.dataset.chg]) ACT[b.dataset.chg](b.value, b); });
+document.addEventListener('input', (e) => { const b = e.target.closest('[data-inp]'); if (b && ACT[b.dataset.inp]) ACT[b.dataset.inp](b.value, b); });
 
-// Inquiries: list + detail
-['#f-status','#f-type','#f-owner'].forEach((s)=>document.addEventListener('change',(e)=>{ if(e.target.matches(s)) renderInquiries(); }));
-function renderInquiries() {
-  const f = {status:$('#f-status').value,type:$('#f-type').value,owner:$('#f-owner').value};
-  const rows = S.inquiries.filter((i)=>(!f.status||i.status===f.status)&&(!f.type||i.type===f.type)&&(!f.owner||i.owner===f.owner));
-  $('#inq-list').innerHTML = rows.length ? rows.map((i)=>`<button class="row" role="listitem" aria-pressed="${i.id===S.sel}" data-id="${i.id}"><b>${esc(i.name)}</b>${overdue(i)?' <span class="badge badge--late">Overdue</span>':''}<br><span class="muted">${i.type} · ${i.status} · ${i.owner}</span></button>`).join('') : '<p style="padding:14px">No inquiries match these filters.</p>';
-  const i = S.inquiries.find((x)=>x.id===S.sel);
-  if (!i) { $('#inq-detail').innerHTML='<p>Choose an inquiry from the list.</p>'; return; }
-  const opt = (arr,v)=>arr.map((o)=>`<option${o===v?' selected':''}>${o}</option>`).join('');
-  $('#inq-detail').innerHTML = `
-    <h2>${esc(i.name)}</h2><p class="muted">${i.type} · ${i.pillar} · offers ${i.support} · ${i.days} days ago</p>
-    <p>${esc(i.msg)}</p>
-    <label for="d-status">Status</label><select id="d-status">${opt(['New','Contacted','In conversation','Partner/Donor','Closed'],i.status)}</select>
-    <label for="d-owner">Owner</label><select id="d-owner">${opt(['Unassigned','Sample staff A','Sample staff B'],i.owner)}</select>
-    <h3 style="margin-top:16px">Notes</h3>${i.notes.map((n)=>`<p>${esc(n)}</p>`).join('')||'<p class="muted">No notes yet.</p>'}
-    <label for="d-note">Add a note</label><input id="d-note"><p><button class="btn btn--ghost" id="add-note" type="button">Add note</button></p>
-    <h3>Other contacts at this organization</h3>${i.contacts.map((n)=>`<p>${esc(n)}</p>`).join('')||'<p class="muted">None yet.</p>'}
-    <label for="d-contact">Add a contact</label><input id="d-contact" placeholder="Name, email"><p><button class="btn btn--ghost" id="add-contact" type="button">Add contact</button></p>
-    <h3>Reply</h3>
-    <p><button class="btn btn--ghost" id="draft" type="button">Draft a reply</button></p>
-    <label for="d-reply">Reply (edit before sending)</label><textarea id="d-reply">${esc(i.draft)}</textarea>
-    <p class="hint">Drafts are suggestions. Nothing is sent until you press Send reply.</p>
-    <p><button class="btn" id="send" type="button">Send reply</button></p>`;
-}
-document.addEventListener('click', (e) => {
-  const row = e.target.closest('#inq-list .row'); if (row) { S.sel=+row.dataset.id; renderInquiries(); return; }
-  const i = S.inquiries.find((x)=>x.id===S.sel); const id = e.target.id;
-  if (id==='add-note'&&i) { if(!can('edit')) return noAccess(); const v=$('#d-note').value.trim(); if(!v) return toast('Write a note first.'); i.notes.push(v); log('Added a note to inquiry '+i.id); renderInquiries(); }
-  if (id==='add-contact'&&i) { if(!can('edit')) return noAccess(); const v=$('#d-contact').value.trim(); if(!v) return toast('Enter a name and email first.'); i.contacts.push(v); renderInquiries(); }
-  if (id==='draft'&&i) { i.draft=`Hello ${i.name},\n\nThank you for writing to SR&C. [Sample draft: answers the question above in two or three lines.]\n\nSR&C`; renderInquiries(); toast('Draft added. Edit it, then send.'); }
-  if (id==='send'&&i) { if(!can('edit')) return noAccess(); if(!$('#d-reply').value.trim()) return toast('Write or draft a reply first.'); i.status='Contacted'; i.days=0; i.draft=''; log('Sent a reply on inquiry '+i.id); toast('Reply sent. Status is now Contacted.'); render(); }
-  if (id==='export') { if(!can('export')) return toast('Only admins can export the CRM.'); log('Exported CRM to CSV'); toast('CSV downloaded. This was recorded in the audit log.'); render(); }
-});
-document.addEventListener('change', (e) => {
-  const i = S.inquiries.find((x)=>x.id===S.sel);
-  if (e.target.id==='d-status'&&i) { if(!can('edit')){ noAccess(); return renderInquiries(); } i.status=e.target.value; render(); }
-  if (e.target.id==='d-owner'&&i) { if(!can('edit')){ noAccess(); return renderInquiries(); } i.owner=e.target.value; render(); }
-});
+// ======================================================= TODAY
+VIEWS.today = () => {
+  const live = S.inquiries.filter((i) => !i.ai.spam);
+  const fresh = live.filter((i) => i.status === 'New').length, late = live.filter(overdue);
+  const byStatus = STATUSES.map((s) => [s, live.filter((i) => i.status === s).length]);
+  const max = Math.max(1, ...byStatus.map((x) => x[1]));
+  return `<h1>Today</h1><p class="muted">Three queues need a person. Nothing else is waiting.</p>
+  <div class="tiles">
+    <a class="tile" href="#inquiries"><b>${fresh}</b>New inquiries</a>
+    <a class="tile tile--late" href="#inquiries"><b>${late.length}</b>No reply after 5 working days</a>
+    <a class="tile" href="#review"><b>${S.entries.length}</b>Field entries to review</a>
+    <a class="tile" href="#pages"><b>${Object.keys(S.draft).length}</b>Drafts to publish</a></div>
+  <div class="two">
+    <div class="panel"><h2>Needs action first</h2>
+      ${late.map((i) => `<p><span class="badge badge--late">Overdue</span> ${esc(i.name)}, ${i.days} days with no reply. <a href="#inquiries" data-act="open" data-arg="${i.id}">Open</a></p>`).join('')}
+      ${S.entries.length ? `<p><span class="badge">Waiting</span> ${S.entries.length} field entries are not on the public site yet. <a href="#review">Review</a></p>` : ''}
+      ${!late.length && !S.entries.length ? '<p>Nothing urgent.</p>' : ''}</div>
+    <div class="panel"><h2>Inquiries by status</h2>
+      ${byStatus.map(([s, n]) => `<div class="bar"><span style="width:130px">${s}</span><i style="width:${Math.round(n / max * 160)}px"></i><b>${n}</b></div>`).join('')}
+      <p class="muted" style="margin-top:8px">Average first reply: 3.2 working days (Sample)</p></div></div>
+  <div class="two">
+    <div class="panel"><h2>Headline numbers</h2><p class="muted">Approved field entries only. As of ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}.</p>
+      <table><tbody><tr><td>Approved field entries</td><td><b>${S.approved}</b></td></tr><tr><td>People served (approved)</td><td><b>${S.served}</b></td></tr><tr><td>Pending review</td><td><b>${S.entries.length}</b></td></tr></tbody></table></div>
+    <div class="panel"><h2>Recent activity</h2>${S.audit.slice(0, 5).map((r) => `<p><span class="muted">${esc(r[0])}</span> ${esc(r[1])}: ${esc(r[2])}</p>`).join('')}<a href="#audit">All activity</a></div></div>
+  ${questions('Which numbers should board members see first? Inquiries by status is the sample metric for IS 403.','Should the page differ by role, for example viewers see numbers only?')}`;
+};
+ACT.open = (id) => { S.sel = +id; };
 
-// Review queue
-function renderEntries() {
-  $('#entries').innerHTML = S.entries.length ? S.entries.map((en)=>`<div class="panel"><h3>${en.kind}: ${esc(en.project)}</h3>
-    <p class="muted">${esc(en.who)} · ${en.photos} photos · Consent: ${en.consent}</p><p>${esc(en.note)}</p>
-    ${en.consent==='Missing'?'<p class="field-error">Photo consent is missing. Reject or ask the field officer to add it.</p>':''}
-    <button class="btn" data-approve="${en.id}" type="button">Approve entry</button> <button class="btn btn--danger" data-reject="${en.id}" type="button">Reject entry</button></div>`).join('') : '<div class="panel"><h2>Queue is empty</h2><p>New field entries appear here after they sync.</p></div>';
+// ======================================================= INQUIRIES
+const IQ = {status:'', type:'', owner:'', q:'', late:false, spam:false, sort:'oldest'};
+VIEWS.inquiries = () => {
+  let rows = S.inquiries.filter((i) => (IQ.spam ? i.ai.spam : !i.ai.spam) && (!IQ.status || i.status === IQ.status) && (!IQ.type || i.type === IQ.type) && (!IQ.owner || i.owner === IQ.owner)
+    && (!IQ.late || overdue(i)) && (!IQ.q || (i.name + i.email + i.msg).toLowerCase().includes(IQ.q.toLowerCase())));
+  rows.sort((a, b) => IQ.sort === 'oldest' ? b.days - a.days : a.days - b.days);
+  const i = S.inquiries.find((x) => x.id === S.sel);
+  return `<h1>Inquiries</h1>
+  <div class="filters">
+    <label for="f-q">Search</label><input id="f-q" data-inp="iqq" value="${esc(IQ.q)}" placeholder="Name, email or message" style="width:200px">
+    <label for="f-status">Status</label><select id="f-status" data-chg="iqf" data-k="status"><option value="">All</option>${opts(STATUSES, IQ.status)}</select>
+    <label for="f-type">Type</label><select id="f-type" data-chg="iqf" data-k="type"><option value="">All</option>${opts(['Donor','Funder','University','Business','Volunteer'], IQ.type)}</select>
+    <label for="f-owner">Owner</label><select id="f-owner" data-chg="iqf" data-k="owner"><option value="">All</option>${opts(OWNERS, IQ.owner)}</select>
+    <label for="f-sort">Sort</label><select id="f-sort" data-chg="iqf" data-k="sort"><option value="oldest"${IQ.sort==='oldest'?' selected':''}>Oldest first</option><option value="newest"${IQ.sort==='newest'?' selected':''}>Newest first</option></select>
+    <label><input type="checkbox" data-chg="iqc" data-k="late"${IQ.late?' checked':''}> Overdue only</label>
+    <label><input type="checkbox" data-chg="iqc" data-k="spam"${IQ.spam?' checked':''}> Show spam</label>
+    <button class="btn btn--ghost btn--sm" data-act="export">Export CSV</button>
+    <button class="btn btn--sm" data-act="newinq">New inquiry</button></div>
+  <div class="split">
+    <div class="list">${rows.length ? rows.map((r) => `<button class="row" data-act="pick" data-arg="${r.id}" aria-pressed="${r.id === S.sel}"><b>${esc(r.name)}</b> ${overdue(r) ? '<span class="badge badge--late">Overdue</span>' : ''}${r.ai.spam ? '<span class="badge badge--spam">Likely spam</span>' : ''}${r.repeat > 1 ? `<span class="badge">Repeat: ${r.repeat}</span>` : ''}<br><span class="muted">${r.type} · ${r.status} · ${r.owner} · ${r.days}d</span></button>`).join('') : '<p style="padding:14px">No inquiries match these filters.</p>'}</div>
+    <div class="panel" style="margin:0">${i ? detail(i) : '<p>Choose an inquiry from the list.</p>'}</div></div>
+  ${questions('How many staff will own inquiries? Is "Unassigned" allowed, or must every inquiry get an owner?','What counts as a repeat submitter: same email only, or also same organization?','Should staff be able to merge two contacts by hand?','Do we show a likely-spam list for review, or hide spam completely?')}`;
+};
+function detail(i) {
+  const a = i.ai;
+  return `<h2>${esc(i.name)}</h2><p class="muted">${esc(i.email)} · ${i.type} · ${i.pillar} · offers ${i.support} · ${i.days} days ago${i.repeat > 1 ? ` · submitter's ${i.repeat}th inquiry` : ''}</p>
+  <p>${esc(i.msg)}</p>
+  <div class="hint"><b>AI triage suggestion</b> (a draft: staff decide)<br>Type ${esc(a.type)} · Pillar ${esc(a.pillar)} · Likely value ${esc(a.value)} · ${a.spam ? '<b>Looks like spam</b>' : 'Not spam'} · Suggested owner ${esc(a.owner)}<br>
+    ${a.done ? '<span class="muted">Reviewed by staff.</span>' : `<button class="btn btn--sm" data-act="aiaccept" data-arg="${i.id}">Accept suggestion</button> <button class="btn btn--ghost btn--sm" data-act="aioverride" data-arg="${i.id}">Override</button>`}</div>
+  <label for="d-status">Status</label><select id="d-status" data-chg="setstatus">${opts(STATUSES, i.status)}</select>
+  <label for="d-owner">Owner</label><select id="d-owner" data-chg="setowner">${opts(OWNERS, i.owner)}</select>
+  <h3>Notes</h3>${i.notes.map((n) => `<p>${esc(n)}</p>`).join('') || '<p class="muted">No notes yet.</p>'}
+  <label for="d-note">Add a note</label><input id="d-note"><p><button class="btn btn--ghost btn--sm" data-act="addnote" style="margin-top:6px">Add note</button></p>
+  <h3>Other contacts at this organization</h3>${i.contacts.map((n) => `<p>${esc(n)}</p>`).join('') || '<p class="muted">None yet.</p>'}
+  <label for="d-contact">Add a contact</label><input id="d-contact" placeholder="Name, email"><p><button class="btn btn--ghost btn--sm" data-act="addcontact" style="margin-top:6px">Add contact</button></p>
+  <h3>Reply</h3><p><button class="btn btn--ghost btn--sm" data-act="draft">Draft a reply</button></p>
+  <label for="d-reply">Reply (edit before sending)</label><textarea id="d-reply">${esc(i.draft)}</textarea>
+  <p class="hint">Drafts are suggestions. Nothing is sent until you press Send reply.</p><p><button class="btn" data-act="send">Send reply</button></p>
+  <h3>Timeline</h3><div class="tl">${i.tl.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
 }
-document.addEventListener('click', (e) => {
-  const a=e.target.dataset.approve, r=e.target.dataset.reject; if(!a&&!r) return;
-  if(!can('review')) return noAccess();
-  const en=S.entries.find((x)=>x.id===(a||r));
-  if (a && en.consent==='Missing') return toast('Cannot approve: photo consent is missing.');
-  S.entries=S.entries.filter((x)=>x!==en);
-  if (a) { S.approved++; log('Approved entry: '+en.project); toast('Approved. Public numbers now include it.'); } else { log('Rejected entry: '+en.project); toast('Rejected. It stays off the public site.'); }
-  render();
-});
+const cur = () => S.inquiries.find((x) => x.id === S.sel);
+ACT.pick = (id) => { S.sel = +id; draw(); };
+ACT.iqq = (v) => { IQ.q = v; draw(); };
+ACT.iqf = (v, el) => { IQ[el.dataset.k] = v; draw(); };
+ACT.iqc = (v, el) => { IQ[el.dataset.k] = el.checked; draw(); };
+ACT.setstatus = (v) => { if (!need('edit')) return draw(); const i = cur(); i.status = v; i.tl.push('Status set to ' + v); log('Set inquiry ' + i.id + ' to ' + v); draw(); };
+ACT.setowner = (v) => { if (!need('edit')) return draw(); const i = cur(); i.owner = v; i.tl.push('Owner set to ' + v); if (v !== 'Unassigned') i.tl.push('Notice sent to ' + v); log('Assigned inquiry ' + i.id + ' to ' + v); toast(v === 'Unassigned' ? 'Owner cleared.' : v + ' was notified by email.'); draw(); };
+ACT.addnote = () => { if (!need('edit')) return; const v = $('#d-note').value.trim(); if (!v) return toast('Write a note first.'); cur().notes.push(v); log('Added a note to inquiry ' + S.sel); draw(); };
+ACT.addcontact = () => { if (!need('edit')) return; const v = $('#d-contact').value.trim(); if (!v) return toast('Enter a name and email first.'); cur().contacts.push(v); draw(); };
+ACT.draft = () => { const i = cur(); i.draft = `Hello ${i.name},\n\nThank you for writing to SR&C. [Sample AI draft: answers the question above in two or three lines.]\n\nSR&C`; i.tl.push('AI draft reply created'); draw(); toast('Draft added. Edit it, then send.'); };
+ACT.send = () => { if (!need('edit')) return; const i = cur(), t = $('#d-reply').value.trim(); if (!t) return toast('Write or draft a reply first.'); i.status = 'Contacted'; i.days = 0; i.draft = ''; i.tl.push('Reply sent by staff'); S.sent.unshift({to:i.email,what:'Staff reply',when:'today',ok:true}); log('Sent a reply on inquiry ' + i.id); toast('Reply sent. Status is now Contacted.'); draw(); };
+ACT.aiaccept = () => { if (!need('edit')) return; const i = cur(); i.ai.done = true; i.owner = i.ai.owner; i.tl.push('Staff accepted AI triage'); S.aiLog.push([i.id, 'accepted']); log('Accepted AI triage on inquiry ' + i.id); draw(); };
+ACT.aioverride = () => { if (!need('edit')) return; const i = cur(); i.ai.done = true; i.ai.spam = !i.ai.spam; i.tl.push('Staff overrode AI triage (logged for accuracy)'); S.aiLog.push([i.id, 'overridden']); log('Overrode AI triage on inquiry ' + i.id); toast('Override logged. This measures AI accuracy.'); draw(); };
+ACT.export = () => { if (!need('export', 'Only admins can export the CRM.')) return; log('Exported CRM to CSV'); toast('CSV downloaded. This was recorded in the audit log.'); };
+ACT.newinq = () => { if (!need('edit')) return; const id = Math.max(...S.inquiries.map((x) => x.id)) + 1; S.inquiries.push({id,name:'Sample phone caller',email:'caller@example.com',type:'Donor',status:'New',owner:'Unassigned',days:0,pillar:'Education',support:'Funding',msg:'Sample: entered by staff after a phone call.',notes:[],contacts:[],draft:'',repeat:1,ai:{type:'Donor',pillar:'Education',value:'Low',spam:false,owner:'Unassigned',done:false},tl:['Entered by staff']}); S.sel = id; log('Added inquiry ' + id + ' by hand'); draw(); };
 
-// Pages: draft, publish, history
-function renderPages() {
-  const p=$('#page-pick').value;
-  if (document.activeElement!==$('#page-text')) $('#page-text').value = S.draft[p] ?? S.pageText[p];
-  $('#draft-state').textContent = S.draft[p] !== undefined ? 'Draft saved. Not live yet.' : 'Live version shown.';
-  $('#history').innerHTML = (S.history[p]||[]).map((h)=>`<li>${esc(h)}</li>`).join('');
-}
-$('#page-pick').addEventListener('change', () => { $('#page-text').blur(); renderPages(); });
-$('#save-draft').addEventListener('click', () => { if(!can('edit')) return noAccess(); S.draft[$('#page-pick').value]=$('#page-text').value; log('Saved a draft of '+$('#page-pick').value); toast('Draft saved.'); render(); });
-$('#publish').addEventListener('click', () => {
-  if(!can('edit')) return noAccess(); const p=$('#page-pick').value; const t=$('#page-text').value.trim();
-  if(!t) return toast('The page cannot be empty.');
-  S.pageText[p]=t; delete S.draft[p]; S.history[p].unshift('v'+(S.history[p].length+1)+', '+S.user.role+', today'); log('Published '+p); toast('Published. The public page shows the new text.'); render();
-});
-function renderConsents() {
-  $('#consents').innerHTML = S.consents.map((c)=>`<p><b>${esc(c.item)}</b> ${c.live?'<span class="badge badge--ok">On public site</span>':'<span class="badge">Withdrawn</span>'}<br><span class="muted">Given by ${esc(c.by)} on ${c.on}</span><br>${c.live?`<button class="btn btn--danger" data-withdraw="${c.id}" type="button">Withdraw item</button>`:''}</p>`).join('');
-}
-document.addEventListener('click', (e) => { const w=e.target.dataset.withdraw; if(!w) return; if(!can('edit')) return noAccess();
-  const c=S.consents.find((x)=>x.id===w); c.live=false; log('Withdrew consent item: '+c.item); toast('Withdrawn. It is off the public site.'); render(); });
+// ======================================================= REVIEW QUEUE
+VIEWS.review = () => {
+  const list = S.revTab === 'pending' ? S.entries : S.decided;
+  return `<h1>Review queue</h1><p class="muted">Field entries stay off the public site until someone approves them.</p>
+  <div class="seg" role="group" aria-label="Queue"><button data-act="revtab" data-arg="pending" aria-pressed="${S.revTab === 'pending'}">Pending (${S.entries.length})</button><button data-act="revtab" data-arg="done" aria-pressed="${S.revTab === 'done'}">Decided (${S.decided.length})</button></div>
+  ${S.revTab === 'pending' && S.entries.length ? `<p style="margin-top:12px"><button class="btn btn--ghost btn--sm" data-act="approveall">Approve all with consent OK</button></p>` : ''}
+  ${list.length ? list.map((en) => `<div class="panel"><h3 style="margin-top:0">${esc(en.kind)}: ${esc(en.project)} ${en.verdict ? `<span class="badge ${en.verdict === 'Approved' ? 'badge--ok' : ''}">${en.verdict}</span>` : ''}</h3>
+    <p class="muted">${esc(en.who)} · ${esc(en.when)} · GPS ${esc(en.gps)} · Consent: ${esc(en.consent)}</p><p>${esc(en.note)}</p>
+    <p>${Array.from({length: en.photos}, (_, n) => `<span class="photo">Photo ${n + 1}</span>`).join('') || '<span class="muted">No photos</span>'}</p>
+    ${en.verdict ? (en.reason ? `<p class="muted">Reason: ${esc(en.reason)}</p>` : '') : `
+    ${en.consent === 'Missing' ? '<p class="field-error">Photo consent is missing. Reject it or ask the field officer to add it.</p>' : ''}
+    <p class="muted">${en.served ? `Approving adds ${en.served} to "people served" on the public site.` : 'Approving shows this on the impact map and project page.'}</p>
+    <button class="btn" data-act="approve" data-arg="${en.id}">Approve entry</button> <button class="btn btn--danger" data-act="reject" data-arg="${en.id}">Reject entry</button>`}</div>`).join('') : `<div class="panel"><h2>${S.revTab === 'pending' ? 'Queue is empty' : 'Nothing decided yet'}</h2><p>${S.revTab === 'pending' ? 'New field entries appear here after they sync.' : 'Approved and rejected entries are listed here.'}</p></div>`}
+  ${questions('Who may approve: editors and admins, or only admins?','Does an approved entry ever get taken back? If yes, how does it leave the public numbers?','Should a rejection reason be required, and does the field officer see it?','When two people edited the same entry offline, is that decided here or in the field app?')}`;
+};
+ACT.revtab = (t) => { S.revTab = t; draw(); };
+const decide = (id, verdict, reason) => { const en = S.entries.find((x) => x.id === id); S.entries = S.entries.filter((x) => x !== en); S.decided.unshift({...en, verdict, reason}); if (verdict === 'Approved') { S.approved++; S.served += en.served; } log(verdict + ' entry: ' + en.project); };
+ACT.approve = (id) => { if (!need('review')) return; if (S.entries.find((x) => x.id === id).consent === 'Missing') return toast('Cannot approve: photo consent is missing.'); decide(id, 'Approved'); toast('Approved. Public numbers now include it.'); draw(); };
+ACT.reject = (id) => { if (!need('review')) return; const r = prompt('Why is this entry rejected? The field officer will see this.'); if (r === null) return; if (!r.trim()) return toast('Write a reason first.'); decide(id, 'Rejected', r.trim()); toast('Rejected. It stays off the public site.'); draw(); };
+ACT.approveall = () => { if (!need('review')) return; const ok = S.entries.filter((x) => x.consent !== 'Missing'); ok.forEach((x) => decide(x.id, 'Approved')); toast(ok.length + ' approved. Entries with missing consent stayed in the queue.'); draw(); };
 
-// Data tables: one entry per table in the database. Columns and keys follow db/migrations.
+// ======================================================= PAGES AND CONSENT
+VIEWS.pages = () => {
+  const p = S.pageSel, text = S.draft[p] ?? S.pageText[p], hist = S.history[p] || [];
+  return `<h1>Pages and consent</h1>
+  <div class="split"><div class="panel" style="margin:0">
+    <h2>Edit a page</h2>
+    <label for="page-pick">Page</label><select id="page-pick" data-chg="pagepick">${opts(Object.keys(S.pageText), p)}${''}</select>
+    <p style="margin-top:8px">${S.draft[p] !== undefined ? '<span class="badge">Draft, not live</span>' : '<span class="badge badge--ok">Live</span>'}</p>
+    <div class="seg" role="group" aria-label="Mode"><button data-act="pgview" data-arg="edit" aria-pressed="${S.pageView === 'edit'}">Edit</button><button data-act="pgview" data-arg="preview" aria-pressed="${S.pageView === 'preview'}">Preview</button></div>
+    ${S.pageView === 'edit' ? `<label for="page-text">Text</label><textarea id="page-text">${esc(text)}</textarea>` : `<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">${esc(p)}</h3><p>${esc(text)}</p><p class="muted">Preview of how the public page will read.</p></div>`}
+    <p><button class="btn btn--ghost" data-act="savedraft">Save draft</button> <button class="btn" data-act="publish">Publish</button></p>
+    <h3>Version history</h3>${hist.map((h) => `<p>${esc(h)} ${S.oldText[p] && S.oldText[p][h] ? `<button class="btn btn--ghost btn--sm" data-act="restore" data-arg="${esc(h)}">Restore as draft</button>` : ''}</p>`).join('')}
+  </div><div class="panel" style="margin:0"><h2>Consent records</h2>
+    <p class="muted">Withdrawing an item removes it from the public site. Photos of children need a guardian.</p>
+    ${S.consents.map((c) => `<p><b>${esc(c.item)}</b> ${c.live ? '<span class="badge badge--ok">On public site</span>' : '<span class="badge">Withdrawn</span>'}${c.child ? ' <span class="badge">Child, guardian</span>' : ''}<br><span class="muted">Given by ${esc(c.by)} on ${esc(c.on)}${c.why ? '. Reason: ' + esc(c.why) : ''}</span><br>${c.live ? `<button class="btn btn--danger btn--sm" data-act="withdraw" data-arg="${c.id}">Withdraw item</button>` : ''}</p>`).join('')}
+    <h3>Record new consent</h3>
+    <label for="c-item">Photo or story</label><input id="c-item" placeholder="Photo: market stall">
+    <label for="c-by">Given by</label><input id="c-by" placeholder="Name of the person or guardian">
+    <label><input type="checkbox" id="c-child"> The person is a child (guardian must give consent)</label>
+    <p><button class="btn btn--ghost btn--sm" data-act="addconsent">Record consent</button></p></div></div>
+  ${questions('Which parts of a page can staff edit: whole page text, or only set blocks such as the hero line, results and stories?','Who publishes: editors and admins both, or do editors submit and admins publish?','How do photos get uploaded and resized here, and who checks the 1 MB limit?','Is consent recorded here, in the field app, or both?')}`;
+};
+ACT.pagepick = (v) => { S.pageSel = v; draw(); };
+ACT.pgview = (v) => { const t = $('#page-text'); if (t) S.draft[S.pageSel] = t.value; S.pageView = v; draw(); };
+const grab = () => { const t = $('#page-text'); return t ? t.value : (S.draft[S.pageSel] ?? S.pageText[S.pageSel]); };
+ACT.savedraft = () => { if (!need('edit')) return; S.draft[S.pageSel] = grab(); log('Saved a draft of ' + S.pageSel); toast('Draft saved. Not live yet.'); draw(); };
+ACT.publish = () => { if (!need('edit')) return; const p = S.pageSel, t = grab().trim(); if (!t) return toast('The page cannot be empty.'); (S.oldText[p] = S.oldText[p] || {})[S.history[p][0]] = S.pageText[p]; S.pageText[p] = t; delete S.draft[p]; S.history[p].unshift('v' + (S.history[p].length + 1) + ', ' + S.user.role + ', today'); log('Published ' + p); toast('Published. The public page shows the new text.'); draw(); };
+ACT.restore = (h) => { if (!need('edit')) return; S.draft[S.pageSel] = S.oldText[S.pageSel][h]; toast('Old version loaded as a draft. Publish to make it live.'); draw(); };
+ACT.withdraw = (id) => { if (!need('edit')) return; const c = S.consents.find((x) => x.id === id), r = prompt('Why is consent withdrawn?'); if (r === null) return; c.live = false; c.why = r.trim() || 'No reason given'; log('Withdrew consent item: ' + c.item); toast('Withdrawn. It is off the public site.'); draw(); };
+ACT.addconsent = () => { if (!need('edit')) return; const item = $('#c-item').value.trim(), by = $('#c-by').value.trim(); if (!item || !by) return toast('Enter the item and who gave consent.'); S.consents.push({id:'c' + (S.consents.length + 1),item,by,child:$('#c-child').checked,on:'today',live:true}); log('Recorded consent: ' + item); draw(); };
+
+// ======================================================= DATA TABLES
 const T = {
   pillars:{pk:'pillar_id',cols:[['pillar_id','int'],['slug','text'],['name','text'],['sort_order','int']],rows:[[1,'education','Education',1],[2,'basic-needs','Basic human needs',2],[3,'jobs','Job creation',3]]},
   projects:{pk:'project_id',cols:[['project_id','int'],['kind','project | business'],['name','text'],['pillar_id','FK pillars'],['province','text'],['latitude','decimal'],['longitude','decimal'],['is_sample','bool']],rows:[[1,'project','Sample WASH station, Honiara',2,'Guadalcanal',-9.43,159.95,true],[2,'business','Sample cafe pilot',3,'Guadalcanal',-9.44,159.96,true]]},
@@ -340,65 +348,83 @@ const T = {
   inquiry_pillars:{pk:null,cols:[['inquiry_id','FK inquiries'],['pillar_id','FK pillars']],rows:[[1,1],[2,3]]},
   inquiry_support_types:{pk:null,cols:[['inquiry_id','FK inquiries'],['support_type','funding | student_projects | mentoring | expertise | in_kind']],rows:[[1,'funding'],[2,'student_projects']]}
 };
-let tbl = 'inquiries', sortBy = null, sortDir = 1, editing = null;
-function renderData() {
-  const pick = $('#tbl-pick');
-  if (!pick.options.length) pick.innerHTML = Object.keys(T).map((k) => `<option value="${k}">${k}</option>`).join('');
-  pick.value = tbl;
-  const t = T[tbl], q = $('#tbl-find').value.toLowerCase();
+const D = {tbl:'inquiries', sortBy:null, dir:1, edit:null, q:'', hidden:{}};
+const fkLabel = (col, v) => { const m = /^FK (\w+)/.exec(col[1]); if (!m || v === '') return esc(v); const t = T[m[1]], r = t && t.rows.find((x) => String(x[0]) === String(v)); const name = r && (r[2] ?? r[1]); return esc(v) + (name ? ` <span class="muted">· ${esc(name)}</span>` : ''); };
+VIEWS.data = () => {
+  const t = T[D.tbl], q = D.q.toLowerCase();
   const idx = t.rows.map((r, i) => i).filter((i) => !q || t.rows[i].join(' ').toLowerCase().includes(q));
-  if (sortBy !== null) idx.sort((a, b) => String(t.rows[a][sortBy]).localeCompare(String(t.rows[b][sortBy]), undefined, {numeric: true}) * sortDir);
-  $('#tbl-meta').textContent = `${idx.length} of ${t.rows.length} rows. ` + (t.pk ? 'Key: ' + t.pk : 'Linking table: the two columns together are the key.');
-  $('#tbl-add').setAttribute('aria-disabled', !can('edit'));
-  const head = t.cols.map((c, j) => `<th data-sort="${j}">${c[0]}${sortBy === j ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}<small>${esc(c[1])}</small></th>`).join('');
-  const body = idx.map((i) => {
-    const cells = t.rows[i].map((v, j) => {
-      if (editing && editing[0] === i && editing[1] === j) {
-        const type = t.cols[j][1], choices = type.includes('|') ? type.split('|').map((x) => x.trim()) : null;
-        return '<td>' + (choices ? `<select id="cell">${choices.map((c) => `<option${c === v ? ' selected' : ''}>${c}</option>`).join('')}</select>` : `<input id="cell" value="${esc(v)}">`) + '</td>';
-      }
-      return `<td class="${t.cols[j][0] === t.pk ? 'key' : 'edit'}" ${t.cols[j][0] === t.pk ? '' : `data-cell="${i},${j}"`}>${esc(v)}</td>`;
-    }).join('');
-    return `<tr><td><button class="btn btn--danger" style="padding:2px 10px" data-del="${i}" type="button">Delete</button></td>${cells}</tr>`;
-  }).join('');
-  $('#grid').innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody>`;
-  const c = $('#cell'); if (c) c.focus();
-}
-function commitCell() {
-  if (!editing) return;
-  const [i, j] = editing, v = $('#cell').value; editing = null;
-  if (String(T[tbl].rows[i][j]) !== v) { T[tbl].rows[i][j] = v; log(`Edited ${tbl}.${T[tbl].cols[j][0]}, row ${i + 1}`); toast('Saved.'); }
-  renderData();
-}
-document.addEventListener('click', (e) => {
-  if (e.target.id === 'cell') return;
-  if (editing && !e.target.closest('[data-cell]')) commitCell();
-  const th = e.target.closest('[data-sort]');
-  if (th) { const j = +th.dataset.sort; sortDir = sortBy === j ? -sortDir : 1; sortBy = j; return renderData(); }
-  const cell = e.target.closest('[data-cell]');
-  if (cell) { if (!can('edit')) return toast('Viewers can read tables but not edit them.'); editing = cell.dataset.cell.split(',').map(Number); return renderData(); }
-  const d = e.target.dataset.del;
-  if (d !== undefined) {
-    if (!can('export')) return toast('Only admins can delete rows.');
-    if (!confirm('Delete this row from ' + tbl + '? This cannot be undone.')) return;
-    T[tbl].rows.splice(+d, 1); log('Deleted a row from ' + tbl); toast('Row deleted.'); return render();
-  }
-  if (e.target.id === 'tbl-add') {
-    if (!can('edit')) return toast('Viewers can read tables but not edit them.');
-    const t = T[tbl], next = t.pk && typeof t.rows[0]?.[0] === 'number' ? Math.max(0, ...t.rows.map((r) => +r[0])) + 1 : '';
-    t.rows.push(t.cols.map((c, j) => (j === 0 && t.pk ? next : ''))); log('Added a row to ' + tbl); toast('Row added. Click its cells to fill them in.'); render();
-  }
-});
-document.addEventListener('keydown', (e) => {
-  if (e.target.id !== 'cell') return;
-  if (e.key === 'Enter') commitCell();
-  if (e.key === 'Escape') { editing = null; renderData(); }
-});
-document.addEventListener('change', (e) => {
-  if (e.target.id === 'tbl-pick') { tbl = e.target.value; sortBy = null; editing = null; renderData(); }
-  if (e.target.id === 'cell') commitCell();
-});
-document.addEventListener('input', (e) => { if (e.target.id === 'tbl-find') renderData(); });
+  if (D.sortBy !== null) idx.sort((a, b) => String(t.rows[a][D.sortBy]).localeCompare(String(t.rows[b][D.sortBy]), undefined, {numeric: true}) * D.dir);
+  const vis = t.cols.map((c, j) => j).filter((j) => !D.hidden[D.tbl + j]);
+  const head = vis.map((j) => `<th data-act="sort" data-arg="${j}">${t.cols[j][0]}${D.sortBy === j ? (D.dir > 0 ? ' ▲' : ' ▼') : ''}<small>${esc(t.cols[j][1])}</small></th>`).join('');
+  const body = idx.map((i) => `<tr><td><button class="btn btn--danger btn--sm" data-act="del" data-arg="${i}">Delete</button></td>${vis.map((j) => {
+    const v = t.rows[i][j], col = t.cols[j];
+    if (D.edit && D.edit[0] === i && D.edit[1] === j) { const ch = col[1].includes('|') ? col[1].split('|').map((x) => x.trim()) : null; return '<td>' + (ch ? `<select id="cell" data-chg="cell">${opts(ch, String(v))}</select>` : `<input id="cell" value="${esc(v)}" data-chg="cell">`) + '</td>'; }
+    return col[0] === t.pk ? `<td class="key">${esc(v)}</td>` : `<td class="edit" data-act="cell" data-arg="${i},${j}">${fkLabel(col, v)}</td>`; }).join('')}</tr>`).join('');
+  return `<h1>Data tables</h1><p class="muted">Every table in the database. Click a cell to edit it. Keys are fixed. Deleting is for admins.</p>
+  <div class="filters"><label for="tbl-pick">Table</label><select id="tbl-pick" data-chg="tblpick">${opts(Object.keys(T), D.tbl)}</select>
+    <label for="tbl-find">Find</label><input id="tbl-find" data-inp="tblfind" value="${esc(D.q)}" placeholder="Type to filter rows" style="width:200px">
+    <button class="btn" data-act="addrow">Add row</button><button class="btn btn--ghost btn--sm" data-act="tblexport">Export table CSV</button></div>
+  <div class="filters"><span class="muted">Columns:</span>${t.cols.map((c, j) => `<label><input type="checkbox" data-chg="colshow" data-j="${j}"${D.hidden[D.tbl + j] ? '' : ' checked'}> ${c[0]}</label>`).join(' ')}</div>
+  <p class="muted">${idx.length} of ${t.rows.length} rows. ${t.pk ? 'Key: ' + t.pk : 'Linking table: the two columns together are the key.'}</p>
+  <div class="gridwrap"><table class="grid"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
+  ${questions('Which tables should editors be allowed to change? Contacts and inquiries hold personal details.','Do staff need to add whole new tables, or only rows in these ones?','Should deleting a row that others point to be blocked, or delete the linked rows too?','Is CSV export per table needed beyond the CRM export?')}`;
+};
+ACT.tblpick = (v) => { D.tbl = v; D.sortBy = null; D.edit = null; D.q = ''; draw(); };
+ACT.tblfind = (v) => { D.q = v; draw(); };
+ACT.colshow = (v, el) => { D.hidden[D.tbl + el.dataset.j] = !el.checked; draw(); };
+ACT.sort = (j) => { j = +j; D.dir = D.sortBy === j ? -D.dir : 1; D.sortBy = j; draw(); };
+ACT.cell = (a) => { if (!need('edit', 'Viewers can read tables but not edit them.')) return; D.edit = a.split(',').map(Number); draw(); };
+ACT.del = (i) => { if (!need('delete', 'Only admins can delete rows.')) return; if (!confirm('Delete this row from ' + D.tbl + '? This cannot be undone.')) return; T[D.tbl].rows.splice(+i, 1); log('Deleted a row from ' + D.tbl); toast('Row deleted.'); draw(); };
+ACT.addrow = () => { if (!need('edit', 'Viewers can read tables but not edit them.')) return; const t = T[D.tbl], n = t.pk && typeof t.rows[0]?.[0] === 'number' ? Math.max(0, ...t.rows.map((r) => +r[0])) + 1 : ''; t.rows.push(t.cols.map((c, j) => j === 0 && t.pk ? n : '')); log('Added a row to ' + D.tbl); toast('Row added. Click its cells to fill them in.'); draw(); };
+ACT.tblexport = () => { if (!need('export', 'Only admins can export.')) return; log('Exported table ' + D.tbl + ' to CSV'); toast('CSV downloaded. This was recorded in the audit log.'); draw(); };
+// A cell edit is committed on change; the generic handler above maps data-chg="cell" here.
+ACT.cell = ((open) => (v, el) => { if (el && el.id === 'cell') { const [i, j] = D.edit; D.edit = null; const t = T[D.tbl]; if (String(t.rows[i][j]) !== v) { t.rows[i][j] = v; log('Edited ' + D.tbl + '.' + t.cols[j][0] + ', row ' + (i + 1)); toast('Saved.'); } return draw(); } open(v); })(ACT.cell);
+document.addEventListener('keydown', (e) => { if (e.target.id === 'cell' && e.key === 'Escape') { D.edit = null; draw(); } });
+
+// ======================================================= EMAILS
+VIEWS.emails = () => `<h1>Emails</h1><p class="muted">What visitors and staff receive, and what was sent.</p>
+  <div class="two"><div class="panel"><h2>Auto-reply to the submitter</h2>
+    <label for="em-reply">Text (use {name})</label><textarea id="em-reply" data-inp="emreply">${esc(S.emails.reply)}</textarea>
+    <h3>Preview</h3><div class="hint" style="white-space:pre-wrap">${esc(S.emails.reply.replace('{name}', 'Sample Donor One'))}</div></div>
+  <div class="panel"><h2>Notice to staff</h2>
+    <label for="em-staff">Text (use {id} {name} {email} {type} {message})</label><textarea id="em-staff" data-inp="emstaff">${esc(S.emails.staff)}</textarea>
+    <p><button class="btn" data-act="saveemail">Save wording</button></p></div></div>
+  <div class="panel"><h2>Sent and failed</h2><table><thead><tr><th>To</th><th>What</th><th>When</th><th>Result</th><th></th></tr></thead><tbody>
+    ${S.sent.map((s, n) => `<tr><td>${esc(s.to)}</td><td>${esc(s.what)}</td><td>${esc(s.when)}</td><td>${s.ok ? '<span class="badge badge--ok">Sent</span>' : '<span class="badge badge--late">Failed</span>'}</td><td>${s.ok ? '' : `<button class="btn btn--ghost btn--sm" data-act="resend" data-arg="${n}">Send again</button>`}</td></tr>`).join('')}</tbody></table></div>
+  ${questions('Can staff change the wording, or is it fixed in code?','Do failed emails need a retry button, or an alert to an admin?','Which address do replies come from: a shared SR&C inbox or the owner\'s own?')}`;
+ACT.emreply = (v) => { S.emails.reply = v; const h = document.querySelector('#view .hint'); if (h) h.textContent = v.replace('{name}', 'Sample Donor One'); };
+ACT.emstaff = (v) => { S.emails.staff = v; };
+ACT.saveemail = () => { if (!need('edit')) return; log('Changed email wording'); toast('Wording saved.'); };
+ACT.resend = (n) => { if (!need('edit')) return; S.sent[+n].ok = true; S.sent[+n].when = 'today'; log('Re-sent an email to ' + S.sent[+n].to); toast('Sent again.'); draw(); };
+
+// ======================================================= STAFF ACCOUNTS
+VIEWS.users = () => !can('users') ? `<h1>Staff accounts</h1><div class="panel"><h2>Admins only</h2><p>Ask an admin to change who can sign in.</p></div>` :
+  `<h1>Staff accounts</h1><p class="muted">Who can sign in, and what they can do.</p>
+  <div class="panel"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th></th></tr></thead><tbody>
+  ${S.users.map((u, n) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><select data-chg="urole" data-n="${n}" aria-label="Role for ${esc(u.name)}">${opts(['admin','editor','viewer'], u.role)}</select></td><td>${u.mfa ? '<span class="badge badge--ok">On</span>' : '<span class="badge badge--late">Not set up</span>'}</td><td><button class="btn btn--danger btn--sm" data-act="rmuser" data-arg="${n}">Remove</button></td></tr>`).join('')}</tbody></table>
+  <h3>Invite someone</h3><label for="u-email">Email</label><input id="u-email" type="email" placeholder="name@example.org" style="max-width:320px"><p><button class="btn" data-act="invite" style="margin-top:8px">Send invite</button></p></div>
+  <div class="panel"><h2>What each role can do</h2><table><thead><tr><th></th><th>Admin</th><th>Editor</th><th>Viewer</th></tr></thead><tbody>
+  <tr><td>View everything</td><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><td>Reply, add notes, edit pages and rows</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Approve field entries</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><td>Export CSV, delete rows, manage staff</td><td>Yes</td><td>No</td><td>No</td></tr></tbody></table></div>
+  ${questions('Do viewers exist for a real reason, such as board members who only read?','Is MFA required for every role, or only admins and editors?','Who is the first admin, and how is that account created?')}`;
+ACT.urole = (v, el) => { const u = S.users[+el.dataset.n]; u.role = v; log('Changed role of ' + u.email + ' to ' + v); toast('Role changed.'); };
+ACT.rmuser = (n) => { const u = S.users[+n]; if (!confirm('Remove ' + u.name + '? They can no longer sign in.')) return; S.users.splice(+n, 1); log('Removed ' + u.email); toast('Account removed.'); draw(); };
+ACT.invite = () => { const v = $('#u-email').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return toast('Enter an email address like name@example.org.'); S.users.push({name:'Invited',email:v,role:'viewer',mfa:false}); log('Invited ' + v); toast('Invite sent. They start as a viewer.'); draw(); };
+
+// ======================================================= AUDIT LOG
+const A = {who:'', q:''};
+VIEWS.audit = () => {
+  const rows = S.audit.filter((r) => (!A.who || r[1] === A.who) && (!A.q || r[2].toLowerCase().includes(A.q.toLowerCase())));
+  return `<h1>Audit log</h1><p class="muted">Every publish, approval, withdrawal, edit and export.</p>
+  <div class="filters"><label for="a-who">Who</label><select id="a-who" data-chg="awho"><option value="">Everyone</option>${opts([...new Set(S.audit.map((r) => r[1]))], A.who)}</select>
+    <label for="a-q">Find</label><input id="a-q" data-inp="aq" value="${esc(A.q)}" placeholder="Export, Published, Approved" style="width:200px">
+    <button class="btn btn--ghost btn--sm" data-act="auditexport">Export log</button></div>
+  <div class="panel"><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('') || '<tr><td colspan="3">No entries match.</td></tr>'}</tbody></table></div>
+  ${questions('How long do we keep the log?','Should the log show the old and new value for edits, or only that an edit happened?')}`;
+};
+ACT.awho = (v) => { A.who = v; draw(); };
+ACT.aq = (v) => { A.q = v; draw(); };
+ACT.auditexport = () => { if (!need('export', 'Only admins can export.')) return; log('Exported audit log'); toast('Log downloaded.'); draw(); };
 </script>
 </body>
 </html>
