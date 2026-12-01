@@ -1,0 +1,37 @@
+<%- include('../partials/top') %>
+
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <p class="label">Our work</p>
+      <h1>Success stories</h1>
+    </div>
+    <div>
+      <p class="lead">Short stories from SRCA field staff about the people behind the numbers.</p>
+      <p>Each story is checked and approved by SRCA staff before it appears here.</p>
+    </div>
+  </div>
+</section>
+
+<% pillars.forEach((pillar, i) => { %>
+<section class="section<%= i % 2 === 0 ? ' section--mist' : '' %>" id="<%= pillar.slug %>" aria-labelledby="<%= pillar.slug %>-heading">
+  <div class="wrap">
+    <h2 id="<%= pillar.slug %>-heading"><a href="/our-work/<%= pillar.slug %>"><%= pillar.name %></a></h2>
+    <% if (pillar.stories.length) { %>
+    <ul class="rows">
+      <% pillar.stories.forEach((story) => { %>
+      <li>
+        <h3><%= story.story_title %> <% if (story.is_sample) { %><span class="tag">Sample</span><% } %></h3>
+        <p><%= story.note %></p>
+        <p class="rows__meta"><%= story.project_name %> · <%= story.province %> · <%= formatDate(story.entry_date) %></p>
+      </li>
+      <% }) %>
+    </ul>
+    <% } else { %>
+    <p>No stories are listed yet.</p>
+    <% } %>
+  </div>
+</section>
+<% }) %>
+
+<%- include('../partials/bottom') %>

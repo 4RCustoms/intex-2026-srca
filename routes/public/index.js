@@ -137,6 +137,18 @@ router.get('/university-projects', async (req, res) => {
   });
 });
 
+// Linked only from the pillar pages, on purpose: it is not in the menu,
+// footer or sitemap.
+router.get('/success-stories', async (req, res) => {
+  const [pillars, stories] = await Promise.all([getPillars(), results.stories()]);
+  res.render('public/success-stories', {
+    crumbs: [{ name: 'Our work', path: '/our-work' }, { name: 'Success stories', path: '/success-stories' }],
+    title: 'Success stories | Solomon Rise & Care Association',
+    description: 'Short stories from SRCA field staff about people in education, clean water and jobs.',
+    pillars: pillars.map((pillar) => ({ ...pillar, stories: stories.filter((st) => st.pillar_slug === pillar.slug) })),
+  });
+});
+
 router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', {
     crumbs: [{ name: 'Get involved', path: '/get-involved' }],
