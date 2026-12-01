@@ -372,19 +372,26 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio p { margin-bottom: var(--s1); }
 .place-bio__photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); margin-bottom: var(--s2); }
 .place-bio__note { color: var(--slate); }
-.place-bio .facts { background: var(--white); margin: var(--s2) 0 0; }
-.place-bio .facts { row-gap: var(--s1); padding: var(--s2) var(--s3); }
-.place-bio .facts div { padding: 0; }
+.place-bio .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); background: var(--sky); margin: var(--s2) 0 0; padding: 10px 0; }
+.place-bio .facts div { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0 var(--s2); border-bottom: 0; border-left: 1px solid var(--rule); }
+.place-bio .facts div:first-child { border-left: 0; }
+.place-bio .facts dt { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.place-bio .facts dd { text-align: left; font-size: 0.9375rem; }
 @media (min-width: 960px) {
   /* The map is capped by height, so extra width goes to the panel instead. */
   .impact { grid-template-columns: 3fr 2fr; align-items: start; }
   /* The panel scrolls on its own if a place's details run longer than the map. */
   /* Map and panel share one height: what is left of the screen under the
      header and heading, within sensible limits, so the page needs no scroll. */
-  .impact { --map-h: clamp(360px, calc(100vh - 290px), 640px); }
+  .impact { --map-h: clamp(480px, calc(100vh - 290px), 640px); }
   /* The key sits on the map's top-left corner instead of its own row. Google
      keeps that corner free; its logo and controls use the others. */
-  .place-panel { height: var(--map-h); overflow: auto; }
+  .place-panel { height: var(--map-h); overflow: auto; display: flex; flex-direction: column; }
+  /* A chosen place fills the panel exactly: the photo gives up height first,
+     so the details fit beside the map without scrolling. */
+  .place-bio.is-shown, html:not(.js) .place-bio:target { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .place-bio > * { flex: none; }
+  .place-bio > .place-bio__photo { flex: 1 1 0; min-height: 72px; max-height: 200px; aspect-ratio: auto; }
   /* Extra width beside the drawing is filled with its own sea colour. */
   .impact .map > svg { height: var(--map-h); background: #E8F0ED; }
   .impact .gmap { height: var(--map-h); }

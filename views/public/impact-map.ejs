@@ -66,8 +66,8 @@
         <h2><% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= titleCase(place.name) %></a><% } else { %><%= titleCase(place.name) %><% } %></h2>
         <p><%= place.description %></p>
         <% if (place.note) { %><p class="place-bio__note">Latest update: <%= place.note %></p><% } %>
-        <%# Facts two to a row, so a whole place fits beside the map. %>
-        <dl class="facts facts--pair">
+        <%# A short label-and-value list: label left, value right. %>
+        <dl class="facts">
           <div><dt>Province</dt><dd><%= place.province %></dd></div>
           <% if (place.kind === 'business' && place.employees !== null) { %><div><dt>People employed</dt><dd><%= formatNumber(place.employees) %></dd></div><% } %>
           <% if (Number(place.people_served)) { %><div><dt>People served</dt><dd><%= formatNumber(place.people_served) %></dd></div><% } %>
