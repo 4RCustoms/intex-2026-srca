@@ -157,7 +157,7 @@
 .admin-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ocean); color: var(--white); font-size: 0.8rem; font-weight: 600; }
 .admin-role { display: inline-block; padding: 0 10px; border-radius: 999px; background: var(--sky); font-size: 0.85rem; font-weight: 600; }
 /* Fill the window: the login page's narrow centred column does not apply here. */
-.admin-app .admin-main--wide { flex: 1; width: auto; min-height: 0; margin: 0; padding: clamp(16px, 2.5vw, 40px); }
+.admin-app .admin-main--wide { flex: 1; width: auto; min-height: 0; margin: 0; padding: clamp(16px, 2.5vw, 40px); place-items: stretch; } /* the login page centres its panel; staff pages start at the left */
 .admin-app .admin-metrics { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 a.admin-metric { display: block; color: var(--ocean); text-decoration: none; }
 a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
