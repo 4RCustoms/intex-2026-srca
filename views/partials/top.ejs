@@ -35,7 +35,7 @@
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <%
-        const links = [['/our-work', 'Our work'], ['/businesses', 'Businesses'], ['/about', 'About'], ['/get-involved', 'Get involved']];
+        const links = [['/our-work', 'Our work'], ['/impact-map', 'Impact map'], ['/businesses', 'Businesses'], ['/about', 'About'], ['/get-involved', 'Get involved']];
         links.forEach(([href, label]) => {
       %><a href="<%= href %>"<% if (currentPath.startsWith(href)) { %> aria-current="page"<% } %>><%= label %></a><% }) %>
       <a class="button button--small" href="/contact">Contact</a>

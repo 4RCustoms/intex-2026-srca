@@ -1,0 +1,68 @@
+<%- include('../partials/top') %>
+
+<section class="section">
+  <div class="wrap">
+    <p class="label">Impact map</p>
+    <h1>Where SR&amp;C works</h1>
+    <p class="lead">Every project and business with at least one field report approved by SR&amp;C staff. Select a number to read about that place.</p>
+
+    <% if (places.length) { %>
+    <figure class="map">
+      <%# The island outline is a cached image; only the markers are drawn
+          here, so the page stays small on a slow connection. %>
+      <svg viewBox="0 0 <%= mapSize.width %> <%= mapSize.height %>" role="group" aria-label="Map of the Solomon Islands with <%= places.length %> numbered places">
+        <image href="/img/solomon-islands.svg" width="<%= mapSize.width %>" height="<%= mapSize.height %>"/>
+        <% places.forEach((place, i) => { if (!place.point) return; %>
+        <a href="#<%= place.slug %>" aria-label="<%= i + 1 %>. <%= place.name %>, <%= place.province %>">
+          <% if (place.kind === 'business') { %>
+          <rect class="map__marker map__marker--business" x="<%= place.point.x - 17 %>" y="<%= place.point.y - 17 %>" width="34" height="34" rx="3"/>
+          <% } else { %>
+          <circle class="map__marker" cx="<%= place.point.x %>" cy="<%= place.point.y %>" r="18"/>
+          <% } %>
+          <text class="map__number" x="<%= place.point.x %>" y="<%= place.point.y + 7 %>"><%= i + 1 %></text>
+        </a>
+        <% }) %>
+      </svg>
+      <figcaption>
+        <span class="map__key"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#177A70"/></svg> Project</span>
+        <span class="map__key"><svg width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="2" fill="#153C48"/></svg> Business</span>
+        <span>Temotu Province lies east of this map.</span>
+      </figcaption>
+    </figure>
+    <% } else { %>
+    <p>Places appear on the map once a field report for them has been approved.</p>
+    <% } %>
+  </div>
+</section>
+
+<% if (places.length) { %>
+<section class="section section--mist" aria-labelledby="places-heading">
+  <div class="wrap">
+    <h2 id="places-heading">Places on the map</h2>
+    <ol class="places">
+      <% places.forEach((place, i) => { %>
+      <li id="<%= place.slug %>">
+        <div>
+          <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a></p>
+          <h3><span class="places__number"><%= i + 1 %></span>
+            <% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= place.name %></a><% } else { %><%= place.name %><% } %>
+            <% if (place.is_sample) { %><span class="tag">Sample</span><% } %>
+          </h3>
+          <p><%= place.description %></p>
+          <% if (place.note) { %><p class="places__note">Latest update: <%= place.note %></p><% } %>
+          <dl class="facts">
+            <div><dt>Province</dt><dd><%= place.province %></dd></div>
+            <% if (place.kind === 'business' && place.employees !== null) { %><div><dt>People employed</dt><dd><%= formatNumber(place.employees) %></dd></div><% } %>
+            <% if (Number(place.people_served)) { %><div><dt>People served</dt><dd><%= formatNumber(place.people_served) %></dd></div><% } %>
+            <div><dt>Latest approved report</dt><dd><%= formatDate(place.last_report) %></dd></div>
+          </dl>
+        </div>
+        <%- include('../partials/photo', { want: 'Work under way at ' + place.name + '.' }) %>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+<% } %>
+
+<%- include('../partials/bottom') %>

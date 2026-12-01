@@ -121,6 +121,7 @@ img, video { max-width: 100%; height: auto; display: block; }
 .facts div { display: flex; justify-content: space-between; gap: var(--s2); padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .facts dt { color: var(--slate); }
 .facts dd { margin: 0; font-weight: 600; text-align: right; }
+.facts + h2 { margin-top: var(--s6); }
 
 /* Photo placeholder: drawn in CSS so it costs no download. */
 .photo {
@@ -170,7 +171,38 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .site-footer a { color: var(--warm-white); padding: 6px 0; }
 .site-footer__note { margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid var(--slate); max-width: none; }
 
+/* About: a dated list, ruled like the other lists. */
+.timeline { list-style: none; margin: var(--s3) 0 0; padding: 0; border-top: 2px solid var(--ocean); }
+.timeline li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.timeline__date { display: block; font-weight: 600; color: var(--slate); }
+
+/* Business progress toward covering its costs. The sentence beside it carries
+   the number, so the bar is decoration only. */
+.meter { height: 12px; background: var(--white); border: 1px solid var(--rule); border-radius: 2px; margin-bottom: var(--s3); }
+.meter span { display: block; height: 100%; background: var(--teal); }
+
+/* Impact map: the islands are an image, markers are SVG links on top. */
+.map { margin: var(--s4) 0 0; }
+.map svg { display: block; width: 100%; height: auto; border-radius: 4px; }
+.map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
+.map__marker--business { fill: var(--ocean); }
+.map a:hover .map__marker, .map a:focus-visible .map__marker { stroke: var(--sun); stroke-width: 6; }
+.map a:focus-visible { outline: none; }
+.map__number { fill: var(--white); font: 700 20px var(--sans); text-anchor: middle; pointer-events: none; }
+.map figcaption { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
+.map__key { display: inline-flex; align-items: center; gap: var(--s1); }
+.places { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ocean); }
+.places > li { display: grid; gap: var(--s3); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); scroll-margin-top: var(--s2); }
+.places h3 { font-size: 1.25rem; }
+.places__number { display: inline-block; min-width: 1.6em; color: var(--slate); font-weight: 400; }
+.places__note { color: var(--slate); }
+
+/* University board: numbered steps. */
+.steps { margin: 0; padding-left: 1.25em; }
+.steps li { margin-bottom: var(--s1); }
+
 @media (min-width: 768px) {
+  .places > li { grid-template-columns: 7fr 5fr; gap: var(--s6); align-items: start; }
   body { font-size: 18px; }
   h1 { font-size: 2.25rem; }
   h2 { font-size: 1.625rem; }

@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const db = require('../../db/knex');
 const results = require('../../services/results');
 const form = require('../../services/inquiryForm');
+const map = require('../../services/map');
 
 const router = express.Router();
 
@@ -22,10 +23,12 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.get('/about', (req, res) => {
+router.get('/about', async (req, res) => {
   res.render('public/about', {
     title: 'About | Solomon Rise & Care Association',
-    description: 'Who SR&C is, how it started in 2025, and how its job-creation model works.',
+    description: 'Who SR&C is, how it started in 2025, who leads it, its legal status and its partners.',
+    // The timeline is built from project start dates so it stays current.
+    projects: await db('projects').orderBy('start_date'),
   });
 });
 
@@ -71,6 +74,37 @@ router.get('/businesses/:slug', async (req, res, next) => {
   });
 });
 
+router.get('/impact-map', async (req, res) => {
+  const places = (await results.mapPlaces()).map((place) => ({ ...place, point: map.toPoint(place.latitude, place.longitude) }));
+  res.render('public/impact-map', {
+    title: 'Impact map | Solomon Rise & Care Association',
+    description: 'Where SR&C projects and businesses are in the Solomon Islands, with results from approved field reports.',
+    places,
+    mapSize: { width: map.WIDTH, height: map.HEIGHT },
+  });
+});
+
+router.get('/accountability', (req, res) => {
+  res.render('public/accountability', {
+    title: 'Accountability | Solomon Rise & Care Association',
+    description: 'Where SR&C money goes, its annual reports and its governance documents.',
+  });
+});
+
+router.get('/university-projects', async (req, res) => {
+  const problems = await db('university_problems as u')
+    .join('pillars as pl', 'pl.pillar_id', 'u.pillar_id')
+    .leftJoin('projects as p', 'p.project_id', 'u.project_id')
+    .whereNot('u.status', 'closed')
+    .select('u.*', 'pl.name as pillar_name', 'p.name as project_name')
+    .orderBy('u.posted_on', 'desc');
+  res.render('public/university-projects', {
+    title: 'University project board | Solomon Rise & Care Association',
+    description: 'Open problems from SR&C field work that university student teams can apply to solve.',
+    problems,
+  });
+});
+
 router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', {
     title: 'Get involved | Solomon Rise & Care Association',
@@ -98,10 +132,21 @@ async function renderContact(res, values, errors = {}) {
   });
 }
 
-router.get('/contact', (req, res) => {
+router.get('/contact', async (req, res) => {
   // Get involved links here with ?type=donor (or university, business) so the
   // visitor does not have to answer the same question twice.
   const type = req.query.type in form.INQUIRY_TYPES ? req.query.type : '';
+  const values = { inquiry_type: type, pillars: [], support_types: [] };
+  // The project board links here with ?problem=<slug>. Filling in the problem
+  // and its area means the team only has to tell us about themselves.
+  if (type === 'university' && typeof req.query.problem === 'string') {
+    const problem = await db('university_problems').where({ slug: req.query.problem, status: 'open' }).first();
+    if (problem) {
+      values.pillars = [problem.pillar_id];
+      values.support_types = ['student_projects'];
+      values.message = `Our team would like to apply for: ${problem.title}\n\nWho is on the team:\n\nWhy our team is a good fit:\n`;
+    }
+  }
   // Record which page sent the visitor, using the path only (never the query
   // string, which could hold personal data).
   let source = '/contact';
@@ -111,7 +156,7 @@ router.get('/contact', (req, res) => {
   } catch {
     // No or invalid referer: keep the default.
   }
-  renderContact(res, { inquiry_type: type, pillars: [], support_types: [], source_page: source });
+  renderContact(res, { ...values, source_page: source });
 });
 
 // Five submissions per 15 minutes per visitor is plenty for a person and
@@ -212,7 +257,10 @@ router.get('/sitemap.xml', async (req, res) => {
     ...pillars.map((p) => `/our-work/${p.slug}`),
     '/businesses',
     ...businesses.map((b) => `/businesses/${b.slug}`),
+    '/impact-map',
+    '/accountability',
     '/get-involved',
+    '/university-projects',
     '/contact',
     '/privacy',
   ];

@@ -79,7 +79,7 @@
           <h3><a href="/businesses/<%= b.slug %>"><%= b.name %></a> <% if (b.is_sample) { %><span class="tag">Sample</span><% } %></h3>
           <p><%= b.description %></p>
         </div>
-        <p class="rows__meta"><%= b.province %> · since <%= formatDate(b.start_date) %><% if (b.employees !== null) { %> · <strong><%= b.employees %> employed</strong><% } %></p>
+        <p class="rows__meta"><%= b.province %> · since <%= formatDate(b.start_date) %><% if (b.employees !== null) { %> · <strong><%= b.employees %> employed</strong><% } %><% if (b.costsCovered !== null) { %> · covers <%= b.costsCovered %>% of its costs<% } %></p>
       </li>
       <% }) %>
     </ul>

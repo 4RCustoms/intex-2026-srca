@@ -1,0 +1,51 @@
+<%- include('../partials/top') %>
+
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <p class="label">Get involved · Universities</p>
+      <h1>University project board</h1>
+    </div>
+    <div>
+      <p class="lead">Real problems from SR&amp;C's field work that a student team can take on for a semester.</p>
+      <ol class="steps">
+        <li>Choose an open problem and apply with your team.</li>
+        <li>SR&amp;C reviewers score each application against a published rubric.</li>
+        <li>Approved teams receive funding in stages, released at agreed milestones.</li>
+        <li>At each milestone the team sends a short progress report.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section section--mist" aria-labelledby="problems-heading">
+  <div class="wrap">
+    <h2 id="problems-heading">Open problems</h2>
+    <% if (problems.length) { %>
+    <ul class="rows">
+      <% problems.forEach((u) => { %>
+      <li>
+        <div>
+          <h3><%= u.title %> <% if (u.is_sample) { %><span class="tag">Sample</span><% } %></h3>
+          <p><%= u.description %></p>
+          <p class="rows__meta">Skills: <%= u.skills %></p>
+        </div>
+        <div>
+          <p class="rows__meta"><%= u.pillar_name %><% if (u.project_name) { %> · <%= u.project_name %><% } %> · posted <%= formatDate(u.posted_on) %></p>
+          <% if (u.status === 'open') { %>
+          <p><a href="/contact?type=university&amp;problem=<%= u.slug %>">Apply for this problem</a></p>
+          <% } else { %>
+          <p class="rows__meta"><strong>Team selected</strong></p>
+          <% } %>
+        </div>
+      </li>
+      <% }) %>
+    </ul>
+    <% } else { %>
+    <p>There are no open problems right now. New ones are posted each semester.</p>
+    <% } %>
+    <p class="figures__note">Have a different idea? <a href="/contact?type=university">Propose your own student project</a>.</p>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>
