@@ -133,4 +133,16 @@ function mapPlaces() {
     .orderBy('p.name');
 }
 
-module.exports = { headline, businesses, mapPlaces, SBD_PER_USD };
+// Approved success stories, newest first, with the pillar each belongs to.
+// Like every public figure, a story appears only after staff approve it.
+function stories() {
+  return db('field_entries as e')
+    .join('projects as p', 'p.project_id', 'e.project_id')
+    .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
+    .where({ 'e.review_status': 'approved', 'e.entry_type': 'story' })
+    .whereNotNull('e.story_title')
+    .select('e.entry_id', 'e.story_title', 'e.note', 'e.entry_date', 'p.name as project_name', 'p.province', 'p.is_sample', 'pl.slug as pillar_slug')
+    .orderBy('e.entry_date', 'desc');
+}
+
+module.exports = { headline, businesses, mapPlaces, stories, SBD_PER_USD };
