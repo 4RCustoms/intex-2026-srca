@@ -40,6 +40,27 @@ if (menu && menuOpen) {
   });
 }
 
+// ---------- Header sub-menus ----------
+// A mouse opens them by hovering and the keyboard by focus, both in CSS. The
+// arrow button is for touch screens, which have no hover. Escape or a tap
+// elsewhere closes it.
+const subToggles = document.querySelectorAll('[data-subnav]');
+const closeSubs = (except) => subToggles.forEach((btn) => {
+  if (btn === except) return;
+  btn.parentElement.classList.remove('is-open');
+  btn.setAttribute('aria-expanded', 'false');
+});
+subToggles.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const open = !btn.parentElement.classList.contains('is-open');
+    closeSubs(btn);
+    btn.parentElement.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  });
+});
+document.addEventListener('click', (event) => { if (!event.target.closest('.site-nav__group')) closeSubs(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeSubs(); });
+
 // ---------- Home intro: the "o" in "home" grows into the photo ----------
 // The section is three screens tall and its stage sticks to the top, so
 // scrolling moves a progress value p from 0 to 1 instead of moving the page.

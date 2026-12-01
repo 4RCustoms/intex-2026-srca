@@ -103,6 +103,36 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .js .has-hero .site-header:not(.is-solid) { background: transparent; box-shadow: none; }
 .js .has-hero .site-header:not(.is-solid) .site-header__logo { background-image: url(/img/brand/logo-white.webp); }
 
+/* Header links. Hidden on narrow screens, where the Menu tab holds them. */
+.site-nav { display: none; }
+.site-nav > ul { display: flex; align-items: center; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+.site-nav a { display: block; padding: 8px 0; color: var(--ocean); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.site-nav > ul > li > a { box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
+.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > a { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
+/* A link with pages under it: the arrow and a small panel below. */
+.site-nav__group { position: relative; display: flex; align-items: center; gap: 2px; }
+.site-nav__toggle { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.site-nav__toggle:hover { background: rgba(18, 60, 70, 0.08); }
+.site-nav__toggle svg { transition: transform 200ms var(--ease); }
+.site-nav__sub {
+  position: absolute; top: 100%; left: -16px; min-width: 200px; list-style: none; margin: 0; padding: var(--s1);
+  background: var(--white); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(18, 60, 70, 0.16);
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity 150ms, transform 150ms var(--ease), visibility 0s 150ms;
+}
+.site-nav__sub a { padding: 10px 12px; border-radius: 8px; }
+.site-nav__sub a:hover, .site-nav__sub a[aria-current] { background: var(--sky); color: var(--teal); }
+/* Hover opens it for a mouse, focus-within for the keyboard, is-open for the arrow. */
+.site-nav__group:hover .site-nav__sub, .site-nav__group:focus-within .site-nav__sub, .site-nav__group.is-open .site-nav__sub {
+  opacity: 1; visibility: visible; transform: none; transition: opacity 150ms, transform 150ms var(--ease), visibility 0s;
+}
+.site-nav__group:hover .site-nav__toggle svg, .site-nav__group.is-open .site-nav__toggle svg { transform: rotate(180deg); }
+/* Over a hero photo the top-level links turn white, like the logo. The
+   sub-menu keeps its white panel and dark text. */
+.js .has-hero .site-header:not(.is-solid) .site-nav > ul > li > a,
+.js .has-hero .site-header:not(.is-solid) .site-nav__toggle { color: var(--white); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
+.js .has-hero .site-header:not(.is-solid) .site-nav__toggle:hover { background: rgba(255, 255, 255, 0.16); }
+
 /* ---------- Menu panel: slides down from the top ---------- */
 .menu {
   position: fixed; top: 0; left: 0; right: 0; z-index: 50; max-height: 100vh; max-height: 100dvh; overflow: auto;
@@ -117,6 +147,10 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .menu__links { list-style: none; margin: 0; padding: 0; }
 .menu__links a { display: block; padding: 9px 0; font-size: 1.5rem; font-weight: 500; color: var(--white); text-decoration: none; }
 .menu__links a:hover, .menu__links a[aria-current] { color: var(--sun); }
+/* Sub-pages sit indented under their parent and stay with it across columns. */
+.menu__links > li { break-inside: avoid; }
+.menu__sub { list-style: none; margin: 0 0 var(--s1); padding: 0 0 0 var(--s3); }
+.menu__links .menu__sub a { font-size: 1.25rem; padding: 4px 0; color: #D5E8E4; }
 .menu__card { background: var(--sand); color: var(--ocean); border-radius: var(--radius); padding: var(--s3); }
 .menu__card h2 { font-size: 1.5rem; }
 .menu__contact { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; max-width: none; font-size: 0.9375rem; }
@@ -453,4 +487,11 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .facts--pair div { flex-direction: row; gap: var(--s2); }
   .facts--pair dd { text-align: right; }
   .facts--pair div:first-child { border-bottom: 1px solid var(--rule); }
+}
+
+/* Wide enough for every header link on one line: show them and retire the
+   Menu tab. Below this width the tab and its panel take over. */
+@media (min-width: 1240px) {
+  .site-nav { display: block; }
+  .menu-tab { display: none; }
 }
