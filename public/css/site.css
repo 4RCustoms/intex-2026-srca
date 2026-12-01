@@ -243,7 +243,6 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .shot figcaption { position: absolute; left: 12px; bottom: 12px; background: var(--white); color: var(--ocean); font-weight: 600; font-size: 0.875rem; padding: 6px 12px; border-radius: 999px; }
 .shot--labelled { position: relative; }
-.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
 .pair { display: grid; gap: var(--s2); }
 
 /* Placeholder for a photo we do not have (sample businesses). */
@@ -528,7 +527,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .cards { grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
   .values { grid-template-columns: repeat(2, 1fr); gap: var(--s4) var(--s6); }
   .pair { grid-template-columns: 1fr 1fr; gap: var(--s3); }
-  .gallery { grid-template-columns: repeat(4, 1fr); }
   .split { grid-template-columns: 5fr 7fr; gap: var(--s8); }
   .split--even { grid-template-columns: 1fr 1fr; align-items: center; }
   .split--photo { grid-template-columns: 6fr 5fr; align-items: center; }
@@ -596,29 +594,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 /* Line icons share one stroke style; color comes from the parent. */
 .icon { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Home photo gallery and its viewer. */
-.gallery { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s1); }
-@media (min-width: 600px) { .gallery { grid-template-columns: repeat(3, 1fr); } }
-@media (min-width: 960px) {
-  .gallery { grid-template-columns: repeat(4, 1fr); }
-  /* The first photo is shown large, which also makes 17 photos fill whole rows. */
-  .gallery li:first-child { grid-column: span 2; grid-row: span 2; }
-  .gallery li:first-child a, .gallery li:first-child img { height: 100%; }
-}
-.gallery a { display: block; border-radius: var(--radius); overflow: hidden; background: var(--sky); }
-.gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform 300ms var(--ease); }
-.gallery a:hover img { transform: scale(1.04); }
-.gallery a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
-.lightbox { width: min(1100px, 94vw); max-height: 94vh; padding: 0; border: 0; border-radius: var(--radius); background: var(--ocean); color: var(--white); overflow: hidden; }
-.lightbox::backdrop { background: rgba(8, 32, 38, 0.85); }
-.lightbox img { display: block; width: 100%; max-height: calc(94vh - 64px); object-fit: contain; background: #0B2A31; }
-.lightbox__caption { margin: 0; padding: var(--s2) 72px var(--s2) var(--s2); font-size: 0.9375rem; color: #D5E8E4; }
-.lightbox__close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: var(--ocean); font-size: 1.75rem; line-height: 1; cursor: pointer; }
-.lightbox__arrow { position: absolute; top: calc(50% - 54px); width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: var(--ocean); cursor: pointer; display: grid; place-items: center; }
-.lightbox__arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.lightbox__arrow--prev { left: 10px; }
-.lightbox__arrow--next { right: 10px; }
 
 /* Core values: one short row of five. */
 .values-row { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); text-align: center; }
@@ -715,7 +690,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .rise__panel p:not(.statement) { color: #D5E4E2; max-width: 52ch; }
 .rise__statement { max-width: 22ch; }
 .rise .accent { color: var(--sun); }
-.rise__people { position: relative; display: block; width: min(210px, 56%); height: auto; margin: -180px auto 0; will-change: transform; }
+.rise__people { position: relative; display: block; width: min(210px, 56%); height: auto; margin: -180px auto 0; transform-origin: 50% 100%; will-change: transform; }
 
 /* A short link with a ring before it that fills in on hover. */
 .dot-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s2); font-weight: 500; color: var(--white); text-decoration: none; }

@@ -101,13 +101,32 @@ for start in 0..<(w * h) where alpha[start] >= 32 && label[start] < 0 {
 if let biggest = sizes.indices.max(by: { sizes[$0] < sizes[$1] }) {
   for i in 0..<(w * h) where label[i] != biggest { alpha[i] = 0 }
 }
+// Where the fill cut through hair the edge is ragged. Blur the mask there and
+// cut it again at the halfway line: bumps and specks melt away and the head
+// keeps a smooth outline with a soft one-to-two-pixel rim. Below the given row
+// this fades back to the untouched mask.
 if clearAbove > 0 {
-  let src = alpha
-  for y in 1..<min(clearAbove + 20, h - 1) {
-    for x in 1..<(w - 1) {
-      var sum = 0
-      for dy in -1...1 { for dx in -1...1 { sum += src[(y + dy) * w + x + dx] } }
-      alpha[y * w + x] = min(src[y * w + x], sum / 9)
+  let band = min(clearAbove + 40, h)
+  let r = 8
+  var tmp = [Double](repeating: 0, count: w * band)
+  for y in 0..<band {          // blur across
+    var sum = 0.0
+    for x in -r...r { sum += Double(alpha[y * w + min(max(x, 0), w - 1)]) }
+    for x in 0..<w {
+      tmp[y * w + x] = sum / Double(2 * r + 1)
+      sum += Double(alpha[y * w + min(x + r + 1, w - 1)]) - Double(alpha[y * w + max(x - r, 0)])
+    }
+  }
+  for x in 0..<w {             // then down
+    var sum = 0.0
+    for y in -r...r { sum += tmp[min(max(y, 0), band - 1) * w + x] }
+    for y in 0..<band {
+      let blurred = sum / Double(2 * r + 1)
+      let cut = min(255, max(0, (blurred - 128) * 3 + 128))
+      let keep = y < clearAbove ? 0.0 : Double(y - clearAbove) / 40
+      let i = y * w + x
+      alpha[i] = Int(cut * (1 - keep) + Double(alpha[i]) * keep)
+      sum += tmp[min(y + r + 1, band - 1) * w + x] - tmp[max(y - r, 0) * w + x]
     }
   }
 }

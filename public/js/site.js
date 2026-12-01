@@ -145,8 +145,8 @@ if (intro && motionOK) {
 }
 
 // ---------- Home mission panel: layers move at different speeds ----------
-// The photo behind drifts a little slower than the page, and the people rise
-// up out of the bottom edge as the panel comes into view, so the three layers
+// The photo behind drifts a little slower than the page, and the people grow
+// up from the bottom edge as the panel comes into view, so the three layers
 // feel separate. Only transforms change, which the browser draws cheaply.
 const rise = document.querySelector('[data-rise]');
 if (rise && motionOK) {
@@ -161,10 +161,11 @@ if (rise && motionOK) {
     // How far the section's middle is from the screen's middle.
     const offset = box.top + box.height / 2 - vh / 2;
     bg.style.transform = `translateY(${offset * -0.08}px)`;
-    // 0 once the section's top is in the top quarter of the screen, 1 while it
-    // is still at the bottom: the people start low and stand up to full height.
-    const sunk = clamp((box.top - vh * 0.2) / (vh * 0.6));
-    people.style.transform = `translateY(${sunk * 30}%)`;
+    // 1 while the section's top is still low on the screen, 0 once it is in
+    // the top half: the people grow from their feet to full size. Scaling
+    // from the bottom keeps their feet on the section's bottom edge.
+    const small = clamp((box.top - vh * 0.1) / (vh * 0.5));
+    people.style.transform = `scale(${1 - small * 0.12})`;
   };
   window.addEventListener('scroll', () => {
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
@@ -193,7 +194,7 @@ if (motionOK && 'IntersectionObserver' in window) {
     if (el.getBoundingClientRect().top < window.innerHeight) return;
     // Items in a row arrive one after another.
     const index = [...el.parentElement.children].indexOf(el);
-    if (el.matches('.tile, .card, .values > li, .figures > div, .gallery > .shot')) el.style.setProperty('--delay', index * 90 + 'ms');
+    if (el.matches('.tile, .card, .values > li, .figures > div')) el.style.setProperty('--delay', index * 90 + 'ms');
     el.classList.add('reveal');
     seen.observe(el);
   });
@@ -529,39 +530,6 @@ if (gmapFigure && gmapData) {
   script.async = true;
   script.onerror = restoreDrawing;
   document.head.append(script);
-}
-
-// ---------- Home: photo gallery viewer ----------
-// Each photo link opens a larger copy in a dialog; arrows and the keyboard
-// step through them. Without this script the link opens the file itself.
-const gallery = document.querySelector('[data-gallery]');
-const lightbox = document.querySelector('[data-lightbox]');
-if (gallery && lightbox && typeof lightbox.showModal === 'function') {
-  const items = [...gallery.querySelectorAll('[data-gallery-item]')];
-  const big = lightbox.querySelector('img');
-  const caption = lightbox.querySelector('.lightbox__caption');
-  let at = 0;
-  const show = (i) => {
-    at = (i + items.length) % items.length;
-    const alt = items[at].querySelector('img').alt;
-    big.src = items[at].href;
-    big.alt = alt;
-    caption.textContent = alt;
-  };
-  items.forEach((link, i) => link.addEventListener('click', (event) => {
-    event.preventDefault();
-    show(i);
-    lightbox.showModal();
-  }));
-  lightbox.querySelector('[data-lightbox-prev]').addEventListener('click', () => show(at - 1));
-  lightbox.querySelector('[data-lightbox-next]').addEventListener('click', () => show(at + 1));
-  lightbox.querySelector('[data-lightbox-close]').addEventListener('click', () => lightbox.close());
-  // A click on the dark backdrop (the dialog itself, not its contents) closes it.
-  lightbox.addEventListener('click', (event) => { if (event.target === lightbox) lightbox.close(); });
-  lightbox.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowLeft') show(at - 1);
-    if (event.key === 'ArrowRight') show(at + 1);
-  });
 }
 
 // ---------- About page: history timeline ----------

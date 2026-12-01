@@ -77,27 +77,6 @@
   </div>
 </section>
 
-<section class="section section--tight" aria-labelledby="gallery-heading">
-  <div class="wrap">
-    <h2 id="gallery-heading">See the Work</h2>
-    <p class="lead">Photos from SRCA's projects, crews, and communities across the Solomon Islands.</p>
-    <%# Every photo on the site. Each opens larger in a viewer (site.js); with
-        scripts off the link opens the full-size file instead. %>
-    <ul class="gallery" data-gallery>
-      <% Object.entries(photos).forEach(([name, p]) => { const big = p.widths[p.widths.length - 1]; %>
-      <li><a href="/img/photos/<%= name %>-<%= big %>.webp" data-gallery-item><%- include('../partials/img', { name, sizes: '(min-width: 960px) 25vw, (min-width: 600px) 33vw, 50vw' }) %></a></li>
-      <% }) %>
-    </ul>
-    <dialog class="lightbox" data-lightbox aria-label="Photo viewer">
-      <img alt="">
-      <p class="lightbox__caption"></p>
-      <button type="button" class="lightbox__close" data-lightbox-close aria-label="Close photo">×</button>
-      <button type="button" class="lightbox__arrow lightbox__arrow--prev" data-lightbox-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button type="button" class="lightbox__arrow lightbox__arrow--next" data-lightbox-next aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-    </dialog>
-  </div>
-</section>
-
 <section class="section section--tight section--ocean shore" aria-labelledby="talk-heading">
   <svg class="shore__palms" viewBox="-110 -330 420 340" aria-hidden="true" focusable="false">
     <use href="#palm" transform="scale(1.6)"/>
