@@ -40,7 +40,7 @@ We cannot ask the client questions this week. Anything we do not know is sample 
 | Kyle Ledesma | Developer | kylejledesma | Claude |
 | Jordan Harris | Developer | 4RCustoms | Claude |
 
-Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/2026-intex-trello). Team answers to the intake questions live in the [Google Doc](https://docs.google.com/document/d/1md1EpO0Kt0kzgtE2AEHMGYrR021qcjf3kDMg_qMLVuY/edit).
+Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/2026-intex-trello). The IS 401 board is in [FigJam](https://www.figma.com/board/EbGT06XIj3CrwisqskvIjH/2026F-INTEX-Figma-template--Copy-). Team answers to the intake questions live in the [Google Doc](https://docs.google.com/document/d/1md1EpO0Kt0kzgtE2AEHMGYrR021qcjf3kDMg_qMLVuY/edit).
 
 ## Decisions made
 

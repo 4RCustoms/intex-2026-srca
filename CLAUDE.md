@@ -1,1 +1,1 @@
-Follow @AGENTS.md. The plan is in @README.md and the brand is in @BRAND_GUIDE.md.
+Follow @AGENTS.md. Also loaded for you: the plan in @README.md, the brand in @BRAND_GUIDE.md, the assignment and team rules in @docs/PROJECT_BRIEF.md, and where features connect in @docs/INTEGRATION.md.
