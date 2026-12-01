@@ -100,26 +100,6 @@ for start in 0..<(w * h) where alpha[start] >= 32 && label[start] < 0 {
 if let biggest = sizes.indices.max(by: { sizes[$0] < sizes[$1] }) {
   for i in 0..<(w * h) where label[i] != biggest { alpha[i] = 0 }
 }
-// Inside the oval's rim the photo still shows background through the hair,
-// as a pale or green fringe on a dark panel. In a thin band along the rim,
-// bring those pixels down to the hair's own dark tone.
-if let head {
-  let band = 6.0
-  for y in 0..<min(Int(head.y), h) {
-    for x in 0..<w {
-      let dx = (Double(x) - head.x) / head.rx, dy = (Double(y) - head.y) / head.ry
-      let inside = (1 - (dx * dx + dy * dy).squareRoot()) * min(head.rx, head.ry)
-      if inside < -1 || inside > band { continue }
-      let k = (y * w + x) * 4
-      var r = Double(px[k]), g = Double(px[k + 1]), b = Double(px[k + 2])
-      g = min(g, max(r, b))
-      let lum = 0.3 * r + 0.59 * g + 0.11 * b
-      if lum > 62 { let f = 62 / lum; r *= f; g *= f; b *= f }
-      px[k] = UInt8(r); px[k + 1] = UInt8(g); px[k + 2] = UInt8(b)
-    }
-  }
-}
-
 for i in 0..<(w * h) {
   let k = i * 4
   var r = Int(px[k]), g = Int(px[k + 1]), b = Int(px[k + 2])
