@@ -171,22 +171,27 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
    With scripts on and motion allowed the stage pins while the visitor scrolls: the "o" in
    "home" grows until the photo inside it fills the screen. site.js sets
    --r/--x/--y (the circle) and --a (how far the headline has faded in). */
-.intro { position: relative; background: var(--ocean); color: var(--white); }
-.intro__stage { position: relative; min-height: 88vh; display: flex; align-items: flex-start; overflow: hidden; }
-.intro__photo { position: absolute; inset: 0; }
-.intro__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
-/* On a tall phone screen the whole photo height shows, so the people would
-   sit behind the headline. A taller photo, cut off at the bottom (the dirt
-   path), moves them down below it. */
-@media (max-width: 699px) { .intro__photo img { height: 135%; } }
-/* The headline sits top left, over the sky, so the people below stay clear;
-   the shade is darkest there and fades out toward them. */
-.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8, 32, 38, 0.88), rgba(8, 32, 38, 0.55) 40%, rgba(8, 32, 38, 0) 70%); }
+.intro { position: relative; background: var(--ocean); color: var(--white); --gut: max(var(--s2), calc((100vw - 1160px) / 2 + var(--s2))); }
+.intro__stage { position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden; }
+.intro__photo, .intro__scene { position: absolute; inset: 0; }
+/* The scene, modeled on farmafrica.org: a photo, a dark rounded panel over
+   it, and a girl holding a baby, cut out of her photo, standing in front of
+   the panel's lower edge. The headline sits on the panel, clear of her. */
+.intro__bg { width: 100%; height: 100%; object-fit: cover; }
+.intro__panel { position: absolute; left: var(--gut); right: var(--gut); top: calc(var(--header) + var(--s1)); bottom: 30%; background: var(--ocean); border-radius: var(--radius); }
+.intro__girl { position: absolute; bottom: 0; left: 50%; height: 46%; width: auto; transform: translateX(-50%); }
 .intro__question, .intro__ring, .intro__hint { display: none; }
-.intro__answer { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: calc(var(--header) + var(--s4)) var(--s2) var(--s8); }
-.intro__answer h1 { font-size: 2.75rem; max-width: 12ch; }
-.intro__answer .lead { color: var(--white); max-width: 34ch; }
+.intro__answer { position: absolute; z-index: 2; left: var(--gut); right: var(--gut); top: calc(var(--header) + var(--s1)); padding: var(--s3); }
+.intro__answer h1 { font-size: 2.5rem; max-width: 12ch; }
+.intro__answer .lead { color: #D5E4E2; max-width: 34ch; font-size: 1.0625rem; }
 .intro__answer a:not(.button) { color: var(--white); }
+.intro__answer .actions { margin-top: var(--s2); }
+.intro__answer .dot-link { margin-top: 0; }
+@media (min-width: 900px) {
+  .intro__panel { bottom: 12%; }
+  .intro__girl { left: auto; right: calc(var(--gut) + var(--s6)); height: 76%; transform: none; }
+  .intro__answer { padding: var(--s8) 42% var(--s6) var(--s8); }
+}
 
 /* Pinned mode. Switched on in CSS (not by the script) so the page has its
    full height from the first paint and photos further down stay unloaded. */
@@ -198,7 +203,6 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
     background: var(--ocean) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60'%3E%3Cpath d='M0 30c40-20 80-20 120 0s80 20 120 0' fill='none' stroke='%23ffffff' stroke-opacity='.06' stroke-width='2'/%3E%3C/svg%3E");
   }
   .js .intro .intro__photo { clip-path: circle(var(--r, 0px) at var(--x, 50%) var(--y, 50%)); will-change: clip-path; }
-  .js .intro .intro__scrim { opacity: var(--a, 0); }
   .js .intro .intro__ring {
     display: block; position: absolute; left: var(--x, 50%); top: var(--y, 50%); pointer-events: none;
     width: calc(var(--r, 0px) * 2); height: calc(var(--r, 0px) * 2); margin: calc(var(--r, 0px) * -1) 0 0 calc(var(--r, 0px) * -1);
@@ -211,7 +215,7 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
   .intro__rest { opacity: var(--fade, 1); }
   .intro__word { color: var(--sun); white-space: nowrap; }
   .intro__o { display: inline-block; width: 0.61em; height: 0.61em; vertical-align: -0.045em; }
-  .js .intro .intro__answer { position: absolute; left: 0; right: 0; top: 0; opacity: var(--a, 0); transform: translateY(calc((1 - var(--a, 0)) * 36px)); }
+  .js .intro .intro__answer { opacity: var(--a, 0); transform: translateY(calc((1 - var(--a, 0)) * 36px)); }
   .js .intro .intro__hint {
     display: block; position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); opacity: var(--hint, 1);
     font-size: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; color: #D5E8E4;
@@ -526,9 +530,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .site-header { padding: 0 var(--s4); }
   .site-header__logo { width: 196px; height: 62px; }
 
-  .intro__answer { padding: calc(var(--header) + var(--s2)) var(--s4) var(--s8); }
-  .intro__answer h1 { font-size: 4rem; }
-  .intro__answer .lead { font-size: 1.5rem; }
+  .intro__answer h1 { font-size: 3.5rem; }
+  .intro__answer .lead { font-size: 1.25rem; }
   .hero { min-height: 62vh; }
   .hero__text { padding: calc(var(--header) + var(--s8)) var(--s4) var(--s8); }
   .statement { font-size: 2.75rem; }
@@ -712,34 +715,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
    they still stand out from the page. */
 .section--sky .place-panel, .section--sky .form, .section--sky .history__panel, .section--sky .aims li { background: var(--white); }
 
-/* ---------- Home mission panel ----------
-   A dark rounded panel over a full-width photo, with people cut out of a
-   photo standing in front of its lower edge. On phones they sit centred under
-   the text; from 900 px they stand to the right of it. */
-.rise { position: relative; overflow: hidden; isolation: isolate; padding-top: var(--s8); background: var(--ocean); }
-/* Taller than the section so the photo can drift while scrolling without
-   showing an edge. */
-.rise__bg { position: absolute; inset: -60px 0; z-index: -1; }
-.rise__bg img { width: 100%; height: 100%; object-fit: cover; }
-.rise__panel { background: var(--ocean); color: var(--white); border-radius: var(--radius); padding: var(--s6) var(--s3) 196px; }
-.rise__panel .badge { color: var(--white); }
-.rise__panel p:not(.statement) { color: #D5E4E2; max-width: 52ch; }
-.rise__statement { max-width: 22ch; }
-.rise .accent { color: var(--sun); }
-.rise__people { position: relative; display: block; width: min(210px, 56%); height: auto; margin: -180px auto 0; transform-origin: 50% 100%; will-change: transform; }
-
 /* A short link with a ring before it that fills in on hover. */
 .dot-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s2); font-weight: 500; color: var(--white); text-decoration: none; }
 .dot-link::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--sun); border-radius: 50%; transition: background-color 200ms; }
 .dot-link:hover::before, .dot-link:focus-visible::before { background: var(--sun); }
-
-@media (min-width: 900px) {
-  .rise { padding-top: var(--s8); padding-bottom: var(--s8); }
-  .rise__panel { position: relative; z-index: 0; padding: var(--s6) 36% var(--s6) var(--s8); }
-  /* Feet hidden below the section's bottom edge, head and shoulders in front
-     of the panel. */
-  .rise__people { position: absolute; right: max(var(--s6), calc((100vw - 1160px) / 2 + var(--s8))); bottom: 0; width: clamp(220px, 22vw, 270px); margin: 0; }
-}
 
 @media (prefers-reduced-motion: no-preference) {
   /* The highlighted phrase in a statement gets a sun underline that draws in

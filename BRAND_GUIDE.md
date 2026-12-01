@@ -56,9 +56,8 @@ Text pairs that pass 4.5:1: ocean on white, sky, sand or sun; white on ocean or 
 
 Modeled on farmafrica.org, built with our own code and content.
 
-- **Home intro:** a question on a dark background; as the visitor scrolls, the "o" in "home" grows until the photo inside it fills the screen, then the headline fades in.
+- **Home intro:** a question on a dark background; as the visitor scrolls, the "o" in "home" (showing a girl's face) grows until the opening scene fills the screen, then the headline fades in. The scene: a photo, a dark rounded panel holding the headline, and a girl holding a baby, cut out of her photo with `tools/photos/cutout.swift`, standing in front of the panel's lower edge.
 - **Scroll reveal:** headings, cards and photos rise and fade in as they enter the screen; photos settle from a slight zoom, and the highlighted phrase in a statement gets a sun underline that draws in. Numbers count up once.
-- **Mission panel (home):** a dark rounded panel over a photo, with people cut out of a photo standing in front of its lower edge. The photo drifts slower than the page and the people grow up from the bottom edge as it scrolls into view, their feet staying on it. Cut-outs are made with `tools/photos/cutout.swift`.
 - **Ring links:** a short link on a dark panel has a sun ring before it that fills in on hover (`.dot-link`).
 - **Header:** see-through over a photo with the white logo; turns into a white bar once scrolled past it.
 - **Menu:** a tab hangs from the top of the screen and opens a panel that slides down.

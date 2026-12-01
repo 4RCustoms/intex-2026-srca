@@ -39,47 +39,10 @@
 %>
 <%- include('../partials/page-hero', {
   photo: 'office-team',
-  heading: 'Our Mission',
+  heading: 'About Solomon Rise & Care Association',
 }) %>
 
-<section class="section section--sky" aria-labelledby="vision-heading">
-  <div class="wrap center">
-    <h2 id="vision-heading">Vision and Mission</h2>
-    <p class="statement statement--sm"><%= org.vision %></p>
-    <ul class="aims aims--row">
-      <li><strong>Education support</strong> From nursery to Form 7, so every child has the chance to learn and grow.</li>
-      <li><strong>Housing repair and improvement</strong> Turning shelters into safe and dignified homes.</li>
-      <li><strong>Clean water</strong> Tanks, sinks, and sanitation facilities for healthier living.</li>
-      <li><strong>Humanitarian aid</strong> In partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
-    </ul>
-    <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
-  </div>
-</section>
-
-<section class="section section--compact" aria-labelledby="values-heading">
-  <div class="wrap center">
-    <h2 id="values-heading">Core Values</h2>
-    <%# All five in one short row on a computer, wrapping on a phone. %>
-    <ul class="values-row">
-      <% org.values.forEach(([name, meaning]) => { %>
-      <li><span class="values-row__icon"><%- icon(name) %></span><h3><%= titleCase(name) %></h3><p><%= meaning %></p></li>
-      <% }) %>
-    </ul>
-  </div>
-</section>
-
-<section class="section section--sand" id="founders" aria-labelledby="founders-heading">
-  <div class="wrap split split--even">
-    <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
-    <div>
-      <h2 id="founders-heading">Our Founders</h2>
-      <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
-      <p>With local Solomon Islanders, they founded and continue to fund SRCA after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints.</p>
-    </div>
-  </div>
-</section>
-
-<section class="section section--sky" aria-labelledby="history-heading">
+<section class="section" aria-labelledby="history-heading">
   <div class="wrap">
     <h2 id="history-heading" class="center">History</h2>
     <p class="center history__hint">Select a point on the line to read what happened.</p>
@@ -133,7 +96,7 @@
   </div>
 </section>
 
-<section class="section section--sand" aria-labelledby="legal-heading">
+<section class="section section--sky" aria-labelledby="legal-heading">
   <div class="wrap">
     <h2 id="legal-heading" class="center">Legal Status</h2>
     <%# Four credentials at a glance, like the seals on a certificate. The
@@ -147,32 +110,19 @@
   </div>
 </section>
 
-<%# Each partner shows its logo and name. Drop a logo file at
-    public/img/partners/<slug>.png (or .svg / .webp) and set logo below; until
-    then the partner shows a simple badge in its place. %>
-<%
-  const partners = [
-    { name: 'The Lindley Family', badge: 'L' },
-    { name: 'Orchard Charities', badge: 'OC' },
-    { name: 'The Church of Jesus Christ of Latter-day Saints', logo: 'church.svg' }, // public-domain wordmark, Wikimedia Commons
-    { name: 'Local Church Leaders and Volunteers', badge: 'icon:people' },
-    { name: 'Families and Community Members', badge: 'icon:Family-centred support' },
-  ];
-%>
 <section class="section" aria-labelledby="partners-heading">
-  <div class="wrap center">
+  <div class="wrap split">
     <h2 id="partners-heading">Current Partners</h2>
-    <ul class="partners">
-      <% partners.forEach((p) => { %>
-      <li>
-        <span class="partners__logo">
-          <% if (p.logo) { %><img src="/img/partners/<%= p.logo %>" alt="" loading="lazy"><% } else if (p.badge.startsWith('icon:')) { %><%- icon(p.badge.slice(5)) %><% } else { %><span class="partners__badge" aria-hidden="true"><%= p.badge %></span><% } %>
-        </span>
-        <h3><%= p.name %></h3>
-      </li>
-      <% }) %>
-    </ul>
-    <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SRCA</a></div>
+    <div>
+      <ul class="rows">
+        <li><h3>The Lindley Family</h3><p>Their giving has been the foundation of SRCA’s work.</p></li>
+        <li><h3>Orchard Charities</h3><p>SRCA’s main funder to date.</p></li>
+        <li><h3>The Church of Jesus Christ of Latter-day Saints</h3><p>Guidance and direction, including when to extend help beyond Church membership.</p></li>
+        <li><h3>Local Church Leaders, Relief Society Sisters, and Volunteers</h3><p>They help identify the families most in need.</p></li>
+        <li><h3>Families and Community Members</h3><p>They contribute their talents and faith.</p></li>
+      </ul>
+      <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SRCA</a></div>
+    </div>
   </div>
 </section>
 
