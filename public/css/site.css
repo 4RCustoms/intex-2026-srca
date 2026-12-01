@@ -326,6 +326,12 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .map__number { fill: var(--white); font: 600 20px var(--font); text-anchor: middle; pointer-events: none; }
 .map figcaption { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
 .map__key { display: inline-flex; align-items: center; gap: var(--s1); }
+/* The Google map, when the site has a key. A fixed height, because the map
+   has no size of its own; shorter on phones so the list below stays in reach. */
+.gmap { height: 420px; border-radius: var(--radius); overflow: hidden; background: var(--sky); }
+.gmap__info { display: grid; gap: 4px; max-width: 220px; font: 400 0.9375rem var(--font); color: var(--ocean); }
+.gmap__info p { margin: 0; color: var(--slate); }
+@media (min-width: 700px) { .gmap { height: min(640px, 70vh); } }
 .places > li { display: grid; gap: var(--s3); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--header) + 16px); }
 .places h3 { font-size: 1.375rem; }
 .places__number { display: inline-block; min-width: 1.6em; color: var(--teal); }

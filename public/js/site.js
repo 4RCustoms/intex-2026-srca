@@ -327,3 +327,80 @@ if (shareBox) {
     });
   });
 }
+
+// ---------- Impact map: Google map when the site has a key ----------
+// The built-in island drawing is already on the page. The Google script is
+// only fetched when a key is set, and the drawing comes back if Google rejects
+// the key, so the page always shows a map.
+const gmapFigure = document.querySelector('[data-gmap]');
+const gmapData = document.getElementById('map-places');
+if (gmapFigure && gmapData) {
+  const drawing = gmapFigure.querySelector('svg');
+  const holder = document.createElement('div');
+  holder.className = 'gmap';
+  const restoreDrawing = () => {
+    holder.remove();
+    drawing.hidden = false;
+    gmapFigure.querySelectorAll('[data-svg-only]').forEach((el) => { el.hidden = false; });
+  };
+  // Google calls this global function when the key is wrong or not allowed
+  // on this web address.
+  window.gm_authFailure = restoreDrawing;
+
+  window.initImpactMap = () => {
+    // google.maps.Marker is the simplest marker and needs no extra setup in
+    // Google Cloud, but Google has marked it for eventual retirement. If a
+    // future version drops it, keep the drawing rather than show a blank map.
+    if (!google.maps.Marker) { restoreDrawing(); return; }
+    const places = JSON.parse(gmapData.textContent);
+    drawing.hidden = true;
+    gmapFigure.querySelectorAll('[data-svg-only]').forEach((el) => { el.hidden = true; });
+    drawing.after(holder);
+    const gmap = new google.maps.Map(holder, {
+      center: { lat: -9.4, lng: 160.0 },
+      zoom: 7,
+      mapTypeControl: false,
+      streetViewControl: false,
+    });
+    const info = new google.maps.InfoWindow();
+    const bounds = new google.maps.LatLngBounds();
+    places.forEach((place) => {
+      const business = place.kind === 'business';
+      // Same shapes and colours as the drawing and the key below it: a teal
+      // circle for a project, a dark square for a business.
+      const marker = new google.maps.Marker({
+        map: gmap,
+        position: { lat: place.lat, lng: place.lng },
+        title: `${place.number}. ${place.name}`,
+        label: { text: String(place.number), color: '#FFFFFF', fontWeight: '600' },
+        icon: business
+          ? { path: 'M -12 -12 H 12 V 12 H -12 Z', fillColor: '#153C48', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 1.1 }
+          : { path: google.maps.SymbolPath.CIRCLE, fillColor: '#177A70', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 14 },
+      });
+      bounds.extend(marker.getPosition());
+      marker.addListener('click', () => {
+        // Built with DOM nodes, not HTML strings, so a name can never inject markup.
+        const box = document.createElement('div');
+        box.className = 'gmap__info';
+        const kind = document.createElement('p');
+        kind.textContent = `${business ? 'Business' : 'Project'} · ${place.province}`;
+        const name = document.createElement('strong');
+        name.textContent = place.name;
+        const link = document.createElement('a');
+        link.href = `#${place.slug}`;
+        link.textContent = 'Read about this place';
+        link.addEventListener('click', () => info.close());
+        box.append(kind, name, link);
+        info.setContent(box);
+        info.open({ map: gmap, anchor: marker });
+      });
+    });
+    if (places.length > 1) gmap.fitBounds(bounds, 40);
+  };
+
+  const script = document.createElement('script');
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(gmapFigure.dataset.key)}&loading=async&callback=initImpactMap`;
+  script.async = true;
+  script.onerror = restoreDrawing;
+  document.head.append(script);
+}
