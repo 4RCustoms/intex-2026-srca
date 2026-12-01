@@ -39,7 +39,7 @@
 %>
 <%- include('../partials/page-hero', {
   photo: 'office-team',
-  heading: 'About Solomon Rise & Care Association',
+  heading: 'Our Mission',
   lead: 'A charitable association run by a local team in Honiara, with 110 local employees, serving families across the Solomon Islands.',
 }) %>
 
@@ -74,40 +74,15 @@
   </div>
 </section>
 
-<section class="section section--sky" aria-labelledby="values-heading">
+<section class="section section--sky section--compact" aria-labelledby="values-heading">
   <div class="wrap center">
     <h2 id="values-heading">Core Values</h2>
-    <%# One value per slide. Without JavaScript it is still a row you can swipe
-        or scroll; site.js adds the arrows' behaviour and the dots. It never
-        moves on its own, so nobody loses their place while reading. %>
-    <div class="carousel" aria-roledescription="carousel" aria-label="Core values" data-carousel>
-      <ul class="carousel__track" tabindex="0">
-        <% org.values.forEach(([name, meaning], i) => { %>
-        <li class="carousel__slide" role="group" aria-roledescription="slide" aria-label="<%= i + 1 %> of <%= org.values.length %>: <%= name %>">
-          <span class="carousel__icon"><%- icon(name) %></span>
-          <h3><%= titleCase(name) %></h3>
-          <p><%= meaning %></p>
-        </li>
-        <% }) %>
-      </ul>
-      <div class="carousel__controls">
-        <button class="carousel__arrow" type="button" data-carousel-prev aria-label="Previous value"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <div class="carousel__dots">
-          <% org.values.forEach(([name], i) => { %>
-          <button type="button" class="carousel__dot" data-carousel-dot="<%= i %>" aria-label="Show <%= name %>"<% if (i === 0) { %> aria-current="true"<% } %>></button>
-          <% }) %>
-        </div>
-        <button class="carousel__arrow" type="button" data-carousel-next aria-label="Next value"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="serve-heading">
-  <div class="wrap narrow center">
-    <h2 id="serve-heading">Who SRCA Serves</h2>
-    <p class="lead">The primary beneficiaries of SRCA are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
-    <p>SRCA also extends help to others in the wider community when directed by Church leadership.</p>
+    <%# All five in one short row on a computer, wrapping on a phone. %>
+    <ul class="values-row">
+      <% org.values.forEach(([name, meaning]) => { %>
+      <li><span class="values-row__icon"><%- icon(name) %></span><h3><%= titleCase(name) %></h3><p><%= meaning %></p></li>
+      <% }) %>
+    </ul>
   </div>
 </section>
 
@@ -154,17 +129,6 @@
   </div>
 </section>
 
-<section class="section section--sky" aria-labelledby="model-heading">
-  <div class="wrap split split--photo">
-    <div>
-      <h2 id="model-heading">How the Jobs Model Works</h2>
-      <p>SRCA starts small businesses and hires local people to run them. The goal is that each business covers its own costs, and that staff go on to start businesses of their own.</p>
-      <div class="actions"><a class="arrow" href="/businesses">See the businesses</a></div>
-    </div>
-    <figure class="shot shot--wide"><%- include('../partials/img', { name: 'business-class', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
-  </div>
-</section>
-
 <section class="section" id="board" aria-labelledby="board-heading">
   <div class="wrap">
     <div class="narrow center">
@@ -201,19 +165,32 @@
   </div>
 </section>
 
+<%# Each partner shows its logo and name. Drop a logo file at
+    public/img/partners/<slug>.png (or .svg / .webp) and set logo below; until
+    then the partner shows a simple badge in its place. %>
+<%
+  const partners = [
+    { name: 'The Lindley Family', badge: 'L' },
+    { name: 'Orchard Charities', badge: 'OC' },
+    { name: 'The Church of Jesus Christ of Latter-day Saints', badge: 'icon:building' },
+    { name: 'Local Church Leaders and Volunteers', badge: 'icon:people' },
+    { name: 'Families and Community Members', badge: 'icon:Family-centred support' },
+  ];
+%>
 <section class="section" aria-labelledby="partners-heading">
-  <div class="wrap split">
+  <div class="wrap center">
     <h2 id="partners-heading">Current Partners</h2>
-    <div>
-      <ul class="rows">
-        <li><h3>The Lindley Family</h3><p>Their giving has been the foundation of SRCA’s work.</p></li>
-        <li><h3>Orchard Charities</h3><p>SRCA’s main funder to date.</p></li>
-        <li><h3>The Church of Jesus Christ of Latter-day Saints</h3><p>Guidance and direction, including when to extend help beyond Church membership.</p></li>
-        <li><h3>Local Church Leaders, Relief Society Sisters, and Volunteers</h3><p>They help identify the families most in need.</p></li>
-        <li><h3>Families and Community Members</h3><p>They contribute their talents and faith.</p></li>
-      </ul>
-      <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SRCA</a></div>
-    </div>
+    <ul class="partners">
+      <% partners.forEach((p) => { %>
+      <li>
+        <span class="partners__logo">
+          <% if (p.logo) { %><img src="/img/partners/<%= p.logo %>" alt="" loading="lazy"><% } else if (p.badge.startsWith('icon:')) { %><%- icon(p.badge.slice(5)) %><% } else { %><span class="partners__badge" aria-hidden="true"><%= p.badge %></span><% } %>
+        </span>
+        <h3><%= p.name %></h3>
+      </li>
+      <% }) %>
+    </ul>
+    <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SRCA</a></div>
   </div>
 </section>
 

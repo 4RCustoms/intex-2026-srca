@@ -586,36 +586,21 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 /* Line icons share one stroke style; color comes from the parent. */
 .icon { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Core values carousel: a scroll-snap row, one slide per view. */
-.carousel { max-width: 720px; margin: var(--s4) auto 0; }
-.carousel__track {
-  list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
-  scrollbar-width: none; border-radius: var(--radius); scroll-behavior: smooth;
-}
-.carousel__track::-webkit-scrollbar { display: none; }
-.carousel__track:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
-.carousel__slide {
-  flex: 0 0 100%; scroll-snap-align: center; background: var(--white); border-radius: var(--radius);
-  padding: var(--s6) var(--s3); display: grid; justify-items: center; gap: var(--s1); text-align: center; min-height: 300px; align-content: center;
-}
-.carousel__icon { width: 88px; height: 88px; padding: 20px; border-radius: 50%; background: var(--sky); color: var(--teal); margin-bottom: var(--s1); }
-.carousel__slide h3 { font-size: 1.5rem; margin: 0; }
-.carousel__slide p { margin: 0; color: var(--slate); max-width: 34ch; font-size: 1.125rem; }
-.carousel__controls { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin-top: var(--s3); }
-.carousel__arrow {
-  width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--teal); background: var(--white); color: var(--teal);
-  display: grid; place-items: center; cursor: pointer; padding: 0;
-}
-.carousel__arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.carousel__arrow:hover { background: var(--teal); color: var(--white); }
-.carousel__arrow:disabled { opacity: 0.35; cursor: default; background: var(--white); color: var(--teal); }
-.carousel__dots { display: flex; gap: 2px; }
-/* The dot is small but its button is a 24px tap target. */
-.carousel__dot { width: 24px; height: 24px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
-.carousel__dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--slate); opacity: 0.35; transition: width 0.2s, opacity 0.2s; }
-.carousel__dot[aria-current="true"]::before { width: 22px; border-radius: 5px; background: var(--teal); opacity: 1; }
-/* Without JavaScript the arrows and dots do nothing, so hide them. */
-.carousel:not(.is-ready) .carousel__controls { display: none; }
+/* Core values: one short row of five. */
+.values-row { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); text-align: center; }
+.values-row li { display: grid; justify-items: center; align-content: start; gap: 6px; }
+.values-row__icon { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--white); color: var(--teal); }
+.values-row h3 { font-size: 1rem; margin: 0; }
+.values-row p { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--slate); }
+
+/* Current partners: a logo and a name each. */
+.partners { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); }
+.partners li { display: grid; justify-items: center; align-content: start; gap: var(--s1); }
+.partners__logo { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--sky); color: var(--teal); }
+.partners__logo img { max-width: 72px; max-height: 72px; object-fit: contain; }
+.partners__logo .icon { width: 44px; height: 44px; }
+.partners__badge { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
+.partners h3 { font-size: 1rem; margin: 0; max-width: 18ch; }
 
 /* History: dated points on a line; the chosen point's story shows below. */
 .history__hint { color: var(--slate); margin: 0 auto var(--s3); }

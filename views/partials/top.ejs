@@ -62,13 +62,13 @@
 <%# Why: Use the public header only when this request is not in the staff area. %>
 <% } else { %>
 <%# One list of links feeds both the header bar and the phone menu, so the two
-    never drift apart. About us is a label, not a page: Our story (the About
+    never drift apart. About us is a label, not a page: Our mission (the About
     page), Our work and Our businesses sit under it. Get
     involved is left out because the yellow button already links there, and
     University projects is reached from the footer and the Get involved page. %>
 <%
   const navLinks = [
-    { label: 'About Us', sub: [{ href: '/about', label: 'Our Story' }, { href: '/our-work', label: 'Our Work' }, { href: '/businesses', label: 'Our Businesses' }] },
+    { label: 'About Us', sub: [{ href: '/about', label: 'Our Mission' }, { href: '/our-work', label: 'Our Work' }, { href: '/businesses', label: 'Our Businesses' }] },
     { href: '/impact-map', label: 'Impact Map' }, { href: '/accountability', label: 'Accountability' },
     { href: '/contact', label: 'Contact Us' },
   ];

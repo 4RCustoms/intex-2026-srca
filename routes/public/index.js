@@ -43,8 +43,8 @@ router.get('/', async (req, res) => {
 
 router.get('/about', (req, res) => {
   res.render('public/about', {
-    crumbs: [{ name: 'About', path: '/about' }],
-    title: 'About | Solomon Rise & Care Association',
+    crumbs: [{ name: 'Our mission', path: '/about' }],
+    title: 'Our mission | Solomon Rise & Care Association',
     description: 'Who SRCA is, how it started in 2025, who leads it, its legal status and its partners.',
   });
 });
