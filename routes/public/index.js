@@ -226,7 +226,10 @@ router.post('/contact', inquiryLimit, async (req, res) => {
 
   const pillarIds = (await getPillars()).map((p) => p.pillar_id);
   const { values, errors } = form.validate(req.body, pillarIds);
-  if (Object.keys(errors).length) return renderContact(res, values, errors);
+  if (Object.keys(errors).length) {
+    // Send the original time back with the form (see the time trap above).
+    return renderContact(res, { ...values, opened_at: openedAt }, errors);
+  }
 
   // One transaction: an inquiry is never saved without its contact or its
   // multi-select answers.
