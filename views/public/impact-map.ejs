@@ -7,7 +7,7 @@
     <p class="lead">Every project and business with at least one field report approved by SRCA staff. Select a number to read about that place.</p>
 
     <% if (places.length) { %>
-    <figure class="map">
+    <figure class="map"<% if (mapsKey) { %> data-gmap data-key="<%= mapsKey %>"<% } %>>
       <%# The island outline is a cached image; only the markers are drawn
           here, so the page stays small on a slow connection. %>
       <svg viewBox="0 0 <%= mapSize.width %> <%= mapSize.height %>" role="group" aria-label="Map of the Solomon Islands with <%= places.length %> numbered places">
@@ -26,9 +26,17 @@
       <figcaption>
         <span class="map__key"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#177A70"/></svg> Project</span>
         <span class="map__key"><svg width="16" height="16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" rx="2" fill="#153C48"/></svg> Business</span>
-        <span>Temotu Province lies east of this map.</span>
+        <span data-svg-only>Temotu Province lies east of this map.</span>
       </figcaption>
     </figure>
+    <% if (mapsKey) { %>
+    <%# The places as data for the Google map script. "<" is escaped so text
+        from the database can never close the script tag early. %>
+    <script type="application/json" id="map-places"><%- JSON.stringify(places.map((p, i) => ({
+      number: i + 1, name: p.name, kind: p.kind, province: p.province, slug: p.slug,
+      lat: Number(p.latitude), lng: Number(p.longitude),
+    }))).replace(/</g, '\\u003c') %></script>
+    <% } %>
     <% } else { %>
     <p>Places appear on the map once a field report for them has been approved.</p>
     <% } %>

@@ -65,6 +65,7 @@ router.post('/logout', staffAuth.requireRole('viewer'), (req, res, next) => { //
 
 // Sidebar data, then one page per staff area (see routes/admin/workspaces.js).
 router.use(require('./workspaces'));
+router.use('/admin/data', require('./data'));
 
 // The overview. The counts were loaded for the sidebar, so they are not
 // queried again here.
@@ -74,6 +75,8 @@ router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
 
 // Why: Give authenticated staff a route for consent records on public photos and stories.
 router.use('/admin/consent', require('./consent')); // Why: Keep media permission actions inside the private admin area.
+// Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
+router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
 
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.

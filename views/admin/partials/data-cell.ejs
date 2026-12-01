@@ -1,0 +1,7 @@
+<%# One cell's contents. Used for the whole grid and for the answer to an inline edit, so a cell looks the same either way. %>
+<% if (value === null || value === '') { %><span class="dt-empty"></span>
+<% } else if (col.kind === 'bool') { %><input type="checkbox" class="dt-check" data-toggle aria-label="<%= col.name.replace(/_/g, ' ') %>"<% if (value === true || value === 'true') { %> checked<% } %><% if (!canEdit || col.readOnly) { %> disabled<% } %>>
+<% } else if (col.kind === 'select') { %><span class="dt-tag dt-tag-<%= dt.tagIndex(value) %>"><%= String(value).replace(/_/g, ' ') %></span>
+<% } else if (col.kind === 'link') { %><span class="dt-chip"><%= dt.linkText(labels, col, value) %></span>
+<% } else if (['id', 'date', 'time'].includes(col.kind)) { %><span class="dt-muted"><%= value %></span>
+<% } else { %><%= value %><% } %>

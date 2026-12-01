@@ -69,6 +69,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `staff_users` | `staff_user_id` | Staff email, password hash, role, encrypted TOTP factor and active state. Roles are `admin`, `editor` and `viewer`. |
 | `staff_sessions` | `sid` | Server-side Express sessions shared by app instances through PostgreSQL. |
 | `media_consent_events` | `media_consent_event_id` | Append-only photo and story consent or withdrawal history, with staff author and guardian evidence where required. |
+| `staff_audit_events` | `staff_audit_event_id` | Staff-attributed export and change events; export logs store a row count without inquiry contact data. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
 
@@ -103,11 +104,26 @@ The staff account and session tables enable PostgreSQL row level security withou
 - **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
 - Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
 
+### Data Tables (admin grid)
+- `GET /admin/data?table=...` shows one table at a time in a grid. Everyone signed in can read; editors edit cells and add records; admins delete.
+- **The tables shown are a fixed list in `services/dataTables.js`**, with each column's kind, limits and choices. A table that is not listed there (staff accounts, sessions, migrations) can never be shown or changed. To add a table or column to the grid, add it to that file.
+- `contacts`, `inquiries` and their linking tables are read only here. Staff change them in the Inquiries pages, which keep owners, notes and history. `field_entries.review_status` is read only here and changed in the Review Queue.
+- Every value is checked on the server (`parseValue`), by kind: length, whole numbers, ranges, dates, listed choices, and that a linked record exists.
+- **Change log:** `data_changes` stores who, when, the column, and the old and new values for each edit, and the whole record as JSON for each insert and delete. A change and its log line are written in one transaction.
+- A record that other records point to cannot be deleted; the page says so.
+- Editing in place needs `public/js/admin-data.js`. Without it the grid is still readable and Add Record and delete still work.
+- Run `npm run migrate` after this merges (adds `data_changes`, with row level security on).
+
 ### CRM
 - Inquiries arrive in `contacts` and `inquiries` from `POST /contact`. The CRM reads and updates those tables; it does not need its own copy.
-- Statuses already exist in `inquiries.status`. Still to add by migration: owner (`owner_user_id`), notes table, extra contacts, first-response timestamp for the 5-business-day flag.
-- Filters by type, status and pillar join through `inquiry_pillars`. Labels for types come from `services/inquiryForm.js`; import them instead of retyping.
-- CSV export: admins only, and write an audit log row.
+- The staff inquiry queue is `GET /admin/inquiries`; a record is `GET /admin/inquiries/:id`. Viewers can read the queue and record, while editors and admins can change status and owner, add private notes, and attach additional contacts.
+- Statuses already exist in `inquiries.status`. Migration `20261201_03_admin_crm_record_details` adds nullable `inquiries.owner_user_id` (a staff user), `inquiry_notes` and `inquiry_additional_contacts`. The first-response timestamp for the 5-business-day flag remains to add.
+- New notes and additional-contact tables have row level security enabled without public policies, so only the app's database connection can read them.
+- Filters at `GET /admin/inquiries` cover type, status, pillar and owner; pillar matching uses `inquiry_pillars` without duplicating inquiries.
+- `GET /admin/inquiries/export.csv` is admins only, applies the same filters and writes a row to `staff_audit_events`.
+- Migration `20261201_05_admin_crm_export_audit` creates the audit table with row level security enabled and no public policies. Export audit details include the row count and staff ID, not contact fields.
+- Inquiry, contact, note and additional-contact edits are staff-attributed in `staff_audit_events`; inquiry details show a bounded change history without private message or contact values.
+- Migration `20261201_06_admin_crm_reversible_archive` adds archive timestamps and staff attribution to inquiries, notes and additional contacts. Editors can restore these rows; archiving an inquiry keeps its contact, notes and answers attached.
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
@@ -190,6 +206,7 @@ At launch:
 2. Verify the domain in Google Search Console and Bing Webmaster Tools with the HTML tag method; put the codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 3. Submit `https://solomonrise.org/sitemap.xml` in both, and request indexing for the home page.
 4. Check the home page in Google's Rich Results Test.
+5. Set `GOOGLE_MAPS_API_KEY` in Beanstalk so the impact map shows a Google map. The key must allow `https://solomonrise.org/*` and `https://www.solomonrise.org/*` in Google Cloud. Without a key, or if Google rejects it, the page keeps the built-in island drawing.
 
 ## Deploying (Elastic Beanstalk, us-east-2)
 

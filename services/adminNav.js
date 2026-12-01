@@ -6,7 +6,7 @@
 const NAV = [
   { group: 'Overview', label: 'Today', path: '/admin', role: 'viewer', built: true },
   {
-    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: false,
+    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: true, // Why: Route the shell to the implemented CRM pages instead of its placeholder.
     plan: {
       summary: 'Everyone who wrote to SR&C, with a status, an owner, notes, filters, a reply box and CSV export for admins.',
       cards: ['Lite CRM: a database of partners, donors and anyone who submits the inquiry form', 'Lite CRM: filter by type, status, pillar and owner; export to CSV', 'Lite CRM: flag inquiries with no staff response after 5 business days', 'AI: draft replies for staff to edit'],
@@ -37,12 +37,7 @@ const NAV = [
     built: true, // Why: Replace the placeholder for this specific consent task.
   }, // Why: Finish the consent navigation entry.
   {
-    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: false,
-    plan: {
-      summary: 'Every table in the database in an editable grid. Viewers read, editors edit, admins delete.',
-      cards: ['Lite CRM: CRUD operations on all tables'],
-      questions: ['Which tables may editors change? Contacts and inquiries hold personal details.', 'Should deleting a record that others point to be blocked, or remove the linked records too?'],
-    },
+    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
   },
   {
     group: 'Records', label: 'Emails', path: '/admin/emails', role: 'viewer', built: false,

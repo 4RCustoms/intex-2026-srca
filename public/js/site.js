@@ -20,7 +20,7 @@ if (header && hero) {
 }
 
 // ---------- Menu panel ----------
-// The tab is a real link to #menu, so it works without this script. Here we
+// The Menu button is a real link to #menu, so it works without this script. Here we
 // add what a link cannot: no jump in the page, Escape to close, and focus
 // that moves into the panel and back.
 const menu = document.getElementById('menu');
@@ -31,14 +31,36 @@ if (menu && menuOpen) {
     document.documentElement.classList.toggle('menu-open', open);
     menuOpen.setAttribute('aria-expanded', String(open));
     if (open) menu.querySelector('.menu__links a').focus();
-    else menuOpen.focus();
+    else if (menu.contains(document.activeElement)) menuOpen.focus();
   };
-  menuOpen.addEventListener('click', (event) => { event.preventDefault(); setMenu(true); });
+  // The same button opens and closes the list.
+  menuOpen.addEventListener('click', (event) => { event.preventDefault(); setMenu(!menu.classList.contains('is-open')); });
   menu.querySelector('[data-menu-close]').addEventListener('click', (event) => { event.preventDefault(); setMenu(false); });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.classList.contains('is-open')) setMenu(false);
   });
 }
+
+// ---------- Header sub-menus ----------
+// A mouse opens them by hovering and the keyboard by focus, both in CSS. The
+// arrow button is for touch screens, which have no hover. Escape or a tap
+// elsewhere closes it.
+const subToggles = document.querySelectorAll('[data-subnav]');
+const closeSubs = (except) => subToggles.forEach((btn) => {
+  if (btn === except) return;
+  btn.parentElement.classList.remove('is-open');
+  btn.setAttribute('aria-expanded', 'false');
+});
+subToggles.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const open = !btn.parentElement.classList.contains('is-open');
+    closeSubs(btn);
+    btn.parentElement.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  });
+});
+document.addEventListener('click', (event) => { if (!event.target.closest('.site-nav__group')) closeSubs(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeSubs(); });
 
 // ---------- Home intro: the "o" in "home" grows into the photo ----------
 // The section is three screens tall and its stage sticks to the top, so
@@ -304,4 +326,82 @@ if (shareBox) {
       }
     });
   });
+}
+
+// ---------- Impact map: Google map when the site has a key ----------
+// The built-in island drawing is already on the page. The Google script is
+// only fetched when a key is set, and the drawing comes back if Google rejects
+// the key, so the page always shows a map.
+const gmapFigure = document.querySelector('[data-gmap]');
+const gmapData = document.getElementById('map-places');
+if (gmapFigure && gmapData) {
+  const drawing = gmapFigure.querySelector('svg');
+  const holder = document.createElement('div');
+  holder.className = 'gmap';
+  const restoreDrawing = () => {
+    holder.remove();
+    drawing.removeAttribute('hidden');
+    gmapFigure.querySelectorAll('[data-svg-only]').forEach((el) => { el.hidden = false; });
+  };
+  // Google calls this global function when the key is wrong or not allowed
+  // on this web address.
+  window.gm_authFailure = restoreDrawing;
+
+  window.initImpactMap = () => {
+    // google.maps.Marker is the simplest marker and needs no extra setup in
+    // Google Cloud, but Google has marked it for eventual retirement. If a
+    // future version drops it, keep the drawing rather than show a blank map.
+    if (!google.maps.Marker) { restoreDrawing(); return; }
+    const places = JSON.parse(gmapData.textContent);
+    // An <svg> has no .hidden property, so the attribute is set directly.
+    drawing.setAttribute('hidden', '');
+    gmapFigure.querySelectorAll('[data-svg-only]').forEach((el) => { el.hidden = true; });
+    drawing.after(holder);
+    const gmap = new google.maps.Map(holder, {
+      center: { lat: -9.4, lng: 160.0 },
+      zoom: 7,
+      mapTypeControl: false,
+      streetViewControl: false,
+    });
+    const info = new google.maps.InfoWindow();
+    const bounds = new google.maps.LatLngBounds();
+    places.forEach((place) => {
+      const business = place.kind === 'business';
+      // Same shapes and colours as the drawing and the key below it: a teal
+      // circle for a project, a dark square for a business.
+      const marker = new google.maps.Marker({
+        map: gmap,
+        position: { lat: place.lat, lng: place.lng },
+        title: `${place.number}. ${place.name}`,
+        label: { text: String(place.number), color: '#FFFFFF', fontWeight: '600' },
+        icon: business
+          ? { path: 'M -12 -12 H 12 V 12 H -12 Z', fillColor: '#153C48', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 1.1 }
+          : { path: google.maps.SymbolPath.CIRCLE, fillColor: '#177A70', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 14 },
+      });
+      bounds.extend(marker.getPosition());
+      marker.addListener('click', () => {
+        // Built with DOM nodes, not HTML strings, so a name can never inject markup.
+        const box = document.createElement('div');
+        box.className = 'gmap__info';
+        const kind = document.createElement('p');
+        kind.textContent = `${business ? 'Business' : 'Project'} · ${place.province}`;
+        const name = document.createElement('strong');
+        name.textContent = place.name;
+        const link = document.createElement('a');
+        link.href = `#${place.slug}`;
+        link.textContent = 'Read about this place';
+        link.addEventListener('click', () => info.close());
+        box.append(kind, name, link);
+        info.setContent(box);
+        info.open({ map: gmap, anchor: marker });
+      });
+    });
+    if (places.length > 1) gmap.fitBounds(bounds, 40);
+  };
+
+  const script = document.createElement('script');
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(gmapFigure.dataset.key)}&loading=async&callback=initImpactMap`;
+  script.async = true;
+  script.onerror = restoreDrawing;
+  document.head.append(script);
 }
