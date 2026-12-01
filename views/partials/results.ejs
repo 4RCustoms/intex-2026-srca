@@ -1,0 +1,11 @@
+<%# Headline figures. Pass: headline (from services/results.js). %>
+<% if (headline.asOf) { %>
+<dl class="figures">
+  <div><dt>People served</dt><dd><%= formatNumber(headline.peopleServed) %></dd></div>
+  <div><dt>People employed</dt><dd><%= formatNumber(headline.peopleEmployed) %></dd></div>
+  <div><dt>Businesses running</dt><dd><%= formatNumber(headline.businesses) %></dd></div>
+</dl>
+<p class="figures__note">As of <%= formatDate(headline.asOf) %>. Calculated from field reports approved by SR&amp;C staff. <span class="tag">Sample</span></p>
+<% } else { %>
+<p class="figures__note">Results appear here once field reports have been approved.</p>
+<% } %>

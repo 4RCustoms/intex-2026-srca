@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <meta name="description" content="<%= description %>">
+  <% if (locals.noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= canonical %>"><% } %>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Solomon Rise &amp; Care Association">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= description %>">
+  <meta property="og:url" content="<%= canonical %>">
+  <meta name="theme-color" content="#153C48">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <%# Two families, four weights. swap shows text at once in the fallback font on slow connections. %>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Source+Sans+3:wght@400;600&display=swap">
+  <link rel="stylesheet" href="/css/site.css">
+  <% if (locals.schema) { %><script type="application/ld+json"><%- JSON.stringify(schema) %></script><% } %>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap site-header__row">
+    <a class="brand" href="/" aria-label="Solomon Rise &amp; Care Association, home">
+      <svg class="brand__mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+        <rect width="40" height="40" rx="4" fill="#153C48"/>
+        <circle cx="20" cy="17" r="6.5" fill="#D79A3D"/>
+        <path d="M5 26h30M9 31.5h22" stroke="#F7F3E9" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <span class="brand__name">Solomon Rise &amp; Care <span class="brand__sub">Association</span></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <%
+        const links = [['/our-work', 'Our work'], ['/businesses', 'Businesses'], ['/about', 'About'], ['/get-involved', 'Get involved']];
+        links.forEach(([href, label]) => {
+      %><a href="<%= href %>"<% if (currentPath.startsWith(href)) { %> aria-current="page"<% } %>><%= label %></a><% }) %>
+      <a class="button button--small" href="/contact">Contact</a>
+    </nav>
+  </div>
+</header>
+<main id="main">

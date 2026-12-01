@@ -1,0 +1,8 @@
+<%#
+  Placeholder for a photo we do not have yet. It is drawn with CSS, so it adds
+  no download, and its caption tells whoever supplies the real photo what the
+  brand guide calls for in this spot. Pass: want (text), ratio (optional).
+%>
+<figure class="photo<%= locals.ratio ? ' photo--' + ratio : '' %>" role="img" aria-label="Photo to come: <%= want %>">
+  <figcaption><span>Photo to come</span><%= want %></figcaption>
+</figure>

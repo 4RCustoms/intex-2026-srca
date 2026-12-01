@@ -1,0 +1,45 @@
+<%- include('../partials/top') %>
+
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <p class="label"><a href="/our-work">Our work</a></p>
+      <h1><%= pillar.name %></h1>
+      <p class="lead"><%= pillar.summary %></p>
+    </div>
+    <div>
+      <h2>Goal</h2>
+      <p><%= pillar.goal %></p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--mist" aria-labelledby="results-heading">
+  <div class="wrap">
+    <h2 id="results-heading">Results in <%= pillar.name.toLowerCase() %></h2>
+    <%- include('../partials/results', { headline }) %>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="projects-heading">
+  <div class="wrap">
+    <h2 id="projects-heading">Projects</h2>
+    <% if (projects.length) { %>
+    <ul class="rows">
+      <% projects.forEach((p) => { %>
+      <li>
+        <div>
+          <h3><% if (p.kind === 'business') { %><a href="/businesses/<%= p.slug %>"><%= p.name %></a><% } else { %><%= p.name %><% } %> <% if (p.is_sample) { %><span class="tag">Sample</span><% } %></h3>
+          <p><%= p.description %></p>
+        </div>
+        <p class="rows__meta"><%= p.province %> · since <%= formatDate(p.start_date) %></p>
+      </li>
+      <% }) %>
+    </ul>
+    <% } else { %>
+    <p>No projects are listed yet.</p>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>

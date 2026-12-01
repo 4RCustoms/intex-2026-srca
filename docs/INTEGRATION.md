@@ -1,0 +1,127 @@
+# How to add your feature to the app
+
+The public site is the foundation. Admin, the CRM, the field app, email and AI all plug into it. This page says what exists and exactly where each feature connects.
+
+## What exists now
+
+| Piece | Where | What it does |
+|---|---|---|
+| App entry | `app.js` | Express setup, shared template values, 404 and error pages. Routers are mounted here. |
+| Public routes | `routes/public/index.js` | Home, About, Our work, pillar pages, Businesses, business profiles, Get involved, Contact form, Privacy, `robots.txt`, `sitemap.xml` |
+| Layout | `views/partials/top.ejs`, `bottom.ejs` | Head tags, header, nav, footer. Every page includes both. |
+| Styles | `public/css/site.css` | Brand colors, type and spacing as CSS variables, plus shared components |
+| Public numbers | `services/results.js` | Calculates headline figures from approved field entries |
+| Form rules | `services/inquiryForm.js` | Inquiry types, support types and server-side validation |
+| Database | `db/migrations`, `db/seeds` | Tables below, with labeled sample data |
+
+## Run it
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+```bash
+createdb srca_dev
+```
+
+```bash
+npm run migrate && npm run seed
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000.
+
+### Databases
+
+| Use | Where | How the app connects |
+|---|---|---|
+| Your own machine | Local PostgreSQL | `DATABASE_URL=postgres://localhost:5432/srca_dev` |
+| Shared while we build | Supabase project `intex-srca-dev` (free tier, region us-west-1) | `DATABASE_URL` copied from the Supabase dashboard's **Connect** button (session pooler), and `DATABASE_SSL=true`. Jordan shares the password person to person. |
+| Graded and final | AWS RDS PostgreSQL | The `RDS_*` variables Beanstalk sets; see `knexfile.js` |
+
+Supabase is only a shared development database. IS 404 requires RDS or Aurora for the real one.
+
+The shared database already has the first migration and the sample data. If you add a migration, run `npm run migrate` against it after your pull request merges.
+
+Supabase also publishes tables through its own web API. Every table there has row level security turned on with no policies, which blocks that API; our app connects as the table owner and is not affected. **A table created by a new migration does not get this automatically.** After migrating the shared database, turn it on for the new table in the Supabase dashboard, or contact form data could be read by anyone.
+
+## Tables
+
+| Table | Key | Notes |
+|---|---|---|
+| `pillars` | `pillar_id` | The three areas of work. `slug` is used in URLs. |
+| `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
+| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`. `review_status`: `pending`, `approved`, `rejected`. |
+| `contacts` | `contact_id` | One row per email address. |
+| `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
+| `inquiry_pillars` | (`inquiry_id`, `pillar_id`) | Multi-select answers |
+| `inquiry_support_types` | (`inquiry_id`, `support_type`) | Multi-select answers |
+
+This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
+
+## Rules for every feature
+
+1. **Your own router.** Create `routes/<area>/index.js` and mount it with one line in `app.js`, above the 404 handler: `app.use('/admin', require('./routes/admin'));`
+2. **Your own views folder**, `views/<area>/`. Start each page with `<%- include('../partials/top') %>` and end with `<%- include('../partials/bottom') %>`.
+3. **Every render passes `title` and `description`.** Staff and field pages also pass `noindex: true`.
+4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.button`, `.field`, `.rows`, `.facts`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
+5. **Shared files** (`app.js`, `top.ejs`, `bottom.ejs`, `site.css`, migrations): keep changes to a few lines and call them out in the PR.
+
+## Where each feature connects
+
+### Login, roles and MFA
+- Nothing exists yet. No sessions, no `users` table.
+- Add `express-session` in `app.js` before the routers, a `users` table (role: `admin`, `editor`, `viewer`), and a `requireRole('editor')` middleware in `routes/admin/`.
+- When logged in, set `res.locals.user` in `app.js` so `top.ejs` can show the Admin link. This is the "new tab appears after login" the team agreed on.
+- `/admin`, `/field` and `/login` are already blocked in `robots.txt`.
+
+### CRM
+- Inquiries arrive in `contacts` and `inquiries` from `POST /contact`. The CRM reads and updates those tables; it does not need its own copy.
+- Statuses already exist in `inquiries.status`. Still to add by migration: owner (`owner_user_id`), notes table, extra contacts, first-response timestamp for the 5-business-day flag.
+- Filters by type, status and pillar join through `inquiry_pillars`. Labels for types come from `services/inquiryForm.js`; import them instead of retyping.
+- CSV export: admins only, and write an audit log row.
+
+### Email (auto-reply and staff notification)
+- Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
+- Put sending code in `services/email.js`. A failed email must not lose the inquiry: catch the error, log it, still redirect.
+
+### AI triage and draft replies
+- Same connection point as email, or a button in the CRM. Put calls in `services/ai.js`.
+- Store suggestions in their own table with the staff override beside them. Never send anything automatically. Send no beneficiary personal information.
+- If the AI service is down, the inquiry is saved as normal with no suggestion.
+
+### Field app
+- Mount at `/field`. Service worker goes at `public/sw.js`.
+- Sync endpoint: `POST /field/api/entries`, JSON, inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`. That is what makes a retried sync safe.
+- New entries are always `review_status = 'pending'`.
+- Still to add by migration: photos table with consent fields, `recorded_by` user, and a version column for the conflict screen.
+- `app.js` limits form bodies to 20 kb. Photo uploads need their own route with a file-upload parser and a larger limit.
+
+### Review queue
+- Lives in admin. Approving sets `field_entries.review_status = 'approved'`.
+- That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
+- **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
+
+### Impact map
+- Not built. Add `GET /impact-map` in the public router. Data: `projects` (coordinates, province) joined to approved `field_entries`.
+- Add the path to the `paths` list in the sitemap route and a nav link in `top.ejs`.
+- Watch page weight: map libraries and tiles are the easiest way to break the 1 MB limit.
+
+### Page editing (drafts, publish, history)
+- Page copy currently sits in the EJS files. Pillar text is already in the `pillars` table.
+- The editor needs a content table (page, block, draft text, published text, version) and the public views then read published text from it.
+
+### Accountability page, university board, donor update, receipts
+- Not started. Each gets its own route and views by the rules above.
+
+## Still undecided
+- Which external API satisfies IS 403
+- Which email service and AI service
+- AWS account and region

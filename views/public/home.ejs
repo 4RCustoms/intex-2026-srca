@@ -1,0 +1,97 @@
+<%
+  // Organization schema goes on the home page only (one source per type).
+  // It states facts from the project brief and nothing else.
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'NGO',
+    name: 'Solomon Rise & Care Association',
+    alternateName: ['SR&C', 'Solomon Rise and Care Association'],
+    url: siteUrl + '/',
+    logo: siteUrl + '/img/icon.svg',
+    foundingDate: '2025',
+    areaServed: { '@type': 'Country', name: 'Solomon Islands' },
+    description: description,
+  };
+%>
+<%- include('../partials/top', { schema }) %>
+
+<section class="hero">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="label">Solomon Islands · Established 2025</p>
+      <h1>Solomon Rise &amp; Care Association</h1>
+      <p class="lead">We work with communities in the Solomon Islands on three things: education, clean water and shelter, and jobs. Our businesses hire local people, so they learn to hold a job before running a business of their own.</p>
+      <div class="actions">
+        <a class="button" href="/get-involved">Get involved</a>
+        <a href="/our-work">See our work</a>
+      </div>
+    </div>
+    <%- include('../partials/photo', { want: 'A team at work in one of the SR&C businesses, natural light.' }) %>
+  </div>
+</section>
+
+<section class="section section--mist" aria-labelledby="results-heading">
+  <div class="wrap">
+    <h2 id="results-heading">Results so far</h2>
+    <%- include('../partials/results', { headline }) %>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="work-heading">
+  <div class="wrap">
+    <h2 id="work-heading">What we work on</h2>
+    <ol class="pillars">
+      <% pillars.forEach((pillar) => { %>
+      <li>
+        <h3><a href="/our-work/<%= pillar.slug %>"><%= pillar.name %></a></h3>
+        <p><%= pillar.summary %></p>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+
+<section class="section section--mist" aria-labelledby="film-heading">
+  <div class="wrap split split--even">
+    <div>
+      <h2 id="film-heading">See the work</h2>
+      <p>A short film from the field: the people who run the businesses and maintain the water tanks, in their own words.</p>
+    </div>
+    <div class="film">
+      <%# preload="none" means the video file is not downloaded until someone
+          presses play, so it adds nothing to the first load. %>
+      <video controls preload="none" poster="/img/film-poster.svg" width="640" height="360" aria-label="Short film about SR&amp;C's work">
+        <source src="/video/placeholder.mp4" type="video/mp4">
+      </video>
+      <p class="film__note"><span class="tag">Placeholder</span> The real film replaces this clip.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="business-heading">
+  <div class="wrap">
+    <h2 id="business-heading">Our businesses</h2>
+    <p class="lead">Each one is started by SR&amp;C and staffed by people from the community.</p>
+    <ul class="rows">
+      <% businesses.forEach((b) => { %>
+      <li>
+        <div>
+          <h3><a href="/businesses/<%= b.slug %>"><%= b.name %></a> <% if (b.is_sample) { %><span class="tag">Sample</span><% } %></h3>
+          <p><%= b.description %></p>
+        </div>
+        <p class="rows__meta"><%= b.province %> · since <%= formatDate(b.start_date) %><% if (b.employees !== null) { %> · <strong><%= b.employees %> employed</strong><% } %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="section section--ocean" aria-labelledby="talk-heading">
+  <div class="wrap">
+    <h2 id="talk-heading">Talk to a person at SR&amp;C</h2>
+    <p class="lead">Tell us whether you want to give, partner or volunteer. A staff member replies within five working days.</p>
+    <div class="actions"><a class="button" href="/contact">Send an inquiry</a></div>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>

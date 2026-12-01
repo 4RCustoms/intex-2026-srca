@@ -1,0 +1,18 @@
+<%- include('../partials/top') %>
+
+<section class="section">
+  <div class="wrap">
+    <p class="label">Our work</p>
+    <h1>Three areas of work</h1>
+    <ol class="pillars">
+      <% pillars.forEach((pillar) => { %>
+      <li>
+        <h3><a href="/our-work/<%= pillar.slug %>"><%= pillar.name %></a></h3>
+        <p><%= pillar.summary %></p>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>

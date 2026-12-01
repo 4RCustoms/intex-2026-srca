@@ -1,0 +1,138 @@
+<%- include('../partials/top') %>
+<%
+  const v = values;
+  const has = (name) => Boolean(errors[name]);
+  const cls = (name) => 'field' + (has(name) ? ' field--error' : '');
+  // Each message is linked to its field so a screen reader announces it.
+  const describe = (name) => (has(name) ? ` aria-invalid="true" aria-describedby="${name}-error"` : '');
+%>
+
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <p class="label">Contact</p>
+      <h1>Send an inquiry</h1>
+      <p class="lead">A member of SR&amp;C staff reads every message and replies by email within five working days.</p>
+      <h2>Who you will hear from</h2>
+      <p>Named contacts will be listed here. <span class="tag">To come</span></p>
+    </div>
+
+    <form class="form" method="post" action="/contact" novalidate>
+      <% if (Object.keys(errors).length) { %>
+      <div class="error-summary" role="alert" tabindex="-1">
+        <h2>Please fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %> below</h2>
+        <ul>
+          <% Object.entries(errors).forEach(([name, message]) => { %><li><a href="#<%= name %>"><%= message %></a></li><% }) %>
+        </ul>
+      </div>
+      <% } %>
+
+      <input type="hidden" name="source_page" value="<%= v.source_page || '/contact' %>">
+      <div class="hp" aria-hidden="true">
+        <label for="website">Leave this field empty</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="<%= cls('inquiry_type') %>">
+        <label for="inquiry_type">I am contacting SR&amp;C as</label>
+        <select id="inquiry_type" name="inquiry_type" required<%- describe('inquiry_type') %>>
+          <option value="">Choose one</option>
+          <% Object.entries(form.INQUIRY_TYPES).forEach(([value, label]) => { %>
+          <option value="<%= value %>"<%= v.inquiry_type === value ? ' selected' : '' %>><%= label %></option>
+          <% }) %>
+        </select>
+        <% if (has('inquiry_type')) { %><p class="error" id="inquiry_type-error"><%= errors.inquiry_type %></p><% } %>
+      </div>
+
+      <div class="<%= cls('full_name') %>">
+        <label for="full_name">Name</label>
+        <input type="text" id="full_name" name="full_name" autocomplete="name" required value="<%= v.full_name || '' %>"<%- describe('full_name') %>>
+        <% if (has('full_name')) { %><p class="error" id="full_name-error"><%= errors.full_name %></p><% } %>
+      </div>
+
+      <div class="<%= cls('email') %>">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" autocomplete="email" required value="<%= v.email || '' %>"<%- describe('email') %>>
+        <% if (has('email')) { %><p class="error" id="email-error"><%= errors.email %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone <span class="hint">Optional</span></label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" value="<%= v.phone || '' %>">
+      </div>
+
+      <div class="<%= cls('organization') %>" data-show-for="funder university business">
+        <label for="organization">Organization and your role</label>
+        <input type="text" id="organization" name="organization" autocomplete="organization" value="<%= v.organization || '' %>"<%- describe('organization') %>>
+        <% if (has('organization')) { %><p class="error" id="organization-error"><%= errors.organization %></p><% } %>
+      </div>
+
+      <div class="<%= cls('university_program') %>" data-show-for="university">
+        <label for="university_program">University and program</label>
+        <input type="text" id="university_program" name="university_program" value="<%= v.university_program || '' %>"<%- describe('university_program') %>>
+        <% if (has('university_program')) { %><p class="error" id="university_program-error"><%= errors.university_program %></p><% } %>
+      </div>
+
+      <div class="<%= cls('country') %>">
+        <label for="country">Country</label>
+        <select id="country" name="country" autocomplete="country-name" required<%- describe('country') %>>
+          <option value="">Choose one</option>
+          <% form.COUNTRIES.forEach((country) => { %>
+          <option<%= v.country === country ? ' selected' : '' %>><%= country %></option>
+          <% }) %>
+        </select>
+        <% if (has('country')) { %><p class="error" id="country-error"><%= errors.country %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="state_region">State or province <span class="hint">Optional</span></label>
+        <input type="text" id="state_region" name="state_region" autocomplete="address-level1" value="<%= v.state_region || '' %>">
+      </div>
+
+      <fieldset class="<%= cls('pillars') %>" id="pillars"<%- describe('pillars') %>>
+        <legend>Which areas of work interest you?</legend>
+        <% pillars.forEach((pillar) => { %>
+        <label class="check"><input type="checkbox" name="pillars" value="<%= pillar.pillar_id %>"<%= v.pillars.includes(pillar.pillar_id) ? ' checked' : '' %>> <%= pillar.name %></label>
+        <% }) %>
+        <% if (has('pillars')) { %><p class="error" id="pillars-error"><%= errors.pillars %></p><% } %>
+      </fieldset>
+
+      <fieldset class="<%= cls('support_types') %>" id="support_types"<%- describe('support_types') %>>
+        <legend>What kind of support do you have in mind?</legend>
+        <% Object.entries(form.SUPPORT_TYPES).forEach(([value, label]) => { %>
+        <label class="check"><input type="checkbox" name="support_types" value="<%= value %>"<%= v.support_types.includes(value) ? ' checked' : '' %>> <%= label %></label>
+        <% }) %>
+        <% if (has('support_types')) { %><p class="error" id="support_types-error"><%= errors.support_types %></p><% } %>
+      </fieldset>
+
+      <div class="field" data-show-for="donor funder">
+        <label for="giving_range">Giving range <span class="hint">Optional. Helps us send you to the right person.</span></label>
+        <select id="giving_range" name="giving_range">
+          <option value="">Choose one</option>
+          <% form.GIVING_RANGES.forEach((range) => { %>
+          <option<%= v.giving_range === range ? ' selected' : '' %>><%= range %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="<%= cls('message') %>">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" required<%- describe('message') %>><%= v.message || '' %></textarea>
+        <% if (has('message')) { %><p class="error" id="message-error"><%= errors.message %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label class="check"><input type="checkbox" name="newsletter_opt_in"<%= v.newsletter_opt_in ? ' checked' : '' %>> Send me SR&amp;C updates by email</label>
+      </div>
+
+      <div class="<%= cls('consent_to_contact') %>">
+        <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SR&amp;C may store this information and contact me about my inquiry. See the <a href="/privacy">privacy page</a>.</label>
+        <% if (has('consent_to_contact')) { %><p class="error" id="consent_to_contact-error"><%= errors.consent_to_contact %></p><% } %>
+      </div>
+
+      <button class="button" type="submit">Send inquiry</button>
+    </form>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>
