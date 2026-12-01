@@ -1,8 +1,120 @@
 # SR&C website (INTEX Fall 2026)
 
-Public site, staff admin and offline field app for Solomon Rise & Care Association.
+One web app for Solomon Rise & Care Association (SR&C): a public site for donors and partners, a staff admin area, and an offline field app for staff in the Solomon Islands.
 
-Stack: Node, Express, EJS, Knex, PostgreSQL, deployed on AWS Elastic Beanstalk.
+**Due:** Thu Dec 3, 11:59 PM. **Presentation:** Fri Dec 4.
+**Domain:** solomonrise.org
 
-- Team answers and decisions: see the link at the top of [docs/TEAM_INTAKE.md](docs/TEAM_INTAKE.md)
-- Every change goes through a pull request into `main`. Name the Trello card in the PR.
+AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in [BRAND_GUIDE.md](BRAND_GUIDE.md).
+
+## The client
+
+SR&C is a charitable association in the Solomon Islands, founded in 2025, about 115 employees, no web presence. It works on three pillars: education, basic human needs (clean water, shelter), and job creation. For jobs, it starts small businesses and hires community members so they learn to hold a job before running a business themselves.
+
+We cannot ask the client questions this week. Anything we do not know is sample data and is labeled as sample data.
+
+## Who uses it
+
+| User | What they need | Device |
+|---|---|---|
+| Individual donors | Mission, results, a named person to contact | Phone and desktop, mostly US |
+| Institutional funders | Results, governance, a way to submit a proposal | Desktop; they read closely |
+| Partners (universities, NGOs, businesses) | Results, partner list, a way to propose an idea | Phone and desktop |
+| SR&C board and staff (US) | Manage inquiries, publish updates and results | Desktop, good internet |
+| SR&C field staff | Record results, photos and stories | Cheap, low-storage Android phones, sometimes shared; little or no data outside Honiara |
+
+## Team
+
+| Person | Role | GitHub | AI tool |
+|---|---|---|---|
+| Megan De Graw | Product Owner | megandegraw | Codex |
+| Brook Yeomans | Scrum Master | byeomans3 | Claude |
+| Kyle Ledesma | Developer | kylejledesma | Claude |
+| Jordan Harris | Developer | 4RCustoms | Claude |
+
+Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/2026-intex-trello). Team answers to the intake questions live in the [Google Doc](https://docs.google.com/document/d/1md1EpO0Kt0kzgtE2AEHMGYrR021qcjf3kDMg_qMLVuY/edit).
+
+## Decisions made
+
+- **One app.** Public pages, admin and field app are the same Express app. Admin appears after login.
+- **Stack is what IS 403 taught:** Node, Express, EJS, Knex, PostgreSQL. No React, Next.js or Tailwind, so every team member can explain every part.
+- **No WordPress.** The classes require PostgreSQL and our own code. Staff edit pages through a draft/publish editor in admin instead. WordPress stays in the build-vs-buy comparison for the presentation.
+- **Hosting:** AWS Elastic Beanstalk, load balanced across two Availability Zones, PostgreSQL on RDS, credentials from Secrets Manager, HTTPS with HTTP redirect, VPC outside 10.10.0.0/16.
+- **Short name is "SR&C".** English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
+- **Running cost target:** under $200 a month.
+- **Search goal:** the site shows up on Google for "Solomon Rise and Care Association" by Friday. Bing is the fallback.
+
+## Build order
+
+Everything in the client's wishlist is marked "build". Work goes in this order so the demo-critical parts are finished first. Anything not finished by Thursday midday becomes a "future work" slide with an honest reason.
+
+**1. Must be solid (target: Wed night)**
+- Public pages: Home, About, Our work (one per pillar), Our businesses, Get involved, Contact
+- Inquiry form that saves to the CRM, with the inquiry type pre-filled from Get involved
+- Staff login with roles (admin, editor, viewer) and MFA
+- CRM: statuses, notes, owner, filters, CSV export for admins
+- Field app: record entries with photos and GPS offline, sync when back online
+- Review queue: only approved entries feed the public numbers
+- Impact map from approved entries
+
+**2. Build simply (target: Thu midday)**
+- Page editing with drafts, publish and version history
+- Consent records for photos and stories, with withdrawal
+- Audit log
+- Auto-reply and staff notification emails; 5-business-day no-response flag
+- AI inquiry triage, AI draft replies, accuracy test on 30 sample inquiries
+- Accountability page
+
+**3. Last, if time allows**
+- University project board (applications, rubric scoring, milestone funding)
+- Field app conflict screen (show both versions, staff choose)
+- AI donor update from approved entries
+- Receipts pages with QuickBooks (our own idea; the client has not asked for it)
+- Extras: data-saver indicator, printable impact summary, partner wall, board dashboard, self-sustaining chart, public results changelog
+
+**The three things that must work in the live demo:** the inquiry form into the CRM, the field app in airplane mode, and editing a page in admin.
+
+## Rules the whole build must meet
+
+- Any page used in the Solomon Islands is under 1 MB on first load and readable within 5 seconds on slow 3G.
+- Field acceptance test: 10 entries with photos in airplane mode, reconnect, all 10 appear in admin, none lost, none duplicated.
+- Public numbers are calculated from approved field entries and show an as-of date. Nobody types a result into a page.
+- WCAG 2.2 AA.
+- A person approves every AI output before it leaves SR&C. No beneficiary personal information and no photos without consent go to an AI service.
+
+## Folders
+
+One owner per folder (owners are assigned in Trello). Do not edit another owner's folder without asking them.
+
+| Folder | What goes there |
+|---|---|
+| `routes/public`, `views/public` | Public site |
+| `routes/admin`, `views/admin` | Admin area and CRM |
+| `routes/field`, `views/field`, `public/sw.js` | Field app |
+| `views/partials`, `public/css` | Shared layout and styles |
+| `db/` | Knex migrations, seeds, the SQL create-and-populate script |
+| `services/` | Email, AI, image resizing |
+| `infra/` | CloudFormation template, Beanstalk config |
+| `docs/` | Admin guide, runbook, handoff documents |
+
+## Still open
+
+- AWS account, region and who has console access
+- Whether DNS moves from Network Solutions to Route 53 (recommended: the bare domain cannot point at a Beanstalk load balancer otherwise)
+- Which logo direction is final, and adding the files to this repo
+- Which AI service and whose key
+- Which external API satisfies IS 403
+- Who writes the 30 sample inquiries (a person, not the model being tested)
+- Whether a public, indexed site under SR&C's name needs a "student prototype" note. Until answered, the footer carries one.
+- This repo is private on a free account, so GitHub cannot enforce the pull-request rule. Follow it anyway.
+
+## How we work
+
+1. Pick a Trello card and clock in on it.
+2. Branch from `main`: `feature/short-name`.
+3. Open a pull request that names the Trello card. One teammate reviews. Anyone can merge.
+4. Never push straight to `main`.
+
+## AI disclosure
+
+AI tools (Claude Code, Codex) are used for planning, code and documentation. The team reviews, tests and is responsible for everything here. A full statement goes in the final submission.

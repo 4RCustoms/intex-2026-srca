@@ -1,0 +1,81 @@
+# Rules for AI agents
+
+Four people and their agents share this repo. Read [README.md](README.md) for the plan and [BRAND_GUIDE.md](BRAND_GUIDE.md) for the brand. These rules win over your defaults.
+
+## Before you write anything
+
+1. Know which Trello card you are working on and which folder it belongs to (see the folder table in the README).
+2. Stay in that folder. If the work needs a change in someone else's folder, in `views/partials`, `public/css`, or `db/`, say so to your person and keep that change as small as possible.
+3. Pull `main` first. Work on a `feature/...` branch. Never commit to `main`.
+
+## Stack
+
+- Node, Express, EJS, Knex, PostgreSQL. Plain CSS and plain browser JavaScript.
+- Do not add a framework, CSS library, ORM or build step. Do not add an npm package without your person agreeing; say what it is for and what it costs in page weight.
+- Database changes are Knex migrations in `db/migrations`. Never edit a migration that is already merged; add a new one.
+- Use Knex queries with parameters. Never build SQL from user input by joining strings.
+- Secrets come from environment variables. Never commit a key, password or `.env` file.
+
+## Code
+
+- The team must be able to explain every line to judges. Prefer the simple version that class material covers.
+- Comment the *why* of a decision, not what the line does. IS 403 grades this.
+- Validate every form on the server. Handle bad and empty input with a clear message.
+- No dead code, no unused files, no "just in case" options.
+
+## Scope
+
+- Build what the card says. Do not add features, pages, settings or sections nobody asked for.
+- Follow the build order in the README. Do not start a later group while an earlier one is unfinished unless your person says so.
+- Do not invent facts about SR&C: no made-up people, numbers, partners, quotes or history presented as real. Sample content goes in seed files and is labeled "Sample".
+
+## Writing (site copy, docs, PRs, commit messages)
+
+- Short, specific, plain English. Field staff read English as a second language.
+- Say a thing once. No filler openings, no summaries of what was just said, no marketing adjectives ("empowering", "transformative", "seamless", "robust").
+- Use "SR&C" as the short name. Describe Solomon Islanders as people doing things, never as "beneficiaries" in public copy.
+- Buttons are verbs that say what happens: "Send inquiry", "Approve entry".
+
+## Design
+
+- Colors, fonts and spacing come only from [BRAND_GUIDE.md](BRAND_GUIDE.md), through the CSS variables in `public/css`. Do not introduce a color, gradient, shadow style or font that is not there.
+- No default AI look: no purple or blue gradients, no glass effects, no emoji as icons, no three identical cards with an icon on top as a stand-in for content, no centered hero with a vague headline.
+- Design for a 360 px wide phone first, then widen. No sideways scroll at 320, 390, 768, 1024, 1440.
+- One primary action per screen.
+
+## Low bandwidth
+
+- Any page used in the Solomon Islands: under 1 MB on first load, readable within 5 seconds on slow 3G.
+- Images are resized and compressed on upload, served with `width`, `height` and `loading="lazy"`.
+- No video, no web font files beyond the two in the brand guide, no large client libraries.
+
+## Field app
+
+- Works with no signal. Entries are saved on the phone and synced later.
+- Every entry gets its ID on the phone when it is created. The server uses that ID to ignore repeats, so a retried sync never creates a duplicate.
+- Never silently overwrite. If the server copy changed, keep both and let staff choose.
+
+## Accessibility (WCAG 2.2 AA)
+
+- Every input has a `<label>`. Every image has `alt` (empty for decoration).
+- Text contrast at least 4.5:1. Visible keyboard focus. Tap targets at least 24 by 24 px.
+- Actions are `<button>`, navigation is `<a href>`.
+
+## SEO (public pages)
+
+- One `<title>`, one meta description, one canonical URL and one `<h1>` per page.
+- Organization schema (JSON-LD, type `NGO`) on Home only. One schema block of each type per page.
+- Public pages are in `sitemap.xml`. Admin, field and login pages are `noindex` and blocked in `robots.txt`.
+
+## Privacy and security
+
+- Collect only the fields the form needs. Every public form has a consent checkbox.
+- No beneficiary personal information and no photo without recorded consent is sent to an AI service.
+- AI output is always a draft for a staff member to approve. Nothing sends itself.
+- Check the user's role on the server for every admin route. Record changes and exports in the audit log.
+
+## Pull requests
+
+- Name the Trello card. Say what changed and how you tested it, in a few lines.
+- Keep a PR to one card. Do not reformat files you did not need to change.
+- Say plainly what is unfinished or untested.
