@@ -373,21 +373,25 @@ if (placePanel) {
 // the list; pressing it again shows everything. A place that is open in the
 // panel closes if the filter hides it.
 const keyButtons = document.querySelectorAll('[data-filter]');
-keyButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const kind = btn.getAttribute('aria-pressed') === 'true' ? null : btn.dataset.filter;
-    keyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
-    document.querySelectorAll('[data-impact] [data-kind]').forEach((el) => {
-      el.classList.toggle('is-filtered', Boolean(kind) && el.dataset.kind !== kind);
-    });
-    const open = document.querySelector('.place-bio.is-shown');
-    if (open && kind && document.querySelector(`.map [data-place="${open.id}"], .place-pick [data-place="${open.id}"]`)?.closest('[data-kind]')?.dataset.kind !== kind) {
-      history.replaceState(null, '', location.pathname);
-      selectPlace(null);
-    }
-    document.dispatchEvent(new CustomEvent('placefilter', { detail: kind }));
+const resetButton = document.querySelector('[data-filter-reset]');
+const setFilter = (kind) => {
+  keyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
+  resetButton.hidden = !kind;
+  document.querySelectorAll('[data-impact] [data-kind]').forEach((el) => {
+    el.classList.toggle('is-filtered', Boolean(kind) && el.dataset.kind !== kind);
   });
+  const open = document.querySelector('.place-bio.is-shown');
+  const openKind = open && document.querySelector(`.place-pick [data-place="${open.id}"]`).closest('[data-kind]').dataset.kind;
+  if (open && kind && openKind !== kind) {
+    history.replaceState(null, '', location.pathname);
+    selectPlace(null);
+  }
+  document.dispatchEvent(new CustomEvent('placefilter', { detail: kind }));
+};
+keyButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setFilter(btn.getAttribute('aria-pressed') === 'true' ? null : btn.dataset.filter));
 });
+if (resetButton) resetButton.addEventListener('click', () => setFilter(null));
 
 // ---------- Impact map: Google map when the site has a key ----------
 // The built-in island drawing is already on the page. The Google script is
