@@ -275,12 +275,12 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .figures__note { font-size: 0.9375rem; margin: 0 auto; opacity: 0.9; }
 .figures__note .tag { background: transparent; color: var(--white); }
 .section--sky .figures dd { color: var(--teal); }
-/* Results on white (home): ocean text, teal numbers, since sun on white is too faint to read. */
-.results--light { background: var(--white); color: var(--ocean); }
-.results--light .figures dd { color: var(--teal); }
-.results--light .figures__note { color: var(--slate); }
-.results--light .arrow { color: var(--teal); font-weight: 500; }
-.results--light .actions { justify-content: center; }
+/* Home results: waves sit on top of the section and overlap the bottom of
+   the opening photo above it. */
+.results--wave { position: relative; z-index: 1; }
+.results--wave > .water { position: absolute; left: 0; top: calc(var(--wave) * -1 + 1px); }
+.results .arrow { color: var(--white); }
+.results .actions { justify-content: center; }
 .section--sky .figures__note .tag { color: var(--slate); }
 
 /* ---------- Cards and lists ---------- */

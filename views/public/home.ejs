@@ -32,10 +32,12 @@
 
 <%# Home sections use section--tight: less padding and shorter photos, so
     the page takes less scrolling. %>
-<%# Results first, straight after the opening, on white (Brook's request).
+<%# Results first, straight after the opening, with the logo's waves rolling
+    in over the bottom of the opening photo (Brook's request).
     Links to home from inside the site point at #vision, so people who have
     already seen the opening animation land here, just below it. %>
-<section class="results results--light section--tight" id="vision" aria-labelledby="results-heading">
+<section class="results results--wave section--tight" id="vision" aria-labelledby="results-heading">
+  <%- include('../partials/water', { into: '#123C46' }) %>
   <div class="wrap">
     <h2 id="results-heading">Results So Far</h2>
     <%# SRCA's own program totals (Context for BYU IS Students slides,
@@ -68,7 +70,7 @@
       <a class="dot-link" href="/about">About SRCA</a>
     </div>
   </div>
-  <img class="rise__people" src="/img/photos/girl-baby-cutout.webp" width="560" height="1010" alt="A smiling girl holding a sleeping baby" loading="lazy" decoding="async">
+  <img class="rise__people" src="/img/photos/girl-baby-cutout.webp" width="560" height="1024" alt="A smiling girl holding a sleeping baby" loading="lazy" decoding="async">
 </section>
 
 <section class="section section--tight" aria-labelledby="work-heading">

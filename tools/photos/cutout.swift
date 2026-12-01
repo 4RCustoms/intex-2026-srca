@@ -3,7 +3,7 @@
 // panel's lower edge (see .rise in site.css).
 //
 // Run from the repository root (macOS 14 or later, no install needed):
-//   swift tools/photos/cutout.swift <photo> <out.png> [clear-above-row]
+//   swift tools/photos/cutout.swift <photo> <out.png> [head-x head-y head-width head-height]
 // Then turn out.png into WebP, as build.py does for every photo:
 //   cwebp -q 72 -alpha_q 90 -metadata none out.png -o public/img/photos/<name>-cutout.webp
 //
@@ -18,10 +18,13 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { print("usage: cutout.swift <photo> <out.png> [clear-above-row]"); exit(1) }
-// Optional: the row of the photo above which light things touching the
-// people are cleared (see below).
-let clearAbove = args.count > 3 ? Int(args[3])! : 0
+guard args.count == 3 || args.count == 7 else { print("usage: cutout.swift <photo> <out.png> [head-x head-y head-width head-height]"); exit(1) }
+// Optional: an oval for the top of one person's head, in photo pixels
+// (centre x, centre y, half width, half height). Hair against a busy or light
+// background never cuts out cleanly, so above the oval's middle the edge is
+// drawn along the oval instead, giving a smooth, round head.
+let head: (x: Double, y: Double, rx: Double, ry: Double)? = args.count == 7
+  ? (Double(args[3])!, Double(args[4])!, Double(args[5])!, Double(args[6])!) : nil
 
 let input = CIImage(contentsOf: URL(fileURLWithPath: args[1]), options: [.applyOrientationProperty: true])!
 let handler = VNImageRequestHandler(ciImage: input)
@@ -60,29 +63,25 @@ let m = pixels(mask)
 var alpha = [Int](repeating: 0, count: w * h)
 for i in 0..<(w * h) { alpha[i] = Int(m[i * 4]) }
 
-// Washing on a line touching someone's head can be taken for hair. Starting
-// from the empty background, clear any light pixels connected to it above the
-// given row; dark hair stops the fill, so the hair itself stays.
-if clearAbove > 0 {
-  var queue: [Int] = []
-  for y in 0..<clearAbove { for x in 0..<w where alpha[y * w + x] < 32 { queue.append(y * w + x) } }
-  var seen = [Bool](repeating: false, count: w * h)
-  for i in queue { seen[i] = true }
-  while let i = queue.popLast() {
-    let x = i % w, y = i / w
-    for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
-      guard nx >= 0, nx < w, ny >= 0, ny < clearAbove else { continue }
-      let j = ny * w + nx
-      if seen[j] { continue }
-      let k = j * 4
-      if max(px[k], px[k + 1], px[k + 2]) > 110 { seen[j] = true; alpha[j] = 0; queue.append(j) }
+// The top of the head follows the oval: clear outside it, fill inside it,
+// with a soft one-and-a-half-pixel rim.
+if let head {
+  for y in 0..<min(Int(head.y), h) {
+    for x in 0..<w {
+      let dx = (Double(x) - head.x) / head.rx, dy = (Double(y) - head.y) / head.ry
+      let d = (dx * dx + dy * dy).squareRoot()
+      let inside = (1 - d) * min(head.rx, head.ry)  // distance inside the edge, in pixels
+      let oval = Int(min(255, max(0, (inside + 0.75) / 1.5 * 255)))
+      // Over the last 60 rows hand back to the photo's own outline, never
+      // adding background, so the sides of the face meet without a step.
+      let fade = Double(y) - (head.y - 60)
+      alpha[y * w + x] = fade <= 0 ? oval : Int(Double(min(oval, alpha[y * w + x])) * (fade / 60) + Double(oval) * (1 - fade / 60))
     }
   }
 }
 
 // Keep only the biggest connected shape (the people), which drops specks
-// and bits of background left behind. Then soften the edge a little where
-// the fill above cut through hair, so it does not look chewed.
+// and bits of background left behind.
 var label = [Int](repeating: -1, count: w * h)
 var sizes: [Int] = []
 for start in 0..<(w * h) where alpha[start] >= 32 && label[start] < 0 {
@@ -101,32 +100,22 @@ for start in 0..<(w * h) where alpha[start] >= 32 && label[start] < 0 {
 if let biggest = sizes.indices.max(by: { sizes[$0] < sizes[$1] }) {
   for i in 0..<(w * h) where label[i] != biggest { alpha[i] = 0 }
 }
-// Where the fill cut through hair the edge is ragged. Blur the mask there and
-// cut it again at the halfway line: bumps and specks melt away and the head
-// keeps a smooth outline with a soft one-to-two-pixel rim. Below the given row
-// this fades back to the untouched mask.
-if clearAbove > 0 {
-  let band = min(clearAbove + 40, h)
-  let r = 8
-  var tmp = [Double](repeating: 0, count: w * band)
-  for y in 0..<band {          // blur across
-    var sum = 0.0
-    for x in -r...r { sum += Double(alpha[y * w + min(max(x, 0), w - 1)]) }
+// Inside the oval's rim the photo still shows background through the hair,
+// as a pale or green fringe on a dark panel. In a thin band along the rim,
+// bring those pixels down to the hair's own dark tone.
+if let head {
+  let band = 6.0
+  for y in 0..<min(Int(head.y), h) {
     for x in 0..<w {
-      tmp[y * w + x] = sum / Double(2 * r + 1)
-      sum += Double(alpha[y * w + min(x + r + 1, w - 1)]) - Double(alpha[y * w + max(x - r, 0)])
-    }
-  }
-  for x in 0..<w {             // then down
-    var sum = 0.0
-    for y in -r...r { sum += tmp[min(max(y, 0), band - 1) * w + x] }
-    for y in 0..<band {
-      let blurred = sum / Double(2 * r + 1)
-      let cut = min(255, max(0, (blurred - 128) * 3 + 128))
-      let keep = y < clearAbove ? 0.0 : Double(y - clearAbove) / 40
-      let i = y * w + x
-      alpha[i] = Int(cut * (1 - keep) + Double(alpha[i]) * keep)
-      sum += tmp[min(y + r + 1, band - 1) * w + x] - tmp[max(y - r, 0) * w + x]
+      let dx = (Double(x) - head.x) / head.rx, dy = (Double(y) - head.y) / head.ry
+      let inside = (1 - (dx * dx + dy * dy).squareRoot()) * min(head.rx, head.ry)
+      if inside < -1 || inside > band { continue }
+      let k = (y * w + x) * 4
+      var r = Double(px[k]), g = Double(px[k + 1]), b = Double(px[k + 2])
+      g = min(g, max(r, b))
+      let lum = 0.3 * r + 0.59 * g + 0.11 * b
+      if lum > 62 { let f = 62 / lum; r *= f; g *= f; b *= f }
+      px[k] = UInt8(r); px[k + 1] = UInt8(g); px[k + 2] = UInt8(b)
     }
   }
 }
