@@ -39,6 +39,10 @@ router.use(async (req, res, next) => { // Why: Resolve visibility before any pub
   } // Why: Finish loading public photo permissions.
 }); // Why: Protect photo rendering on every route in this public router.
 
+// Online gifts (Give page, Stripe Checkout and webhook). Off until an admin
+// turns it on in /admin/donations.
+router.use(require('./give'));
+
 // Why: Publish only approved field stories with current consent and no sample data.
 router.get('/stories', async (req, res) => { // Why: Give approved stories a public route that honors withdrawals.
   const [rows, activeStoryKeys] = await Promise.all([ // Why: Load candidate content and permission state together.
@@ -175,8 +179,9 @@ router.get('/success-stories', async (req, res) => {
   });
 });
 
-router.get('/get-involved', (req, res) => {
+router.get('/get-involved', async (req, res) => {
   res.render('public/get-involved', {
+    givingOpen: (await require('../../services/donations').mode().catch(() => 'off')) !== 'off',
     crumbs: [{ name: 'Get involved', path: '/get-involved' }],
     title: 'Get involved | Solomon Rise & Care Association',
     description: 'How donors, universities and businesses can work with SRCA.',

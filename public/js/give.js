@@ -1,0 +1,109 @@
+// Give page: switches amounts between monthly and one time, and shows what
+// the chosen amount does, using figures the server worked out from SRCA's
+// approved field reports (services/donations.js impactFacts). Without this
+// script the form still works; it just shows the general lines.
+
+(function () {
+  const form = document.getElementById('give-form');
+  if (!form) return;
+  const facts = JSON.parse(form.dataset.facts);
+  const amounts = JSON.parse(form.dataset.amounts);
+  const achFrom = Number(form.dataset.ach);
+  const custom = document.getElementById('custom_amount');
+  const amountBox = form.querySelector('.give__amounts');
+  const submit = document.getElementById('give-submit');
+
+  const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 });
+  const freq = () => form.querySelector('[name="frequency"]:checked').value;
+  const amount = () => {
+    const typed = Number(String(custom.value).replace(/[$,\s]/g, ''));
+    if (custom.value.trim() && Number.isFinite(typed)) return typed;
+    const picked = form.querySelector('[name="amount"]:checked');
+    return picked ? Number(picked.value) : 0;
+  };
+
+  function drawAmounts() {
+    const f = freq();
+    const current = amount();
+    amountBox.querySelectorAll('label').forEach((label, i) => {
+      const value = amounts[f][i];
+      const input = label.querySelector('input');
+      input.value = value;
+      label.querySelector('span').textContent = money(value);
+    });
+    // Keep the matching tier chosen, or the second one (the suggested gift).
+    const match = [...amountBox.querySelectorAll('input')].find((i) => Number(i.value) === current);
+    (match || amountBox.querySelectorAll('input')[1]).checked = !custom.value.trim();
+  }
+
+  function strong(text) {
+    const b = document.createElement('strong');
+    b.textContent = text;
+    return b;
+  }
+
+  function line(parts) {
+    const li = document.createElement('li');
+    parts.forEach((p) => li.append(typeof p === 'string' ? document.createTextNode(p) : p));
+    return li;
+  }
+
+  function update() {
+    const f = freq();
+    const a = amount();
+    const monthly = f === 'monthly';
+    const valid = a >= 5 && a <= 50000;
+    form.querySelector('[data-amount]').textContent = valid ? money(a) + (monthly ? ' a month' : '') : 'your gift';
+    submit.textContent = valid ? `Give ${money(a)}${monthly ? ' a month' : ''}` : 'Choose an amount';
+    submit.disabled = !valid;
+    form.querySelector('[data-monthly-note]').textContent = monthly ? ' Change or stop a monthly gift any time.' : '';
+
+    const list = document.querySelector('#impact ul');
+    list.replaceChildren();
+    if (valid) {
+      const yearly = monthly ? a * 12 : a;
+      if (facts.termUsd) {
+        const terms = yearly / facts.termUsd;
+        list.append(terms >= 1
+          ? line(['Pays ', strong(`${Math.floor(terms)} school term${Math.floor(terms) === 1 ? '' : 's'}`), monthly ? ' a year' : '', ' for students in SRCA programs'])
+          : line(['Covers ', strong(`${Math.round(terms * 100)}% of a school term`), ' for one student']));
+      }
+      if (facts.smallestGap) {
+        const g = facts.smallestGap;
+        if (monthly) {
+          const share = a / g.gapUsd;
+          list.append(share >= 1
+            ? line(['Covers ', strong(`all ${money(g.gapUsd)}`), ` ${g.name} needs each month to cover its costs, until it pays its own way`])
+            : line(['Covers ', strong(`${Math.round(share * 100)}%`), ` of the ${money(g.gapUsd)} ${g.name} needs each month to cover its costs`]));
+        } else {
+          const months = a / g.gapUsd;
+          list.append(months >= 1
+            ? line(['Covers ', strong(`${Math.floor(months)} month${Math.floor(months) === 1 ? '' : 's'}`), ` of what ${g.name} is short while it grows to cover its own costs`])
+            : line(['Covers ', strong(`${Math.round(months * 100)}% of a month`), ` of ${g.name}'s shortfall`]));
+        }
+      }
+    }
+
+    // On a large one-time gift, point out the bank option and what it saves.
+    const ach = document.getElementById('ach');
+    if (valid && a >= achFrom) {
+      const cardFee = a * 0.029 + 0.3;
+      const bankFee = Math.min(a * 0.008, 5);
+      ach.textContent = `Giving ${money(a)}? Choose "US bank account" on the next page. A card would cost SRCA about ${money(Math.round(cardFee))} in fees; a bank transfer costs at most ${money(bankFee)}.`;
+      ach.hidden = false;
+    } else {
+      ach.hidden = true;
+    }
+  }
+
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'frequency') { custom.value = ''; drawAmounts(); }
+    if (e.target.name === 'amount') custom.value = '';
+    update();
+  });
+  custom.addEventListener('input', () => {
+    if (custom.value.trim()) amountBox.querySelectorAll('input').forEach((i) => { i.checked = false; });
+    update();
+  });
+  update();
+})();

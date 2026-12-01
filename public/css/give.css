@@ -1,0 +1,73 @@
+/* Give page. Uses the site's colours and classes; only the form and the
+   impact box are new. One action on the page: the yellow Give button. */
+
+.give-test { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: #FBE7C2; color: #5A3B00; font-size: 0.875rem; }
+.give-thanks .give-test { margin-bottom: 24px; }
+
+.give__grid { display: grid; gap: var(--s4); align-items: start; grid-template-areas: "story" "form" "photos"; }
+.give__story { grid-area: story; }
+.give__form { grid-area: form; }
+.give__photos { grid-area: photos; }
+.give__photos .give__pair { margin-top: 0; }
+@media (min-width: 960px) {
+  .give__grid { grid-template-columns: 1.1fr 0.9fr; grid-template-rows: auto 1fr; column-gap: var(--s5, 64px); row-gap: var(--s3); grid-template-areas: "story form" "photos form"; }
+  /* The form stays in view while the story scrolls. */
+  .give__form { position: sticky; top: 96px; }
+}
+
+.give__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
+.give__pair .shot { aspect-ratio: 4 / 3; }
+.give__pair .photo-withheld { aspect-ratio: 4 / 3; }
+.give__caption { font-size: 0.9375rem; color: var(--slate, #4E5F64); margin-top: 10px; }
+
+.give__form {
+  background: var(--white, #fff); border-radius: var(--radius, 14px); padding: 24px;
+  box-shadow: 0 1px 0 rgba(18, 60, 70, 0.08), 0 12px 32px rgba(18, 60, 70, 0.12);
+}
+.give__form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+/* Monthly / one time switch */
+.give__freq { display: grid; grid-template-columns: 1fr 1fr; background: var(--sky); border-radius: 10px; padding: 4px; }
+.give__freq label { position: relative; }
+.give__freq input, .give__amounts input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.give__freq span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; border-radius: 8px; font-weight: 600; color: var(--ocean); }
+.give__freq small { font-weight: 500; font-size: 0.75rem; color: var(--teal); }
+.give__freq input:checked + span { background: var(--ocean); color: var(--white, #fff); }
+.give__freq input:checked + span small { color: var(--sun); }
+.give__freq input:focus-visible + span, .give__amounts input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* Amount tiers */
+.give__amounts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+@media (min-width: 420px) { .give__amounts { grid-template-columns: repeat(4, 1fr); } }
+.give__amounts label { position: relative; }
+.give__amounts span {
+  display: flex; align-items: center; justify-content: center; min-height: 56px;
+  border: 2px solid var(--line, #D5DEDB); border-radius: 10px; font-size: 1.25rem; font-weight: 600; color: var(--ocean);
+}
+.give__amounts input:checked + span { border-color: var(--teal); background: var(--sky); }
+.give__custom { display: block; font-weight: 500; margin: 16px 0 6px; font-size: 0.9375rem; }
+.give__custom-input { width: 100%; min-height: 52px; padding: 10px 14px; font: inherit; font-size: 1.125rem; border: 2px solid var(--line, #D5DEDB); border-radius: 10px; }
+.give__custom-input:focus { border-color: var(--teal); outline: none; }
+
+/* The impact box: the numbers are the point, so they carry the colour. */
+.give__impact { margin-top: 20px; padding: 16px 18px; border-radius: 10px; background: var(--ocean); color: var(--white, #fff); }
+.give__impact-title { margin: 0 0 8px; font-weight: 600; }
+.give__impact ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.give__impact li { padding-left: 22px; position: relative; line-height: 1.4; }
+.give__impact li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); }
+.give__impact strong { color: var(--sun); font-size: 1.125rem; }
+
+.give__ach { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: #FBE7C2; color: #5A3B00; font-size: 0.9375rem; }
+
+.give__submit { width: 100%; margin-top: 18px; font-size: 1.1875rem; font-weight: 600; padding: 18px 26px; }
+.give__submit:disabled { opacity: 0.55; cursor: not-allowed; }
+.give__trust { font-size: 0.875rem; color: var(--slate, #4E5F64); margin: 12px 0 0; text-align: center; }
+
+.give__source { margin-top: var(--s2); max-width: 60ch; }
+
+.give__faq { max-width: 46rem; }
+.give__faq details { border-top: 1px solid var(--line, #D5DEDB); padding: 14px 0; }
+.give__faq summary { font-weight: 600; cursor: pointer; color: var(--ocean); }
+.give__faq details p { margin: 10px 0 0; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -10,7 +10,11 @@
       <li class="card">
         <h2>Donors</h2>
         <p>Give toward school, clean water or a new business, and a staff member will talk it through with you. <a href="/accountability">See where the money goes</a>.</p>
+        <% if (locals.givingOpen) { %>
+        <p class="card__meta"><a class="button button--small" href="/give">Give online</a> <a href="/contact?type=donor">or ask about giving</a></p>
+        <% } else { %>
         <p class="card__meta"><a class="button button--small" href="/contact?type=donor">Ask about giving</a></p>
+        <% } %>
       </li>
       <li class="card">
         <h2>Universities</h2>
