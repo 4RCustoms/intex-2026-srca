@@ -216,9 +216,20 @@ router.post('/contact', inquiryLimit, async (req, res) => {
   // worked so the bot learns nothing, and save nothing.
   if (req.body.website) return res.redirect('/contact/thanks');
 
+  // Time trap: the form carries the moment it was shown. A person needs
+  // longer than MIN_FILL_MS to fill in the required fields; a script posts
+  // at once. A missing or invalid timestamp counts as a script too. The same
+  // quiet response as the honeypot, so the bot learns nothing.
+  const MIN_FILL_MS = 5000;
+  const openedAt = Number(req.body.opened_at);
+  if (!Number.isFinite(openedAt) || Date.now() - openedAt < MIN_FILL_MS) return res.redirect('/contact/thanks');
+
   const pillarIds = (await getPillars()).map((p) => p.pillar_id);
   const { values, errors } = form.validate(req.body, pillarIds);
-  if (Object.keys(errors).length) return renderContact(res, values, errors);
+  if (Object.keys(errors).length) {
+    // Send the original time back with the form (see the time trap above).
+    return renderContact(res, { ...values, opened_at: openedAt }, errors);
+  }
 
   // One transaction: an inquiry is never saved without its contact or its
   // multi-select answers.
