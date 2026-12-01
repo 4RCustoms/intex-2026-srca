@@ -18,7 +18,7 @@ const pillarFigures = {
     { label: 'Students enrolled', key: 'studentsEnrolled' },
     // The currency goes in the label because the counting animation in
     // site.js reads the number from the figure's text.
-    { label: 'Tuition paid (SBD)', key: 'tuitionPaid' },
+    { label: 'Tuition paid (US dollars)', key: 'tuitionPaidUsd' },
   ],
   'basic-needs': [{ label: 'People served', key: 'peopleServed' }],
   'job-creation': [
@@ -75,6 +75,10 @@ router.get('/our-work/:slug', async (req, res, next) => {
     projects,
     asOf: headline.asOf,
     figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: headline[f.key] })),
+    rateNote:
+      pillar.slug === 'education'
+        ? `Tuition is paid in Solomon Islands dollars and shown here at ${results.SBD_PER_USD} to 1 US dollar.`
+        : null,
     sources: sources[pillar.slug] || [],
   });
 });

@@ -1,5 +1,11 @@
 const db = require('../db/knex');
 
+// Field staff record tuition in Solomon Islands dollars, the currency it is
+// paid in. Most donors are in the US, so the Education page shows US dollars.
+// A fixed rate keeps the figure steady and needs no outside service; update
+// it here when the rate moves, and the page states the rate it used.
+const SBD_PER_USD = 8.4;
+
 // Public numbers are always calculated here from APPROVED field entries.
 // Nobody types a result into a page, so a figure can be traced to its entries.
 
@@ -74,7 +80,7 @@ async function headline(pillarId) {
     peopleEmployed: Number(employed.total || 0),
     businesses: Number(employed.businesses || 0),
     studentsEnrolled: Number(enrolled.total || 0),
-    tuitionPaid: Number(tuition.total || 0),
+    tuitionPaidUsd: Math.round(Number(tuition.total || 0) / SBD_PER_USD),
     asOf: asOf.date,
   };
 }
@@ -127,4 +133,4 @@ function mapPlaces() {
     .orderBy('p.name');
 }
 
-module.exports = { headline, businesses, mapPlaces };
+module.exports = { headline, businesses, mapPlaces, SBD_PER_USD };
