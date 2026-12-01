@@ -69,20 +69,6 @@
       </div>
 
       <div class="field-row">
-      <div class="field">
-        <label for="phone">Phone <span class="hint">Optional</span></label>
-        <input type="tel" id="phone" name="phone" autocomplete="tel" value="<%= v.phone || '' %>">
-      </div>
-
-      <div class="<%= cls('organization') %>" data-show-for="funder university business">
-        <label for="organization">Organization and your role</label>
-        <input type="text" id="organization" name="organization" autocomplete="organization" required value="<%= v.organization || '' %>"<%- describe('organization') %>>
-        <% if (has('organization')) { %><p class="error" id="organization-error"><%= errors.organization %></p><% } %>
-      </div>
-      </div>
-
-
-      <div class="field-row">
       <div class="<%= cls('country') %>">
         <label for="country">Country</label>
         <select id="country" name="country" autocomplete="country-name" required<%- describe('country') %>>
@@ -97,6 +83,20 @@
       <div class="field">
         <label for="state_region">State or province <span class="hint">Optional</span></label>
         <input type="text" id="state_region" name="state_region" autocomplete="address-level1" value="<%= v.state_region || '' %>">
+      </div>
+      </div>
+
+
+      <div class="field-row">
+      <div class="field">
+        <label for="phone">Phone <span class="hint">Optional</span></label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" value="<%= v.phone || '' %>">
+      </div>
+
+      <div class="<%= cls('organization') %>" data-show-for="funder university business">
+        <label for="organization">Organization and your role</label>
+        <input type="text" id="organization" name="organization" autocomplete="organization" required value="<%= v.organization || '' %>"<%- describe('organization') %>>
+        <% if (has('organization')) { %><p class="error" id="organization-error"><%= errors.organization %></p><% } %>
       </div>
       </div>
 
