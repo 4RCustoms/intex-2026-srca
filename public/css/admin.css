@@ -348,3 +348,11 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
   width: auto; /* Why: Let the timeline use the available content area. */
   margin-top: var(--s3); /* Why: Separate the audit history from editable CRM sections. */
 } /* Why: Finish the inquiry audit panel layout. */
+
+/* No reply after five business days: always words as well as colour. */
+.crm-flag { display: inline-block; padding: 2px 10px; border: 1px solid var(--error); border-radius: 999px; background: var(--sand); color: var(--error); font-size: 0.85rem; font-weight: 600; }
+.crm-flag--banner { display: block; padding: var(--s1) var(--s2); border-radius: var(--radius); font-size: 1rem; }
+.admin-metric--late { border-color: var(--error); background: var(--sand); }
+.admin-metric--late .admin-number { color: var(--error); }
+.crm-check { display: flex; align-items: center; gap: var(--s1); font-weight: 400; }
+.crm-check input { width: auto; min-height: 0; }

@@ -113,6 +113,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Migration `20261201_05_admin_crm_export_audit` creates the audit table with row level security enabled and no public policies. Export audit details include the row count and staff ID, not contact fields.
 - Inquiry, contact, note and additional-contact edits are staff-attributed in `staff_audit_events`; inquiry details show a bounded change history without private message or contact values.
 - Migration `20261201_06_admin_crm_reversible_archive` adds archive timestamps and staff attribution to inquiries, notes and additional contacts. Editors can restore these rows; archiving an inquiry keeps its contact, notes and answers attached.
+- **No reply after 5 business days:** `services/responseDeadline.js` holds the rule. An inquiry is due on the 5th working day (Monday to Friday, UTC dates, no holidays) after the day it arrived, and is overdue once that day has ended while its status is still `new` and it is not archived. Moving the status past New is what records a first response. The list shows an "Overdue · no reply" tag and a filter, the detail page shows the due date, Today shows a count, and the CSV export follows the same filter. There is no new column: the rule reads `status` and `created_at` only.
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.

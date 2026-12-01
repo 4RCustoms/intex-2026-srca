@@ -6,6 +6,10 @@
     <h2>New inquiries</h2>
     <p class="admin-number"><%= formatNumber(metrics.newInquiries) %></p>
   </a>
+  <a class="admin-metric admin-metric--late" href="/admin/inquiries?overdue=1">
+    <h2>No reply after 5 business days</h2>
+    <p class="admin-number"><%= formatNumber(metrics.overdueInquiries) %></p>
+  </a>
   <a class="admin-metric" href="/admin/review">
     <h2>Field entries to review</h2>
     <p class="admin-number"><%= formatNumber(metrics.pendingEntries) %></p>
