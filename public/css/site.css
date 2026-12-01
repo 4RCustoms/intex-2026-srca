@@ -564,6 +564,29 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .section--compact .lead { margin-bottom: var(--s2); }
 .section--compact h2 { margin-top: 0; }
 .section--compact .contact-list { margin: var(--s2) 0 0; }
+
+.photo-withheld { /* Why: Keep the photo layout stable until permission is documented. */
+  display: grid; /* Why: Center the short unavailable label in the reserved image area. */
+  place-items: center; /* Why: Avoid a blank media region when consent is missing. */
+  width: 100%; /* Why: Match the image width expected by shared photo components. */
+  min-height: 12rem; /* Why: Reserve enough space to prevent large layout shifts. */
+  background: var(--sky); /* Why: Use an existing brand surface color without implying a real photo. */
+  color: var(--ocean); /* Why: Keep the label readable against the approved light background. */
+  text-align: center; /* Why: Keep the fallback readable inside narrow photo cards. */
+} /* Why: Finish the consent-safe public photo placeholder. */
+.consent-public-list { /* Why: Stack consented stories without adding a new layout dependency. */
+  display: grid; /* Why: Use the existing CSS grid system for public story cards. */
+  gap: var(--s3); /* Why: Separate each story with the established spacing scale. */
+} /* Why: Finish the story list layout. */
+.consent-public-card { /* Why: Keep story text readable on phones and larger screens. */
+  padding: var(--s3); /* Why: Give each story text comfortable breathing room. */
+  border: 1px solid var(--rule); /* Why: Use the established subtle border color. */
+  border-radius: var(--radius); /* Why: Match the shared card shape. */
+  background: var(--white); /* Why: Preserve contrast against section backgrounds. */
+} /* Why: Finish the public story card. */
+.consent-public-card h2 { /* Why: Use a smaller heading for the project name within the page. */
+  margin-top: 0; /* Why: Align card content to its top padding. */
+} /* Why: Finish the story card heading. */
 /* Business profiles use the compact section too, so they fit a laptop screen
    without scrolling. Rows and gaps shrink; font sizes stay the same. */
 .section--compact .facts div { padding: 9px 0; }
