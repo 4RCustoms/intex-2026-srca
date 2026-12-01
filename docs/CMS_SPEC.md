@@ -71,7 +71,7 @@ Files: the `20261202_02` migration, `services/cms/media.js`, `routes/admin/media
 
 ## Testing (every part)
 
-- Local database only: `DATABASE_URL=postgres://localhost:5432/srca_dev DATABASE_SSL=false`. **Never** the shared Supabase database or production. Never run `npm run seed` on anything but your local database.
-- Create a staff login with `node tools/create-staff-user.js` (read it first; it needs `STAFF_TOTP_KEY` or similar from `.env.example`).
+- Local database only, **your own one** so the parts don't clash: Part A `srca_cms_a`, Part B `srca_cms_b`, Part C `srca_cms_c` (`createdb <name>`, then `DATABASE_URL=postgres://localhost:5432/<name> DATABASE_SSL=false`). Ports: A 3301, B 3302, C 3303. **Never** the shared Supabase database or production. Never run `npm run seed` on anything but your local database.
+- Create a staff login with `node tools/create-staff-user.js` (read it first; it needs `SESSION_SECRET` and `MFA_ENCRYPTION_KEY`, see `.env.example`).
 - Run `npm run migrate`, start the app on a spare port, and test the real flow in a browser or with curl: sign in, do your part, check the public result. Check a phone width (375 px) has no sideways scroll.
 - Commit on your own branch with clear messages. Report: what you built, how you tested it, anything unfinished, and any change you needed in a file you do not own.
