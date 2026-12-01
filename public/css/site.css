@@ -75,7 +75,7 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
   text-decoration: none; padding: 15px 26px; border: 0; border-radius: 8px; cursor: pointer;
 }
 .button:hover { background: var(--ocean); color: var(--white); }
-.section--ocean .button:hover, .section--teal .button:hover, .intro .button:hover, .hero .button:hover, .menu .button:hover { background: var(--white); color: var(--ocean); }
+.section--ocean .button:hover, .section--teal .button:hover, .intro .button:hover, .hero .button:hover { background: var(--white); color: var(--ocean); }
 .button--small { padding: 11px 18px; font-size: 1rem; }
 .button--plain { background: var(--white); box-shadow: inset 0 0 0 2px var(--ocean); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s3); }
@@ -91,41 +91,78 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
   transition: background-color 300ms, box-shadow 300ms;
 }
 .site-header__logo { width: 164px; height: 52px; background: url(/img/brand/logo.webp) left center / contain no-repeat; flex: none; }
-.menu-tab {
-  display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; align-self: flex-start;
-  background: var(--teal); color: var(--white); font-weight: 500; text-decoration: none;
-  border-radius: 0 0 20px 20px; transition: height 200ms var(--ease), background-color 200ms;
+/* Menu button for phones and tablets: a plain icon button at the right of the bar. */
+.menu-button {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-right: -12px;
+  color: var(--ocean); font-weight: 500; text-decoration: none; border-radius: 10px;
 }
-.menu-tab:hover { color: var(--white); background: var(--ocean); height: 52px; }
+.menu-button:hover { color: var(--teal); background: rgba(18, 60, 70, 0.06); }
+.menu-button__x { display: none; }
+.menu-open .menu-button__bars { display: none; }
+.menu-open .menu-button__x { display: inline; }
 .site-header__cta { display: none; }
 /* Over a hero photo the bar is see-through and the logo is white. This needs
    the script that turns it solid again on scroll, hence ".js". */
 .js .has-hero .site-header:not(.is-solid) { background: transparent; box-shadow: none; }
 .js .has-hero .site-header:not(.is-solid) .site-header__logo { background-image: url(/img/brand/logo-white.webp); }
+.js .has-hero .site-header:not(.is-solid) .menu-button { color: var(--white); }
+/* With the phone menu open the bar is always solid, so it joins the list below. */
+.js.menu-open .has-hero .site-header:not(.is-solid) { background: var(--white); box-shadow: 0 1px 0 rgba(18, 60, 70, 0.12); }
+.js.menu-open .has-hero .site-header:not(.is-solid) .site-header__logo { background-image: url(/img/brand/logo.webp); }
+.js.menu-open .has-hero .site-header:not(.is-solid) .menu-button { color: var(--ocean); }
 
-/* ---------- Menu panel: slides down from the top ---------- */
+/* Header links. Hidden on narrow screens, where the Menu tab holds them. */
+.site-nav { display: none; }
+.site-nav > ul { display: flex; align-items: center; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+.site-nav a { display: block; padding: 8px 0; color: var(--ocean); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.site-nav > ul > li > a { box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
+.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > a { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
+/* A link with pages under it: the arrow and a small panel below. */
+.site-nav__group { position: relative; display: flex; align-items: center; gap: 2px; }
+.site-nav__toggle { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.site-nav__toggle:hover { background: rgba(18, 60, 70, 0.08); }
+.site-nav__toggle svg { transition: transform 200ms var(--ease); }
+.site-nav__sub {
+  position: absolute; top: 100%; left: -16px; min-width: 200px; list-style: none; margin: 0; padding: var(--s1);
+  background: var(--white); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(18, 60, 70, 0.16);
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity 150ms, transform 150ms var(--ease), visibility 0s 150ms;
+}
+.site-nav__sub a { padding: 10px 12px; border-radius: 8px; }
+.site-nav__sub a:hover, .site-nav__sub a[aria-current] { background: var(--sky); color: var(--teal); }
+/* Hover opens it for a mouse, focus-within for the keyboard, is-open for the arrow. */
+.site-nav__group:hover .site-nav__sub, .site-nav__group:focus-within .site-nav__sub, .site-nav__group.is-open .site-nav__sub {
+  opacity: 1; visibility: visible; transform: none; transition: opacity 150ms, transform 150ms var(--ease), visibility 0s;
+}
+.site-nav__group:hover .site-nav__toggle svg, .site-nav__group.is-open .site-nav__toggle svg { transform: rotate(180deg); }
+/* Over a hero photo the top-level links turn white, like the logo. The
+   sub-menu keeps its white panel and dark text. */
+.js .has-hero .site-header:not(.is-solid) .site-nav > ul > li > a,
+.js .has-hero .site-header:not(.is-solid) .site-nav__toggle { color: var(--white); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
+.js .has-hero .site-header:not(.is-solid) .site-nav__toggle:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* ---------- Phone menu: drops down from under the header bar ---------- */
 .menu {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 50; max-height: 100vh; max-height: 100dvh; overflow: auto;
-  background: var(--ocean); color: var(--white); padding: var(--s2) 0 0;
-  transform: translateY(-102%); visibility: hidden;
-  transition: transform 450ms var(--ease), visibility 0s 450ms;
+  position: fixed; top: var(--header); left: 0; right: 0; z-index: 39;
+  max-height: calc(100vh - var(--header)); max-height: calc(100dvh - var(--header)); overflow: auto;
+  background: var(--white); box-shadow: 0 16px 32px rgba(18, 60, 70, 0.16);
+  opacity: 0; transform: translateY(-8px); visibility: hidden;
+  transition: opacity 200ms, transform 200ms var(--ease), visibility 0s 200ms;
 }
-.menu:target, .menu.is-open { transform: none; visibility: visible; transition: transform 450ms var(--ease), visibility 0s; }
+.menu:target, .menu.is-open { opacity: 1; transform: none; visibility: visible; transition: opacity 200ms, transform 200ms var(--ease), visibility 0s; }
 .menu-open { overflow: hidden; }
-.menu__inner { display: grid; gap: var(--s3); }
-.menu__logo { width: 164px; height: 52px; background: url(/img/brand/logo-white.webp) left center / contain no-repeat; }
-.menu__links { list-style: none; margin: 0; padding: 0; }
-.menu__links a { display: block; padding: 9px 0; font-size: 1.5rem; font-weight: 500; color: var(--white); text-decoration: none; }
-.menu__links a:hover, .menu__links a[aria-current] { color: var(--sun); }
-.menu__card { background: var(--sand); color: var(--ocean); border-radius: var(--radius); padding: var(--s3); }
-.menu__card h2 { font-size: 1.5rem; }
-.menu__contact { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; max-width: none; font-size: 0.9375rem; }
-.menu__contact a { color: #D5E8E4; }
-.menu__close {
-  display: block; width: 132px; margin: var(--s4) auto 0; padding: 12px 0 10px; text-align: center;
-  background: var(--teal); color: var(--white); text-decoration: none; border-radius: 20px 20px 0 0;
-}
-.menu__close:hover { background: var(--sun); color: var(--ocean); }
+.menu__links { list-style: none; margin: 0 auto; padding-top: var(--s1); padding-bottom: var(--s3); }
+.menu__links > li { border-bottom: 1px solid var(--rule); }
+.menu__links a { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
+.menu__links a:hover, .menu__links a[aria-current] { color: var(--teal); }
+/* Sub-pages sit indented under their parent. */
+.menu__sub { list-style: none; margin: -6px 0 var(--s1); padding: 0 0 0 var(--s3); }
+.menu__links .menu__sub a { padding: 8px 0; color: var(--slate); font-weight: 400; }
+.menu__links .menu__sub a:hover, .menu__links .menu__sub a[aria-current] { color: var(--teal); }
+.menu__links > li.menu__cta { border-bottom: 0; padding-top: var(--s3); }
+.menu__cta .button { display: block; text-align: center; color: var(--ocean); }
+.menu__close { display: block; padding: 0 0 var(--s3); text-align: center; }
+.js .menu__close { display: none; }
 
 /* ---------- Home intro ----------
    Default (no script, or reduced motion): a plain photo hero.
@@ -282,6 +319,8 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* Impact map */
 .map { margin: var(--s4) 0 0; }
 .map svg { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+/* The rule above would otherwise beat the hidden attribute the map script sets. */
+.map svg[hidden] { display: none; }
 .map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
 .map__marker--business { fill: var(--ocean); }
 .map a:hover .map__marker, .map a:focus-visible .map__marker { stroke: var(--sun); stroke-width: 6; }
@@ -289,6 +328,12 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .map__number { fill: var(--white); font: 600 20px var(--font); text-anchor: middle; pointer-events: none; }
 .map figcaption { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
 .map__key { display: inline-flex; align-items: center; gap: var(--s1); }
+/* The Google map, when the site has a key. A fixed height, because the map
+   has no size of its own; shorter on phones so the list below stays in reach. */
+.gmap { height: 420px; border-radius: var(--radius); overflow: hidden; background: var(--sky); }
+.gmap__info { display: grid; gap: 4px; max-width: 220px; font: 400 0.9375rem var(--font); color: var(--ocean); }
+.gmap__info p { margin: 0; color: var(--slate); }
+@media (min-width: 700px) { .gmap { height: min(640px, 70vh); } }
 .places > li { display: grid; gap: var(--s3); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--header) + 16px); }
 .places h3 { font-size: 1.375rem; }
 .places__number { display: inline-block; min-width: 1.6em; color: var(--teal); }
@@ -387,16 +432,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
   .site-header { padding: 0 var(--s4); }
   .site-header__logo { width: 196px; height: 62px; }
-  .menu-tab { position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: 50px; padding: 0 26px; border-radius: 0 0 24px 24px; }
-  .menu-tab:hover { height: 58px; }
-  .site-header__cta { display: inline-block; padding: 13px 22px; }
-  .menu { padding-top: var(--s2); }
-  .menu__inner { grid-template-columns: 1fr 320px; gap: var(--s4) var(--s8); align-items: start; }
-  .menu__logo { grid-column: 1 / -1; width: 196px; height: 62px; }
-  .menu__links { columns: 2; column-gap: var(--s8); }
-  .menu__links a { font-size: 1.75rem; }
-  .menu__card { grid-row: span 2; padding: var(--s4); text-align: center; }
-  .menu__card p { margin-left: auto; margin-right: auto; }
 
   .intro__answer { padding: 160px var(--s4) var(--s12); }
   .intro__answer h1 { font-size: 4.5rem; }
@@ -438,3 +473,27 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .section--compact .lead { margin-bottom: var(--s2); }
 .section--compact h2 { margin-top: 0; }
 .section--compact .contact-list { margin: var(--s2) 0 0; }
+/* Business profiles use the compact section too, so they fit a laptop screen
+   without scrolling. Rows and gaps shrink; font sizes stay the same. */
+.section--compact .facts div { padding: 9px 0; }
+.section--compact .facts + h2 { margin-top: var(--s4); }
+.section--compact .meter { margin-bottom: var(--s2); }
+/* Two short facts side by side, with no rule between them. */
+.facts--pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s4); }
+/* In a half-width cell the label and figure stack, so neither wraps. */
+.facts--pair div { border-bottom: 0; flex-direction: column; gap: 2px; }
+.facts--pair dd { text-align: left; }
+@media (max-width: 520px) {
+  .facts--pair { grid-template-columns: 1fr; }
+  .facts--pair div { flex-direction: row; gap: var(--s2); }
+  .facts--pair dd { text-align: right; }
+  .facts--pair div:first-child { border-bottom: 1px solid var(--rule); }
+}
+
+/* Wide enough for every header link on one line: show them and the Get
+   involved button, and retire the Menu button and its list. */
+@media (min-width: 960px) {
+  .site-nav { display: block; }
+  .site-header__cta { display: inline-block; padding: 13px 22px; }
+  .menu-button, .menu { display: none; }
+}

@@ -192,6 +192,7 @@ At launch:
 2. Verify the domain in Google Search Console and Bing Webmaster Tools with the HTML tag method; put the codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 3. Submit `https://solomonrise.org/sitemap.xml` in both, and request indexing for the home page.
 4. Check the home page in Google's Rich Results Test.
+5. Set `GOOGLE_MAPS_API_KEY` in Beanstalk so the impact map shows a Google map. The key must allow `https://solomonrise.org/*` and `https://www.solomonrise.org/*` in Google Cloud. Without a key, or if Google rejects it, the page keeps the built-in island drawing.
 
 ## Deploying (Elastic Beanstalk, us-east-2)
 
