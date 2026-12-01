@@ -292,7 +292,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .facts dd { margin: 0; font-weight: 500; text-align: right; }
 .facts + h2 { margin-top: var(--s6); }
 
-.rows, .timeline, .places, .values { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.rows, .timeline, .values { list-style: none; margin: var(--s3) 0 0; padding: 0; }
 .rows li, .timeline li { background: var(--sky); border-radius: var(--radius); padding: var(--s2) var(--s3); margin-bottom: var(--s1); display: grid; gap: 4px; }
 .section--sky .rows li, .section--mist .rows li, .section--sand .rows li, .section--sky .timeline li, .section--mist .timeline li { background: var(--white); }
 .rows li > *, .timeline li > * { justify-self: start; }
@@ -323,21 +323,47 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .map svg[hidden] { display: none; }
 .map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
 .map__marker--business { fill: var(--ocean); }
-.map a:hover .map__marker, .map a:focus-visible .map__marker { stroke: var(--sun); stroke-width: 6; }
+.map a:hover .map__marker, .map a:focus-visible .map__marker, .map a.is-selected .map__marker { stroke: var(--sun); stroke-width: 6; }
 .map a:focus-visible { outline: none; }
 .map__number { fill: var(--white); font: 600 20px var(--font); text-anchor: middle; pointer-events: none; }
 .map figcaption { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
 .map__key { display: inline-flex; align-items: center; gap: var(--s1); }
+/* Impact map page: the map and a details panel for the chosen place. */
+.impact { display: grid; gap: var(--s3); margin-top: var(--s3); }
+.impact .map { margin: 0; }
+.place-panel { background: var(--sky); border-radius: var(--radius); padding: var(--s3); align-self: start; }
+.place-panel h2 { font-size: 1.5rem; margin: 0 0 var(--s2); }
+.place-pick ol { list-style: none; margin: 0; padding: 0; }
+.place-pick a { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); color: var(--ocean); font-weight: 500; text-decoration: none; }
+.place-pick li:last-child a { border-bottom: 0; }
+.place-pick a:hover { color: var(--teal); }
+.place-pick span, .place-bio__number { color: var(--teal); min-width: 1.2em; }
+/* One place at a time. With scripts, the is-shown class picks it; without,
+   the #slug in the address does. The list hides once a place is showing. */
+.place-bio { display: none; scroll-margin-top: calc(var(--header) + 16px); }
+.place-bio:focus { outline: none; }
+.place-bio.is-shown, html:not(.js) .place-bio:target { display: block; }
+.place-panel.has-place .place-pick, html:not(.js) .place-panel:has(.place-bio:target) .place-pick { display: none; }
+.place-bio__back { display: table; margin-bottom: var(--s2); font-size: 0.9375rem; }
+.place-bio__back::before { content: "← "; }
+.place-bio .label { margin-bottom: var(--s1); }
+.place-bio__note { color: var(--slate); }
+.place-bio .facts { background: var(--white); margin: var(--s2) 0; }
+.place-bio .facts div { padding: 9px 0; }
+@media (min-width: 960px) {
+  .impact { grid-template-columns: 2fr 1fr; align-items: start; }
+  /* The panel scrolls on its own if a place's details run longer than the map. */
+  .place-panel { max-height: min(640px, 70vh); overflow: auto; }
+  /* The drawing gets the same height as the Google map, so the panel lines
+     up with it. Extra width is filled with the drawing's own sea colour. */
+  .impact .map > svg { height: min(640px, 70vh); background: #E8F0ED; }
+}
 /* The Google map, when the site has a key. A fixed height, because the map
    has no size of its own; shorter on phones so the list below stays in reach. */
 .gmap { height: 420px; border-radius: var(--radius); overflow: hidden; background: var(--sky); }
 .gmap__info { display: grid; gap: 4px; max-width: 220px; font: 400 0.9375rem var(--font); color: var(--ocean); }
 .gmap__info p { margin: 0; color: var(--slate); }
 @media (min-width: 700px) { .gmap { height: min(640px, 70vh); } }
-.places > li { display: grid; gap: var(--s3); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--header) + 16px); }
-.places h3 { font-size: 1.375rem; }
-.places__number { display: inline-block; min-width: 1.6em; color: var(--teal); }
-.places__note { color: var(--slate); }
 .steps { margin: 0; padding-left: 1.25em; }
 .steps li { margin-bottom: var(--s1); }
 
@@ -451,7 +477,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .split { grid-template-columns: 5fr 7fr; gap: var(--s8); }
   .split--even { grid-template-columns: 1fr 1fr; align-items: center; }
   .split--photo { grid-template-columns: 6fr 5fr; align-items: center; }
-  .places > li { grid-template-columns: 7fr 5fr; gap: var(--s6); align-items: start; }
   .form { padding: var(--s4); }
   .shore__palms { width: 420px; height: 340px; right: 4%; opacity: 0.22; }
   .site-footer__row { grid-template-columns: minmax(260px, 2fr) 3fr; gap: var(--s8); }

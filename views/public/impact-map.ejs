@@ -1,19 +1,23 @@
 <%- include('../partials/top') %>
 
-<section class="section">
+<section class="section section--compact">
   <div class="wrap">
     <p class="label">Impact map</p>
     <h1>Where SRCA works</h1>
-    <p class="lead">Every project and business with at least one field report approved by SRCA staff. Select a number to read about that place.</p>
+    <p class="lead">Every project and business with at least one field report approved by SRCA staff. Select a place on the map to read about it.</p>
 
     <% if (places.length) { %>
+    <%# Map on the left, details of the selected place on the right (below the
+        map on phones). Each place links to #its-slug, so even with scripts
+        blocked the panel shows the chosen place through :target. %>
+    <div class="impact" data-impact>
     <figure class="map"<% if (mapsKey) { %> data-gmap data-key="<%= mapsKey %>"<% } %>>
       <%# The island outline is a cached image; only the markers are drawn
           here, so the page stays small on a slow connection. %>
       <svg viewBox="0 0 <%= mapSize.width %> <%= mapSize.height %>" role="group" aria-label="Map of the Solomon Islands with <%= places.length %> numbered places">
         <image href="/img/solomon-islands.svg" width="<%= mapSize.width %>" height="<%= mapSize.height %>"/>
         <% places.forEach((place, i) => { if (!place.point) return; %>
-        <a href="#<%= place.slug %>" aria-label="<%= i + 1 %>. <%= place.name %>, <%= place.province %>">
+        <a href="#<%= place.slug %>" data-place="<%= place.slug %>" aria-label="<%= i + 1 %>. <%= place.name %>, <%= place.province %>">
           <% if (place.kind === 'business') { %>
           <rect class="map__marker map__marker--business" x="<%= place.point.x - 17 %>" y="<%= place.point.y - 17 %>" width="34" height="34" rx="3"/>
           <% } else { %>
@@ -29,11 +33,41 @@
         <span data-svg-only>Temotu Province lies east of this map.</span>
       </figcaption>
     </figure>
+
+    <aside class="place-panel" aria-label="Place details" data-place-panel>
+      <%# Shown until a place is chosen. The list also reaches places the
+          drawing cannot show, such as Temotu. %>
+      <div class="place-pick">
+        <h2>Select a place</h2>
+        <ol>
+          <% places.forEach((place, i) => { %>
+          <li><a href="#<%= place.slug %>" data-place="<%= place.slug %>"><span><%= i + 1 %></span> <%= place.name %></a></li>
+          <% }) %>
+        </ol>
+      </div>
+      <% places.forEach((place, i) => { %>
+      <article class="place-bio" id="<%= place.slug %>" tabindex="-1">
+        <a class="place-bio__back" href="#" data-place-back>All places</a>
+        <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a></p>
+        <h2><span class="place-bio__number"><%= i + 1 %></span> <%= place.name %> <% if (place.is_sample) { %><span class="tag">Sample</span><% } %></h2>
+        <p><%= place.description %></p>
+        <% if (place.note) { %><p class="place-bio__note">Latest update: <%= place.note %></p><% } %>
+        <dl class="facts">
+          <div><dt>Province</dt><dd><%= place.province %></dd></div>
+          <% if (place.kind === 'business' && place.employees !== null) { %><div><dt>People employed</dt><dd><%= formatNumber(place.employees) %></dd></div><% } %>
+          <% if (Number(place.people_served)) { %><div><dt>People served</dt><dd><%= formatNumber(place.people_served) %></dd></div><% } %>
+          <div><dt>Latest approved report</dt><dd><%= formatDate(place.last_report) %></dd></div>
+        </dl>
+        <% if (place.kind === 'business') { %><p><a class="arrow" href="/businesses/<%= place.slug %>">See the business</a></p><% } %>
+      </article>
+      <% }) %>
+    </aside>
+    </div>
     <% if (mapsKey) { %>
     <%# The places as data for the Google map script. "<" is escaped so text
         from the database can never close the script tag early. %>
     <script type="application/json" id="map-places"><%- JSON.stringify(places.map((p, i) => ({
-      number: i + 1, name: p.name, kind: p.kind, province: p.province, slug: p.slug,
+      number: i + 1, name: p.name, kind: p.kind, slug: p.slug,
       lat: Number(p.latitude), lng: Number(p.longitude),
     }))).replace(/</g, '\\u003c') %></script>
     <% } %>
@@ -42,35 +76,5 @@
     <% } %>
   </div>
 </section>
-
-<% if (places.length) { %>
-<section class="section section--mist" aria-labelledby="places-heading">
-  <div class="wrap">
-    <h2 id="places-heading">Places on the map</h2>
-    <ol class="places">
-      <% places.forEach((place, i) => { %>
-      <li id="<%= place.slug %>">
-        <div>
-          <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a></p>
-          <h3><span class="places__number"><%= i + 1 %></span>
-            <% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= place.name %></a><% } else { %><%= place.name %><% } %>
-            <% if (place.is_sample) { %><span class="tag">Sample</span><% } %>
-          </h3>
-          <p><%= place.description %></p>
-          <% if (place.note) { %><p class="places__note">Latest update: <%= place.note %></p><% } %>
-          <dl class="facts">
-            <div><dt>Province</dt><dd><%= place.province %></dd></div>
-            <% if (place.kind === 'business' && place.employees !== null) { %><div><dt>People employed</dt><dd><%= formatNumber(place.employees) %></dd></div><% } %>
-            <% if (Number(place.people_served)) { %><div><dt>People served</dt><dd><%= formatNumber(place.people_served) %></dd></div><% } %>
-            <div><dt>Latest approved report</dt><dd><%= formatDate(place.last_report) %></dd></div>
-          </dl>
-        </div>
-        <%- include('../partials/photo', { want: 'Work under way at ' + place.name + '.' }) %>
-      </li>
-      <% }) %>
-    </ol>
-  </div>
-</section>
-<% } %>
 
 <%- include('../partials/bottom') %>
