@@ -31,5 +31,7 @@
   </div>
 </footer>
 <script src="/js/site.js?v=<%= assetVersion %>" defer></script>
+<%# Load the assistant only where the public conversation is available. %>
+<% if (locals.chatbotPage) { %><script src="/js/chatbot.js?v=<%= assetVersion %>" defer></script><% } %>
 </body>
 </html>

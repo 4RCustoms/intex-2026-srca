@@ -6,6 +6,7 @@ const form = require('../../services/inquiryForm');
 const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
+const publicChatbot = require('../../services/publicChatbot');
 
 const router = express.Router();
 
@@ -39,7 +40,54 @@ router.get('/', async (req, res) => {
     pillars,
     headline,
     businesses,
+    chatbotPage: true,
   });
+});
+
+// The public assistant only uses public site facts and approved headline
+// results; its separate limiter protects the free provider quota.
+const publicChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Please wait a little before asking another question.' },
+});
+
+router.post('/api/public-chat', publicChatLimiter, express.json({ limit: '8kb' }), async (req, res) => {
+  // The API key stays on the server; the homepage can still render if setup
+  // is unfinished, but the endpoint never pretends an offline reply is AI.
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(503).json({ error: 'The chat assistant is not set up yet. You can still explore the site or contact SRCA.' });
+  }
+
+  // Bound each request before forwarding it so a public visitor cannot use
+  // this endpoint to send an unbounded prompt to the free model.
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+  if (!question || question.length > 600) {
+    return res.status(400).json({ error: 'Please enter a question of 1 to 600 characters.' });
+  }
+
+  // Reject obvious contact details before they leave SRCA's server; the
+  // nearby notice also asks visitors not to enter personal information.
+  const history = publicChatbot.validateHistory(req.body?.history);
+  if (!history.valid) {
+    return res.status(400).json({ error: 'Please start a new question without personal contact details.' });
+  }
+  if (publicChatbot.containsContactDetails(question)) {
+    return res.status(400).json({ error: 'Please remove email addresses or phone numbers before asking.' });
+  }
+
+  try {
+    // Only the visitor's current question, short in-memory conversation, and
+    // public context are sent to Google's Gemini Developer API.
+    const answer = await publicChatbot.answer({ question, history: history.messages });
+    res.json({ answer, supportPath: publicChatbot.supportPathFor(question) });
+  } catch (error) {
+    // Log only the provider status, never the visitor's question or API key.
+    console.error('Public chatbot provider request failed:', error.statusCode || 'network error');
+    res.status(502).json({ error: 'The chat assistant is unavailable right now. Please try again later.' });
+  }
 });
 
 router.get('/about', async (req, res) => {
