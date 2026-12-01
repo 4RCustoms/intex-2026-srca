@@ -44,19 +44,20 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <%# One list of links feeds both the header bar and the phone menu, so the two
-    never drift apart. Our work sits under About us as a sub-page. Get involved
-    is left out because the yellow button already links there. %>
+    never drift apart. Our work and Our businesses sit under About us. Get
+    involved is left out because the yellow button already links there, and
+    University projects is reached from the footer and the Get involved page. %>
 <%
   const navLinks = [
-    { href: '/about', label: 'About us', sub: [{ href: '/our-work', label: 'Our work' }] },
-    { href: '/impact-map', label: 'Impact map' }, { href: '/businesses', label: 'Our businesses' },
-    { href: '/university-projects', label: 'University projects' }, { href: '/accountability', label: 'Accountability' },
+    { href: '/about', label: 'About us', sub: [{ href: '/our-work', label: 'Our work' }, { href: '/businesses', label: 'Our businesses' }] },
+    { href: '/impact-map', label: 'Impact map' }, { href: '/accountability', label: 'Accountability' },
     { href: '/contact', label: 'Contact us' },
   ];
   const isHere = (href) => currentPath === href || currentPath.startsWith(href + '/');
 %>
 <%# Header: logo left, links across the middle, one button right. On narrow
-    screens the links fold into the Menu tab. Over a hero photo it is
+    screens the links fold into the Menu button, which drops a list below the
+    bar. Over a hero photo it is
     see-through with the white logo; once the visitor scrolls (or on pages with
     no hero) it becomes a white bar. %>
 <header class="site-header" data-header>
@@ -81,36 +82,27 @@
       <% }) %>
     </ul>
   </nav>
+  <a class="button site-header__cta" href="/get-involved">Get involved</a>
   <%# A link to #menu, so the menu opens even with scripts blocked. %>
-  <a class="menu-tab" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
-    <svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><path d="M1 2h26M1 12h26" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <a class="menu-button" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="menu-button__bars" d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="menu-button__x" d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span>Menu</span>
   </a>
-  <a class="button site-header__cta" href="/get-involved">Get involved</a>
 </header>
 
+<%# Phone and tablet menu: the same links as the header, dropping down from
+    under the bar. %>
 <nav class="menu" id="menu" aria-label="Menu">
-  <div class="menu__inner wrap">
-    <a class="menu__logo" href="/#vision"><span class="sr-only"><%= org.name %>, home</span></a>
-    <ul class="menu__links">
-      <% navLinks.forEach((link) => { %>
-      <li><a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
-        <% if (link.sub) { %><ul class="menu__sub"><% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %></ul><% } %>
-      </li>
-      <% }) %>
-      <li><a href="/get-involved"<% if (isHere('/get-involved')) { %> aria-current="page"<% } %>>Get involved</a></li>
-    </ul>
-    <div class="menu__card">
-      <h2>Work with SRCA</h2>
-      <p>Give, partner, mentor or send a student team. Tell us what you have in mind.</p>
-      <a class="button" href="/get-involved">Get involved</a>
-    </div>
-    <p class="menu__contact">
-      <a href="tel:<%= org.phones[0].replace(/\s/g, '') %>"><%= org.phones[0] %></a>
-      <a href="mailto:<%= org.email %>"><%= org.email %></a>
-    </p>
-  </div>
-  <a class="menu__close" href="#" role="button" data-menu-close>Close</a>
+  <ul class="menu__links wrap">
+    <% navLinks.forEach((link) => { %>
+    <li><a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+      <% if (link.sub) { %><ul class="menu__sub"><% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %></ul><% } %>
+    </li>
+    <% }) %>
+    <li class="menu__cta"><a class="button" href="/get-involved">Get involved</a></li>
+  </ul>
+  <%# Only needed when scripts are blocked; otherwise the Menu button closes it. %>
+  <a class="menu__close" href="#" role="button" data-menu-close>Close menu</a>
 </nav>
 
 <main id="main">

@@ -20,7 +20,7 @@ if (header && hero) {
 }
 
 // ---------- Menu panel ----------
-// The tab is a real link to #menu, so it works without this script. Here we
+// The Menu button is a real link to #menu, so it works without this script. Here we
 // add what a link cannot: no jump in the page, Escape to close, and focus
 // that moves into the panel and back.
 const menu = document.getElementById('menu');
@@ -31,9 +31,10 @@ if (menu && menuOpen) {
     document.documentElement.classList.toggle('menu-open', open);
     menuOpen.setAttribute('aria-expanded', String(open));
     if (open) menu.querySelector('.menu__links a').focus();
-    else menuOpen.focus();
+    else if (menu.contains(document.activeElement)) menuOpen.focus();
   };
-  menuOpen.addEventListener('click', (event) => { event.preventDefault(); setMenu(true); });
+  // The same button opens and closes the list.
+  menuOpen.addEventListener('click', (event) => { event.preventDefault(); setMenu(!menu.classList.contains('is-open')); });
   menu.querySelector('[data-menu-close]').addEventListener('click', (event) => { event.preventDefault(); setMenu(false); });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.classList.contains('is-open')) setMenu(false);
