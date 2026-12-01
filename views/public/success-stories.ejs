@@ -25,7 +25,7 @@
       <li>
         <% if (shots.length) { %><figure class="shot shot--square"><%- include('../partials/img', { name: shots[n % shots.length], sizes: '120px' }) %></figure><% } %>
         <div>
-        <h3><%= story.story_title %> <% if (story.is_sample) { %><span class="tag">Sample</span><% } %></h3>
+        <h3><%= story.story_title %></h3>
         <p><%= story.note %></p>
         <p class="rows__meta"><%= story.project_name %> · <%= story.province %> · <%= formatDate(story.entry_date) %></p>
         </div>

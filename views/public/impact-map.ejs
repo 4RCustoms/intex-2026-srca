@@ -57,7 +57,7 @@
           <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a></p>
           <a class="place-bio__back" href="#" data-place-back>All places</a>
         </div>
-        <h2><% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= place.name %></a><% } else { %><%= place.name %><% } %> <% if (place.is_sample) { %><span class="tag">Sample</span><% } %></h2>
+        <h2><% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= place.name %></a><% } else { %><%= place.name %><% } %></h2>
         <p><%= place.description %></p>
         <% if (place.note) { %><p class="place-bio__note">Latest update: <%= place.note %></p><% } %>
         <%# Facts two to a row, so a whole place fits beside the map. %>

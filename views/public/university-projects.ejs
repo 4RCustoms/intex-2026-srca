@@ -8,12 +8,6 @@
     </div>
     <div>
       <p class="lead">Real problems from SRCA's field work that a student team can take on for a semester.</p>
-      <ol class="steps">
-        <li>Choose an open problem and apply with your team.</li>
-        <li>SRCA reviewers score each application against a published rubric.</li>
-        <li>Approved teams receive funding in stages, released at agreed milestones.</li>
-        <li>At each milestone the team sends a short progress report.</li>
-      </ol>
     </div>
   </div>
 </section>
@@ -26,7 +20,7 @@
       <% problems.forEach((u) => { %>
       <li>
         <div>
-          <h3><%= u.title %> <% if (u.is_sample) { %><span class="tag">Sample</span><% } %></h3>
+          <h3><%= u.title %></h3>
           <p><%= u.description %></p>
           <p class="rows__meta">Skills: <%= u.skills %></p>
         </div>

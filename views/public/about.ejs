@@ -24,7 +24,6 @@
       title: p.name,
       text: p.description,
       place: `${p.kind === 'business' ? 'Business' : 'Project'} in ${p.province}`,
-      sample: p.is_sample,
       href: p.kind === 'business' ? `/businesses/${p.slug}` : `/our-work/${p.pillar_slug}`,
     })),
     { date: '2026', title: 'Registered as a charitable trust', text: `SRCA is registered as a charitable trust (${org.registration}).` },
@@ -95,7 +94,6 @@
     <h2 id="serve-heading">Who SRCA serves</h2>
     <p class="lead">The primary beneficiaries of SRCA are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
     <p>SRCA also extends help to others in the wider community when directed by Church leadership.</p>
-    <p>Needs are assessed through local Church leaders, Relief Society sisters and ministering assignments. Active members of the Church are employed on SRCA projects, which gives them both a livelihood and a way to serve.</p>
   </div>
 </section>
 
@@ -105,9 +103,7 @@
     <div>
       <h2 id="founders-heading">Our founders</h2>
       <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
-      <p>Together, and with the support of local Solomon Islander citizens, they founded and continue to fund SRCA. They started it to address the humanitarian needs they saw while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.</p>
-      <p>Corey built his career in the wellness industry, including as CFO of Nu Skin Enterprises and as both CFO and CEO of doTERRA International. Janis has founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit for girls and women.</p>
-      <p>They feel a deep sense of stewardship over what they have been given, and are committed to using a portion of it to help uplift communities in the Solomon Islands. They have 8 children and 31 grandchildren.</p>
+      <p>With local Solomon Islanders, they founded and continue to fund SRCA after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints.</p>
     </div>
   </div>
 </section>
@@ -133,7 +129,7 @@
       <div class="history__panels">
         <% history.forEach((e, i) => { %>
         <article class="history__panel" role="tabpanel" id="history-panel-<%= i %>" aria-labelledby="history-tab-<%= i %>" tabindex="0">
-          <p class="history__date"><%= e.date %><% if (e.sample) { %> <span class="tag">Sample</span><% } %></p>
+          <p class="history__date"><%= e.date %></p>
           <h3><%= e.title %></h3>
           <p><%= e.text %></p>
           <% if (e.place) { %><p class="history__place"><%= e.place %>. <a class="arrow" href="<%= e.href %>">Read more</a></p><% } %>
@@ -148,8 +144,7 @@
   <div class="wrap split split--photo">
     <div>
       <h2 id="model-heading">How the jobs model works</h2>
-      <p>SRCA starts small businesses and hires people from the community to work in them. Staff learn what it takes to hold a job: showing up, serving customers, handling money.</p>
-      <p>The aim is that people who have held a job go on to run a business of their own, and that each SRCA business covers its own costs.</p>
+      <p>SRCA starts small businesses and hires local people to run them. The goal is that each business covers its own costs, and that staff go on to start businesses of their own.</p>
       <div class="actions"><a class="arrow" href="/businesses">See the businesses</a></div>
     </div>
     <figure class="shot shot--wide"><%- include('../partials/img', { name: 'business-class', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
@@ -160,7 +155,7 @@
   <div class="wrap">
     <div class="narrow center">
       <h2 id="board-heading">Board and leadership</h2>
-      <p>Decisions are guided by a committee in consultation with donors and partners. SRCA has not yet confirmed which other names it wants published. <span class="tag">To come</span></p>
+      <p>Decisions are guided by a committee in consultation with donors and partners.</p>
     </div>
     <ul class="people">
       <% leaders.forEach((l) => { %>
@@ -189,7 +184,6 @@
       <li><span class="creds__icon"><%- icon('building') %></span><h3>Office in <%= org.address.locality %></h3><p><%= org.address.street %><br><%= org.address.postal %></p></li>
       <li><span class="creds__icon"><%- icon('people') %></span><h3>About 115 staff</h3><p>Employees across SRCA’s work</p></li>
     </ul>
-    <p class="center creds__note">Tax status for US donors: <span class="tag">To come</span></p>
   </div>
 </section>
 
