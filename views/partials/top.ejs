@@ -48,12 +48,17 @@
 
 <%# Why: Staff need a plain private header, while public pages keep the photo-led menu. %>
 <% if (locals.adminPage) { %>
-<header class="admin-header<% if (locals.user) { %> admin-header--bar<% } %>">
-  <%# Why: Use the official logo and a safe link back to the public site. %>
+<% if (locals.user) { %>
+<%# Signed in: sidebar and top bar around the page. bottom.ejs closes the two wrappers. %>
+<div class="admin-app">
+<%- include('../admin/partials/sidebar') %>
+<div class="admin-content">
+<%- include('../admin/partials/topbar') %>
+<% } else { %>
+<header class="admin-header">
   <a href="/" aria-label="SRCA home"><img src="/img/brand/logo.webp" alt="Solomon Rise &amp; Care Association"></a>
-  <%# Why: End the private session with a visible same-origin form action. %>
-  <% if (locals.user) { %><form action="/logout" method="post"><button class="admin-signout" type="submit">Sign out</button></form><% } %>
 </header>
+<% } %>
 <%# Why: Use the public header only when this request is not in the staff area. %>
 <% } else { %>
 <%# Header: logo left, menu tab hanging from the top centre, one button right.

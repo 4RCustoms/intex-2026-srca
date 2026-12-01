@@ -1,0 +1,17 @@
+<%- include('../partials/top') %>
+<h1><%= area.label %></h1>
+<p class="admin-lead"><%= area.plan.summary %></p>
+<section class="admin-panel admin-panel--plain" aria-labelledby="soon-title">
+  <h2 id="soon-title">Not built yet</h2>
+  <p>This area is built by these Trello cards:</p>
+  <ul>
+    <% area.plan.cards.forEach((card) => { %><li><%= card %></li><% }) %>
+  </ul>
+</section>
+<section class="admin-questions" aria-labelledby="q-title">
+  <h2 id="q-title">Open questions for the team</h2>
+  <ul>
+    <% area.plan.questions.forEach((q) => { %><li><%= q %></li><% }) %>
+  </ul>
+</section>
+<%- include('../partials/bottom') %>

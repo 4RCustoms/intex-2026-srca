@@ -1,4 +1,5 @@
 </main>
+<% if (locals.adminPage && locals.user) { %></div></div><% } %>
 <%# Why: Keep admin screens free of public contact and animation elements. %>
 <% if (!locals.adminPage) { %>
 <footer class="site-footer">

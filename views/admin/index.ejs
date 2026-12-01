@@ -1,19 +1,19 @@
-<%# Why: Use the shared document head while its adminPage flag selects the plain staff layout. %>
 <%- include('../partials/top') %>
-<%# Why: Tell staff who is signed in and which permission level applies. %>
-<p class="admin-eyebrow">Staff overview · <%= user.fullName %> · <%= user.role %></p>
-<%# Why: Use one clear heading for the current staff task area. %>
-<h1>Admin overview</h1>
-<%# Why: Explain what the live counts represent. %>
-<p class="admin-lead">Work waiting for staff attention.</p>
-<%# Why: Present counts from the database rather than sample content. %>
+<h1>Today</h1>
+<p class="admin-lead">Work waiting for staff attention. Counts come straight from the database.</p>
 <section class="admin-metrics" aria-label="Work waiting for staff">
-  <%# Why: Make inquiries needing a first response visible at sign-in. %>
-  <article class="admin-metric"><h2>New inquiries</h2><p class="admin-number"><%= formatNumber(metrics.newInquiries) %></p></article>
-  <%# Why: Show pending field reviews as another meaningful staff metric. %>
-  <article class="admin-metric"><h2>Field entries to review</h2><p class="admin-number"><%= formatNumber(metrics.pendingEntries) %></p></article>
+  <a class="admin-metric" href="/admin/inquiries">
+    <h2>New inquiries</h2>
+    <p class="admin-number"><%= formatNumber(metrics.newInquiries) %></p>
+  </a>
+  <a class="admin-metric" href="/admin/review">
+    <h2>Field entries to review</h2>
+    <p class="admin-number"><%= formatNumber(metrics.pendingEntries) %></p>
+  </a>
+  <div class="admin-metric">
+    <h2>Approved field entries</h2>
+    <p class="admin-number"><%= formatNumber(metrics.approvedEntries) %></p>
+  </div>
 </section>
-<%# Why: Explain that other staff workspaces will appear as their Trello cards are completed. %>
-<p class="admin-note">More staff workspaces are being added to this admin area.</p>
-<%# Why: Close the shared document without public footer content or scripts. %>
+<p class="admin-note">The other areas appear in the sidebar and fill in as their Trello cards are built.</p>
 <%- include('../partials/bottom') %>
