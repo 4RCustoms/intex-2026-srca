@@ -173,7 +173,7 @@ These files ship with the code and run on every deploy:
 | `.ebextensions/01-env.config` | Sets `NODE_ENV`, `SITE_URL`, `CANONICAL_HOST`, the `/health` check, and the `RDS_*` database settings, read from the Secrets Manager secret `srca/database/app` at deploy time |
 | `.platform/hooks/prebuild/00_swap.sh` | Adds 2 GB of swap so `npm install` does not run out of memory on the t3.micro |
 | `.platform/hooks/postdeploy/01_migrate.sh` | Runs `npm run migrate` after each deploy. Seeds are never run automatically |
-| `.platform/nginx/conf.d/gzip.conf` | Compresses pages, CSS and JS before they are sent |
+| `.platform/nginx/conf.d/elasticbeanstalk/01_gzip.conf` | Compresses pages, CSS and JS before they are sent (inside the server block, so it cannot clash with the platform's settings) |
 
 A new migration therefore reaches production on the next deploy with no extra step. To load sample data once, run `npm run seed` by hand (it resets the sample tables).
 
