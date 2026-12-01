@@ -199,7 +199,9 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
     border-radius: 50%; box-shadow: 0 0 0 calc(var(--r, 0px) * 0.46) var(--sun);
   }
   .js .intro .intro__question { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; padding: 0 var(--s2); margin: 0; max-width: none; pointer-events: none; }
-  .intro__q { display: block; max-width: 17ch; text-align: center; font-size: clamp(2rem, 6.4vw, 4.25rem); font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; will-change: transform; }
+  /* Not promoted to its own layer on purpose: the sentence is scaled up to 30x and
+     a promoted layer is drawn once at 1x and stretched, which makes the letters grainy. */
+  .intro__q { display: block; max-width: 17ch; text-align: center; font-size: clamp(2rem, 6.4vw, 4.25rem); font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; }
   .intro__rest { opacity: var(--fade, 1); }
   .intro__word { color: var(--sun); white-space: nowrap; }
   .intro__o { display: inline-block; width: 0.61em; height: 0.61em; vertical-align: -0.045em; }
