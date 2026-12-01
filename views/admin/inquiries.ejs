@@ -2,7 +2,20 @@
 <%# Why: Tell staff that the page contains inquiry records. %><p class="admin-eyebrow">Staff workspace · Inquiries</p>
 <%# Why: Give the table one clear page heading. %><h1>Inquiries</h1>
 <%# Why: Keep the purpose of the first CRM view clear. %><p class="admin-lead">Recent messages from people who contacted SRCA.</p>
-<%# Why: Show a useful message when the database has no inquiry records yet. %><% if (!inquiries.length) { %><p class="admin-note">No inquiries have been received.</p><% } %>
+<%# Why: Let staff narrow the queue using the card's four supported CRM fields. %><form class="crm-filters" action="/admin/inquiries" method="get">
+<%# Why: Bind the inquiry type field to an accessible label. %><label for="filter-type">Type</label>
+<%# Why: Reuse the public form's inquiry type values. %><select id="filter-type" name="type"><option value="">All types</option><% Object.entries(inquiryTypes).forEach(([value, label]) => { %><option value="<%= value %>" <%= filters.type === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
+<%# Why: Bind the workflow state filter to an accessible label. %><label for="filter-status">Status</label>
+<%# Why: Reuse the database statuses used by the inquiry detail page. %><select id="filter-status" name="status"><option value="">All statuses</option><% Object.entries(statuses).forEach(([value, label]) => { %><option value="<%= value %>" <%= filters.status === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
+<%# Why: Bind the area filter to an accessible label. %><label for="filter-pillar">Pillar</label>
+<%# Why: Use normalized pillar records rather than text typed into each inquiry. %><select id="filter-pillar" name="pillar"><option value="">All pillars</option><% pillars.forEach((pillar) => { %><option value="<%= pillar.pillar_id %>" <%= filters.pillar === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.name %></option><% }); %></select>
+<%# Why: Bind the owner filter to an accessible label. %><label for="filter-owner">Owner</label>
+<%# Why: Let staff find assigned and unassigned records. %><select id="filter-owner" name="owner"><option value="">All owners</option><option value="unassigned" <%= filters.owner === 'unassigned' ? 'selected' : '' %>>Unassigned</option><% owners.forEach((owner) => { %><option value="<%= owner.staff_user_id %>" <%= filters.owner === String(owner.staff_user_id) ? 'selected' : '' %>><%= owner.full_name %></option><% }); %></select>
+<%# Why: Give staff one button to apply the selected filters. %><button class="button admin-submit" type="submit">Filter inquiries</button>
+<%# Why: Restrict contact-data downloads to administrators. %><% if (user.role === 'admin') { %><button class="admin-signout" type="submit" formaction="/admin/inquiries/export.csv" formmethod="get">Export CSV</button><% } %>
+<%# Why: Let staff clear all selected criteria in one action. %><a href="/admin/inquiries">Clear filters</a>
+<%# Why: Close the filter form before the result list. %></form>
+<%# Why: Explain whether the list is empty or the selected filters found no records. %><% if (!inquiries.length) { %><p class="admin-note"><%= filters.type || filters.status || filters.pillar || filters.owner ? 'No inquiries match these filters.' : 'No inquiries have been received.' %></p><% } %>
 <%# Why: Use a compact responsive card list instead of a wide table on phones. %><section class="crm-list" aria-label="Recent inquiries">
 <%# Why: Render each inquiry as a direct link to its staff-only details. %><% inquiries.forEach((inquiry) => { %>
 <%# Why: Keep each summary scannable without exposing its full message in the list. %><a class="crm-row" href="/admin/inquiries/<%= inquiry.inquiry_id %>">
