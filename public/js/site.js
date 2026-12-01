@@ -20,7 +20,7 @@ if (header && hero) {
 }
 
 // ---------- Menu panel ----------
-// The tab is a real link to #menu, so it works without this script. Here we
+// The Menu button is a real link to #menu, so it works without this script. Here we
 // add what a link cannot: no jump in the page, Escape to close, and focus
 // that moves into the panel and back.
 const menu = document.getElementById('menu');
@@ -31,14 +31,36 @@ if (menu && menuOpen) {
     document.documentElement.classList.toggle('menu-open', open);
     menuOpen.setAttribute('aria-expanded', String(open));
     if (open) menu.querySelector('.menu__links a').focus();
-    else menuOpen.focus();
+    else if (menu.contains(document.activeElement)) menuOpen.focus();
   };
-  menuOpen.addEventListener('click', (event) => { event.preventDefault(); setMenu(true); });
+  // The same button opens and closes the list.
+  menuOpen.addEventListener('click', (event) => { event.preventDefault(); setMenu(!menu.classList.contains('is-open')); });
   menu.querySelector('[data-menu-close]').addEventListener('click', (event) => { event.preventDefault(); setMenu(false); });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.classList.contains('is-open')) setMenu(false);
   });
 }
+
+// ---------- Header sub-menus ----------
+// A mouse opens them by hovering and the keyboard by focus, both in CSS. The
+// arrow button is for touch screens, which have no hover. Escape or a tap
+// elsewhere closes it.
+const subToggles = document.querySelectorAll('[data-subnav]');
+const closeSubs = (except) => subToggles.forEach((btn) => {
+  if (btn === except) return;
+  btn.parentElement.classList.remove('is-open');
+  btn.setAttribute('aria-expanded', 'false');
+});
+subToggles.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const open = !btn.parentElement.classList.contains('is-open');
+    closeSubs(btn);
+    btn.parentElement.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  });
+});
+document.addEventListener('click', (event) => { if (!event.target.closest('.site-nav__group')) closeSubs(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeSubs(); });
 
 // ---------- Home intro: the "o" in "home" grows into the photo ----------
 // The section is three screens tall and its stage sticks to the top, so
