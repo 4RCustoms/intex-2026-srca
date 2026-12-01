@@ -1,7 +1,15 @@
 <%# Projects or businesses as cards. Pass: items, level ('h2' or 'h3'). %>
 <ul class="cards">
-  <% items.forEach((item) => { %>
+  <% items.forEach((item) => { const shot = item.kind === 'business' && businessPhotos[item.slug]; %>
   <li class="card">
+    <%# Only a photo with consent on record shows; without one the card stays
+        text-only rather than showing an empty "not available" box. %>
+    <% if (shot && locals.activePhotoKeys && activePhotoKeys.has(shot.name)) { %>
+    <figure class="shot card__shot<%= shot.illustrative ? ' shot--labelled' : '' %>">
+      <%- include('img', { name: shot.name, sizes: '(min-width: 700px) 33vw, 100vw' }) %>
+      <% if (shot.illustrative) { %><figcaption>Illustrative photo</figcaption><% } %>
+    </figure>
+    <% } %>
     <<%= level %>>
       <% if (item.kind === 'business') { %><a href="/businesses/<%= item.slug %>"><%= titleCase(item.name) %></a><% } else { %><%= titleCase(item.name) %><% } %>
     </<%= level %>>

@@ -143,7 +143,7 @@ router.get('/accountability', (req, res) => {
   res.render('public/accountability', {
     crumbs: [{ name: 'Accountability', path: '/accountability' }],
     title: 'Accountability | Solomon Rise & Care Association',
-    description: 'Where SRCA money goes, its annual reports and its governance documents.',
+    description: 'How SRCA is registered and funded, how it reports and approves spending, and who governs it.',
   });
 });
 
