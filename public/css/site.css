@@ -426,3 +426,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 @media (min-width: 1000px) {
   .values { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Home links land at #vision, past the opening animation. The section's own
+   top padding clears the fixed header, so this cancels the page-wide
+   scroll-padding and the header turns solid straight away. */
+#vision { scroll-margin-top: calc(-1 * (var(--header) + 16px)); }
