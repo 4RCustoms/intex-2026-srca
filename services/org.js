@@ -23,4 +23,6 @@ module.exports = {
   // Official profiles (Facebook, LinkedIn, charity register). These tell Google
   // the profiles and the site are the same organization.
   sameAs: [],
+  // SR&C's Facebook page. When set, it is added to sameAs and linked in the footer.
+  facebook: null,
 };

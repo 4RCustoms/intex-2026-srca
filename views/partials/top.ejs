@@ -6,19 +6,30 @@
   <title><%= title %></title>
   <meta name="description" content="<%= description %>">
   <% if (locals.noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= canonical %>"><% } %>
+  <%# Link previews on Facebook, X, LinkedIn, WhatsApp and iMessage. A page can
+      pass its own shareImage; otherwise the site-wide one is used. %>
+  <% const shareImage = siteUrl + (locals.shareImage || '/img/share/link-preview.jpg'); %>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en">
   <meta property="og:site_name" content="Solomon Rise &amp; Care Association">
   <meta property="og:title" content="<%= title %>">
   <meta property="og:description" content="<%= description %>">
   <meta property="og:url" content="<%= canonical %>">
+  <meta property="og:image" content="<%= shareImage %>">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Solomon Rise &amp; Care Association: jobs, clean water and school, with palm trees and waves">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= title %>">
+  <meta name="twitter:description" content="<%= description %>">
+  <meta name="twitter:image" content="<%= shareImage %>">
   <meta name="theme-color" content="#153C48">
   <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
   <%# Two families, three weights. swap shows text at once in the fallback font on slow connections. %>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Nunito:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
   <% if (locals.googleVerification) { %><meta name="google-site-verification" content="<%= googleVerification %>"><% } %>
   <% if (locals.bingVerification) { %><meta name="msvalidate.01" content="<%= bingVerification %>"><% } %>
   <%# One JSON-LD graph per page, built in services/seo.js. "<" is escaped so

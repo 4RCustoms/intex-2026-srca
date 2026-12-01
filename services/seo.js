@@ -38,7 +38,8 @@ function organization(siteUrl) {
       url: `${siteUrl}/contact`,
     };
   }
-  if (org.sameAs.length) data.sameAs = org.sameAs;
+  const profiles = [...org.sameAs, org.facebook].filter(Boolean);
+  if (profiles.length) data.sameAs = profiles;
   return data;
 }
 

@@ -138,6 +138,11 @@ What is in place:
 - **One address:** in production, set `CANONICAL_HOST=solomonrise.org` and `SITE_URL=https://solomonrise.org`. Every other host (www., the Beanstalk URL) gets a 301 to it. `/health` answers on any host for the load balancer.
 - **Outside sources:** `services/sources.js` lists checked links shown on each pillar page.
 
+- **Link previews:** every page has Open Graph and X card tags with `/img/share/link-preview.jpg` (1200 x 630). A page can pass `shareImage: '/img/...'` to use its own.
+- **Share panel:** `views/partials/share.ejs`, on Home and Get involved. X and Facebook open a ready-made post. Instagram and TikTok cannot be drafted from a website: on a phone the button opens the share sheet with `/img/share/story.jpg` (1080 x 1920) and copies the caption; on a computer it saves the image. Include it with `<%- include('../partials/share', { url, heading }) %>`.
+- **Share images** are drawn in `tools/share-images/` and rendered with `sh tools/share-images/render.sh` (needs Chrome). Edit the HTML there, not the JPGs.
+- **CSS and JS links** carry `?v=` with the server start time, so each deploy reaches visitors despite the week-long cache.
+
 When you add a public page:
 1. Pass `title`, `description` and `crumbs` from the route.
 2. Add its path to the `paths` list in the sitemap route.

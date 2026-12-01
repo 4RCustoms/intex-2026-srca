@@ -15,7 +15,7 @@ const getPillars = () => db('pillars').orderBy('sort_order');
 router.get('/', async (req, res) => {
   const [pillars, headline, businesses] = await Promise.all([getPillars(), results.headline(), results.businesses()]);
   res.render('public/home', {
-    title: 'Solomon Rise & Care Association | Jobs, clean water and education in the Solomon Islands',
+    title: 'Solomon Rise & Care Association | Solomon Islands nonprofit',
     description:
       'Solomon Rise & Care Association (SR&C) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,

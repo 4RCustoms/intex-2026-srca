@@ -34,8 +34,14 @@ app.use((req, res, next) => {
 
 app.get('/health', (req, res) => res.type('text/plain').send('ok'));
 
+// Added to CSS and JS links (?v=...). Browsers cache those files for a week,
+// so each deploy needs a new address or visitors keep the old styles. The
+// server's start time changes on every deploy.
+const ASSET_VERSION = Date.now().toString(36);
+
 // Values every template needs.
 app.use((req, res, next) => {
+  res.locals.assetVersion = ASSET_VERSION;
   res.locals.org = org;
   res.locals.seo = seo;
   res.locals.googleVerification = process.env.GOOGLE_SITE_VERIFICATION;

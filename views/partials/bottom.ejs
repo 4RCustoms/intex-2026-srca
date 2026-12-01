@@ -11,6 +11,7 @@
       <% if (org.address) { %><p><%= org.address.street %>, <%= org.address.locality %>, <%= org.country %></p><% } %>
       <% if (org.phone) { %><p><a href="tel:<%= org.phone.replace(/\s/g, '') %>"><%= org.phone %></a></p><% } %>
       <% if (org.email) { %><p><a href="mailto:<%= org.email %>"><%= org.email %></a></p><% } %>
+      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SR&amp;C on Facebook</a></p><% } %>
     </address>
     <nav aria-label="Footer">
       <a href="/our-work">Our work</a>
@@ -29,6 +30,6 @@
   </div>
   </div>
 </footer>
-<script src="/js/site.js" defer></script>
+<script src="/js/site.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>
