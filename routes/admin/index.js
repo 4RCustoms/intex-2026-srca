@@ -63,18 +63,14 @@ router.post('/logout', staffAuth.requireRole('viewer'), (req, res, next) => { //
   }); // Finish the server-side logout before redirecting.
 }); // Finish the protected logout route registration.
 
-// Show a small staff overview while the CRM and review queue cards are built separately.
-router.get('/admin', staffAuth.requireRole('viewer'), async (req, res, next) => { // Allow all authenticated roles to read the overview.
-  try { // Keep database counting errors inside the app's error path.
-    const [newInquiries, pendingEntries] = await Promise.all([ // Load counts together so the page does not wait on sequential queries.
-      db('inquiries').where({ status: 'new' }).count({ count: 'inquiry_id' }).first(), // Count inquiries needing a first staff response.
-      db('field_entries').where({ review_status: 'pending' }).count({ count: 'entry_id' }).first(), // Count field entries waiting for staff review.
-    ]); // Finish both independent dashboard counts.
-    res.render('admin/index', { title: 'Admin | SRCA', description: 'Staff overview for SRCA.', noindex: true, metrics: { newInquiries: Number(newInquiries.count), pendingEntries: Number(pendingEntries.count) } }); // Render only counts available from current project tables.
-  } catch (error) { // Preserve connection and schema errors for the global handler.
-    next(error); // Never show incomplete or fabricated metric values.
-  } // Finish building the admin overview or reporting its database error.
-}); // Finish the protected dashboard route registration.
+// Sidebar data, then one page per staff area (see routes/admin/workspaces.js).
+router.use(require('./workspaces'));
+
+// The overview. The counts were loaded for the sidebar, so they are not
+// queried again here.
+router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
+  res.render('admin/index', { title: 'Today | SR&C staff', description: 'Staff overview for SR&C.', noindex: true, metrics: res.locals.adminCounts });
+});
 
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.

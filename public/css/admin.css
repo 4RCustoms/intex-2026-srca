@@ -136,3 +136,41 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two cards equal and prevent long labels from widening the page. */
   } /* Why: End the wider metric grid. */
 } /* Why: End the tablet and desktop layout adjustment. */
+
+/* Signed-in staff workspace: sidebar on the left, content on the right.
+   Same tokens as the public site; no photos, no animation. */
+.admin-app { display: flex; min-height: 100vh; }
+.admin-nav { width: clamp(210px, 16vw, 280px); flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: var(--s2); background: var(--ocean); color: var(--white); }
+.admin-nav__brand { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 var(--s2); color: var(--white); font-weight: 600; font-size: 0.95rem; text-decoration: none; }
+.admin-nav__brand:hover { color: var(--white); }
+.admin-nav__brand img { width: 96px; height: auto; }
+.admin-nav__group { margin: var(--s2) 12px 4px; font-size: 0.8rem; opacity: 0.8; }
+.admin-nav__link { display: flex; justify-content: space-between; align-items: center; gap: var(--s1); min-height: 44px; padding: 8px 12px; border-radius: 10px; color: var(--white); font-weight: 500; text-decoration: none; }
+.admin-nav__link:hover { background: rgba(255, 255, 255, 0.1); color: var(--white); }
+.admin-nav__link[aria-current="page"] { background: var(--teal); }
+.admin-nav__count { padding: 0 8px; border-radius: 999px; background: var(--sun); color: var(--ocean); font-size: 0.85rem; font-weight: 600; }
+.admin-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.admin-topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--s2); padding: var(--s1) clamp(16px, 2.5vw, 40px); background: var(--white); border-bottom: 1px solid var(--rule); }
+.admin-topbar__org { display: flex; align-items: center; gap: 10px; color: var(--ocean); font-weight: 600; text-decoration: none; }
+.admin-topbar__org img { width: auto; height: 30px; }
+.admin-topbar__user { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; }
+.admin-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ocean); color: var(--white); font-size: 0.8rem; font-weight: 600; }
+.admin-role { display: inline-block; padding: 0 10px; border-radius: 999px; background: var(--sky); font-size: 0.85rem; font-weight: 600; }
+/* Fill the window: the login page's narrow centred column does not apply here. */
+.admin-app .admin-main--wide { flex: 1; width: auto; min-height: 0; margin: 0; padding: clamp(16px, 2.5vw, 40px); place-items: stretch; } /* the login page centres its panel; staff pages start at the left */
+.admin-app .admin-metrics { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* site.css reserves room under the last child for the footer wave; staff pages have no footer. */
+.admin-app .admin-main > :last-child { padding-bottom: var(--s1); }
+a.admin-metric { display: block; color: var(--ocean); text-decoration: none; }
+a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
+.admin-panel--plain { width: auto; max-width: none; margin-top: var(--s3); }
+.admin-panel--plain h2 { font-size: 1.25rem; }
+.admin-questions { margin-top: var(--s3); padding: var(--s1) var(--s2); border: 2px dashed var(--sun); border-radius: var(--radius); background: var(--sand); }
+.admin-questions h2 { font-size: 1.1rem; }
+@media (max-width: 900px) {
+  .admin-app { flex-direction: column; }
+  .admin-nav { position: static; width: auto; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .admin-nav__brand { flex-direction: row; margin: 0 var(--s2) 0 0; }
+  .admin-nav__brand img { width: 40px; }
+  .admin-nav__group { display: none; }
+}

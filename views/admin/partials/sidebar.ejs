@@ -1,0 +1,19 @@
+<%# Staff navigation. adminNav only holds the areas this role may open. The
+    fallbacks keep an error page from failing a second time if the sidebar
+    data could not be loaded. %>
+<% const groups = locals.adminNav || []; const counts = locals.adminCounts || {}; %>
+<nav class="admin-nav" aria-label="Staff">
+  <a class="admin-nav__brand" href="/admin">
+    <img src="/img/admin/mark-reverse.png" width="240" height="218" alt="Solomon Rise &amp; Care Association">
+    <span>Staff Admin</span>
+  </a>
+  <% groups.forEach((group) => { %>
+    <% if (group.name !== 'Overview') { %><p class="admin-nav__group"><%= group.name %></p><% } %>
+    <% group.items.forEach((item) => { %>
+      <% const n = item.count ? counts[item.count] : 0; %>
+      <a class="admin-nav__link" href="<%= item.path %>"<% if (currentPath === item.path) { %> aria-current="page"<% } %>>
+        <%= item.label %><% if (n > 0) { %> <span class="admin-nav__count"><%= formatNumber(n) %><span class="sr-only"> waiting</span></span><% } %>
+      </a>
+    <% }) %>
+  <% }) %>
+</nav>

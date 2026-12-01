@@ -95,6 +95,13 @@ The staff account and session tables enable PostgreSQL row level security withou
 - When logged in, set `res.locals.user` in `app.js` so `top.ejs` can show the Admin link. This is the "new tab appears after login" the team agreed on.
 - `/admin`, `/field` and `/login` are already blocked in `robots.txt`.
 
+### Admin shell (staff area layout)
+- Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. Admins see Staff Accounts; editors and viewers do not.
+- `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
+- **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
+- Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
+
 ### CRM
 - Inquiries arrive in `contacts` and `inquiries` from `POST /contact`. The CRM reads and updates those tables; it does not need its own copy.
 - Statuses already exist in `inquiries.status`. Still to add by migration: owner (`owner_user_id`), notes table, extra contacts, first-response timestamp for the 5-business-day flag.
