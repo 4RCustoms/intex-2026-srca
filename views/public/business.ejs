@@ -1,6 +1,6 @@
 <%- include('../partials/top') %>
 
-<section class="section">
+<section class="section section--compact">
   <div class="wrap split">
     <div>
       <p class="badge"><a href="/businesses">Our businesses</a></p>
@@ -19,10 +19,12 @@
         <% } %>
       </dl>
       <% if (business.costsCovered !== null) { %>
-      <h2>Progress toward paying its own way</h2>
+      <h2>Paying its own way</h2>
       <p><strong>Covers <%= business.costsCovered %>% of its monthly costs</strong> from its own revenue<%= business.costsCovered === 100 ? ', so it is self-sustaining' : '' %>.</p>
       <div class="meter" aria-hidden="true"><span style="width: <%= business.costsCovered %>%"></span></div>
-      <dl class="facts">
+      <%# Revenue and costs sit side by side so the whole profile fits one
+          laptop screen without scrolling. %>
+      <dl class="facts facts--pair">
         <div><dt>Revenue last month</dt><dd>SBD <%= formatNumber(business.monthly_revenue) %></dd></div>
         <div><dt>Costs last month</dt><dd>SBD <%= formatNumber(business.monthly_costs) %></dd></div>
       </dl>
