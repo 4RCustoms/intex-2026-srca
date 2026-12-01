@@ -676,3 +676,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .creds__note { margin: var(--s3) auto 0; color: var(--slate); }
 @media (min-width: 600px) { .creds { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .creds { grid-template-columns: repeat(4, 1fr); } }
+/* On light-blue pages, panels that are light blue themselves turn white so
+   they still stand out from the page. */
+.section--sky .place-panel, .section--sky .form, .section--sky .history__panel, .section--sky .aims li { background: var(--white); }
