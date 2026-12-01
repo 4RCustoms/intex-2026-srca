@@ -25,15 +25,6 @@
       <% if (program && program.note) { %><p><%= program.note %></p><% } %>
     </div>
   </div>
-  <% if (shots.length > 1) { %>
-  <div class="wrap">
-    <div class="gallery">
-      <% shots.slice(1).forEach((name) => { %>
-      <figure class="shot shot--square"><%- include('../partials/img', { name, sizes: '(min-width: 700px) 25vw, 50vw' }) %></figure>
-      <% }) %>
-    </div>
-  </div>
-  <% } %>
 </section>
 
 <section class="section section--sky" aria-labelledby="results-heading">
