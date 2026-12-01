@@ -73,5 +73,8 @@ router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
   res.render('admin/index', { title: 'Today | SR&C staff', description: 'Staff overview for SR&C.', noindex: true, metrics: res.locals.adminCounts });
 });
 
+// Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
+router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
+
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.

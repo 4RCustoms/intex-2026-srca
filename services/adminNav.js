@@ -6,7 +6,7 @@
 const NAV = [
   { group: 'Overview', label: 'Today', path: '/admin', role: 'viewer', built: true },
   {
-    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: false,
+    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: true, // Why: Route the shell to the implemented CRM pages instead of its placeholder.
     plan: {
       summary: 'Everyone who wrote to SR&C, with a status, an owner, notes, filters, a reply box and CSV export for admins.',
       cards: ['Lite CRM: a database of partners, donors and anyone who submits the inquiry form', 'Lite CRM: filter by type, status, pillar and owner; export to CSV', 'Lite CRM: flag inquiries with no staff response after 5 business days', 'AI: draft replies for staff to edit'],

@@ -1,0 +1,17 @@
+<%# Why: Use the shared staff header and authenticated navigation. %><%- include('../partials/top') %>
+<%# Why: Tell staff that the page contains inquiry records. %><p class="admin-eyebrow">Staff workspace · Inquiries</p>
+<%# Why: Give the table one clear page heading. %><h1>Inquiries</h1>
+<%# Why: Keep the purpose of the first CRM view clear. %><p class="admin-lead">Recent messages from people who contacted SRCA.</p>
+<%# Why: Show a useful message when the database has no inquiry records yet. %><% if (!inquiries.length) { %><p class="admin-note">No inquiries have been received.</p><% } %>
+<%# Why: Use a compact responsive card list instead of a wide table on phones. %><section class="crm-list" aria-label="Recent inquiries">
+<%# Why: Render each inquiry as a direct link to its staff-only details. %><% inquiries.forEach((inquiry) => { %>
+<%# Why: Keep each summary scannable without exposing its full message in the list. %><a class="crm-row" href="/admin/inquiries/<%= inquiry.inquiry_id %>">
+<%# Why: Show who sent the inquiry and whether they represent an organization. %><span class="crm-row__person"><strong><%= inquiry.full_name %></strong><% if (inquiry.organization) { %><span><%= inquiry.organization %></span><% } %></span>
+<%# Why: Use the canonical inquiry labels from the public form rules. %><span><%= inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type %></span>
+<%# Why: Make the existing CRM status visible in the queue. %><span class="crm-status"><%= statuses[inquiry.status] || inquiry.status %></span>
+<%# Why: Help staff see current ownership without opening the record. %><span><%= inquiry.owner_name || 'Unassigned' %></span>
+<%# Why: Provide contact information for staff who are choosing a record. %><span class="crm-row__email"><%= inquiry.email %></span>
+<%# Why: Close the clickable summary card. %></a>
+<%# Why: Finish rendering every inquiry in date order. %><% }); %>
+<%# Why: Close the recent inquiry list. %></section>
+<%# Why: Close the shared staff page without the public footer. %><%- include('../partials/bottom') %>
