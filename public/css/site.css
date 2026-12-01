@@ -156,6 +156,7 @@ main > :last-child { padding-bottom: calc(var(--s6) + var(--wave)); }
 .rows h2, .rows h3 { margin: 0; font-size: 1.25rem; }
 .rows h2 a, .rows h3 a { color: var(--ocean); }
 .rows p { margin: 0; color: var(--slate); }
+.rows li > *, .timeline li > * { justify-self: start; }
 .rows__meta { font-size: 0.9375rem; }
 .rows__meta strong { color: var(--teal); }
 .timeline__date { display: block; font-weight: 700; color: var(--teal); }
