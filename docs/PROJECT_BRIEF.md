@@ -4,10 +4,10 @@ Read this once before your first task. It holds what the assignment requires and
 
 ## 1. The assignment in short
 
-INTEX Fall 2026 (BYU IS core, sponsored by KPMG). Client: Solomon Rise & Care Association (SR&C). Build three things as one product:
+INTEX Fall 2026 (BYU IS core, sponsored by KPMG). Client: Solomon Rise & Care Association (SRCA). Build three things as one product:
 
 1. A **public site** for donors, funders and partners.
-2. An **admin site** for SR&C staff.
+2. An **admin site** for SRCA staff.
 3. An **offline field app** for staff in the Solomon Islands.
 
 The client wrote a wishlist of solutions. We are graded on finding the problem behind each request and choosing the best answer, which may differ from what he asked for. Every change to his requirements must be explained in the presentation.
@@ -48,7 +48,7 @@ The client wrote a wishlist of solutions. We are graded on finding the problem b
 - Triage each inquiry: type, pillar, likely value, spam flag, suggested owner. Staff can override; overrides are logged to measure accuracy.
 - Draft a first reply for staff to edit. Nothing is sent automatically.
 - Draft a donor update from approved field entries; every figure links to its source entry.
-- A person approves every AI output before it leaves SR&C. No beneficiary personal information and no photos without consent go to an AI service.
+- A person approves every AI output before it leaves SRCA. No beneficiary personal information and no photos without consent go to an AI service.
 - Document the service, the data it receives, monthly cost, and what happens when it is down. Test on at least 30 inquiries and report accuracy.
 
 ### Low bandwidth
@@ -62,7 +62,7 @@ The client wrote a wishlist of solutions. We are graded on finding the problem b
 - Automated daily backups, one restore tested.
 - Published privacy policy, consent on every form, minimal data.
 - WCAG 2.2 AA.
-- Email from SR&C's domain with SPF, DKIM, DMARC.
+- Email from SRCA's domain with SPF, DKIM, DMARC.
 - Admin guide, technical README, runbook. A staff member with no developer help must be able to publish an update, approve a field entry and export the CRM.
 - Brand: logo (full and icon; color, black, white), palette, free web fonts, photo guidance. Done by the team; see [BRAND_GUIDE.md](../BRAND_GUIDE.md).
 
@@ -145,6 +145,6 @@ Write "none" under a heading instead of deleting it. Put `[schema]` at the start
 - Open questions are listed in the README under "Still open". When one is answered, move it to "Decisions made" in the same pull request that acts on it.
 
 ### When you are unsure
-- A fact about SR&C that is not in this repo: do not guess. Use labeled sample data and list it under "Not done or not tested".
+- A fact about SRCA that is not in this repo: do not guess. Use labeled sample data and list it under "Not done or not tested".
 - A requirement that seems to conflict with another: quote both to your person.
 - Never put passwords, keys or connection strings in code, pull requests or issues. They are shared person to person.

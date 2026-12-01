@@ -1,0 +1,34 @@
+<%#
+  "Share our message" panel. Pass `url` (the page to share; defaults to this
+  page) and optionally `heading`.
+
+  What each button can really do from a website:
+  - X and Facebook have share links that open a ready-made post. They work
+    without JavaScript.
+  - Instagram and TikTok have no way for a website to open a draft. On a phone
+    the button opens the phone's share sheet with SRCA's story image, so the
+    supporter picks Instagram (then Story) or TikTok in one tap. On a computer
+    it saves the image instead. Either way the caption is copied first, ready
+    to paste.
+  - The story image only downloads when someone presses a button, so the panel
+    adds nothing to page weight.
+%>
+<%
+  const shareUrl = locals.url || canonical;
+  const caption = `Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water and school. See the work: ${shareUrl}`;
+  const xText = 'Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water and school.';
+%>
+<section class="section section--sand share" aria-labelledby="share-heading">
+  <div class="wrap center">
+    <h2 id="share-heading"><%= locals.heading || 'Help for free: share our message' %></h2>
+    <p class="lead">One share puts SRCA in front of people we could never reach on our own.</p>
+    <div class="share__buttons" data-caption="<%= caption %>" data-story="/img/share/story.jpg">
+      <a class="button" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram story</a>
+      <a class="button" href="/img/share/story.jpg" download="srca-story.jpg" data-share="tiktok">TikTok</a>
+      <a class="button" href="https://x.com/intent/post?text=<%= encodeURIComponent(xText) %>&amp;url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">X</a>
+      <a class="button" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">Facebook</a>
+      <button class="button button--plain" type="button" data-share="copy" hidden>Copy link</button>
+    </div>
+    <p class="share__status" role="status" aria-live="polite"></p>
+  </div>
+</section>

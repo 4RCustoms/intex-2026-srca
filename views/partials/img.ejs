@@ -1,0 +1,14 @@
+<%#
+  A real photo from services/photos.js. Pass:
+    name   photo key
+    sizes  how wide it shows, e.g. '(min-width: 768px) 50vw, 100vw' (default 100vw)
+    eager  true only for the first photo on a page; all others load when near
+    cls    extra class on the <img>
+  The browser picks the smallest file that fits, and width/height reserve the
+  space so the page does not jump while it loads.
+%>
+<%
+  const p = photos[name];
+  const srcset = p.widths.map((w) => `/img/photos/${name}-${w}.webp ${w}w`).join(', ');
+%>
+<img class="<%= locals.cls || '' %>" src="/img/photos/<%= name %>-<%= p.widths[0] %>.webp" srcset="<%= srcset %>" sizes="<%= locals.sizes || '100vw' %>" width="<%= p.w %>" height="<%= p.h %>" alt="<%= p.alt %>"<% if (locals.eager) { %> fetchpriority="high"<% } else { %> loading="lazy" decoding="async"<% } %>>

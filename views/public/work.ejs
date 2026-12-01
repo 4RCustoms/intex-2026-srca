@@ -1,10 +1,14 @@
-<%- include('../partials/top') %>
+<%- include('../partials/top', { overHero: true }) %>
+<%- include('../partials/page-hero', {
+  photo: 'village-water',
+  heading: 'Our work',
+  lead: 'School support, clean water and safer homes, and jobs for the people who build them.',
+}) %>
 
 <section class="section">
   <div class="wrap">
-    <p class="badge">Our work</p>
-    <h1>Three areas of work</h1>
-    <%- include('../partials/tiles', { pillars, level: 'h2' }) %>
+    <h2 class="sr-only">Areas of work</h2>
+    <%- include('../partials/tiles', { pillars, level: 'h3' }) %>
   </div>
 </section>
 

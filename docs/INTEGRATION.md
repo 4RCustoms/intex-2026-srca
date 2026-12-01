@@ -58,7 +58,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 |---|---|---|
 | `pillars` | `pillar_id` | The three areas of work. `slug` is used in URLs. |
 | `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
-| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. |
+| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`, `school_report`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. `school_report` entries carry `students_enrolled` (latest report per project counts) and `tuition_paid` in SBD (every report adds up); the Education page shows both, with tuition converted to US dollars at the fixed `SBD_PER_USD` rate in `services/results.js`. |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
@@ -72,7 +72,7 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 1. **Your own router.** Create `routes/<area>/index.js` and mount it with one line in `app.js`, above the 404 handler: `app.use('/admin', require('./routes/admin'));`
 2. **Your own views folder**, `views/<area>/`. Start each page with `<%- include('../partials/top') %>` and end with `<%- include('../partials/bottom') %>`.
 3. **Every render passes `title` and `description`.** Staff and field pages also pass `noindex: true`.
-4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.button`, `.badge`, `.field`, `.cards`, `.card`, `.tiles`, `.facts`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
+4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.split`, `.button`, `.badge`, `.lead`, `.statement`, `.shot`, `.field`, `.cards`, `.card`, `.tiles`, `.rows`, `.facts`, `.values`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
 5. **Shared files** (`app.js`, `top.ejs`, `bottom.ejs`, `site.css`, migrations): keep changes to a few lines and call them out in the PR.
 
 ## Where each feature connects
@@ -128,6 +128,41 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 
 ### Donor update, receipts
 - Not started. Each gets its own route and views by the rules above.
+
+## Photos, logo and organization facts
+
+- **Organization facts:** `services/org.js` (name, tagline, vision, values, address, phones, email, founders, registration). Templates read it as `org`. Change a fact there, never in a template.
+- **Programs:** `services/programs.js` lists what SRCA does in each area of work, from its company profile.
+- **Photos:** `services/photos.js` lists every photo with its size and alt text. Show one with `<%- include('../partials/img', { name: 'work-crew', sizes: '(min-width: 700px) 50vw, 100vw' }) %>`. Wrap it in `<figure class="shot shot--wide">` for rounded corners and a fixed shape.
+- **Photo header on a page:** include top with `{ overHero: true }`, then `<%- include('../partials/page-hero', { photo, heading, lead }) %>`. The site header then sits see-through over the photo.
+- **Adding a photo:** put the original in `Images/` (not committed), add a line to `tools/photos/build.py` and to `services/photos.js`, and run `python3 tools/photos/build.py`. It resizes, converts to WebP and removes location data.
+- **Scroll effects** are automatic: `public/js/site.js` reveals headings, cards and photos as they scroll in. Nothing to add per page.
+
+## SEO
+
+What is in place:
+- **Structured data:** `services/seo.js` builds one JSON-LD graph per page. Home has `NGO` and `WebSite`; every other public page has `BreadcrumbList`. Pages with `noindex` get none.
+- **Organization facts (NAP):** `services/org.js` holds SRCA's name, address, phone, email and official profiles. The footer and the schema both read it, so they always match. The address, phones and email are SRCA's real ones from its company profile.
+- **Breadcrumbs:** a route passes `crumbs: [{ name, path }]` (top level down, without Home). The visible trail and the schema both come from it.
+- **Sitemap and robots:** `/sitemap.xml` (with `lastmod` from the newest approved entry) and `/robots.txt` are built in `routes/public/index.js`.
+- **One address:** in production, set `CANONICAL_HOST=solomonrise.org` and `SITE_URL=https://solomonrise.org`. Every other host (www., the Beanstalk URL) gets a 301 to it. `/health` answers on any host for the load balancer.
+- **Outside sources:** `services/sources.js` lists checked links shown on each pillar page.
+
+- **Link previews:** every page has Open Graph and X card tags with `/img/share/link-preview.jpg` (1200 x 630). A page can pass `shareImage: '/img/...'` to use its own.
+- **Share panel:** `views/partials/share.ejs`, on Home and Get involved. X and Facebook open a ready-made post. Instagram and TikTok cannot be drafted from a website: on a phone the button opens the share sheet with `/img/share/story.jpg` (1080 x 1920) and copies the caption; on a computer it saves the image. Include it with `<%- include('../partials/share', { url, heading }) %>`.
+- **Share images** are drawn in `tools/share-images/` and rendered with `sh tools/share-images/render.sh` (needs Chrome). Edit the HTML there, not the JPGs.
+- **CSS and JS links** carry `?v=` with the server start time, so each deploy reaches visitors despite the week-long cache.
+
+When you add a public page:
+1. Pass `title`, `description` and `crumbs` from the route.
+2. Add its path to the `paths` list in the sitemap route.
+3. Staff and thank-you pages pass `noindex: true` instead.
+
+At launch:
+1. Set the production variables above in Beanstalk.
+2. Verify the domain in Google Search Console and Bing Webmaster Tools with the HTML tag method; put the codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
+3. Submit `https://solomonrise.org/sitemap.xml` in both, and request indexing for the home page.
+4. Check the home page in Google's Rich Results Test.
 
 ## Still undecided
 - Which external API satisfies IS 403

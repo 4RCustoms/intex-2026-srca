@@ -1,14 +1,152 @@
-// Small enhancements only. Every page works with this file blocked or still
-// loading, which matters on a slow connection.
+// Enhancements only. Every page is complete with this file blocked or still
+// loading, which matters on a slow connection. Motion is skipped for visitors
+// who ask their device to reduce it.
 
-// Phone menu.
-const toggle = document.querySelector('.nav-toggle');
-const nav = document.getElementById('site-nav');
-if (toggle && nav) {
-  toggle.addEventListener('click', () => {
-    const open = nav.classList.toggle('is-open');
-    toggle.setAttribute('aria-expanded', String(open));
+const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+const clamp = (n) => Math.min(1, Math.max(0, n));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---------- Header: see-through over a hero, solid once scrolled past it ----------
+const header = document.querySelector('[data-header]');
+const hero = document.querySelector('[data-hero]');
+if (header && hero) {
+  const setSolid = () => {
+    // Solid when the hero's bottom edge has passed under the header.
+    header.classList.toggle('is-solid', hero.getBoundingClientRect().bottom < header.offsetHeight + 8);
+  };
+  window.addEventListener('scroll', setSolid, { passive: true });
+  window.addEventListener('resize', setSolid);
+  setSolid();
+}
+
+// ---------- Menu panel ----------
+// The tab is a real link to #menu, so it works without this script. Here we
+// add what a link cannot: no jump in the page, Escape to close, and focus
+// that moves into the panel and back.
+const menu = document.getElementById('menu');
+const menuOpen = document.querySelector('[data-menu-open]');
+if (menu && menuOpen) {
+  const setMenu = (open) => {
+    menu.classList.toggle('is-open', open);
+    document.documentElement.classList.toggle('menu-open', open);
+    menuOpen.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('.menu__links a').focus();
+    else menuOpen.focus();
+  };
+  menuOpen.addEventListener('click', (event) => { event.preventDefault(); setMenu(true); });
+  menu.querySelector('[data-menu-close]').addEventListener('click', (event) => { event.preventDefault(); setMenu(false); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.classList.contains('is-open')) setMenu(false);
   });
+}
+
+// ---------- Home intro: the "o" in "home" grows into the photo ----------
+// The section is three screens tall and its stage sticks to the top, so
+// scrolling moves a progress value p from 0 to 1 instead of moving the page.
+//   p 0 to 0.62   the circle grows from the letter to cover the screen
+//   p 0.66 to 0.9 the headline fades in over the photo
+const intro = document.querySelector('[data-intro]');
+if (intro && motionOK) {
+  const stage = intro.querySelector('.intro__stage');
+  const question = intro.querySelector('.intro__q');
+  const letter = intro.querySelector('.intro__o');
+  let base = null;
+  let ticking = false;
+
+  const update = () => {
+    ticking = false;
+    if (!base) return;
+    const p = clamp(-intro.getBoundingClientRect().top / (intro.offsetHeight - window.innerHeight));
+    const zoom = clamp(p / 0.62);
+    // Multiplying (not adding) the radius each step makes the zoom feel even.
+    const radius = base.r * Math.pow(base.cover / base.r, zoom);
+    const x = lerp(base.x, base.w / 2, zoom);
+    const y = lerp(base.y, base.h / 2, zoom);
+    const scale = radius / base.r;
+    stage.style.setProperty('--r', radius + 'px');
+    stage.style.setProperty('--x', x + 'px');
+    stage.style.setProperty('--y', y + 'px');
+    stage.style.setProperty('--fade', 1 - clamp(zoom / 0.22));
+    stage.style.setProperty('--a', clamp((p - 0.66) / 0.24));
+    stage.style.setProperty('--hint', 1 - clamp(p / 0.04));
+    // The sentence zooms with the circle, pinned at the letter. Past 30x the
+    // letters are off screen, so stop drawing them.
+    question.style.transform = `translate(${x - base.x}px, ${y - base.y}px) scale(${scale})`;
+    question.style.visibility = scale > 30 ? 'hidden' : 'visible';
+  };
+
+  // Find where the letter sits before any zoom is applied.
+  const measure = () => {
+    question.style.transform = 'none';
+    const s = stage.getBoundingClientRect();
+    const o = letter.getBoundingClientRect();
+    const q = question.getBoundingClientRect();
+    base = {
+      w: s.width,
+      h: s.height,
+      x: o.left + o.width / 2 - s.left,
+      y: o.top + o.height / 2 - s.top,
+      r: o.width / 2 / 1.46, // the ring is drawn 0.46 radius thick around the photo
+      cover: Math.hypot(s.width, s.height) / 2 + 2,
+    };
+    question.style.transformOrigin = `${o.left + o.width / 2 - q.left}px ${o.top + o.height / 2 - q.top}px`;
+    update();
+  };
+
+  const onScroll = () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', measure);
+  // The web font changes the letter's position when it arrives.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  measure();
+}
+
+// ---------- Scroll reveal and counting numbers ----------
+if (motionOK && 'IntersectionObserver' in window) {
+  const targets = document.querySelectorAll(
+    '.section h2, .section .lead, .statement, .tile, .card, .rows > li, .timeline > li, .values > li, .shot, .photo, .facts, .figures > div, .film, .form, .share__buttons, .places > li'
+  );
+  const seen = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-in');
+        seen.unobserve(entry.target);
+      });
+    },
+    { rootMargin: '0px 0px -8% 0px' }
+  );
+  targets.forEach((el) => {
+    // Leave anything already on screen alone, so nothing blinks on load.
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    // Items in a row arrive one after another.
+    const index = [...el.parentElement.children].indexOf(el);
+    if (el.matches('.tile, .card, .values > li, .figures > div, .gallery > .shot')) el.style.setProperty('--delay', index * 90 + 'ms');
+    el.classList.add('reveal');
+    seen.observe(el);
+  });
+
+  // Headline numbers count up once when they come into view. The real number
+  // is already in the page; this only animates it.
+  const counter = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      counter.unobserve(entry.target);
+      const el = entry.target;
+      const end = Number(el.textContent.replace(/[^0-9]/g, ''));
+      if (!end) return;
+      const started = performance.now();
+      const step = (now) => {
+        const t = clamp((now - started) / 1400);
+        el.textContent = Math.round(end * (1 - Math.pow(1 - t, 3))).toLocaleString('en-US');
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }, { threshold: 0.6 });
+  document.querySelectorAll('.figures dd').forEach((el) => counter.observe(el));
 }
 
 // Inquiry form: show only the questions that apply to the chosen type.
@@ -22,4 +160,50 @@ if (typeSelect) {
   };
   typeSelect.addEventListener('change', show);
   show();
+}
+
+// "Share our message" panel (views/partials/share.ejs).
+const shareBox = document.querySelector('.share__buttons');
+if (shareBox) {
+  const status = document.querySelector('.share__status');
+  const caption = shareBox.dataset.caption;
+  const say = (text) => { status.textContent = text; };
+  const copy = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  };
+
+  // Copy link needs the clipboard, so it only appears when JavaScript runs.
+  const copyButton = shareBox.querySelector('[data-share="copy"]');
+  copyButton.hidden = false;
+  copyButton.addEventListener('click', async () => {
+    const url = caption.slice(caption.lastIndexOf('http'));
+    say((await copy(url)) ? 'Link copied.' : 'Copy this link: ' + url);
+  });
+
+  // Instagram and TikTok: hand the story image to the phone's share sheet.
+  shareBox.querySelectorAll('[data-share="instagram"], [data-share="tiktok"]').forEach((link) => {
+    link.addEventListener('click', async (event) => {
+      const app = link.dataset.share === 'instagram' ? 'Instagram' : 'TikTok';
+      const copied = await copy(caption);
+      let file;
+      try {
+        const blob = await (await fetch(shareBox.dataset.story)).blob();
+        file = new File([blob], 'srca-story.jpg', { type: 'image/jpeg' });
+      } catch {
+        return; // Offline or blocked: let the link download the image normally.
+      }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        event.preventDefault();
+        try {
+          await navigator.share({ files: [file], text: caption });
+          say(`Choose ${app}${app === 'Instagram' ? ', then Story' : ''}.` + (copied ? ' The caption is copied: paste it on your post.' : ''));
+        } catch (error) {
+          if (error.name !== 'AbortError') say('Sharing did not work. The image will download instead.');
+        }
+      } else {
+        // Computer or older phone: the link downloads the image.
+        say(`Image saved. Open ${app}, add it to your ${app === 'Instagram' ? 'story' : 'post'}` + (copied ? ', and paste the caption we copied.' : '.'));
+      }
+    });
+  });
 }

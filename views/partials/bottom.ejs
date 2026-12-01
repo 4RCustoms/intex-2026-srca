@@ -1,12 +1,18 @@
 </main>
 <footer class="site-footer">
-  <%- include('water', { into: '#153C48' }) %>
+  <%- include('water', { into: '#123C46' }) %>
   <div class="site-footer__body">
   <div class="wrap site-footer__row">
-    <div>
-      <p class="site-footer__name">Solomon Rise &amp; Care Association</p>
-      <p>A charitable association in the Solomon Islands, established 2025.</p>
-    </div>
+    <%# Name, address and phone (NAP) come from services/org.js so they match
+        the schema and every other page exactly. %>
+    <address class="site-footer__nap">
+      <span class="site-footer__logo" role="img" aria-label="<%= org.name %>"></span>
+      <p class="site-footer__tag"><%= org.tagline %></p>
+      <p><%= org.address.street %><br><%= org.address.locality %>, <%= org.country %><br><%= org.address.postal %></p>
+      <p><% org.phones.forEach((phone, i) => { %><% if (i) { %> · <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %><br>
+        <a href="mailto:<%= org.email %>"><%= org.email %></a></p>
+      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SRCA on Facebook</a></p><% } %>
+    </address>
     <nav aria-label="Footer">
       <a href="/our-work">Our work</a>
       <a href="/impact-map">Impact map</a>
@@ -20,10 +26,10 @@
     </nav>
   </div>
   <div class="wrap">
-    <p class="site-footer__note">Student prototype built for INTEX 2026. Projects, businesses and figures marked “Sample” are not real data.</p>
+    <p class="site-footer__note">Registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype built for INTEX 2026: projects, businesses and figures marked “Sample” are not real data.</p>
   </div>
   </div>
 </footer>
-<script src="/js/site.js" defer></script>
+<script src="/js/site.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>
