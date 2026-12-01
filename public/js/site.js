@@ -72,6 +72,10 @@ if (intro && motionOK) {
   const stage = intro.querySelector('.intro__stage');
   const question = intro.querySelector('.intro__q');
   const letter = intro.querySelector('.intro__o');
+  const photo = intro.querySelector('.intro__photo img');
+  // The face that shows inside the "o" at the start: the woman in the green
+  // shirt, right of centre, as a share of the photo's width and height.
+  const FACE = { x: 0.637, y: 0.423, size: 0.032 };
   let base = null;
   let ticking = false;
 
@@ -95,6 +99,13 @@ if (intro && motionOK) {
     // letters are off screen, so stop drawing them.
     question.style.transform = `translate(${x - base.x}px, ${y - base.y}px) scale(${scale})`;
     question.style.visibility = scale > 30 ? 'hidden' : 'visible';
+    // The photo starts shrunk and shifted so the face fills the "o", then
+    // settles into its normal crop as the circle grows.
+    const settle = clamp((zoom - 0.2) / 0.7);
+    const ease = settle * settle * (3 - 2 * settle);
+    const shrink = Math.pow(base.s0, 1 - ease);
+    photo.style.transformOrigin = `${base.fx}px ${base.fy}px`;
+    photo.style.transform = `translate(${(x - base.fx) * (1 - ease)}px, ${(y - base.fy) * (1 - ease)}px) scale(${shrink})`;
   };
 
   // Find where the letter sits before any zoom is applied.
@@ -111,6 +122,17 @@ if (intro && motionOK) {
       r: o.width / 2 / 1.46, // the ring is drawn 0.46 radius thick around the photo
       cover: Math.hypot(s.width, s.height) / 2 + 2,
     };
+    // Where the face lands with the photo's normal crop (object-fit: cover,
+    // object-position: 50% 0%), and how far to shrink it to fit the "o".
+    // The photo's own box is used, not the stage's: on phones it is taller
+    // than the stage (see .intro__photo img in site.css).
+    const nw = (photo.getAttribute('width') | 0) || 1600;
+    const nh = (photo.getAttribute('height') | 0) || 1200;
+    const pw = photo.offsetWidth, ph = photo.offsetHeight;
+    const fit = Math.max(pw / nw, ph / nh);
+    base.fx = photo.offsetLeft + (pw - nw * fit) * 0.5 + FACE.x * nw * fit;
+    base.fy = photo.offsetTop + FACE.y * nh * fit;
+    base.s0 = Math.min(1, (base.r * 2) / (FACE.size * nw * fit));
     question.style.transformOrigin = `${o.left + o.width / 2 - q.left}px ${o.top + o.height / 2 - q.top}px`;
     update();
   };
@@ -123,6 +145,36 @@ if (intro && motionOK) {
   // The web font changes the letter's position when it arrives.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   measure();
+}
+
+// ---------- Home mission panel: layers move at different speeds ----------
+// The photo behind drifts a little slower than the page, and the people grow
+// up from the bottom edge as the panel comes into view, so the three layers
+// feel separate. Only transforms change, which the browser draws cheaply.
+const rise = document.querySelector('[data-rise]');
+if (rise && motionOK) {
+  const bg = rise.querySelector('.rise__bg');
+  const people = rise.querySelector('.rise__people');
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const box = rise.getBoundingClientRect();
+    const vh = window.innerHeight;
+    if (box.bottom < 0 || box.top > vh) return;
+    // How far the section's middle is from the screen's middle.
+    const offset = box.top + box.height / 2 - vh / 2;
+    bg.style.transform = `translateY(${offset * -0.08}px)`;
+    // 1 while the section's top is still low on the screen, 0 once it is in
+    // the top half: the people grow from their feet to full size. Scaling
+    // from the bottom keeps their feet on the section's bottom edge.
+    const small = clamp((box.top - vh * 0.1) / (vh * 0.5));
+    people.style.transform = `scale(${1 - small * 0.12})`;
+  };
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
 }
 
 // ---------- Scroll reveal and counting numbers ----------
@@ -145,7 +197,7 @@ if (motionOK && 'IntersectionObserver' in window) {
     if (el.getBoundingClientRect().top < window.innerHeight) return;
     // Items in a row arrive one after another.
     const index = [...el.parentElement.children].indexOf(el);
-    if (el.matches('.tile, .card, .values > li, .figures > div, .gallery > .shot')) el.style.setProperty('--delay', index * 90 + 'ms');
+    if (el.matches('.tile, .card, .values > li, .figures > div')) el.style.setProperty('--delay', index * 90 + 'ms');
     el.classList.add('reveal');
     seen.observe(el);
   });
@@ -159,10 +211,12 @@ if (motionOK && 'IntersectionObserver' in window) {
       const el = entry.target;
       const end = Number(el.textContent.replace(/[^0-9]/g, ''));
       if (!end) return;
+      // Keep whatever follows the digits (600+, 61%, 156th) while it counts up.
+      const suffix = el.textContent.trim().replace(/^[^0-9]*[0-9,]+/, '');
       const started = performance.now();
       const step = (now) => {
         const t = clamp((now - started) / 1400);
-        el.textContent = Math.round(end * (1 - Math.pow(1 - t, 3))).toLocaleString('en-US');
+        el.textContent = Math.round(end * (1 - Math.pow(1 - t, 3))).toLocaleString('en-US') + suffix;
         if (t < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -363,7 +417,7 @@ if (placePanel) {
       selectPlace(null);
     }
   });
-  // A shared link such as /impact-map#honiara-bakery opens with that place shown.
+  // A shared link such as /impact-map#cafe-shave-ice-shop opens with that place shown.
   const fromLink = document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (fromLink && fromLink.classList.contains('place-bio')) selectPlace(fromLink.id);
 }
@@ -480,3 +534,36 @@ if (gmapFigure && gmapData) {
   script.onerror = restoreDrawing;
   document.head.append(script);
 }
+
+// ---------- About page: history timeline ----------
+// Each point is a tab. Without this script every story is shown in a list.
+document.querySelectorAll('[data-history]').forEach((history) => {
+  const tabs = [...history.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
+
+  const select = (i, focus) => {
+    tabs.forEach((t, k) => {
+      const on = k === i;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      panels[k].hidden = !on;
+    });
+    // Keep the chosen point in view when the line scrolls on small screens.
+    const line = tabs[i].closest('.history__line');
+    const li = tabs[i].parentElement;
+    line.scrollTo({ left: li.offsetLeft - (line.clientWidth - li.offsetWidth) / 2, behavior: motionOK ? 'smooth' : 'auto' });
+    if (focus) tabs[i].focus({ preventScroll: true });
+  };
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(i));
+    tab.addEventListener('keydown', (e) => {
+      const moves = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (!(e.key in moves)) return;
+      e.preventDefault();
+      select((moves[e.key] + tabs.length) % tabs.length, true);
+    });
+  });
+
+  select(0);
+});

@@ -21,12 +21,12 @@ module.exports = {
     {
       name: 'WHO/UNICEF Joint Monitoring Programme',
       url: 'https://washdata.org/data/household',
-      about: 'Official country data on drinking water, sanitation and hygiene.',
+      about: 'Official country data on drinking water, sanitation, and hygiene.',
     },
     {
       name: 'UNICEF Pacific Islands',
       url: 'https://www.unicef.org/pacificislands/',
-      about: 'Water, sanitation and hygiene programs in Pacific island countries.',
+      about: 'Water, sanitation, and hygiene programs in Pacific island countries.',
     },
   ],
   'job-creation': [
