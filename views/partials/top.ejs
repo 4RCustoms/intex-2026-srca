@@ -128,6 +128,5 @@
 
 <%# Why: Apply phone-first staff sizing without changing public page layout. %>
 <main id="main"<% if (locals.adminPage) { %> class="admin-main<% if (locals.user) { %> admin-main--wide<% } %>"<% } %>>
-<%# Pages with a photo header show their breadcrumbs inside it. %>
-<%# Why: Staff pages have no public breadcrumb trail. %>
-<% if (!locals.adminPage && !locals.overHero) { %><%- include('breadcrumbs') %><% } %>
+<%# Visible breadcrumbs were removed at Brook's request; the route's crumbs
+    still feed the BreadcrumbList structured data in the head. %>

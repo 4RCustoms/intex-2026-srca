@@ -676,3 +676,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .creds__note { margin: var(--s3) auto 0; color: var(--slate); }
 @media (min-width: 600px) { .creds { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .creds { grid-template-columns: repeat(4, 1fr); } }
+/* The place panel keeps its kind and area line as plain text, without the
+   sun-colored line the old section labels had. */
+.place-bio .label::before { display: none; }
