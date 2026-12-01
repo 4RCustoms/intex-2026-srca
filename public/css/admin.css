@@ -257,3 +257,33 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
     align-items: center; /* Why: Keep each inquiry row easy to scan horizontally. */
   } /* Why: Finish the desktop queue layout. */
 } /* Why: Finish the wide CRM layout. */
+.crm-filters { /* Why: Keep the four CRM filters usable on phone and desktop screens. */
+  display: grid; /* Why: Stack inputs into a clear single-column flow by default. */
+  gap: var(--s1); /* Why: Separate labels and controls without wasting vertical space. */
+  margin-top: var(--s3); /* Why: Keep filters distinct from the page introduction. */
+  padding: var(--s3); /* Why: Group all criteria into one visible control panel. */
+  border: 1px solid var(--rule); /* Why: Use the approved subtle border color. */
+  border-radius: var(--radius); /* Why: Match the existing staff record cards. */
+  background: var(--white); /* Why: Keep fields readable against the admin background. */
+} /* Why: Finish the phone-first CRM filter panel. */
+.crm-filters label { /* Why: Keep each filter's purpose visible to staff. */
+  margin-top: var(--s1); /* Why: Separate each label from the prior selection. */
+  font-weight: 600; /* Why: Distinguish field names from selected values. */
+} /* Why: Finish the CRM filter labels. */
+.crm-filters select { /* Why: Keep filter controls touch-friendly and inside their panel. */
+  width: 100%; /* Why: Use the available phone width. */
+  min-height: 48px; /* Why: Exceed the minimum mobile touch target. */
+  box-sizing: border-box; /* Why: Keep borders inside the panel width. */
+  padding: 10px 12px; /* Why: Leave space around selected labels. */
+  border: 1px solid var(--slate); /* Why: Use an approved high-contrast control border. */
+  border-radius: 8px; /* Why: Match the existing form controls. */
+  background: var(--white); /* Why: Preserve control contrast. */
+  color: var(--ocean); /* Why: Use the approved text color. */
+  font: inherit; /* Why: Keep controls aligned with the brand type system. */
+} /* Why: Finish CRM filter control styles. */
+@media (min-width: 760px) { /* Why: Place related filter fields in rows when the screen is wide enough. */
+  .crm-filters { /* Why: Expand the criteria grid on desktop. */
+    grid-template-columns: repeat(4, minmax(0, 1fr)); /* Why: Keep all four filters equal without overflow. */
+    align-items: end; /* Why: Align labels and controls to a common baseline. */
+  } /* Why: Finish the desktop filter grid. */
+} /* Why: Finish the wider CRM filter layout. */

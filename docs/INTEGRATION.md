@@ -68,6 +68,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `inquiry_support_types` | (`inquiry_id`, `support_type`) | Multi-select answers |
 | `staff_users` | `staff_user_id` | Staff email, password hash, role, encrypted TOTP factor and active state. Roles are `admin`, `editor` and `viewer`. |
 | `staff_sessions` | `sid` | Server-side Express sessions shared by app instances through PostgreSQL. |
+| `staff_audit_events` | `staff_audit_event_id` | Staff-attributed export and change events; export logs store a row count without inquiry contact data. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
 
@@ -107,8 +108,9 @@ The staff account and session tables enable PostgreSQL row level security withou
 - The staff inquiry queue is `GET /admin/inquiries`; a record is `GET /admin/inquiries/:id`. Viewers can read the queue and record, while editors and admins can change status and owner, add private notes, and attach additional contacts.
 - Statuses already exist in `inquiries.status`. Migration `20261201_03_admin_crm_record_details` adds nullable `inquiries.owner_user_id` (a staff user), `inquiry_notes` and `inquiry_additional_contacts`. The first-response timestamp for the 5-business-day flag remains to add.
 - New notes and additional-contact tables have row level security enabled without public policies, so only the app's database connection can read them.
-- Filters by type, status and pillar join through `inquiry_pillars`. Labels for types come from `services/inquiryForm.js`; import them instead of retyping.
-- CSV export: admins only, and write an audit log row.
+- Filters at `GET /admin/inquiries` cover type, status, pillar and owner; pillar matching uses `inquiry_pillars` without duplicating inquiries.
+- `GET /admin/inquiries/export.csv` is admins only, applies the same filters and writes a row to `staff_audit_events`.
+- Migration `20261201_05_admin_crm_export_audit` creates the audit table with row level security enabled and no public policies. Export audit details include the row count and staff ID, not contact fields.
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
