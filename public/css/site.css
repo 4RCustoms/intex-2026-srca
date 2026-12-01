@@ -486,11 +486,12 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .site-footer__nap { font-style: normal; }
 .site-footer__nap p { margin-bottom: var(--s2); }
 .site-footer__logo { display: block; width: 190px; height: 60px; background: url(/img/brand/logo-white.webp) left center / contain no-repeat; margin-bottom: var(--s1); }
-.site-footer nav { display: flex; flex-wrap: wrap; gap: 4px var(--s3); align-content: flex-start; }
+.site-footer__links { display: flex; flex-wrap: wrap; gap: 4px var(--s3); margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid #35616B; }
+.site-footer__links a { white-space: nowrap; }
 .site-footer a { color: var(--white); padding: 6px 0; }
 .site-footer a:hover { color: var(--sun); }
 /* Small print, sized to fit one line on a laptop; it wraps on narrower screens. */
-.site-footer__note { margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid #35616B; max-width: none; font-size: 0.75rem; }
+.site-footer__note { margin-top: var(--s1); max-width: none; font-size: 0.75rem; }
 
 /* ---------- Scroll reveal ----------
    site.js adds "reveal" to things below the first screen and "is-in" when
@@ -534,11 +535,11 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .form { padding: var(--s4); }
   .shore__palms { width: 420px; height: 340px; right: 4%; opacity: 0.22; }
   .site-footer__row { grid-template-columns: minmax(260px, 2fr) 3fr; gap: var(--s8); }
-  .site-footer nav { justify-content: flex-end; }
 }
 
 @media (min-width: 1000px) {
   .values { grid-template-columns: repeat(3, 1fr); }
+  .site-footer__links { flex-wrap: nowrap; justify-content: space-between; }
 }
 
 /* Home links land at #vision, past the opening animation. The section's own
@@ -709,12 +710,12 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
    showing an edge. */
 .rise__bg { position: absolute; inset: -60px 0; z-index: -1; }
 .rise__bg img { width: 100%; height: 100%; object-fit: cover; }
-.rise__panel { background: var(--ocean); color: var(--white); border-radius: var(--radius); padding: var(--s6) var(--s3) 170px; }
+.rise__panel { background: var(--ocean); color: var(--white); border-radius: var(--radius); padding: var(--s6) var(--s3) 196px; }
 .rise__panel .badge { color: var(--white); }
 .rise__panel p:not(.statement) { color: #D5E4E2; max-width: 52ch; }
 .rise__statement { max-width: 22ch; }
 .rise .accent { color: var(--sun); }
-.rise__people { position: relative; display: block; width: min(360px, 88%); height: auto; margin: -150px auto 0; will-change: transform; }
+.rise__people { position: relative; display: block; width: min(210px, 56%); height: auto; margin: -180px auto 0; will-change: transform; }
 
 /* A short link with a ring before it that fills in on hover. */
 .dot-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s2); font-weight: 500; color: var(--white); text-decoration: none; }
@@ -723,10 +724,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 @media (min-width: 900px) {
   .rise { padding-top: var(--s8); padding-bottom: var(--s8); }
-  .rise__panel { position: relative; z-index: 0; padding: var(--s6) 44% var(--s6) var(--s8); }
+  .rise__panel { position: relative; z-index: 0; padding: var(--s6) 36% var(--s6) var(--s8); }
   /* Feet hidden below the section's bottom edge, head and shoulders in front
      of the panel. */
-  .rise__people { position: absolute; right: max(var(--s6), calc((100vw - 1160px) / 2 + var(--s8))); bottom: 0; width: clamp(340px, 38vw, 470px); margin: 0; }
+  .rise__people { position: absolute; right: max(var(--s6), calc((100vw - 1160px) / 2 + var(--s8))); bottom: 0; width: clamp(220px, 22vw, 270px); margin: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

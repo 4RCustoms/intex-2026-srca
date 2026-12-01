@@ -16,7 +16,15 @@
       <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SRCA on Facebook</a></p><% } %>
     </address>
     <div class="site-footer__side">
-    <nav aria-label="Footer">
+    <%# A small share card on every page, Get involved included: that page's
+        large share section was moved here at Brook's request. %>
+    <%- include('share', { url: siteUrl + '/', compact: true }) %>
+    </div>
+  </div>
+  <%# All the links on one line across the footer on wide screens (Brook's
+      request); they wrap on phones, where one line cannot fit. %>
+  <div class="wrap">
+    <nav class="site-footer__links" aria-label="Footer">
       <a href="/our-work">Our Work</a>
       <a href="/impact-map">Impact Map</a>
       <a href="/businesses">Businesses</a>
@@ -27,12 +35,6 @@
       <a href="/contact">Contact</a>
       <a href="/privacy">Privacy</a>
     </nav>
-    <%# A small share card on every page, Get involved included: that page's
-        large share section was moved here at Brook's request. %>
-    <%- include('share', { url: siteUrl + '/', compact: true }) %>
-    </div>
-  </div>
-  <div class="wrap">
     <p class="site-footer__note">Registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype for INTEX 2026: map projects, businesses, stories, and area results are sample data.</p>
   </div>
   </div>
