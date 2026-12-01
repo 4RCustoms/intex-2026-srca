@@ -11,7 +11,7 @@
     <% if (group.name !== 'Overview') { %><p class="admin-nav__group"><%= group.name %></p><% } %>
     <% group.items.forEach((item) => { %>
       <% const n = item.count ? counts[item.count] : 0; %>
-      <a class="admin-nav__link" href="<%= item.path %>"<% if (currentPath === item.path) { %> aria-current="page"<% } %>>
+      <a class="admin-nav__link" href="<%= item.path %>"<% if (currentPath === item.path || (item.path !== '/admin' && currentPath.startsWith(item.path + '/'))) { %> aria-current="page"<% } %>>
         <%= item.label %><% if (n > 0) { %> <span class="admin-nav__count"><%= formatNumber(n) %><span class="sr-only"> waiting</span></span><% } %>
       </a>
     <% }) %>

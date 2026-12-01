@@ -30,12 +30,7 @@ const NAV = [
     },
   },
   {
-    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: false,
-    plan: {
-      summary: 'Every table in the database in an editable grid. Viewers read, editors edit, admins delete.',
-      cards: ['Lite CRM: CRUD operations on all tables'],
-      questions: ['Which tables may editors change? Contacts and inquiries hold personal details.', 'Should deleting a record that others point to be blocked, or remove the linked records too?'],
-    },
+    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
   },
   {
     group: 'Records', label: 'Emails', path: '/admin/emails', role: 'viewer', built: false,
