@@ -43,7 +43,7 @@ Open http://localhost:3000.
 | Use | Where | How the app connects |
 |---|---|---|
 | Your own machine | Local PostgreSQL | `DATABASE_URL=postgres://localhost:5432/srca_dev` |
-| Shared while we build | Supabase project `Intext` (ref `sbbkcwpbpfirhewytfqq`, region us-east-1). The team has been added to it. | `DATABASE_URL` copied from the Supabase dashboard's **Connect** button, with the database password filled in, and `DATABASE_SSL=true`. If the direct connection times out (common on networks without IPv6), use the **Session pooler** string from the same screen. Get the password from Jordan, person to person. |
+| Shared while we build | Supabase project `Intext` (ref `sbbkcwpbpfirhewytfqq`, region us-east-1). The team has been added to it. | `DATABASE_URL=postgresql://postgres.sbbkcwpbpfirhewytfqq:PASSWORD@aws-2-us-east-1.pooler.supabase.com:5432/postgres` and `DATABASE_SSL=true`. This is the session pooler; the direct `db.…supabase.co` address only works on networks with IPv6 and fails on most home and campus Wi-Fi. Replace `PASSWORD` with the database password (get it from Jordan, person to person). If it has special characters, percent-encode them. |
 | Graded and final | AWS RDS PostgreSQL | The `RDS_*` variables Beanstalk sets; see `knexfile.js` |
 
 Supabase is only a shared development database. IS 404 requires RDS or Aurora for the real one.
