@@ -17,12 +17,18 @@
   <div class="wrap">
     <h2 id="<%= pillar.slug %>-heading"><a href="/our-work/<%= pillar.slug %>"><%= pillar.name %></a></h2>
     <% if (pillar.stories.length) { %>
-    <ul class="rows">
-      <% pillar.stories.forEach((story) => { %>
+    <%# Photos show the pillar's work, not the person in the story: the stories
+        name no one, and SRCA has no consent records yet. %>
+    <% const shots = pillarPhotos[pillar.slug] || []; %>
+    <ul class="rows rows--photos">
+      <% pillar.stories.forEach((story, n) => { %>
       <li>
+        <% if (shots.length) { %><figure class="shot shot--square"><%- include('../partials/img', { name: shots[n % shots.length], sizes: '120px' }) %></figure><% } %>
+        <div>
         <h3><%= story.story_title %> <% if (story.is_sample) { %><span class="tag">Sample</span><% } %></h3>
         <p><%= story.note %></p>
         <p class="rows__meta"><%= story.project_name %> · <%= story.province %> · <%= formatDate(story.entry_date) %></p>
+        </div>
       </li>
       <% }) %>
     </ul>

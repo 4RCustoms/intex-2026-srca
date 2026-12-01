@@ -263,6 +263,10 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .rows h2 a, .rows h3 a { color: var(--ocean); }
 .rows p { margin: 0; color: var(--slate); }
 .rows__meta { font-size: 0.9375rem; }
+/* A story with a small photo beside it. */
+.rows--photos li { grid-template-columns: 88px 1fr; gap: var(--s2); align-items: start; }
+.rows--photos li > div { display: grid; gap: 4px; justify-items: start; }
+@media (min-width: 700px) { .rows--photos li { grid-template-columns: 120px 1fr; } }
 .rows__meta strong { color: var(--teal); }
 .timeline__date { display: block; font-weight: 600; color: var(--teal); }
 .values { display: grid; gap: var(--s3); }
