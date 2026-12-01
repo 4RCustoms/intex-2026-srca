@@ -411,6 +411,23 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* Share panel */
 .share__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: var(--s3); }
 .share__status { margin: var(--s2) auto 0; min-height: 1.6em; font-weight: 600; }
+/* The footer's share card. */
+.share-card { margin-top: var(--s3); padding: var(--s3); border: 1px solid #35616B; border-radius: var(--radius); }
+.share-card h2 { font-size: 1.25rem; color: var(--white); margin-bottom: var(--s1); }
+.share-card p { margin-bottom: 0; }
+.share-card .share__buttons { justify-content: flex-start; gap: var(--s1); margin-top: var(--s2); }
+.share-card .share__buttons .button { padding: 8px 14px; font-size: 0.9375rem; color: var(--ocean); }
+.share-card .share__buttons .button:hover { background: var(--teal); color: var(--white); }
+.share-card .button--plain { background: var(--white); }
+.share-card .share__status { margin: var(--s1) 0 0; min-height: 0; color: var(--white); }
+
+/* Home page: tighter sections and shorter photos, for less scrolling. */
+.section.section--tight, .results.section--tight { padding: var(--s6) 0; }
+main > .section--tight:last-child { padding-bottom: calc(var(--s6) + var(--wave)); }
+.section--tight .shot--wide { aspect-ratio: 2 / 1; }
+.section--tight .tile .shot { aspect-ratio: 16 / 9; }
+.section--tight .shot--tall { aspect-ratio: 1 / 1; }
+.section--tight .statement { margin-bottom: var(--s2); }
 
 /* ---------- Forms ---------- */
 .form { max-width: 640px; background: var(--sky); border-radius: var(--radius); padding: var(--s3) var(--s2); }
