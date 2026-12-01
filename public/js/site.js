@@ -73,9 +73,9 @@ if (intro && motionOK) {
   const question = intro.querySelector('.intro__q');
   const letter = intro.querySelector('.intro__o');
   const photo = intro.querySelector('.intro__photo img');
-  // The face that shows inside the "o" at the start: the boy kneeling in the
-  // middle of the front row, as a share of the photo's width and height.
-  const FACE = { x: 0.586, y: 0.641, size: 0.05 };
+  // The face that shows inside the "o" at the start: the woman in the green
+  // shirt, right of centre, as a share of the photo's width and height.
+  const FACE = { x: 0.637, y: 0.423, size: 0.032 };
   let base = null;
   let ticking = false;
 
@@ -123,12 +123,15 @@ if (intro && motionOK) {
       cover: Math.hypot(s.width, s.height) / 2 + 2,
     };
     // Where the face lands with the photo's normal crop (object-fit: cover,
-    // object-position: 50% 45%), and how far to shrink it to fit the "o".
+    // object-position: 50% 0%), and how far to shrink it to fit the "o".
+    // The photo's own box is used, not the stage's: on phones it is taller
+    // than the stage (see .intro__photo img in site.css).
     const nw = (photo.getAttribute('width') | 0) || 1600;
     const nh = (photo.getAttribute('height') | 0) || 1200;
-    const fit = Math.max(s.width / nw, s.height / nh);
-    base.fx = (s.width - nw * fit) * 0.5 + FACE.x * nw * fit;
-    base.fy = (s.height - nh * fit) * 0.45 + FACE.y * nh * fit;
+    const pw = photo.offsetWidth, ph = photo.offsetHeight;
+    const fit = Math.max(pw / nw, ph / nh);
+    base.fx = photo.offsetLeft + (pw - nw * fit) * 0.5 + FACE.x * nw * fit;
+    base.fy = photo.offsetTop + FACE.y * nh * fit;
     base.s0 = Math.min(1, (base.r * 2) / (FACE.size * nw * fit));
     question.style.transformOrigin = `${o.left + o.width / 2 - q.left}px ${o.top + o.height / 2 - q.top}px`;
     update();

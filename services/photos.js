@@ -25,7 +25,7 @@ const photos = {
   'field-officers': { w: 800, h: 1067, widths: [480, 800], alt: 'Two SRCA field officers in blue uniform shirts' },
   'office-team': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'The SRCA office team, about seventeen people, gathered in their Honiara office' },
   founders: { w: 900, h: 1200, widths: [480, 900], alt: 'Corey and Janis Lindley with children and families beside a rainwater tank' },
-  'village-visit': { w: 960, h: 720, widths: [480, 960], alt: 'A group of villagers and visitors standing in front of a thatched house' },
+  'village-visit': { w: 1600, h: 1200, widths: [480, 960, 1200, 1600], alt: 'A group of villagers and visitors standing in front of a thatched house' },
 };
 
 // The lead photo for each area of work, by pillar slug.
