@@ -502,6 +502,39 @@ if (gmapFigure && gmapData) {
   document.head.append(script);
 }
 
+// ---------- Home: photo gallery viewer ----------
+// Each photo link opens a larger copy in a dialog; arrows and the keyboard
+// step through them. Without this script the link opens the file itself.
+const gallery = document.querySelector('[data-gallery]');
+const lightbox = document.querySelector('[data-lightbox]');
+if (gallery && lightbox && typeof lightbox.showModal === 'function') {
+  const items = [...gallery.querySelectorAll('[data-gallery-item]')];
+  const big = lightbox.querySelector('img');
+  const caption = lightbox.querySelector('.lightbox__caption');
+  let at = 0;
+  const show = (i) => {
+    at = (i + items.length) % items.length;
+    const alt = items[at].querySelector('img').alt;
+    big.src = items[at].href;
+    big.alt = alt;
+    caption.textContent = alt;
+  };
+  items.forEach((link, i) => link.addEventListener('click', (event) => {
+    event.preventDefault();
+    show(i);
+    lightbox.showModal();
+  }));
+  lightbox.querySelector('[data-lightbox-prev]').addEventListener('click', () => show(at - 1));
+  lightbox.querySelector('[data-lightbox-next]').addEventListener('click', () => show(at + 1));
+  lightbox.querySelector('[data-lightbox-close]').addEventListener('click', () => lightbox.close());
+  // A click on the dark backdrop (the dialog itself, not its contents) closes it.
+  lightbox.addEventListener('click', (event) => { if (event.target === lightbox) lightbox.close(); });
+  lightbox.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') show(at - 1);
+    if (event.key === 'ArrowRight') show(at + 1);
+  });
+}
+
 // ---------- About page: history timeline ----------
 // Each point is a tab. Without this script every story is shown in a list.
 document.querySelectorAll('[data-history]').forEach((history) => {
