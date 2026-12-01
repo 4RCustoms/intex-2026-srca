@@ -29,20 +29,20 @@ textarea{min-height:110px}
 .badge--late{background:var(--error);color:#fff}.badge--ok{background:var(--sky)}.badge--spam{background:var(--ocean);color:#fff}
 .muted{color:var(--slate)}.sample{font-size:.8rem;color:var(--slate)}
 #app{display:none;min-height:100vh}#app.on{display:flex}
-nav{width:230px;background:var(--ocean);color:#fff;padding:16px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+nav{width:clamp(200px,15vw,280px);background:var(--ocean);color:#fff;padding:16px;display:flex;flex-direction:column;gap:2px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow:auto}
 nav .brand{font:700 1.2rem var(--display);margin-bottom:12px}
-nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between}
+nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 nav a[aria-current=page]{background:var(--teal)}
 nav .count{background:var(--sun);color:var(--ocean);border-radius:999px;padding:0 8px;font-size:.85rem}
 nav .count:empty{display:none}
 nav .sep{font-size:.8rem;opacity:.7;margin:12px 10px 4px}
 nav .who{margin-top:auto;font-size:.9rem;padding-top:16px}
-main{flex:1;padding:24px;min-width:0;max-width:1200px}
+main{flex:1;width:100%;padding:clamp(16px,2.5vw,40px);min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:16px 0}
 .tile{background:var(--sky);border-radius:var(--radius);padding:16px;text-decoration:none;color:var(--ocean);display:block}
 .tile b{display:block;font:700 2rem var(--display)}.tile--late{background:var(--sand)}
 .panel{border:1px solid var(--rule);border-radius:var(--radius);padding:16px;margin:16px 0;background:#fff}
-.split{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;align-items:start}
+.split{display:grid;grid-template-columns:minmax(260px,30%) minmax(0,1fr);gap:16px;align-items:start}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .list{border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
 .row{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--rule);padding:10px 14px;cursor:pointer}
@@ -59,16 +59,46 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
 .bar{display:flex;align-items:center;gap:8px;margin:4px 0}.bar i{display:block;height:14px;background:var(--teal);border-radius:7px}
 .photo{display:inline-block;width:72px;height:72px;border-radius:8px;background:var(--sky);border:1px solid var(--rule);text-align:center;font-size:.75rem;padding-top:26px;margin-right:6px}
 .tl{border-left:3px solid var(--rule);padding-left:12px;margin:8px 0}.tl p{margin:0 0 4px;font-size:.9rem}
-.gridwrap{overflow:auto;border:1px solid var(--rule);border-radius:var(--radius);max-height:60vh}
-.grid th{position:sticky;top:0;background:var(--sky);cursor:pointer;white-space:nowrap;z-index:1}
-.grid td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
-.grid td.edit{cursor:text}.grid td.edit:hover{background:var(--sand)}.grid td.key{color:var(--slate);background:#f6fbfa}
-.grid td input,.grid td select{padding:2px 6px;min-width:120px}
-.grid th small{font-weight:400;color:var(--slate);display:block}
+/* Data tables: a spreadsheet-style grid. Thin rules, 36px rows, tags for choices, chips for links. */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--rule);margin-top:8px}
+.tabs button{border:0;background:none;padding:8px 14px;border-bottom:3px solid transparent;font-weight:700;color:var(--slate);cursor:pointer;white-space:nowrap;border-radius:8px 8px 0 0}
+.tabs button[aria-pressed=true]{color:var(--ocean);border-bottom-color:var(--teal);background:var(--sky)}
+.cnt{font-weight:400;font-size:.8rem;color:var(--slate);margin-left:4px}
+.tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 0}
+.tb .find{width:240px;max-width:100%;border-radius:999px;border-color:var(--rule)}
+.tb .grow{flex:1}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer}.menu summary::-webkit-details-marker{display:none}
+.menu .pop{position:absolute;z-index:5;top:34px;left:0;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:8px 12px;min-width:220px;max-height:300px;overflow:auto}
+.menu .pop label{display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0}
+.gridwrap{border:1px solid var(--rule);border-radius:12px;overflow:auto;max-height:calc(100vh - 300px);min-height:220px;background:#fff}
+.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:.95rem}
+.grid th{position:sticky;top:0;z-index:2;background:#F2FAF9;height:36px;padding:0 12px;text-align:left;font-size:.85rem;white-space:nowrap;cursor:pointer;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule)}
+.grid th:hover{background:var(--sky)}
+.grid th .g{display:inline-block;min-width:22px;margin-right:4px;color:var(--slate);font-weight:400;font-size:.75rem}
+.grid th .ar{margin-left:6px;color:var(--teal);font-size:.7rem}
+.grid td{height:36px;padding:0 12px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;cursor:cell}
+.grid tbody tr:hover td{background:#F8FCFB}
+.grid td.sel{outline:2px solid var(--teal);outline-offset:-2px;background:#fff!important}
+.grid .num{text-align:right;font-variant-numeric:tabular-nums}
+.grid td.editing{padding:0}.grid td.editing input,.grid td.editing select{height:100%;border:0;border-radius:0;padding:0 12px;min-width:160px;background:#fff}
+.grid .rn{position:sticky;left:0;z-index:1;width:56px;min-width:56px;text-align:center;cursor:default;background:#FAFCFC;color:var(--slate);font-size:.8rem;padding:0 4px}
+.grid thead .rn{z-index:3}
+.grid .rn .x{display:none;border:0;background:none;color:var(--error);font-size:1.1rem;cursor:pointer;line-height:1;padding:0 6px}
+.grid tbody tr:hover .rn .n,.grid tbody tr:focus-within .rn .n{display:none}
+.grid tbody tr:hover .rn .x,.grid tbody tr:focus-within .rn .x{display:inline}
+.tag{display:inline-block;border-radius:999px;padding:0 10px;font-size:.85rem;font-weight:700;line-height:1.6}
+.tag-a{background:var(--sky)}.tag-b{background:var(--sand)}.tag-c{background:var(--rule)}.tag-d{background:#fff;border:1px solid var(--rule)}
+.chip{display:inline-block;background:var(--sky);border-radius:6px;padding:0 8px}
+.chip .x2{border:0;background:none;cursor:pointer;font-size:1rem;line-height:1}
+.chk{width:16px;height:16px;accent-color:var(--teal);cursor:pointer}
+.addline{display:block;width:100%;text-align:left;border:0;background:#fff;color:var(--slate);padding:8px 16px;cursor:pointer;position:sticky;bottom:0;border-top:1px solid var(--rule)}
+.addline:hover{background:#F8FCFB;color:var(--ocean)}
+.gfoot{margin-top:8px;font-size:.9rem}
 .seg{display:inline-flex;border:1px solid var(--ocean);border-radius:999px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:4px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ocean);color:#fff}
 #login{max-width:400px;margin:48px auto;padding:0 16px}
-@media(max-width:900px){#app.on{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}nav .who{margin:0}nav .sep{display:none}.split,.two{grid-template-columns:1fr}}
+@media(min-width:1400px){body{font-size:18px}}
+@media(max-width:900px){#app.on{flex-direction:column}nav{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap}.gridwrap{max-height:none}nav .who{margin:0}nav .sep{display:none}.split,.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -97,16 +127,16 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
   <nav aria-label="Admin">
     <div class="brand">SR&amp;C admin</div>
     <a href="#today" data-v="today">Today</a>
-    <div class="sep">Work queues</div>
+    <div class="sep">Work Queues</div>
     <a href="#inquiries" data-v="inquiries">Inquiries <span class="count" id="n-inquiries"></span></a>
-    <a href="#review" data-v="review">Review queue <span class="count" id="n-review"></span></a>
-    <a href="#pages" data-v="pages">Pages and consent <span class="count" id="n-pages"></span></a>
+    <a href="#review" data-v="review">Review Queue <span class="count" id="n-review"></span></a>
+    <a href="#pages" data-v="pages">Pages and Consent <span class="count" id="n-pages"></span></a>
     <div class="sep">Records</div>
-    <a href="#data" data-v="data">Data tables</a>
+    <a href="#data" data-v="data">Data Tables</a>
     <a href="#emails" data-v="emails">Emails</a>
     <div class="sep">Admin</div>
-    <a href="#users" data-v="users">Staff accounts</a>
-    <a href="#audit" data-v="audit">Audit log</a>
+    <a href="#users" data-v="users">Staff Accounts</a>
+    <a href="#audit" data-v="audit">Audit Log</a>
     <div class="who"><span id="who"></span><br><button class="btn btn--ghost btn--sm" id="logout" style="margin-top:8px">Sign out</button></div>
   </nav>
   <main>
@@ -190,7 +220,7 @@ function draw(name) {
   if (keep && $('#' + keep)) { const el = $('#' + keep); el.focus(); if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length); }
   $('#n-inquiries').textContent = S.inquiries.filter((i) => i.status === 'New' && !i.ai.spam).length;
   $('#n-review').textContent = S.entries.length;
-  $('#n-pages').textContent = Object.keys(S.draft).length;
+  $('#n-pages').textContent = Object.keys(S.draft).length || '';
   if (VIEWS[name + '_after']) VIEWS[name + '_after']();
 }
 addEventListener('hashchange', route);
@@ -301,7 +331,7 @@ ACT.newinq = () => { if (!need('edit')) return; const id = Math.max(...S.inquiri
 // ======================================================= REVIEW QUEUE
 VIEWS.review = () => {
   const list = S.revTab === 'pending' ? S.entries : S.decided;
-  return `<h1>Review queue</h1><p class="muted">Field entries stay off the public site until someone approves them.</p>
+  return `<h1>Review Queue</h1><p class="muted">Field entries stay off the public site until someone approves them.</p>
   <div class="seg" role="group" aria-label="Queue"><button data-act="revtab" data-arg="pending" aria-pressed="${S.revTab === 'pending'}">Pending (${S.entries.length})</button><button data-act="revtab" data-arg="done" aria-pressed="${S.revTab === 'done'}">Decided (${S.decided.length})</button></div>
   ${S.revTab === 'pending' && S.entries.length ? `<p style="margin-top:12px"><button class="btn btn--ghost btn--sm" data-act="approveall">Approve all with consent OK</button></p>` : ''}
   ${list.length ? list.map((en) => `<div class="panel"><h3 style="margin-top:0">${esc(en.kind)}: ${esc(en.project)} ${en.verdict ? `<span class="badge ${en.verdict === 'Approved' ? 'badge--ok' : ''}">${en.verdict}</span>` : ''}</h3>
@@ -322,7 +352,7 @@ ACT.approveall = () => { if (!need('review')) return; const ok = S.entries.filte
 // ======================================================= PAGES AND CONSENT
 VIEWS.pages = () => {
   const p = S.pageSel, text = S.draft[p] ?? S.pageText[p], hist = S.history[p] || [];
-  return `<h1>Pages and consent</h1>
+  return `<h1>Pages and Consent</h1>
   <div class="split"><div class="panel" style="margin:0">
     <h2>Edit a page</h2>
     <label for="page-pick">Page</label><select id="page-pick" data-chg="pagepick">${opts(Object.keys(S.pageText), p)}${''}</select>
@@ -361,38 +391,68 @@ const T = {
   inquiry_pillars:{pk:null,cols:[['inquiry_id','FK inquiries'],['pillar_id','FK pillars']],rows:[[1,1],[2,3]]},
   inquiry_support_types:{pk:null,cols:[['inquiry_id','FK inquiries'],['support_type','funding | student_projects | mentoring | expertise | in_kind']],rows:[[1,'funding'],[2,'student_projects']]}
 };
-const D = {tbl:'inquiries', sortBy:null, dir:1, edit:null, q:'', hidden:{}};
-const fkLabel = (col, v) => { const m = /^FK (\w+)/.exec(col[1]); if (!m || v === '') return esc(v); const t = T[m[1]], r = t && t.rows.find((x) => String(x[0]) === String(v)); const name = r && (r[2] ?? r[1]); return esc(v) + (name ? ` <span class="muted">· ${esc(name)}</span>` : ''); };
+const D = {tbl:'inquiries', sortBy:null, dir:1, sel:null, edit:null, q:'', hidden:{}, menu:false};
+const pretty = (n) => n.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+// Column kind decides how a cell looks, like field types in Airtable.
+const kind = (col) => { const t = col[1]; return t.includes('|') ? 'select' : t.startsWith('FK') ? 'link' : t === 'bool' ? 'bool' : /^(int|decimal)$/.test(t) ? 'num' : /^(timestamp|date)$/.test(t) ? 'date' : t === 'uuid' ? 'id' : 'text'; };
+const GLYPH = {text:'Aa', num:'#', select:'▾', link:'→', bool:'✓', date:'dd', id:'ID'};
+const tagClass = (v) => 'tag-' + 'abcd'[[...String(v)].reduce((a, c) => a + c.charCodeAt(0), 0) % 4];
+const lookup = (col, v) => { const m = /^FK (\w+)/.exec(col[1]), t = m && T[m[1]], r = t && t.rows.find((x) => String(x[0]) === String(v)); return r ? (r[2] ?? r[1]) : v; };
+function cellHtml(col, v, isKey) {
+  const k = kind(col);
+  if (v === '' || v === null) return '<span class="muted"></span>';
+  if (isKey || k === 'id' || k === 'date') return `<span class="muted">${esc(v)}</span>`;
+  if (k === 'bool') return `<input type="checkbox" class="chk" aria-label="${esc(col[0])}"${v === true || v === 'true' ? ' checked' : ''} data-act="toggle">`;
+  if (k === 'select') return `<span class="tag ${tagClass(v)}">${esc(String(v).replace(/_/g, ' '))}</span>`;
+  if (k === 'link') return `<span class="chip">${esc(lookup(col, v))}</span>`;
+  return esc(v);
+}
 VIEWS.data = () => {
   const t = T[D.tbl], q = D.q.toLowerCase();
   const idx = t.rows.map((r, i) => i).filter((i) => !q || t.rows[i].join(' ').toLowerCase().includes(q));
   if (D.sortBy !== null) idx.sort((a, b) => String(t.rows[a][D.sortBy]).localeCompare(String(t.rows[b][D.sortBy]), undefined, {numeric: true}) * D.dir);
   const vis = t.cols.map((c, j) => j).filter((j) => !D.hidden[D.tbl + j]);
-  const head = vis.map((j) => `<th data-act="sort" data-arg="${j}">${t.cols[j][0]}${D.sortBy === j ? (D.dir > 0 ? ' ▲' : ' ▼') : ''}<small>${esc(t.cols[j][1])}</small></th>`).join('');
-  const body = idx.map((i) => `<tr><td><button class="btn btn--danger btn--sm" data-act="del" data-arg="${i}">Delete</button></td>${vis.map((j) => {
-    const v = t.rows[i][j], col = t.cols[j];
-    if (D.edit && D.edit[0] === i && D.edit[1] === j) { const ch = col[1].includes('|') ? col[1].split('|').map((x) => x.trim()) : null; return '<td>' + (ch ? `<select id="cell" data-chg="cell">${opts(ch, String(v))}</select>` : `<input id="cell" value="${esc(v)}" data-chg="cell">`) + '</td>'; }
-    return col[0] === t.pk ? `<td class="key">${esc(v)}</td>` : `<td class="edit" data-act="cell" data-arg="${i},${j}">${fkLabel(col, v)}</td>`; }).join('')}</tr>`).join('');
-  return `<h1>Data tables</h1><p class="muted">Every table in the database. Click a cell to edit it. Keys are fixed. Deleting is for admins.</p>
-  <div class="filters"><label for="tbl-pick">Table</label><select id="tbl-pick" data-chg="tblpick">${opts(Object.keys(T), D.tbl)}</select>
-    <label for="tbl-find">Find</label><input id="tbl-find" data-inp="tblfind" value="${esc(D.q)}" placeholder="Type to filter rows" style="width:200px">
-    <button class="btn" data-act="addrow">Add row</button><button class="btn btn--ghost btn--sm" data-act="tblexport">Export table CSV</button></div>
-  <div class="filters"><span class="muted">Columns:</span>${t.cols.map((c, j) => `<label><input type="checkbox" data-chg="colshow" data-j="${j}"${D.hidden[D.tbl + j] ? '' : ' checked'}> ${c[0]}</label>`).join(' ')}</div>
-  <p class="muted">${idx.length} of ${t.rows.length} rows. ${t.pk ? 'Key: ' + t.pk : 'Linking table: the two columns together are the key.'}</p>
-  <div class="gridwrap"><table class="grid"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
-  ${questions('Which tables should editors be allowed to change? Contacts and inquiries hold personal details.','Do staff need to add whole new tables, or only rows in these ones?','Should deleting a row that others point to be blocked, or delete the linked rows too?','Is CSV export per table needed beyond the CRM export?')}`;
+  const hiddenN = t.cols.length - vis.length;
+  const head = vis.map((j) => `<th data-act="sort" data-arg="${j}" class="${kind(t.cols[j]) === 'num' ? 'num' : ''}"><span class="g">${GLYPH[kind(t.cols[j])]}</span>${esc(t.cols[j][0])}${D.sortBy === j ? `<span class="ar">${D.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('');
+  const body = idx.map((i, n) => `<tr><td class="rn"><span class="n">${n + 1}</span>${can('delete') ? `<button class="x" data-act="del" data-arg="${i}" aria-label="Delete record ${n + 1}">×</button>` : ''}</td>${vis.map((j) => {
+    const v = t.rows[i][j], col = t.cols[j], key = col[0] === t.pk, k = kind(col), sel = D.sel && D.sel[0] === i && D.sel[1] === j;
+    if (D.edit && D.edit[0] === i && D.edit[1] === j) { const ch = k === 'select' ? col[1].split('|').map((x) => x.trim()) : null; return `<td class="sel editing">${ch ? `<select id="cell" data-chg="cell">${opts(ch, String(v))}</select>` : `<input id="cell" value="${esc(v)}" data-chg="cell">`}</td>`; }
+    return `<td class="${sel ? 'sel ' : ''}${k === 'num' ? 'num' : ''}"${key ? '' : ` data-act="cell" data-arg="${i},${j}"`}>${cellHtml(col, v, key)}</td>`; }).join('')}</tr>`).join('');
+  return `<h1>Data Tables</h1>
+  <div class="tabs" role="tablist" aria-label="Tables">${Object.keys(T).map((k) => `<button role="tab" data-act="tblpick" data-arg="${k}" aria-pressed="${k === D.tbl}">${pretty(k)} <span class="cnt">${T[k].rows.length}</span></button>`).join('')}</div>
+  <div class="tb">
+    <input id="tbl-find" class="find" data-inp="tblfind" value="${esc(D.q)}" placeholder="Find a record" aria-label="Find a record">
+    <details class="menu"${D.menu ? ' open' : ''}><summary class="btn btn--ghost btn--sm">Fields${hiddenN ? ` (${hiddenN} hidden)` : ''}</summary><div class="pop">${t.cols.map((c, j) => `<label><input type="checkbox" data-chg="colshow" data-j="${j}"${D.hidden[D.tbl + j] ? '' : ' checked'}> ${esc(c[0])}</label>`).join('')}</div></details>
+    ${D.sortBy !== null ? `<span class="chip">Sorted by ${esc(t.cols[D.sortBy][0])} ${D.dir > 0 ? '▲' : '▼'} <button class="x2" data-act="clearsort" aria-label="Clear sort">×</button></span>` : ''}
+    <span class="grow"></span>
+    <button class="btn btn--ghost btn--sm" data-act="tblexport">Export CSV</button>
+    <button class="btn btn--sm" data-act="addrow">Add Record</button></div>
+  <div class="gridwrap"><table class="grid"><thead><tr><th class="rn"></th>${head}</tr></thead><tbody>${body}${idx.length ? '' : `<tr><td colspan="${vis.length + 1}" style="padding:24px;white-space:normal">No records match.</td></tr>`}</tbody></table>
+    <button class="addline" data-act="addrow">+ Add Record</button></div>
+  <p class="muted gfoot">${idx.length} of ${t.rows.length} records · ${t.pk ? 'Key: ' + esc(t.pk) : 'Linking table: both columns together are the key'} · Click a cell to select it, click again to edit.</p>
+  ${questions('Which tables should editors be allowed to change? Contacts and inquiries hold personal details.','Do staff need to add whole new tables, or only records in these ones?','Should deleting a record that others point to be blocked, or delete the linked records too?','Is CSV export per table needed beyond the CRM export?')}`;
 };
-ACT.tblpick = (v) => { D.tbl = v; D.sortBy = null; D.edit = null; D.q = ''; draw(); };
+ACT.tblpick = (v) => { D.tbl = v; D.sortBy = null; D.edit = null; D.sel = null; D.q = ''; draw(); };
 ACT.tblfind = (v) => { D.q = v; draw(); };
-ACT.colshow = (v, el) => { D.hidden[D.tbl + el.dataset.j] = !el.checked; draw(); };
+ACT.colshow = (v, el) => { D.hidden[D.tbl + el.dataset.j] = !el.checked; D.menu = true; draw(); };
 ACT.sort = (j) => { j = +j; D.dir = D.sortBy === j ? -D.dir : 1; D.sortBy = j; draw(); };
-ACT.cell = (a) => { if (!need('edit', 'Viewers can read tables but not edit them.')) return; D.edit = a.split(',').map(Number); draw(); };
-ACT.del = (i) => { if (!need('delete', 'Only admins can delete rows.')) return; if (!confirm('Delete this row from ' + D.tbl + '? This cannot be undone.')) return; T[D.tbl].rows.splice(+i, 1); log('Deleted a row from ' + D.tbl); toast('Row deleted.'); draw(); };
-ACT.addrow = () => { if (!need('edit', 'Viewers can read tables but not edit them.')) return; const t = T[D.tbl], n = t.pk && typeof t.rows[0]?.[0] === 'number' ? Math.max(0, ...t.rows.map((r) => +r[0])) + 1 : ''; t.rows.push(t.cols.map((c, j) => j === 0 && t.pk ? n : '')); log('Added a row to ' + D.tbl); toast('Row added. Click its cells to fill them in.'); draw(); };
+ACT.clearsort = () => { D.sortBy = null; draw(); };
+ACT.toggle = (a, el) => { if (!need('edit', 'Viewers can read tables but not edit them.')) { el.checked = !el.checked; return; } const [i, j] = el.closest('td').dataset.arg.split(',').map(Number), t = T[D.tbl]; t.rows[i][j] = el.checked; log('Edited ' + D.tbl + '.' + t.cols[j][0] + ', record ' + (i + 1)); toast('Saved.'); draw(); };
+// First click selects a cell, a second click on the same cell edits it.
+ACT.cell = (a, el) => {
+  if (el && el.id === 'cell') { const [i, j] = D.edit, t = T[D.tbl]; D.edit = null; if (String(t.rows[i][j]) !== a) { t.rows[i][j] = a; log('Edited ' + D.tbl + '.' + t.cols[j][0] + ', record ' + (i + 1)); toast('Saved.'); } return draw(); }
+  const c = a.split(',').map(Number);
+  if (kind(T[D.tbl].cols[c[1]]) === 'bool') return;
+  if (D.sel && D.sel[0] === c[0] && D.sel[1] === c[1]) { if (!need('edit', 'Viewers can read tables but not edit them.')) return; D.edit = c; } else D.sel = c;
+  draw();
+};
+ACT.del = (i) => { if (!need('delete', 'Only admins can delete records.')) return; if (!confirm('Delete this record from ' + pretty(D.tbl) + '? This cannot be undone.')) return; T[D.tbl].rows.splice(+i, 1); D.sel = null; log('Deleted a record from ' + D.tbl); toast('Record deleted.'); draw(); };
+ACT.addrow = () => { if (!need('edit', 'Viewers can read tables but not edit them.')) return; const t = T[D.tbl], n = t.pk && typeof t.rows[0]?.[0] === 'number' ? Math.max(0, ...t.rows.map((r) => +r[0])) + 1 : ''; t.rows.push(t.cols.map((c, j) => j === 0 && t.pk ? n : '')); log('Added a record to ' + D.tbl); toast('Record added. Select a cell to fill it in.'); draw(); };
 ACT.tblexport = () => { if (!need('export', 'Only admins can export.')) return; log('Exported table ' + D.tbl + ' to CSV'); toast('CSV downloaded. This was recorded in the audit log.'); draw(); };
-// A cell edit is committed on change; the generic handler above maps data-chg="cell" here.
-ACT.cell = ((open) => (v, el) => { if (el && el.id === 'cell') { const [i, j] = D.edit; D.edit = null; const t = T[D.tbl]; if (String(t.rows[i][j]) !== v) { t.rows[i][j] = v; log('Edited ' + D.tbl + '.' + t.cols[j][0] + ', row ' + (i + 1)); toast('Saved.'); } return draw(); } open(v); })(ACT.cell);
 document.addEventListener('keydown', (e) => { if (e.target.id === 'cell' && e.key === 'Escape') { D.edit = null; draw(); } });
+// Leaving a cell without a change ends the edit; a change is saved by the handler above first.
+document.addEventListener('focusout', (e) => { if (e.target.id === 'cell' && D.edit) { D.edit = null; draw(); } });
+document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('menu')) D.menu = e.target.open; }, true);
 
 // ======================================================= EMAILS
 VIEWS.emails = () => `<h1>Emails</h1><p class="muted">What visitors and staff receive, and what was sent.</p>
@@ -411,8 +471,8 @@ ACT.saveemail = () => { if (!need('edit')) return; log('Changed email wording');
 ACT.resend = (n) => { if (!need('edit')) return; S.sent[+n].ok = true; S.sent[+n].when = 'today'; log('Re-sent an email to ' + S.sent[+n].to); toast('Sent again.'); draw(); };
 
 // ======================================================= STAFF ACCOUNTS
-VIEWS.users = () => !can('users') ? `<h1>Staff accounts</h1><div class="panel"><h2>Admins only</h2><p>Ask an admin to change who can sign in.</p></div>` :
-  `<h1>Staff accounts</h1><p class="muted">Who can sign in, and what they can do.</p>
+VIEWS.users = () => !can('users') ? `<h1>Staff Accounts</h1><div class="panel"><h2>Admins only</h2><p>Ask an admin to change who can sign in.</p></div>` :
+  `<h1>Staff Accounts</h1><p class="muted">Who can sign in, and what they can do.</p>
   <div class="panel"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>MFA</th><th></th></tr></thead><tbody>
   ${S.users.map((u, n) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><select data-chg="urole" data-n="${n}" aria-label="Role for ${esc(u.name)}">${opts(['admin','editor','viewer'], u.role)}</select></td><td>${u.mfa ? '<span class="badge badge--ok">On</span>' : '<span class="badge badge--late">Not set up</span>'}</td><td><button class="btn btn--danger btn--sm" data-act="rmuser" data-arg="${n}">Remove</button></td></tr>`).join('')}</tbody></table>
   <h3>Invite someone</h3><label for="u-email">Email</label><input id="u-email" type="email" placeholder="name@example.org" style="max-width:320px"><p><button class="btn" data-act="invite" style="margin-top:8px">Send invite</button></p></div>
@@ -428,7 +488,7 @@ ACT.invite = () => { const v = $('#u-email').value.trim(); if (!/^[^\s@]+@[^\s@]
 const A = {who:'', q:''};
 VIEWS.audit = () => {
   const rows = S.audit.filter((r) => (!A.who || r[1] === A.who) && (!A.q || r[2].toLowerCase().includes(A.q.toLowerCase())));
-  return `<h1>Audit log</h1><p class="muted">Every publish, approval, withdrawal, edit and export.</p>
+  return `<h1>Audit Log</h1><p class="muted">Every publish, approval, withdrawal, edit and export.</p>
   <div class="filters"><label for="a-who">Who</label><select id="a-who" data-chg="awho"><option value="">Everyone</option>${opts([...new Set(S.audit.map((r) => r[1]))], A.who)}</select>
     <label for="a-q">Find</label><input id="a-q" data-inp="aq" value="${esc(A.q)}" placeholder="Export, Published, Approved" style="width:200px">
     <button class="btn btn--ghost btn--sm" data-act="auditexport">Export log</button></div>
