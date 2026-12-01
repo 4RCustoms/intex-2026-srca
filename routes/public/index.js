@@ -1,0 +1,225 @@
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const db = require('../../db/knex');
+const results = require('../../services/results');
+const form = require('../../services/inquiryForm');
+
+const router = express.Router();
+
+const getPillars = () => db('pillars').orderBy('sort_order');
+
+// ---------- Pages ----------
+
+router.get('/', async (req, res) => {
+  const [pillars, headline, businesses] = await Promise.all([getPillars(), results.headline(), results.businesses()]);
+  res.render('public/home', {
+    title: 'Solomon Rise & Care Association | Jobs, clean water and education in the Solomon Islands',
+    description:
+      'Solomon Rise & Care Association (SR&C) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
+    pillars,
+    headline,
+    businesses,
+  });
+});
+
+router.get('/about', (req, res) => {
+  res.render('public/about', {
+    title: 'About | Solomon Rise & Care Association',
+    description: 'Who SR&C is, how it started in 2025, and how its job-creation model works.',
+  });
+});
+
+router.get('/our-work', async (req, res) => {
+  res.render('public/work', {
+    title: 'Our work | Solomon Rise & Care Association',
+    description: 'The three areas SR&C works in: education, basic human needs, and job creation.',
+    pillars: await getPillars(),
+  });
+});
+
+router.get('/our-work/:slug', async (req, res, next) => {
+  const pillar = await db('pillars').where({ slug: req.params.slug }).first();
+  if (!pillar) return next(); // falls through to the 404 page
+  const [projects, headline] = await Promise.all([
+    db('projects').where({ pillar_id: pillar.pillar_id }).orderBy('start_date'),
+    results.headline(pillar.pillar_id),
+  ]);
+  res.render('public/pillar', {
+    title: `${pillar.name} | Solomon Rise & Care Association`,
+    description: pillar.summary,
+    pillar,
+    projects,
+    headline,
+  });
+});
+
+router.get('/businesses', async (req, res) => {
+  res.render('public/businesses', {
+    title: 'Our businesses | Solomon Rise & Care Association',
+    description: 'The small businesses SR&C runs to create jobs, with people employed and start dates.',
+    businesses: await results.businesses(),
+  });
+});
+
+router.get('/businesses/:slug', async (req, res, next) => {
+  const business = (await results.businesses()).find((b) => b.slug === req.params.slug);
+  if (!business) return next();
+  res.render('public/business', {
+    title: `${business.name} | Solomon Rise & Care Association`,
+    description: business.description,
+    business,
+  });
+});
+
+router.get('/get-involved', (req, res) => {
+  res.render('public/get-involved', {
+    title: 'Get involved | Solomon Rise & Care Association',
+    description: 'How donors, universities and businesses can work with SR&C.',
+  });
+});
+
+router.get('/privacy', (req, res) => {
+  res.render('public/privacy', {
+    title: 'Privacy | Solomon Rise & Care Association',
+    description: 'What information SR&C collects through this site and how it is used.',
+  });
+});
+
+// ---------- Inquiry form ----------
+
+async function renderContact(res, values, errors = {}) {
+  res.status(Object.keys(errors).length ? 422 : 200).render('public/contact', {
+    title: 'Contact | Solomon Rise & Care Association',
+    description: 'Send SR&C an inquiry about giving, partnering or volunteering.',
+    pillars: await getPillars(),
+    form,
+    values,
+    errors,
+  });
+}
+
+router.get('/contact', (req, res) => {
+  // Get involved links here with ?type=donor (or university, business) so the
+  // visitor does not have to answer the same question twice.
+  const type = req.query.type in form.INQUIRY_TYPES ? req.query.type : '';
+  // Record which page sent the visitor, using the path only (never the query
+  // string, which could hold personal data).
+  let source = '/contact';
+  try {
+    const referer = new URL(req.get('referer'));
+    if (referer.host === req.get('host')) source = referer.pathname;
+  } catch {
+    // No or invalid referer: keep the default.
+  }
+  renderContact(res, { inquiry_type: type, pillars: [], support_types: [], source_page: source });
+});
+
+// Five submissions per 15 minutes per visitor is plenty for a person and
+// stops a script from flooding the CRM.
+const inquiryLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) =>
+    res.status(429).render('public/message', {
+      title: 'Too many messages',
+      description: 'Please wait before sending another message.',
+      noindex: true,
+      heading: 'Please wait a few minutes',
+      body: 'We received several messages from you in a short time. Try again in 15 minutes.',
+    }),
+});
+
+router.post('/contact', inquiryLimit, async (req, res) => {
+  // Honeypot: people never see this field, spam bots fill it in. Pretend it
+  // worked so the bot learns nothing, and save nothing.
+  if (req.body.website) return res.redirect('/contact/thanks');
+
+  const pillarIds = (await getPillars()).map((p) => p.pillar_id);
+  const { values, errors } = form.validate(req.body, pillarIds);
+  if (Object.keys(errors).length) return renderContact(res, values, errors);
+
+  // One transaction: an inquiry is never saved without its contact or its
+  // multi-select answers.
+  await db.transaction(async (trx) => {
+    const contactFields = {
+      full_name: values.full_name,
+      phone: values.phone || null,
+      organization: values.organization || null,
+      country: values.country,
+      state_region: values.state_region || null,
+      newsletter_opt_in: values.newsletter_opt_in,
+    };
+    // A repeat submitter is matched by email and updated, not duplicated.
+    const [contact] = await trx('contacts')
+      .insert({ email: values.email, ...contactFields })
+      .onConflict('email')
+      .merge(contactFields)
+      .returning('contact_id');
+
+    const [inquiry] = await trx('inquiries')
+      .insert({
+        contact_id: contact.contact_id,
+        inquiry_type: values.inquiry_type,
+        giving_range: values.giving_range || null,
+        university_program: values.university_program || null,
+        message: values.message,
+        consent_to_contact: values.consent_to_contact,
+        source_page: values.source_page,
+      })
+      .returning('inquiry_id');
+
+    await trx('inquiry_pillars').insert(values.pillars.map((pillar_id) => ({ inquiry_id: inquiry.inquiry_id, pillar_id })));
+    await trx('inquiry_support_types').insert(
+      values.support_types.map((support_type) => ({ inquiry_id: inquiry.inquiry_id, support_type }))
+    );
+  });
+
+  // Redirect after saving so a page refresh cannot send the form twice.
+  res.redirect('/contact/thanks');
+});
+
+router.get('/contact/thanks', (req, res) => {
+  res.render('public/message', {
+    title: 'Message received | Solomon Rise & Care Association',
+    description: 'Your message was received.',
+    noindex: true,
+    heading: 'Thank you. We have your message.',
+    body: 'A member of SR&C staff will reply by email within five working days.',
+  });
+});
+
+// ---------- Search engines ----------
+
+router.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(
+    ['User-agent: *', 'Disallow: /admin', 'Disallow: /field', 'Disallow: /login', `Sitemap: ${res.locals.siteUrl}/sitemap.xml`].join('\n')
+  );
+});
+
+// Built from the database so a new pillar or business is listed without
+// anyone editing a file.
+router.get('/sitemap.xml', async (req, res) => {
+  const [pillars, businesses] = await Promise.all([
+    getPillars(),
+    db('projects').where({ kind: 'business' }).select('slug'),
+  ]);
+  const paths = [
+    '/',
+    '/about',
+    '/our-work',
+    ...pillars.map((p) => `/our-work/${p.slug}`),
+    '/businesses',
+    ...businesses.map((b) => `/businesses/${b.slug}`),
+    '/get-involved',
+    '/contact',
+    '/privacy',
+  ];
+  const urls = paths.map((p) => `  <url><loc>${res.locals.siteUrl}${p}</loc></url>`).join('\n');
+  res.type('application/xml').send(
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`
+  );
+});
+
+module.exports = router;

@@ -1,0 +1,22 @@
+<%- include('../partials/top') %>
+
+<section class="section">
+  <div class="wrap">
+    <p class="label">Job creation</p>
+    <h1>Our businesses</h1>
+    <p class="lead">SR&amp;C starts each business and hires people from the community to run it. The figures come from monthly reports approved by staff.</p>
+    <ul class="rows">
+      <% businesses.forEach((b) => { %>
+      <li>
+        <div>
+          <h2><a href="/businesses/<%= b.slug %>"><%= b.name %></a> <% if (b.is_sample) { %><span class="tag">Sample</span><% } %></h2>
+          <p><%= b.description %></p>
+        </div>
+        <p class="rows__meta"><%= b.province %> · since <%= formatDate(b.start_date) %><% if (b.employees !== null) { %> · <strong><%= b.employees %> employed</strong><% } %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>

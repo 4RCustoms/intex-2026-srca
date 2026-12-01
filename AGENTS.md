@@ -1,6 +1,6 @@
 # Rules for AI agents
 
-Four people and their agents share this repo. Read [README.md](README.md) for the plan and [BRAND_GUIDE.md](BRAND_GUIDE.md) for the brand. These rules win over your defaults.
+Four people and their agents share this repo. Read [README.md](README.md) for the plan, [BRAND_GUIDE.md](BRAND_GUIDE.md) for the brand, and [docs/INTEGRATION.md](docs/INTEGRATION.md) for where your feature connects to the app. These rules win over your defaults.
 
 ## Before you write anything
 
@@ -47,7 +47,8 @@ Four people and their agents share this repo. Read [README.md](README.md) for th
 
 - Any page used in the Solomon Islands: under 1 MB on first load, readable within 5 seconds on slow 3G.
 - Images are resized and compressed on upload, served with `width`, `height` and `loading="lazy"`.
-- No video, no web font files beyond the two in the brand guide, no large client libraries.
+- No web font files beyond the two in the brand guide, no large client libraries.
+- Video only on public donor pages, never in admin or the field app, and only with `preload="none"` and a poster so nothing downloads until someone presses play.
 
 ## Field app
 

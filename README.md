@@ -5,7 +5,15 @@ One web app for Solomon Rise & Care Association (SR&C): a public site for donors
 **Due:** Thu Dec 3, 11:59 PM. **Presentation:** Fri Dec 4.
 **Domain:** solomonrise.org
 
-AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in [BRAND_GUIDE.md](BRAND_GUIDE.md).
+AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in [BRAND_GUIDE.md](BRAND_GUIDE.md). To add a feature, follow [docs/INTEGRATION.md](docs/INTEGRATION.md).
+
+## Status
+
+**Built:** public site (Home, About, Our work, pillar pages, Businesses, business profiles, Get involved, Contact, Privacy), inquiry form saving to PostgreSQL, headline results calculated from approved field entries, sitemap, robots.txt, organization schema.
+
+**Not built yet:** login and roles, CRM screens, field app, review queue, impact map, page editor, email, AI features, accountability page, AWS deployment. Photos, the home page film and all projects and figures are placeholders or sample data.
+
+Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
 
 ## The client
 

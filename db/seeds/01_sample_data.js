@@ -1,0 +1,70 @@
+// SAMPLE DATA. We cannot reach the client this week, so every project,
+// business and number below is invented and flagged is_sample. The three
+// pillars are real (from the project brief). Replace before launch.
+
+const { randomUUID } = require('crypto');
+
+exports.seed = async (knex) => {
+  await knex.raw(
+    'TRUNCATE inquiry_support_types, inquiry_pillars, inquiries, contacts, field_entries, projects, pillars RESTART IDENTITY CASCADE'
+  );
+
+  const pillars = await knex('pillars')
+    .insert([
+      {
+        slug: 'education',
+        name: 'Education',
+        sort_order: 1,
+        summary: 'Keeping children in school and helping adults learn skills they can use at work.',
+        goal: 'Every child in the communities we work with finishes primary school.',
+      },
+      {
+        slug: 'basic-needs',
+        name: 'Basic human needs',
+        sort_order: 2,
+        summary: 'Clean water and safe shelter, built and maintained by people who live there.',
+        goal: 'Clean water within a short walk of every home in the villages we serve.',
+      },
+      {
+        slug: 'job-creation',
+        name: 'Job creation',
+        sort_order: 3,
+        summary: 'We start small businesses and hire community members, so people learn to hold a job before running a business of their own.',
+        goal: 'Each business covers its own costs and is run by local staff.',
+      },
+    ])
+    .returning(['pillar_id', 'slug']);
+  const pillarId = Object.fromEntries(pillars.map((p) => [p.slug, p.pillar_id]));
+
+  const projects = await knex('projects')
+    .insert([
+      { slug: 'honiara-bakery', name: 'Honiara Bakery', kind: 'business', pillar_id: pillarId['job-creation'], province: 'Honiara', latitude: -9.4333, longitude: 159.95, start_date: '2025-06-02', is_sample: true, description: 'Bakes bread and buns each morning for shops and schools in Honiara.' },
+      { slug: 'auki-sewing-workshop', name: 'Auki Sewing Workshop', kind: 'business', pillar_id: pillarId['job-creation'], province: 'Malaita', latitude: -8.7676, longitude: 160.6978, start_date: '2025-08-18', is_sample: true, description: 'Sews school uniforms and repairs clothing for families in Auki.' },
+      { slug: 'gizo-boat-repair', name: 'Gizo Boat Repair', kind: 'business', pillar_id: pillarId['job-creation'], province: 'Western', latitude: -8.1033, longitude: 156.8419, start_date: '2025-10-06', is_sample: true, description: 'Repairs outboard motors and fibreglass boats used for fishing and transport.' },
+      { slug: 'malaita-rain-tanks', name: 'Malaita rain tanks', kind: 'project', pillar_id: pillarId['basic-needs'], province: 'Malaita', latitude: -8.95, longitude: 160.75, start_date: '2025-05-12', is_sample: true, description: 'Rainwater tanks installed at village meeting houses and maintained by a local crew.' },
+      { slug: 'guadalcanal-school-kits', name: 'Guadalcanal school kits', kind: 'project', pillar_id: pillarId['education'], province: 'Guadalcanal', latitude: -9.58, longitude: 160.15, start_date: '2025-07-01', is_sample: true, description: 'Books, uniforms and fees support so children start the school year ready.' },
+    ])
+    .returning(['project_id', 'slug']);
+  const projectId = Object.fromEntries(projects.map((p) => [p.slug, p.project_id]));
+
+  const entry = (slug, entry_type, entry_date, fields, review_status = 'approved') => ({
+    entry_id: randomUUID(),
+    project_id: projectId[slug],
+    entry_type,
+    entry_date,
+    review_status,
+    ...fields,
+  });
+
+  await knex('field_entries').insert([
+    entry('honiara-bakery', 'business_metrics', '2026-10-31', { employees: 9, hours_worked: 1310, monthly_revenue: 41200 }),
+    entry('honiara-bakery', 'business_metrics', '2026-11-28', { employees: 11, hours_worked: 1540, monthly_revenue: 46800 }),
+    entry('auki-sewing-workshop', 'business_metrics', '2026-11-27', { employees: 6, hours_worked: 780, monthly_revenue: 18500 }),
+    entry('gizo-boat-repair', 'business_metrics', '2026-11-25', { employees: 4, hours_worked: 560, monthly_revenue: 22300 }),
+    entry('malaita-rain-tanks', 'people_served', '2026-11-20', { people_served: 340, note: 'Two tanks finished at Fiu.' }),
+    entry('malaita-rain-tanks', 'people_served', '2026-10-14', { people_served: 215 }),
+    entry('guadalcanal-school-kits', 'people_served', '2026-11-18', { people_served: 128 }),
+    // Pending entries must NOT appear in public numbers. This row proves it.
+    entry('guadalcanal-school-kits', 'people_served', '2026-11-29', { people_served: 999 }, 'pending'),
+  ]);
+};
