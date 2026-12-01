@@ -15,7 +15,9 @@
   --error: #A92D3B;
   --rule: #C9DEDA;
 
-  --font: "Outfit", "Avenir Next", "Segoe UI", Arial, sans-serif;
+  /* Source Serif 4 is the closest free match to the serif in the SRCA wordmark,
+     so the whole site reads in the same voice as the logo. */
+  --font: "Source Serif 4", Georgia, "Times New Roman", serif;
 
   --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s6: 48px; --s8: 64px; --s12: 96px;
   --radius: 14px;
@@ -27,7 +29,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header) + 16px); }
 body { margin: 0; background: var(--white); color: var(--ocean); font: 400 17px/1.6 var(--font); }
-h1, h2, h3 { font-weight: 500; line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 var(--s2); text-wrap: balance; }
+h1, h2, h3 { font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 var(--s2); text-wrap: balance; }
 h1 { font-size: 2.25rem; }
 h2 { font-size: 1.875rem; }
 h3 { font-size: 1.375rem; }
