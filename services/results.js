@@ -14,6 +14,17 @@ function latestBusinessMetrics() {
     .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
 }
 
+// A school reports how many students are enrolled each term. As with
+// headcount above, only the most recent approved report for each project
+// counts, so a student is not counted once per term.
+function latestSchoolReports() {
+  return db('field_entries as e')
+    .distinctOn('e.project_id')
+    .select('e.project_id', 'e.students_enrolled')
+    .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report' })
+    .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
+}
+
 // Headline results, for the whole organisation or for one pillar.
 async function headline(pillarId) {
   const scope = (query) => (pillarId ? query.where('p.pillar_id', pillarId) : query);
@@ -34,6 +45,22 @@ async function headline(pillarId) {
       .first()
   );
 
+  const enrolled = await scope(
+    db.from(latestSchoolReports().as('s'))
+      .join('projects as p', 'p.project_id', 's.project_id')
+      .sum({ total: 's.students_enrolled' })
+      .first()
+  );
+
+  // Tuition is money paid each term, so every approved report adds to it.
+  const tuition = await scope(
+    db('field_entries as e')
+      .join('projects as p', 'p.project_id', 'e.project_id')
+      .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report' })
+      .sum({ total: 'e.tuition_paid' })
+      .first()
+  );
+
   const asOf = await scope(
     db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
@@ -46,6 +73,8 @@ async function headline(pillarId) {
     peopleServed: Number(served.total || 0),
     peopleEmployed: Number(employed.total || 0),
     businesses: Number(employed.businesses || 0),
+    studentsEnrolled: Number(enrolled.total || 0),
+    tuitionPaid: Number(tuition.total || 0),
     asOf: asOf.date,
   };
 }

@@ -1,11 +1,11 @@
-<%# Headline figures. Pass: headline (from services/results.js). %>
-<% if (headline.asOf) { %>
+<%# Headline figures. Pass: figures (a list of { label, value }) and asOf, both from services/results.js. %>
+<% if (asOf) { %>
 <dl class="figures">
-  <div><dt>People served</dt><dd><%= formatNumber(headline.peopleServed) %></dd></div>
-  <div><dt>People employed</dt><dd><%= formatNumber(headline.peopleEmployed) %></dd></div>
-  <div><dt>Businesses running</dt><dd><%= formatNumber(headline.businesses) %></dd></div>
+  <% figures.forEach((figure) => { %>
+  <div><dt><%= figure.label %></dt><dd><%= formatNumber(figure.value) %></dd></div>
+  <% }) %>
 </dl>
-<p class="figures__note">As of <%= formatDate(headline.asOf) %>. Calculated from field reports approved by SRCA staff. <span class="tag">Sample</span></p>
+<p class="figures__note">As of <%= formatDate(asOf) %>. Calculated from field reports approved by SRCA staff. <span class="tag">Sample</span></p>
 <% } else { %>
 <p class="figures__note">Results appear here once field reports have been approved.</p>
 <% } %>

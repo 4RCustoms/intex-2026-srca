@@ -58,7 +58,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 |---|---|---|
 | `pillars` | `pillar_id` | The three areas of work. `slug` is used in URLs. |
 | `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
-| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. |
+| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`, `school_report`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. `school_report` entries carry `students_enrolled` (latest report per project counts) and `tuition_paid` in SBD (every report adds up); the Education page shows both. |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |

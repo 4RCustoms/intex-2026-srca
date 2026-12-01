@@ -385,7 +385,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .hero__text { padding: calc(var(--header) + var(--s8)) var(--s4) var(--s8); }
   .statement { font-size: 2.75rem; }
 
-  .figures { grid-template-columns: repeat(3, 1fr); }
+  /* Equal columns for however many figures a page shows (one to three). */
+  .figures { grid-auto-flow: column; grid-auto-columns: 1fr; }
   .figures dd { font-size: 5rem; }
   .tiles { grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
   .cards { grid-template-columns: repeat(3, 1fr); gap: var(--s3); }

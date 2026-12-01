@@ -10,6 +10,23 @@ const router = express.Router();
 
 const getPillars = () => db('pillars').orderBy('sort_order');
 
+// Which headline figures each pillar page shows. Jobs and businesses mean
+// nothing on the Education page, so each pillar shows only its own results.
+// Keys are fields of results.headline().
+const pillarFigures = {
+  education: [
+    { label: 'Students enrolled', key: 'studentsEnrolled' },
+    // The currency goes in the label because the counting animation in
+    // site.js reads the number from the figure's text.
+    { label: 'Tuition paid (SBD)', key: 'tuitionPaid' },
+  ],
+  'basic-needs': [{ label: 'People served', key: 'peopleServed' }],
+  'job-creation': [
+    { label: 'People employed', key: 'peopleEmployed' },
+    { label: 'Businesses running', key: 'businesses' },
+  ],
+};
+
 // ---------- Pages ----------
 
 router.get('/', async (req, res) => {
@@ -56,7 +73,8 @@ router.get('/our-work/:slug', async (req, res, next) => {
     description: pillar.summary,
     pillar,
     projects,
-    headline,
+    asOf: headline.asOf,
+    figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: headline[f.key] })),
     sources: sources[pillar.slug] || [],
   });
 });

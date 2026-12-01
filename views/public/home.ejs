@@ -52,7 +52,14 @@
 <section class="results" aria-labelledby="results-heading">
   <div class="wrap">
     <h2 id="results-heading">Results so far</h2>
-    <%- include('../partials/results', { headline }) %>
+    <%- include('../partials/results', {
+      asOf: headline.asOf,
+      figures: [
+        { label: 'People served', value: headline.peopleServed },
+        { label: 'People employed', value: headline.peopleEmployed },
+        { label: 'Businesses running', value: headline.businesses },
+      ],
+    }) %>
     <div class="actions"><a class="arrow" href="/impact-map" style="color:#fff">See where we work</a></div>
   </div>
 </section>
