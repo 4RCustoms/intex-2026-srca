@@ -72,7 +72,7 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 1. **Your own router.** Create `routes/<area>/index.js` and mount it with one line in `app.js`, above the 404 handler: `app.use('/admin', require('./routes/admin'));`
 2. **Your own views folder**, `views/<area>/`. Start each page with `<%- include('../partials/top') %>` and end with `<%- include('../partials/bottom') %>`.
 3. **Every render passes `title` and `description`.** Staff and field pages also pass `noindex: true`.
-4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.button`, `.field`, `.rows`, `.facts`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
+4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.button`, `.badge`, `.field`, `.cards`, `.card`, `.tiles`, `.facts`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
 5. **Shared files** (`app.js`, `top.ejs`, `bottom.ejs`, `site.css`, migrations): keep changes to a few lines and call them out in the PR.
 
 ## Where each feature connects

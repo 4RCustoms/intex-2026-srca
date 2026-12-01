@@ -14,23 +14,36 @@
   };
 %>
 <%- include('../partials/top', { schema }) %>
+<%- include('../partials/palm') %>
 
 <section class="hero">
-  <div class="wrap hero__grid">
-    <div>
-      <p class="label">Solomon Islands · Established 2025</p>
+  <div class="hero__grid">
+    <div class="hero__text">
+      <p class="badge">Solomon Islands · since 2025</p>
       <h1>Solomon Rise &amp; Care Association</h1>
-      <p class="lead">We work with communities in the Solomon Islands on three things: education, clean water and shelter, and jobs. Our businesses hire local people, so they learn to hold a job before running a business of their own.</p>
+      <p class="lead">Jobs, clean water and school, built with communities across the islands.</p>
       <div class="actions">
         <a class="button" href="/get-involved">Get involved</a>
         <a href="/our-work">See our work</a>
       </div>
     </div>
-    <%- include('../partials/photo', { want: 'A team at work in one of the SR&C businesses, natural light.' }) %>
+    <%# Drawn scene, about 1 KB. It stands in for the leading photo until
+        SR&C supplies real ones, and keeps the page light. %>
+    <svg class="hero__scene" viewBox="760 60 680 500" aria-hidden="true" focusable="false">
+      <circle cx="935" cy="335" r="128" fill="#fff" opacity=".45"/>
+      <circle cx="935" cy="335" r="84" fill="#E0A23C"/>
+      <path d="M1000 480c80-80 200-100 300-55 60 26 100 32 140 32v110h-440Z" fill="#2FB5A6"/>
+      <path d="M730 580c70-80 170-150 290-150 90 0 150 34 240 40 80 6 140 0 190-2v112Z" fill="#177A70"/>
+      <use href="#palm" transform="translate(1005 452) scale(1.45)"/>
+      <use href="#palm" transform="translate(1095 440) rotate(5) scale(1.95)"/>
+      <use href="#palm" transform="translate(1215 462) scale(-1.3 1.3)"/>
+      <use href="#palm" transform="translate(1345 470) scale(1.6)"/>
+    </svg>
   </div>
+  <%- include('../partials/water', { into: '#153C48' }) %>
 </section>
 
-<section class="section section--mist" aria-labelledby="results-heading">
+<section class="results" aria-labelledby="results-heading">
   <div class="wrap">
     <h2 id="results-heading">Results so far</h2>
     <%- include('../partials/results', { headline }) %>
@@ -40,22 +53,16 @@
 <section class="section" aria-labelledby="work-heading">
   <div class="wrap">
     <h2 id="work-heading">What we work on</h2>
-    <ol class="pillars">
-      <% pillars.forEach((pillar) => { %>
-      <li>
-        <h3><a href="/our-work/<%= pillar.slug %>"><%= pillar.name %></a></h3>
-        <p><%= pillar.summary %></p>
-      </li>
-      <% }) %>
-    </ol>
+    <p class="lead">Our businesses hire local people, so they learn to hold a job before running a business of their own.</p>
+    <%- include('../partials/tiles', { pillars, level: 'h3' }) %>
   </div>
 </section>
 
-<section class="section section--mist" aria-labelledby="film-heading">
+<section class="section section--sand" aria-labelledby="film-heading">
   <div class="wrap split split--even">
     <div>
       <h2 id="film-heading">See the work</h2>
-      <p>A short film from the field: the people who run the businesses and maintain the water tanks, in their own words.</p>
+      <p>A short film from the field: the people who run the businesses and look after the water tanks, in their own words.</p>
     </div>
     <div class="film">
       <%# preload="none" means the video file is not downloaded until someone
@@ -68,25 +75,19 @@
   </div>
 </section>
 
-<section class="section" aria-labelledby="business-heading">
+<section class="section section--sky" aria-labelledby="business-heading">
   <div class="wrap">
     <h2 id="business-heading">Our businesses</h2>
     <p class="lead">Each one is started by SR&amp;C and staffed by people from the community.</p>
-    <ul class="rows">
-      <% businesses.forEach((b) => { %>
-      <li>
-        <div>
-          <h3><a href="/businesses/<%= b.slug %>"><%= b.name %></a> <% if (b.is_sample) { %><span class="tag">Sample</span><% } %></h3>
-          <p><%= b.description %></p>
-        </div>
-        <p class="rows__meta"><%= b.province %> · since <%= formatDate(b.start_date) %><% if (b.employees !== null) { %> · <strong><%= b.employees %> employed</strong><% } %><% if (b.costsCovered !== null) { %> · covers <%= b.costsCovered %>% of its costs<% } %></p>
-      </li>
-      <% }) %>
-    </ul>
+    <%- include('../partials/cards', { items: businesses, level: 'h3' }) %>
   </div>
 </section>
 
-<section class="section section--ocean" aria-labelledby="talk-heading">
+<section class="section section--teal shore" aria-labelledby="talk-heading">
+  <svg class="shore__palms" viewBox="-110 -330 420 340" aria-hidden="true" focusable="false">
+    <use href="#palm" transform="scale(1.6)"/>
+    <use href="#palm" transform="translate(170 6) scale(-1.15 1.15)"/>
+  </svg>
   <div class="wrap">
     <h2 id="talk-heading">Talk to a person at SR&amp;C</h2>
     <p class="lead">Tell us whether you want to give, partner or volunteer. A staff member replies within five working days.</p>

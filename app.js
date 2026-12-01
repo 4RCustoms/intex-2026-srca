@@ -12,9 +12,11 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
-// Static files are cached for a week. On costly mobile data a repeat visit
-// should download almost nothing.
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+// In production static files are cached for a week: on costly mobile data a
+// repeat visit should download almost nothing. In development nothing is
+// cached, so a style change shows on the next refresh.
+const staticMaxAge = process.env.NODE_ENV === 'production' ? '7d' : 0;
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 
 // Values every template needs.
