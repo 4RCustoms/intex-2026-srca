@@ -55,6 +55,8 @@ const NAV = [
       questions: ['Do viewers exist for a real reason, such as board members who only read?', 'Is MFA required for every role?'],
     },
   },
+  // Why: Decoy URL hits show how the site is probed, so only admins see them.
+  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
   {
     group: 'Admin', label: 'Audit Log', path: '/admin/audit', role: 'viewer', built: false,
     plan: {

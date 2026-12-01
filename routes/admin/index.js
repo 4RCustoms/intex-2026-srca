@@ -77,6 +77,8 @@ router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
 router.use('/admin/consent', require('./consent')); // Why: Keep media permission actions inside the private admin area.
 // Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
 router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
+// Why: Admins review what the decoy URLs caught (see services/decoys.js).
+router.use('/admin/security', require('./security'));
 
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.

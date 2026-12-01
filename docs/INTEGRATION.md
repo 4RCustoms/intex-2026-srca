@@ -70,6 +70,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `staff_sessions` | `sid` | Server-side Express sessions shared by app instances through PostgreSQL. |
 | `media_consent_events` | `media_consent_event_id` | Append-only photo and story consent or withdrawal history, with staff author and guardian evidence where required. |
 | `staff_audit_events` | `staff_audit_event_id` | Staff-attributed export and change events; export logs store a row count without inquiry contact data. |
+| `security_decoy_events` | `decoy_event_id` | One row per request to a decoy URL: the decoy path, method and time. No IP, cookies, headers or request data. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
 
@@ -153,6 +154,14 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Each event identifies the person who gave permission and the date staff recorded it. If children appear, the record also requires a guardian name and consent date.
 - The newest event controls public display. Photos without current consent render as unavailable, and direct image URLs are checked too; images are not cached so a withdrawal takes effect on the next request. Stories appear at `/stories` only when approved, non-sample and currently consented.
 - No supplied photo or sample story is treated as consent evidence. Staff must record real permission before an item becomes public.
+
+### Decoy URLs (honeypot)
+- `services/decoys.js` lists fixed addresses the site never uses but scanners try (`/wp-login.php`, `/.env`, `/phpmyadmin` and others). `routes/public/decoys.js`, mounted in `app.js` before every other router, saves a hit to `security_decoy_events`, then lets the request fall through to the normal "Page not found".
+- After 30 hits from one address in 15 minutes, further hits are not saved, so a scanner cannot flood the table. The limit is per app instance.
+- Admins see the last 7 days and the latest 50 hits at `GET /admin/security`.
+- Do not link to, list or add the decoy paths to `robots.txt` or the sitemap: that would advertise them. Never add a real route at one of these paths.
+- No alert is sent yet; once the email service is chosen, a hit can notify an admin.
+- Run `npm run migrate` after this merges (adds `security_decoy_events`, with row level security on).
 
 ### Impact map
 - `GET /impact-map`. Data comes from `results.mapPlaces()`: projects with at least one approved field entry. Approving an entry in the review queue is all it takes for a place to appear.

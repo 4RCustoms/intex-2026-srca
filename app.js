@@ -98,6 +98,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// Why: Check decoy URLs first, so a hit is recorded before any page handler
+// runs. Every request, decoy or not, then continues to the normal routes.
+app.use(require('./routes/public/decoys'));
 app.use('/', require('./routes/admin')); // Register staff routes before public fallbacks so login and admin paths resolve.
 app.use('/', require('./routes/public'));
 
