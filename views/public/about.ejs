@@ -1,52 +1,97 @@
-<%- include('../partials/top') %>
+<%- include('../partials/top', { overHero: true }) %>
+<%- include('../partials/page-hero', {
+  photo: 'office-team',
+  heading: 'About Solomon Rise & Care Association',
+  lead: 'A charitable association based in Honiara, with about 115 employees, serving families across the Solomon Islands.',
+}) %>
 
-<section class="section">
+<section class="section" aria-labelledby="vision-heading">
   <div class="wrap split">
+    <h2 id="vision-heading">Vision and mission</h2>
     <div>
-      <p class="badge">About</p>
-      <h1>A Solomon Islands association, started in 2025</h1>
-    </div>
-    <div>
-      <p class="lead">Solomon Rise &amp; Care Association (SR&amp;C) is a non-profit charitable association in the Solomon Islands. It was founded in 2025 by a couple serving a mission there and now employs about 115 people.</p>
-      <p>SR&amp;C works in three areas: education, basic human needs such as clean water and shelter, and job creation.</p>
+      <p class="statement" style="max-width: 26ch"><%= org.vision %></p>
+      <p>SRCA exists to serve vulnerable families and communities through:</p>
+      <ul class="plain-list">
+        <li><strong>Education support</strong> from nursery to Form 7, so every child has the chance to learn and grow.</li>
+        <li><strong>Housing repair and improvement</strong>, turning shelters into safe and dignified homes.</li>
+        <li><strong>Clean water</strong>: tanks, sinks and sanitation facilities for healthier living.</li>
+        <li><strong>Humanitarian aid</strong>, in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
+      </ul>
+      <p>The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
     </div>
   </div>
 </section>
 
-<section class="section section--sky" aria-labelledby="history-heading">
+<section class="section section--sky" aria-labelledby="values-heading">
+  <div class="wrap">
+    <h2 id="values-heading">Core values</h2>
+    <ul class="values">
+      <% org.values.forEach(([name, meaning]) => { %>
+      <li><h3><%= name %></h3><p><%= meaning %></p></li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="serve-heading">
+  <div class="wrap split">
+    <h2 id="serve-heading">Who SRCA serves</h2>
+    <div>
+      <p class="lead">The primary beneficiaries of SRCA are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
+      <p>SRCA also extends help to others in the wider community when directed by Church leadership.</p>
+      <p>Needs are assessed through local Church leaders, Relief Society sisters and ministering assignments. Active members of the Church are employed on SRCA projects, which gives them both a livelihood and a way to serve.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--sand" id="founders" aria-labelledby="founders-heading">
+  <div class="wrap split split--even">
+    <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
+    <div>
+      <h2 id="founders-heading">Our founders</h2>
+      <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
+      <p>Together, and with the support of local Solomon Islander citizens, they founded and continue to fund SRCA. They started it to address the humanitarian needs they saw while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.</p>
+      <p>Corey built his career in the wellness industry, including as CFO of Nu Skin Enterprises and as both CFO and CEO of doTERRA International. Janis has founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit for girls and women.</p>
+      <p>They feel a deep sense of stewardship over what they have been given, and are committed to using a portion of it to help uplift communities in the Solomon Islands. They have 8 children and 31 grandchildren.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="history-heading">
   <div class="wrap split">
     <h2 id="history-heading">History</h2>
     <div>
-      <p>SR&amp;C was founded in 2025 by a couple serving a mission in the Solomon Islands. The full story will be written with SR&amp;C. <span class="tag">To come</span></p>
       <ol class="timeline">
-        <li><span class="timeline__date">2025</span> SR&amp;C is founded in the Solomon Islands.</li>
+        <li><span class="timeline__date">2025</span> SRCA is founded in the Solomon Islands.</li>
         <% projects.forEach((p) => { %>
         <li><span class="timeline__date"><%= formatDate(p.start_date) %></span> <%= p.name %> starts in <%= p.province %>. <% if (p.is_sample) { %><span class="tag">Sample</span><% } %></li>
         <% }) %>
+        <li><span class="timeline__date">2026</span> SRCA is registered as a charitable trust (<%= org.registration %>).</li>
       </ol>
     </div>
   </div>
 </section>
 
-<section class="section" aria-labelledby="model-heading">
-  <div class="wrap split">
-    <h2 id="model-heading">How the jobs model works</h2>
+<section class="section section--sky" aria-labelledby="model-heading">
+  <div class="wrap split split--photo">
     <div>
-      <p>SR&amp;C starts small businesses and hires people from the community to work in them. Staff learn what it takes to hold a job: showing up, serving customers, handling money.</p>
-      <p>The aim is that people who have held a job go on to run a business of their own, and that each SR&amp;C business covers its own costs.</p>
-      <div class="actions"><a href="/businesses">See the businesses</a></div>
+      <h2 id="model-heading">How the jobs model works</h2>
+      <p>SRCA starts small businesses and hires people from the community to work in them. Staff learn what it takes to hold a job: showing up, serving customers, handling money.</p>
+      <p>The aim is that people who have held a job go on to run a business of their own, and that each SRCA business covers its own costs.</p>
+      <div class="actions"><a class="arrow" href="/businesses">See the businesses</a></div>
     </div>
+    <figure class="shot shot--wide"><%- include('../partials/img', { name: 'business-class', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
   </div>
 </section>
 
-<section class="section section--mist" id="board" aria-labelledby="board-heading">
+<section class="section" id="board" aria-labelledby="board-heading">
   <div class="wrap split">
     <div>
       <h2 id="board-heading">Board and leadership</h2>
-      <p>SR&amp;C has not yet confirmed which names it wants published. The roles below are placeholders until it does. <span class="tag">To come</span></p>
+      <p>Decisions are guided by a committee in consultation with donors and partners. SRCA has not yet confirmed which other names it wants published. <span class="tag">To come</span></p>
     </div>
     <dl class="facts">
-      <div><dt>Founders</dt><dd>Names to come</dd></div>
+      <div><dt>Founders</dt><dd><%= org.founders %></dd></div>
       <div><dt>Board chair</dt><dd>Name to come</dd></div>
       <div><dt>Treasurer</dt><dd>Name to come</dd></div>
       <div><dt>Secretary</dt><dd>Name to come</dd></div>
@@ -55,37 +100,33 @@
   </div>
 </section>
 
-<section class="section" aria-labelledby="legal-heading">
+<section class="section section--sky" aria-labelledby="legal-heading">
   <div class="wrap split">
-    <div>
-      <h2 id="legal-heading">Legal status</h2>
-      <p>Registration details will be added once SR&amp;C supplies them. <span class="tag">To come</span></p>
-    </div>
+    <h2 id="legal-heading">Legal status</h2>
     <dl class="facts">
-      <div><dt>Type</dt><dd>Non-profit charitable association</dd></div>
-      <div><dt>Country</dt><dd>Solomon Islands</dd></div>
-      <div><dt>Founded</dt><dd>2025</dd></div>
+      <div><dt>Type</dt><dd>Non-profit charitable trust</dd></div>
+      <div><dt>Registration</dt><dd><%= org.registration %></dd></div>
+      <div><dt>Country</dt><dd><%= org.country %></dd></div>
+      <div><dt>Office</dt><dd><%= org.address.street %>, <%= org.address.locality %></dd></div>
+      <div><dt>Postal address</dt><dd><%= org.address.postal %></dd></div>
       <div><dt>Staff</dt><dd>About 115</dd></div>
-      <div><dt>Registration number</dt><dd>To come</dd></div>
       <div><dt>Tax status for US donors</dt><dd>To come</dd></div>
     </dl>
   </div>
 </section>
 
-<section class="section section--mist" aria-labelledby="partners-heading">
+<section class="section" aria-labelledby="partners-heading">
   <div class="wrap split">
-    <h2 id="partners-heading">Current partners</h2>
+    <h2 id="partners-heading">Who makes this work possible</h2>
     <div>
-      <p>SR&amp;C will list its partners here, each with their permission. <span class="tag">To come</span></p>
-      <p>Universities, businesses and other organisations that want to work with SR&amp;C can start on the Get involved page.</p>
-      <div class="actions"><a href="/get-involved">Ways to partner with SR&amp;C</a></div>
+      <ul class="rows">
+        <li><h3>The Lindley family</h3><p>Their giving has been the foundation of SRCA’s work.</p></li>
+        <li><h3>The Church of Jesus Christ of Latter-day Saints</h3><p>Guidance and direction, including when to extend help beyond Church membership.</p></li>
+        <li><h3>Local Church leaders, Relief Society sisters and volunteers</h3><p>They help identify the families most in need.</p></li>
+        <li><h3>Families and community members</h3><p>They contribute their talents and faith.</p></li>
+      </ul>
+      <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SRCA</a></div>
     </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <%- include('../partials/photo', { want: 'SR&C staff together outside a workplace, looking at the camera.', ratio: 'wide' }) %>
   </div>
 </section>
 

@@ -1,62 +1,72 @@
-# SR&C brand guide
+# SRCA brand guide
 
-Solomon Rise & Care Association. Short name: **SR&C**.
+Solomon Rise & Care Association. Short name: **SRCA** (the form SRCA uses on its own letterhead). Tagline: **Rising together, caring forever**.
 
-**Character:** bright, warm, hopeful, human. The site should feel like the islands: water, sun, palms. Show Solomon Islanders as leaders, workers, parents and students with agency. Friendly first, and still credible to funders who read closely.
-
-## Colors
-
-The palette comes from the logo.
-
-| Role | Name | Hex | Use |
-|---|---|---|---|
-| Primary | Deep ocean | `#153C48` | Text, headings, footer, dark bands |
-| Secondary | Island teal | `#177A70` | Links, colored bands, tiles |
-| Accent | Sun | `#E0A23C` | Buttons, badges, big numbers on dark, one tile in three |
-| Tint | Lagoon | `#2FB5A6` | Waves, card edges, decoration only (too light for text) |
-| Tint | Sky | `#DDF3F0` | Light section backgrounds, form panels |
-| Tint | Sand | `#FFF4DC` | Light section backgrounds |
-| Neutral | White | `#FFFFFF` | Page background, cards, text on teal and ocean |
-| Neutral | Slate | `#4A5E64` | Supporting text, captions |
-| Error | Deep red | `#A92D3B` | Errors; always with words |
-
-- Use color generously: alternate white, sky and sand sections, with teal and ocean bands for emphasis.
-- Text pairs that pass 4.5:1: ocean on white, sky, sand or sun; white on teal or ocean; teal on white. Never white text on sun or lagoon.
-
-## Type
-
-- **Headings:** Baloo 2, Bold. Fallback: Trebuchet MS.
-- **Body and interface:** Nunito, Regular and Bold. Fallback: Trebuchet MS.
-- Body 17 to 18 px with generous line spacing. Lines 60 to 75 characters wide.
-- Headings in sentence case. No spaced capitals.
-
-## Shapes and motifs
-
-- **Water:** layered waves in lagoon, sun and teal (the logo's stripes). They sit under the home page hero and roll in above the footer on every page.
-- **Palms and island:** flat silhouettes in deep ocean, used on the home page hero and the closing band. Coconut palms are part of daily life and work in the Solomon Islands; keep them simple and do not add patterns or carvings.
-- Rounded corners (16 px) on cards, tiles, photos and form panels. Pill-shaped buttons and badges.
-- All motifs are inline SVG or CSS. No image files for decoration.
-
-## Spacing and layout
-
-- 8 px scale: 8 tight, 16 inside components, 24 to 32 between related groups, 48 to 64 between sections.
-- Phones: one column, at least 16 px side margins. Wider screens: 24 to 32 px gutters.
-- Header: white bar, logo left, links right, one sun-colored button.
-
-## Photos and illustration
-
-- Real work and relationships: an employee maintaining a water tank, a parent helping a child get ready for school, a team at a business, a community member speaking to camera.
-- Natural light, accurate skin tones, enough context to show what people are doing.
-- Informed consent for every identifiable person and story. Children need a guardian's consent.
-- Avoid staged hardship, anonymous "beneficiary" images, tropical resort stock photos, and sacred or culturally specific motifs used without local approval.
-- Icons are simple line drawings of water, shelter, learning and work. No generic "Pacific" patterns.
+**Character:** warm, real, hopeful. The site is led by SRCA's own photos of people and work, with clean type and calm color around them. Friendly first, and still credible to funders who read closely.
 
 ## Logo
 
-A water drop in deep ocean holding a fish outline, with waves in white, teal and sun at its base.
+A figure with open arms rising over waves, in a square, with a serif wordmark.
 
-The mark on the site (`views/partials/logo.ejs`) is redrawn from the team's logo image as a stand-in. Replace it with the exported SVG when the file is in the repo. Still needed: full and icon versions in color, one-color black and one-color white.
+| File | Use |
+|---|---|
+| `public/img/brand/logo.webp` | Horizontal logo on white or light backgrounds |
+| `public/img/brand/logo-white.webp` | White horizontal logo on photos and dark backgrounds |
+| `public/img/brand/icon-64.png`, `icon-192.png`, `icon-512.png` | Browser tab, phone home screen, schema |
+
+The originals are in `Images/SRCA Brand Guide/` (kept out of git; ask Jordan for the folder). The web files are made by `python3 tools/photos/build.py`. The white horizontal logo is assembled there from the official white mark and the official wordmark, because the brand folder has no white horizontal file.
+
+Do not redraw, recolor or stretch the logo. Keep clear space around it equal to half its height.
+
+## Colors
+
+| Role | Name | Hex | Use |
+|---|---|---|---|
+| Primary | Deep ocean | `#123C46` | The logo color. Text, dark bands, footer |
+| Secondary | Island teal | `#177A70` | Links, menu tab, labels |
+| Accent | Sun | `#EBAA3A` | Buttons, one highlighted phrase per heading, big numbers on dark |
+| Tint | Lagoon | `#2FB5A6` | Footer waves only (too light for text) |
+| Tint | Sky | `#E4F2EF` | Light section backgrounds, form panels |
+| Tint | Sand | `#FBF3E3` | Light section backgrounds |
+| Neutral | White | `#FFFFFF` | Page background, cards, text on ocean and on photos |
+| Neutral | Slate | `#48606A` | Supporting text, captions |
+| Error | Deep red | `#A92D3B` | Errors; always with words |
+
+Text pairs that pass 4.5:1: ocean on white, sky, sand or sun; white on ocean or teal; teal on white. Never white text on sun or lagoon. Text over a photo always sits on the dark gradient the `hero` and `intro` styles add.
+
+## Type
+
+- **One family: Outfit** (free, Google Fonts), weights 400 to 600. Fallback: Avenir Next, Segoe UI, Arial.
+- Headings are weight 500, tight line height, sentence case. One phrase in a heading may take the accent color (`<span class="accent">`).
+- Body 17 to 18 px, line height 1.6, lines up to 66 characters.
+- Small uppercase labels (`.badge`) with a short sun-colored line before them.
+
+## Photos
+
+- Use SRCA's real photos. Every photo is listed in `services/photos.js` with its description (alt text) and shown with `views/partials/img.ejs`.
+- Show people doing things and work you can see: crews, tanks, classrooms, repaired homes, the office team.
+- **Consent:** SRCA supplied these photos for the website. Before a real launch each needs a consent record (a guardian's for every child). Until then, do not use close-up photos of individual children; group and community photos only.
+- **Location data is removed** from every photo by the build script. Never upload an original phone photo to the site.
+- No stock photos. No staged hardship.
+- Sample businesses and projects do not get real photos; they keep the striped "Photo to come" placeholder.
+
+## Motion
+
+Modeled on farmafrica.org, built with our own code and content.
+
+- **Home intro:** a question on a dark background; as the visitor scrolls, the "o" in "home" grows until the photo inside it fills the screen, then the headline fades in.
+- **Scroll reveal:** headings, cards and photos rise and fade in as they enter the screen. Numbers count up once.
+- **Header:** see-through over a photo with the white logo; turns into a white bar once scrolled past it.
+- **Menu:** a tab hangs from the top of the screen and opens a panel that slides down.
+- Everything works with scripts off, and all motion is skipped for visitors whose device asks for reduced motion.
+
+## Shapes and layout
+
+- Photos and cards have 14 px rounded corners. Buttons are rectangles with 8 px corners.
+- Layered waves in lagoon, sun and teal roll in above the footer on every page. Palm silhouettes appear only on the closing band of the home page.
+- 8 px spacing scale: 8, 16, 24, 32, 48, 64, 96. Sections are 64 px apart on phones and 96 px on wider screens.
+- Phones: one column, 16 px side margins.
 
 ## Voice
 
-Plain, direct, respectful. Facts and specific results over adjectives. Written so a reader with English as a second language understands it the first time.
+Plain, direct, respectful. Facts and specific results over adjectives. Use SRCA's own words for its vision, mission and values; do not paraphrase them into marketing language. Written so a reader with English as a second language understands it the first time.

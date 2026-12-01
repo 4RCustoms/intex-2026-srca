@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Link preview image (1200 x 630): shown when a page link is shared on
+     Facebook, X, LinkedIn, WhatsApp, iMessage. Render with render.sh. -->
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --w: 1200px; --h: 630px; }
+  .photo { object-position: 50% 40%; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,32,38,.96) 0%, rgba(8,32,38,.86) 38%, rgba(8,32,38,.1) 78%); }
+  .text { position: absolute; left: 64px; top: 56px; bottom: 56px; width: 600px; display: flex; flex-direction: column; }
+  .logo { width: 380px; }
+  h1 { font-size: 84px; margin-top: auto; }
+  p { font-size: 30px; line-height: 1.3; margin: 22px 0 30px; max-width: 20ch; }
+  .url { padding: 12px 24px; font-size: 26px; align-self: flex-start; }
+</style></head>
+<body>
+  <img class="photo" src="__PHOTO__" alt="">
+  <div class="shade"></div>
+  <div class="text">
+    <img class="logo" src="__LOGO__" alt="">
+    <h1>Rising together, <span>caring forever</span></h1>
+    <p>School, clean water, safer homes and jobs in the Solomon Islands.</p>
+    <span class="url">solomonrise.org</span>
+  </div>
+</body></html>

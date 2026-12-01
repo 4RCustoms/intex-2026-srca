@@ -6,36 +6,81 @@
   <title><%= title %></title>
   <meta name="description" content="<%= description %>">
   <% if (locals.noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= canonical %>"><% } %>
+  <%# Link previews on Facebook, X, LinkedIn, WhatsApp and iMessage. A page can
+      pass its own shareImage; otherwise the site-wide one is used. %>
+  <% const shareImage = siteUrl + (locals.shareImage || '/img/share/link-preview.jpg'); %>
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Solomon Rise &amp; Care Association">
+  <meta property="og:locale" content="en">
+  <meta property="og:site_name" content="<%= org.name %>">
   <meta property="og:title" content="<%= title %>">
   <meta property="og:description" content="<%= description %>">
   <meta property="og:url" content="<%= canonical %>">
-  <meta name="theme-color" content="#153C48">
-  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
-  <%# Two families, three weights. swap shows text at once in the fallback font on slow connections. %>
+  <meta property="og:image" content="<%= shareImage %>">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="<%= org.name %>: <%= org.tagline %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= title %>">
+  <meta name="twitter:description" content="<%= description %>">
+  <meta name="twitter:image" content="<%= shareImage %>">
+  <meta name="theme-color" content="#123C46">
+  <link rel="icon" href="/img/brand/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/brand/icon-192.png">
+  <%# One font family, one file. swap shows text at once in the fallback font on slow connections. %>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Nunito:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/css/site.css">
-  <% if (locals.schema) { %><script type="application/ld+json"><%- JSON.stringify(schema) %></script><% } %>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap">
+  <link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
+  <%# Marks the page as script-enabled before it paints, so scroll animations
+      never flash. Without scripts everything is simply visible. %>
+  <script>document.documentElement.classList.add('js')</script>
+  <% if (locals.googleVerification) { %><meta name="google-site-verification" content="<%= googleVerification %>"><% } %>
+  <% if (locals.bingVerification) { %><meta name="msvalidate.01" content="<%= bingVerification %>"><% } %>
+  <%# One JSON-LD graph per page, built in services/seo.js. "<" is escaped so
+      text from the database can never close the script tag early. %>
+  <% if (!locals.noindex) { %><script type="application/ld+json"><%- JSON.stringify(seo.graphFor({ siteUrl, path: currentPath, crumbs: locals.crumbs || [] })).replace(/</g, '\\u003c') %></script><% } %>
 </head>
-<body>
+<body<% if (locals.overHero) { %> class="has-hero"<% } %>>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <div class="wrap site-header__row">
-    <a class="brand" href="/" aria-label="Solomon Rise &amp; Care Association, home">
-      <%- include('logo') %>
-      <span class="brand__name">Solomon Rise &amp; Care <span class="brand__sub">Association</span></span>
-    </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
-    <nav id="site-nav" class="site-nav" aria-label="Main">
-      <%
-        const links = [['/our-work', 'Our work'], ['/impact-map', 'Impact map'], ['/businesses', 'Businesses'], ['/about', 'About'], ['/get-involved', 'Get involved']];
-        links.forEach(([href, label]) => {
-      %><a href="<%= href %>"<% if (currentPath.startsWith(href)) { %> aria-current="page"<% } %>><%= label %></a><% }) %>
-      <a class="button button--small" href="/contact">Contact</a>
-    </nav>
-  </div>
+
+<%# Header: logo left, menu tab hanging from the top centre, one button right.
+    Over a hero photo it is see-through with the white logo; once the visitor
+    scrolls (or on pages with no hero) it becomes a white bar. %>
+<header class="site-header" data-header>
+  <a class="site-header__logo" href="/"><span class="sr-only"><%= org.name %>, home</span></a>
+  <%# A link to #menu, so the menu opens even with scripts blocked. %>
+  <a class="menu-tab" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
+    <svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><path d="M1 2h26M1 12h26" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Menu</span>
+  </a>
+  <a class="button site-header__cta" href="/get-involved">Get involved</a>
 </header>
+
+<nav class="menu" id="menu" aria-label="Main">
+  <div class="menu__inner wrap">
+    <a class="menu__logo" href="/"><span class="sr-only"><%= org.name %>, home</span></a>
+    <ul class="menu__links">
+      <%
+        const links = [
+          ['/about', 'About us'], ['/our-work', 'Our work'], ['/impact-map', 'Impact map'], ['/businesses', 'Our businesses'],
+          ['/get-involved', 'Get involved'], ['/university-projects', 'University projects'], ['/accountability', 'Accountability'], ['/contact', 'Contact us'],
+        ];
+        links.forEach(([href, label]) => {
+      %><li><a href="<%= href %>"<% if (currentPath === href || currentPath.startsWith(href + '/')) { %> aria-current="page"<% } %>><%= label %></a></li><% }) %>
+    </ul>
+    <div class="menu__card">
+      <h2>Work with SRCA</h2>
+      <p>Give, partner, mentor or send a student team. Tell us what you have in mind.</p>
+      <a class="button" href="/get-involved">Get involved</a>
+    </div>
+    <p class="menu__contact">
+      <a href="tel:<%= org.phones[0].replace(/\s/g, '') %>"><%= org.phones[0] %></a>
+      <a href="mailto:<%= org.email %>"><%= org.email %></a>
+    </p>
+  </div>
+  <a class="menu__close" href="#" role="button" data-menu-close>Close</a>
+</nav>
+
 <main id="main">
+<%# Pages with a photo header show their breadcrumbs inside it. %>
+<% if (!locals.overHero) { %><%- include('breadcrumbs') %><% } %>

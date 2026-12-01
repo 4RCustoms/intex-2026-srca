@@ -1,17 +1,39 @@
-<%- include('../partials/top') %>
+<%
+  const shots = pillarPhotos[pillar.slug] || [];
+  const program = programs[pillar.slug];
+%>
+<%- include('../partials/top', { overHero: shots.length > 0 }) %>
+<% if (shots.length) { %>
+<%- include('../partials/page-hero', { photo: shots[0], heading: pillar.name, lead: program ? program.intro : pillar.summary }) %>
+<% } else { %>
+<section class="section"><div class="wrap"><h1><%= pillar.name %></h1><p class="lead"><%= pillar.summary %></p></div></section>
+<% } %>
 
-<section class="section">
+<section class="section" aria-labelledby="does-heading">
   <div class="wrap split">
     <div>
-      <p class="badge"><a href="/our-work">Our work</a></p>
-      <h1><%= pillar.name %></h1>
-      <p class="lead"><%= pillar.summary %></p>
+      <h2 id="does-heading">What SRCA does</h2>
+      <p class="lead"><strong>Goal:</strong> <%= pillar.goal %></p>
     </div>
     <div>
-      <h2>Goal</h2>
-      <p><%= pillar.goal %></p>
+      <% if (program) { program.groups.forEach((group) => { %>
+      <h3><%= group.name %></h3>
+      <ul class="plain-list">
+        <% group.items.forEach((item) => { %><li><%= item %></li><% }) %>
+      </ul>
+      <% }) } %>
+      <% if (program && program.note) { %><p><%= program.note %></p><% } %>
     </div>
   </div>
+  <% if (shots.length > 1) { %>
+  <div class="wrap">
+    <div class="gallery">
+      <% shots.slice(1).forEach((name) => { %>
+      <figure class="shot shot--square"><%- include('../partials/img', { name, sizes: '(min-width: 700px) 25vw, 50vw' }) %></figure>
+      <% }) %>
+    </div>
+  </div>
+  <% } %>
 </section>
 
 <section class="section section--sky" aria-labelledby="results-heading">
@@ -31,5 +53,21 @@
     <% } %>
   </div>
 </section>
+
+<% if (sources.length) { %>
+<section class="section section--sand" aria-labelledby="sources-heading">
+  <div class="wrap">
+    <h2 id="sources-heading">Learn more about <%= pillar.name.toLowerCase() %> in the Solomon Islands</h2>
+    <ul class="rows">
+      <% sources.forEach((source) => { %>
+      <li>
+        <h3><a href="<%= source.url %>" rel="noopener"><%= source.name %></a></h3>
+        <p><%= source.about %></p>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
 
 <%- include('../partials/bottom') %>
