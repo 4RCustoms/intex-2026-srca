@@ -8,21 +8,21 @@
 %>
 <section class="intro" data-intro data-hero>
   <div class="intro__stage">
-    <div class="intro__photo"><%- include('../partials/img', { name: 'community-beach', sizes: '100vw', eager: true }) %></div>
+    <div class="intro__photo"><%- include('../partials/img', { name: 'village-visit', sizes: '100vw', eager: true }) %></div>
     <div class="intro__scrim"></div>
     <div class="intro__ring" aria-hidden="true"></div>
 
     <%# Decorative restatement of the headline below; hidden from screen readers. %>
     <p class="intro__question" aria-hidden="true">
-      <span class="intro__q"><span class="intro__rest">What if every family in the Solomon Islands had clean water, a place at school and a safe </span><span class="intro__word">h<span class="intro__o"></span>me</span><span class="intro__rest">?</span></span>
+      <span class="intro__q"><span class="intro__rest">What if every family in the Solomon Islands had clean water, a place at school, and a safe </span><span class="intro__word">h<span class="intro__o"></span>me</span><span class="intro__rest">?</span></span>
     </p>
 
     <div class="intro__answer">
       <p class="badge"><%= org.name %></p>
-      <h1>Rising together, <span class="accent">caring forever</span></h1>
-      <p class="lead">We help families in the Solomon Islands with school, clean water, safer homes and jobs.</p>
+      <h1>Rising Together, <span class="accent">Caring Forever</span></h1>
+      <p class="lead">We help families in the Solomon Islands with school, clean water, safer homes, and jobs.</p>
       <div class="actions">
-        <a class="button" href="/get-involved">Get involved</a>
+        <a class="button" href="/get-involved">Get Involved</a>
         <a class="arrow" href="/our-work">See our work</a>
       </div>
     </div>
@@ -32,89 +32,51 @@
 
 <%# Home sections use section--tight: less padding and shorter photos, so
     the page takes less scrolling. %>
-<%# Links to home from inside the site point at #vision, so people who have
-    already seen the opening animation land on the content below it. %>
-<section class="section section--tight section--sky" id="vision" aria-labelledby="vision-heading">
-  <div class="wrap split split--photo">
-    <div>
-      <h2 class="badge" id="vision-heading">Our vision</h2>
-      <p class="statement">To uplift families by <span class="accent">bridging the gap</span> between need and opportunity.</p>
-      <p>SRCA serves vulnerable families and communities one family at a time: paying school fees, repairing homes, bringing clean water, and hiring local people to do the work.</p>
-      <div class="actions"><a class="arrow" href="/about">About SRCA</a></div>
-    </div>
-    <figure class="shot shot--wide"><%- include('../partials/img', { name: 'village-visit', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
+<%# Results first, straight after the opening, with the logo's waves rolling
+    in over the bottom of the opening photo (Brook's request).
+    Links to home from inside the site point at #vision, so people who have
+    already seen the opening animation land here, just below it. %>
+<section class="results results--wave section--tight" id="vision" aria-labelledby="results-heading">
+  <%- include('../partials/water', { into: '#123C46' }) %>
+  <div class="wrap">
+    <h2 id="results-heading">Results So Far</h2>
+    <%# SRCA's own program totals (Context for BYU IS Students slides,
+        November 2026), fixed here rather than counted from the sample field
+        reports. %>
+    <dl class="figures">
+      <div><dt>Children kept in school</dt><dd>977</dd></div>
+      <div><dt>WASH stations, serving 450+ people</dt><dd>105</dd></div>
+      <div><dt>Widows and single mothers fed</dt><dd>65</dd></div>
+      <div><dt>Local employees</dt><dd>110</dd></div>
+      <div><dt>Microloans to start small businesses</dt><dd>600+</dd></div>
+    </dl>
+    <p class="figures__note">SRCA program data, November 2026.</p>
+    <div class="actions"><a class="arrow" href="/impact-map">See where we work</a></div>
   </div>
+</section>
+
+<%# Mission on a dark panel over a photo of a village on the water. A girl
+    holding a sleeping baby, cut out of her photo (tools/photos/cutout.swift),
+    stands in front of the panel's lower edge. As the page scrolls, site.js
+    moves the photo and the cut-out at different speeds, an idea taken from
+    farmafrica.org and built with our own code, photos and words. %>
+<section class="rise" aria-labelledby="vision-heading" data-rise>
+  <div class="rise__bg"><%- include('../partials/img', { name: 'village-water', sizes: '100vw' }) %></div>
+  <div class="wrap">
+    <div class="rise__panel">
+      <h2 class="badge" id="vision-heading">Our Mission</h2>
+      <p class="statement rise__statement">To uplift families by <span class="accent">bridging the gap</span> between need and opportunity.</p>
+      <p>With dignity, faith, and self-reliance, guided by gospel principles and a commitment to sustainable change, one family at a time.</p>
+      <a class="dot-link" href="/about">About SRCA</a>
+    </div>
+  </div>
+  <%- include('../partials/img', { name: 'girl-baby-cutout', sizes: '270px', cls: 'rise__people' }) %>
 </section>
 
 <section class="section section--tight" aria-labelledby="work-heading">
   <div class="wrap">
-    <h2 id="work-heading">What we work on</h2>
+    <h2 id="work-heading">What We Work On</h2>
     <%- include('../partials/tiles', { pillars, level: 'h3' }) %>
-  </div>
-</section>
-
-<section class="results section--tight" aria-labelledby="results-heading">
-  <div class="wrap">
-    <h2 id="results-heading">Results so far</h2>
-    <%- include('../partials/results', {
-      asOf: headline.asOf,
-      figures: [
-        { label: 'People served', value: headline.peopleServed },
-        { label: 'People employed', value: headline.peopleEmployed },
-        { label: 'Businesses running', value: headline.businesses },
-      ],
-    }) %>
-    <div class="actions"><a class="arrow" href="/impact-map" style="color:#fff">See where we work</a></div>
-  </div>
-</section>
-
-<section class="section section--tight" aria-labelledby="home-heading">
-  <div class="wrap">
-    <div class="split">
-      <h2 id="home-heading">From a shelter to a <span class="accent">safe home</span></h2>
-      <p class="lead">Housing repair goes first to the families who need it most: widows, the elderly and single parents.</p>
-    </div>
-    <div class="pair" style="margin-top: var(--s4)">
-      <figure class="shot shot--wide shot--labelled"><%- include('../partials/img', { name: 'home-before', sizes: '(min-width: 700px) 50vw, 100vw' }) %><figcaption>Before</figcaption></figure>
-      <figure class="shot shot--wide shot--labelled"><%- include('../partials/img', { name: 'home-after', sizes: '(min-width: 700px) 50vw, 100vw' }) %><figcaption>After</figcaption></figure>
-    </div>
-    <div class="actions"><a class="arrow" href="/our-work/basic-needs">Housing and clean water</a></div>
-  </div>
-</section>
-
-<section class="section section--tight section--sand" aria-labelledby="founders-heading">
-  <div class="wrap split split--even">
-    <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
-    <div>
-      <h2 class="badge" id="founders-heading">Our founders</h2>
-      <p class="statement">Started by a couple who came to serve, and stayed committed.</p>
-      <p>Corey and Janis Lindley founded SRCA with local Solomon Islanders after living in the Solomon Islands on an 18-month mission. They continue to fund its work.</p>
-      <div class="actions"><a class="arrow" href="/about#founders">Meet the founders</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="section section--tight section--sky" aria-labelledby="business-heading">
-  <div class="wrap">
-    <h2 id="business-heading">Our businesses</h2>
-    <p class="lead">Each one is started by SRCA and staffed by people from the community.</p>
-    <%- include('../partials/cards', { items: businesses, level: 'h3' }) %>
-  </div>
-</section>
-
-<section class="section section--tight" aria-labelledby="film-heading">
-  <div class="wrap split split--even">
-    <div>
-      <h2 id="film-heading">See the work</h2>
-      <p>A short film from the field: the people who build the tanks and repair the homes, in their own words.</p>
-    </div>
-    <div class="film">
-      <%# preload="none": the video file is not downloaded until someone presses play. %>
-      <video controls preload="none" poster="/img/film-poster.svg" width="640" height="360" aria-label="Short film about SRCA's work">
-        <source src="/video/placeholder.mp4" type="video/mp4">
-      </video>
-      <p class="film__note"><span class="tag">Placeholder</span> The real film replaces this clip.</p>
-    </div>
   </div>
 </section>
 
@@ -124,9 +86,9 @@
     <use href="#palm" transform="translate(170 6) scale(-1.15 1.15)"/>
   </svg>
   <div class="wrap">
-    <h2 id="talk-heading">Talk to a person at SRCA</h2>
-    <p class="lead">Tell us whether you want to give, partner or volunteer. A staff member replies within five working days.</p>
-    <div class="actions"><a class="button" href="/contact">Send an inquiry</a></div>
+    <h2 id="talk-heading">Talk to a Person at SRCA</h2>
+    <p class="lead">Give, partner, or volunteer. We reply within five working days.</p>
+    <div class="actions"><a class="button" href="/contact">Send an Inquiry</a></div>
   </div>
 </section>
 

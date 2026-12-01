@@ -6,6 +6,7 @@ const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const { NAV, navFor } = require('../../services/adminNav');
+const { overdueIds } = require('../../services/responseDeadline');
 
 const router = express.Router();
 
@@ -15,13 +16,14 @@ const router = express.Router();
 router.use('/admin', async (req, res, next) => {
   if (!req.staffUser) return next();
   try {
-    const [inquiries, entries, approved] = await Promise.all([
-      db('inquiries').where({ status: 'new' }).count({ n: 'inquiry_id' }).first(),
+    const [inquiries, overdue, entries, approved] = await Promise.all([
+      db('inquiries').where({ status: 'new' }).whereNull('archived_at').count({ n: 'inquiry_id' }).first(),
+      overdueIds(),
       db('field_entries').where({ review_status: 'pending' }).count({ n: 'entry_id' }).first(),
       db('field_entries').where({ review_status: 'approved' }).count({ n: 'entry_id' }).first(),
     ]);
     res.locals.adminNav = navFor(req.staffUser.role);
-    res.locals.adminCounts = { newInquiries: Number(inquiries.n), pendingEntries: Number(entries.n), approvedEntries: Number(approved.n) };
+    res.locals.adminCounts = { newInquiries: Number(inquiries.n), overdueInquiries: overdue.length, pendingEntries: Number(entries.n), approvedEntries: Number(approved.n) };
     next();
   } catch (err) {
     next(err);

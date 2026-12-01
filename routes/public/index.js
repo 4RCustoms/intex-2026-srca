@@ -14,7 +14,7 @@ const getPillars = () => db('pillars').orderBy('sort_order');
 
 // Which headline figures each pillar page shows. Jobs and businesses mean
 // nothing on the Education page, so each pillar shows only its own results.
-// Keys are fields of results.headline().
+// Keys are fields of results.headline(); a fixed value is used as is.
 const pillarFigures = {
   education: [
     { label: 'Students enrolled', key: 'studentsEnrolled' },
@@ -23,9 +23,11 @@ const pillarFigures = {
     { label: 'Tuition paid (US dollars)', key: 'tuitionPaidUsd' },
   ],
   'basic-needs': [{ label: 'People served', key: 'peopleServed' }],
+  // SRCA's two businesses are pilots with no monthly reports yet, so this page
+  // shows SRCA's own program figures (November 2026) instead of report totals.
   'job-creation': [
-    { label: 'People employed', key: 'peopleEmployed' },
-    { label: 'Businesses running', key: 'businesses' },
+    { label: 'Local employees', value: 110 },
+    { label: 'Business pilots planned', value: 2 },
   ],
 };
 
@@ -56,24 +58,21 @@ router.get('/stories', async (req, res) => { // Why: Give approved stories a pub
 // ---------- Pages ----------
 
 router.get('/', async (req, res) => {
-  const [pillars, headline, businesses] = await Promise.all([getPillars(), results.headline(), results.businesses()]);
+  // Home shows SRCA's fixed program totals, so it needs only the pillars.
+  const pillars = await getPillars();
   res.render('public/home', {
     title: 'Solomon Rise & Care Association | Solomon Islands nonprofit',
     description:
       'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,
-    headline,
-    businesses,
   });
 });
 
-router.get('/about', async (req, res) => {
+router.get('/about', (req, res) => {
   res.render('public/about', {
-    crumbs: [{ name: 'About', path: '/about' }],
-    title: 'About | Solomon Rise & Care Association',
+    crumbs: [{ name: 'Our mission', path: '/about' }],
+    title: 'Our mission | Solomon Rise & Care Association',
     description: 'Who SRCA is, how it started in 2025, who leads it, its legal status and its partners.',
-    // The timeline is built from project start dates so it stays current.
-    projects: await db('projects').orderBy('start_date'),
   });
 });
 
@@ -100,7 +99,7 @@ router.get('/our-work/:slug', async (req, res, next) => {
     pillar,
     projects,
     asOf: headline.asOf,
-    figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: headline[f.key] })),
+    figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: f.value ?? headline[f.key] })),
     rateNote:
       pillar.slug === 'education'
         ? `Tuition is paid in Solomon Islands dollars and shown here at ${results.SBD_PER_USD} to 1 US dollar.`
@@ -148,7 +147,7 @@ router.get('/accountability', (req, res) => {
   res.render('public/accountability', {
     crumbs: [{ name: 'Accountability', path: '/accountability' }],
     title: 'Accountability | Solomon Rise & Care Association',
-    description: 'Where SRCA money goes, its annual reports and its governance documents.',
+    description: 'How SRCA is registered and funded, how it reports and approves spending, and who governs it.',
   });
 });
 

@@ -34,7 +34,7 @@ PHOTOS = {
     'field-officers': ('Field Officers.JPG', [480, 800], 66),
     'office-team': ('Office Team.HEIC', [480, 960, 1400], 64),
     'founders': ('Corey & Janis - 1.JPG', [480, 900], 66),
-    'village-visit': ('EC204BE1-A513-4E1D-B9CA-C657BDBD2599.JPG', [480, 960], 64),
+    'village-visit': ('EC204BE1-A513-4E1D-B9CA-C657BDBD2599.JPG', [480, 960, 1200, 1600], 64),
 }
 
 
