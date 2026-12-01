@@ -351,7 +351,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .hp { position: absolute; left: -9999px; } /* honeypot for spam bots */
 [hidden] { display: none !important; }
 .contact-list { list-style: none; margin: var(--s3) 0; padding: 0; }
-.contact-list li { padding: 12px 0; border-top: 1px solid var(--rule); }
+.contact-list li { padding: var(--s1) 0; border-top: 1px solid var(--rule); }
 .contact-list span { display: block; font-size: 0.875rem; color: var(--slate); }
 
 /* ---------- Footer ---------- */
@@ -431,3 +431,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
    top padding clears the fixed header, so this cancels the page-wide
    scroll-padding and the header turns solid straight away. */
 #vision { scroll-margin-top: calc(-1 * (var(--header) + 16px)); }
+
+/* The contact page keeps the site's font sizes but less space around them,
+   so the details and each form step fit on a laptop screen without scrolling. */
+.section--compact { padding: var(--s4) 0 var(--s6); }
+.section--compact .lead { margin-bottom: var(--s2); }
+.section--compact h2 { margin-top: 0; }
+.section--compact .contact-list { margin: var(--s2) 0 0; }
