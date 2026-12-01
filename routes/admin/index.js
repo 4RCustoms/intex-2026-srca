@@ -75,5 +75,8 @@ router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
 // Why: Give authenticated staff a route for consent records on public photos and stories.
 router.use('/admin/consent', require('./consent')); // Why: Keep media permission actions inside the private admin area.
 
+// Pages, blog posts and their editor.
+router.use('/admin', require('./cms'));
+
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.

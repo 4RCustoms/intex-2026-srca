@@ -1,0 +1,29 @@
+<%- include('../../partials/top') %>
+<link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
+<p class="admin-eyebrow">Staff workspace</p>
+<h1>Add <%= kind.one %></h1>
+<% if (errors.length) { %><p class="ed-error" role="alert"><%= errors[0].message %></p><% } %>
+<form class="ed-new" method="post" action="<%= kind.base %>/new">
+  <label for="new-title">Title</label>
+  <p class="admin-help" id="new-title-help">The name of the <%= kind.one %>. You can change it later.</p>
+  <input id="new-title" name="title" maxlength="160" required aria-describedby="new-title-help" value="<%= values.title %>">
+
+  <% if (templates) { %>
+    <fieldset class="ed-templates">
+      <legend>Choose a starting point</legend>
+      <% Object.entries(templates).forEach(([key, t]) => { %>
+        <label class="ed-template">
+          <input type="radio" name="template" value="<%= key %>"<% if (values.template === key) { %> checked<% } %>>
+          <span class="ed-template__name"><%= t.label %></span>
+          <span class="ed-template__hint"><%= t.hint %></span>
+        </label>
+      <% }) %>
+    </fieldset>
+  <% } %>
+
+  <div class="ed-actions">
+    <button class="button ed-big" type="submit">Create <%= kind.one %></button>
+    <a class="ed-link-button" href="<%= kind.base %>">Cancel</a>
+  </div>
+</form>
+<%- include('../../partials/bottom') %>
