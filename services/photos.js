@@ -25,7 +25,10 @@ const photos = {
   'field-officers': { w: 800, h: 1067, widths: [480, 800], alt: 'Two SRCA field officers in blue uniform shirts' },
   'office-team': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'The SRCA office team, about seventeen people, gathered in their Honiara office' },
   founders: { w: 900, h: 1200, widths: [480, 900], alt: 'Corey and Janis Lindley with children and families beside a rainwater tank' },
-  'village-visit': { w: 960, h: 720, widths: [480, 960], alt: 'A group of villagers and visitors standing in front of a thatched house' },
+  // Cut out of its photo (transparent background) by tools/photos/cutout.swift
+  // for the home mission panel, not by build.py.
+  'girl-baby-cutout': { w: 560, h: 1024, widths: [560], alt: 'A smiling girl holding a sleeping baby' },
+  'village-visit': { w: 1600, h: 1200, widths: [480, 960, 1200, 1600], alt: 'A group of villagers and visitors standing in front of a thatched house' },
 };
 
 // The lead photo for each area of work, by pillar slug.
@@ -35,4 +38,14 @@ const forPillar = {
   'job-creation': ['work-crew', 'laying-pipe', 'business-class'],
 };
 
-module.exports = { photos, forPillar };
+// A photo for each business card, by business slug. Both businesses are
+// pilots that have not started, so there are no photos of them yet. These are
+// existing SRCA photos that fit the work, and the card labels them
+// "Illustrative" so no one reads them as the business itself. Replace with a
+// real photo (and drop the label) once the pilot is running.
+const forBusiness = {
+  'cafe-shave-ice-shop': { name: 'business-class', illustrative: true },
+  'farming-and-gardens': { name: 'village-visit', illustrative: true },
+};
+
+module.exports = { photos, forPillar, forBusiness };

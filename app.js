@@ -8,7 +8,7 @@ const db = require('./db/knex'); // Load only the authenticated account into req
 const { randomBytes } = require('node:crypto'); // Create disposable development-only session secrets without weakening production.
 const org = require('./services/org');
 const seo = require('./services/seo');
-const { photos, forPillar } = require('./services/photos');
+const { photos, forPillar, forBusiness } = require('./services/photos');
 const programs = require('./services/programs');
 
 const app = express();
@@ -85,6 +85,7 @@ app.use((req, res, next) => {
   res.locals.seo = seo;
   res.locals.photos = photos;
   res.locals.pillarPhotos = forPillar;
+  res.locals.businessPhotos = forBusiness;
   res.locals.programs = programs;
   res.locals.googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
   res.locals.bingVerification = process.env.BING_SITE_VERIFICATION;
@@ -95,6 +96,7 @@ app.use((req, res, next) => {
   res.locals.formatDate = (d) =>
     new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   res.locals.formatNumber = (n) => Number(n || 0).toLocaleString('en-US');
+  res.locals.titleCase = require('./services/titleCase'); // headings are title case (see services/titleCase.js)
   next();
 });
 
