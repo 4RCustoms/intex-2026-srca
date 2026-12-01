@@ -45,6 +45,7 @@
 <%# Why: Keep optional region information editable. %><label for="contact-region">State or region</label><input id="contact-region" name="state_region" maxlength="60" value="<%= inquiry.state_region || '' %>">
 <%# Why: Make the contact edit action clear. %><button class="button admin-submit" type="submit">Save contact</button>
 <%# Why: Close the contact edit form. %></form><% } %>
+<%# Why: Open the reply page, where staff read and send the email. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><p><a class="button" href="/admin/inquiries/<%= inquiry.inquiry_id %>/reply">Reply by email</a></p><% } %>
 <%# Why: Let an editor reversibly archive an active inquiry. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/archive" method="post"><button class="crm-archive-button" type="submit">Archive inquiry</button></form><% } %>
 <%# Why: Finish the contact and archive controls. %></aside>
 <%# Why: Create separate workspace panels for private notes and additional contacts. %></div>

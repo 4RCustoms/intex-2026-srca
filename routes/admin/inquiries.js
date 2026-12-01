@@ -3,11 +3,12 @@ const express = require('express'); // Reuse the app's existing router and reque
 const db = require('../../db/knex'); // Read and write inquiry details through Knex parameters.
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
-const { sendOwnerNotice } = require('../../services/email'); // Why: Email a newly assigned owner.
+const { sendOwnerNotice, deliver } = require('../../services/email');
+const replyDraft = require('../../services/replyDraft'); // Why: AI first drafts that staff edit before sending. // Why: Email a newly assigned owner.
 const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
 const router = express.Router(); // Mount these routes below the authenticated admin prefix.
 const statuses = { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner_donor: 'Partner/Donor', closed: 'Closed' }; // Match the existing database enum and Trello wording.
-const auditLabels = { crm_inquiry_updated: 'Inquiry updated', crm_contact_updated: 'Main contact updated', crm_inquiry_archived: 'Inquiry archived', crm_inquiry_restored: 'Inquiry restored', crm_note_added: 'Staff note added', crm_note_updated: 'Staff note updated', crm_note_archived: 'Staff note archived', crm_note_restored: 'Staff note restored', crm_contact_added: 'Additional contact added', crm_additional_contact_updated: 'Additional contact updated', crm_additional_contact_archived: 'Additional contact archived', crm_additional_contact_restored: 'Additional contact restored' }; // Why: Show clear staff-facing labels for recorded CRM actions.
+const auditLabels = { crm_inquiry_updated: 'Inquiry updated', crm_contact_updated: 'Main contact updated', crm_inquiry_archived: 'Inquiry archived', crm_inquiry_restored: 'Inquiry restored', crm_reply_sent: 'Reply emailed', crm_note_added: 'Staff note added', crm_note_updated: 'Staff note updated', crm_note_archived: 'Staff note archived', crm_note_restored: 'Staff note restored', crm_contact_added: 'Additional contact added', crm_additional_contact_updated: 'Additional contact updated', crm_additional_contact_archived: 'Additional contact archived', crm_additional_contact_restored: 'Additional contact restored' }; // Why: Show clear staff-facing labels for recorded CRM actions.
 const recordId = (value) => /^\d+$/u.test(value || '') && Number.isSafeInteger(Number(value)) ? Number(value) : null; // Reject malformed IDs before querying.
 const filterValue = (value) => typeof value === 'string' ? value : ''; // Why: Ignore arrays and objects supplied through crafted query strings.
 const hasActiveInquiry = async (trx, inquiryId) => Boolean(await trx('inquiries').where({ inquiry_id: inquiryId }).whereNull('archived_at').first('inquiry_id')); // Why: Keep child edits unavailable while their inquiry is archived.
@@ -151,6 +152,51 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
     next(error); // Let the shared error handler record the failure.
   } // Finish updating inquiry status and ownership.
 }); // Finish registering the editor-only status and owner action.
+
+// Reply to the person who wrote. Staff always read and send the text themselves.
+const loadForReply = (inquiryId) => db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').where('i.inquiry_id', inquiryId).whereNull('i.archived_at').select('i.inquiry_id', 'i.inquiry_type', 'i.message', 'c.full_name as contact_name', 'c.email as contact_email').first();
+const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SRCA`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SRCA', body: '', note: '', error: '', ...extra });
+router.get('/:id/reply', requireRole('editor'), async (req, res, next) => {
+  try {
+    const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
+    if (!inquiry) return res.redirect('/admin/inquiries?error=1');
+    showReply(res, inquiry);
+  } catch (error) { next(error); }
+});
+router.post('/:id/draft', requireRole('editor'), async (req, res, next) => {
+  try {
+    const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
+    if (!inquiry) return res.redirect('/admin/inquiries?error=1');
+    if (!replyDraft.available()) return showReply(res, inquiry, { error: 'AI drafting is not switched on.' });
+    try {
+      const body = await replyDraft.draft({ firstName: inquiry.contact_name.split(' ')[0], typeKey: inquiry.inquiry_type, typeLabel: form.INQUIRY_TYPES[inquiry.inquiry_type] || 'Other', message: inquiry.message });
+      return showReply(res, inquiry, { body, note: 'AI draft below. Read it and change anything before sending.' });
+    } catch (err) {
+      console.error('Reply draft failed:', err.statusCode || err.name); // Why: Provider errors can echo the visitor's words.
+      return showReply(res, inquiry, { error: 'The AI draft could not be made. You can write the reply yourself.' });
+    }
+  } catch (error) { next(error); }
+});
+router.post('/:id/reply', requireRole('editor'), async (req, res, next) => {
+  const inquiryId = recordId(req.params.id);
+  const subject = typeof req.body.subject === 'string' ? req.body.subject.replace(/[\r\n]+/g, ' ').trim() : ''; // Why: A subject must never carry header breaks.
+  const body = typeof req.body.body === 'string' ? req.body.body.trim() : '';
+  try {
+    const inquiry = inquiryId && await loadForReply(inquiryId);
+    if (!inquiry) return res.redirect('/admin/inquiries?error=1');
+    if (!subject || subject.length > 150 || !body || body.length > 4000) return showReply(res, inquiry, { subject, body, error: 'Add a subject (up to 150 characters) and a reply (up to 4,000).' });
+    try { await deliver({ to: inquiry.contact_email, subject, text: body }); } catch (err) {
+      console.error(`Reply failed for inquiry ${inquiryId}: ${err.name}`);
+      return showReply(res, inquiry, { subject, body, error: 'The email could not be sent. Your text is kept here; try again.' });
+    }
+    await db.transaction(async (trx) => {
+      await trx('inquiry_notes').insert({ inquiry_id: inquiryId, author_user_id: req.staffUser.staff_user_id, body: `Emailed a reply to ${inquiry.contact_email}:\n\n${body}` }); // Why: Keep what was sent with the record.
+      await trx('inquiries').where({ inquiry_id: inquiryId, status: 'new' }).update({ status: 'contacted' }); // Why: A reply means first contact has happened.
+      await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_reply_sent', target_type: 'inquiry', target_key: String(inquiryId), details: {} });
+    });
+    res.redirect(`/admin/inquiries/${inquiryId}?saved=1`);
+  } catch (error) { next(error); }
+});
 
 // Why: Edit shared submitter details without changing the original inquiry history.
 router.post('/:id/contact', requireRole('editor'), async (req, res, next) => { // Why: Let editors and admins correct a contact record from its inquiry.
