@@ -481,7 +481,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 4px var(--s3); align-content: flex-start; }
 .site-footer a { color: var(--white); padding: 6px 0; }
 .site-footer a:hover { color: var(--sun); }
-.site-footer__note { margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid #35616B; max-width: none; }
+/* Small print, sized to fit one line on a laptop; it wraps on narrower screens. */
+.site-footer__note { margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid #35616B; max-width: none; font-size: 0.75rem; }
 
 /* ---------- Scroll reveal ----------
    site.js adds "reveal" to things below the first screen and "is-in" when
@@ -566,4 +567,24 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .site-nav { display: block; }
   .site-header__cta { display: inline-block; padding: 13px 22px; }
   .menu-button, .menu { display: none; }
+}
+
+/* Home intro on wide screens: the group photo sits on the right and the
+   headline on a dark field to its left, so the words no longer cover
+   people's faces. The photo layer stays full size, so the opening circle
+   animation still lines up. */
+@media (min-width: 960px) {
+  .intro__photo { background: var(--ocean); }
+  .intro__photo img { position: absolute; top: 0; right: 0; width: 58%; object-position: 45% 40%; }
+  .intro__photo::after { content: ""; position: absolute; top: 0; bottom: 0; left: 42%; width: 14%; background: linear-gradient(to right, var(--ocean), rgba(18, 60, 70, 0)); }
+  /* Light shading top and bottom keeps the white header links and the photo edge readable. */
+  .intro__scrim { background: linear-gradient(to bottom, rgba(8, 32, 38, 0.55), rgba(8, 32, 38, 0) 22%, rgba(8, 32, 38, 0) 60%, rgba(8, 32, 38, 0.6)); }
+}
+/* On smaller laptops the photo takes a little less width and the headline
+   steps down a size, so the two still don't overlap. */
+@media (min-width: 960px) and (max-width: 1199px) {
+  .intro__photo img { width: 50%; }
+  .intro__photo::after { left: 50%; width: 10%; }
+  .intro__answer h1 { font-size: 3.5rem; }
+  .intro__answer .lead { max-width: 26ch; }
 }
