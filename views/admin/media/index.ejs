@@ -1,0 +1,77 @@
+<%# The media library. Plain words for beginners; viewers see the grid, editors also get the upload box and the edit and delete controls. %>
+<%- include('../../partials/top') %>
+<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<h1>Media library</h1>
+<p class="admin-lead">Photos you can add to pages and blog posts. Each photo is made smaller automatically, and the place it was taken is removed.</p>
+
+<% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
+<% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+
+<% if (canEdit) { %>
+<form class="media-upload" method="post" action="/admin/media/upload" enctype="multipart/form-data">
+  <h2>Upload a photo</h2>
+  <label class="media-drop" for="media-file">
+    <span class="media-drop__big">Choose a photo</span>
+    <span class="media-drop__small">JPEG, PNG or WebP, up to <%= maxMb %> MB</span>
+    <input id="media-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
+  </label>
+  <label for="media-alt">Describe the photo for people who can't see it</label>
+  <input id="media-alt" name="alt_text" maxlength="200" required value="<%= values.alt_text || '' %>" aria-describedby="media-alt-help">
+  <p id="media-alt-help" class="media-help">One short sentence, for example "Two women filling a water tank beside a house." Screen readers read this aloud.</p>
+  <label class="media-check" for="media-people">
+    <input id="media-people" type="checkbox" name="shows_people" value="yes"<%= values.shows_people ? ' checked' : '' %>>
+    <span>This photo shows people</span>
+  </label>
+  <p class="media-help">If people can be recognised, the photo stays hidden on the public site until you record their consent. After uploading, use "Record consent" on the photo.</p>
+  <button class="button admin-submit" type="submit">Upload photo</button>
+</form>
+<% } else { %>
+<p class="admin-note">You can look at the library. Ask an editor or admin to upload or change photos.</p>
+<% } %>
+
+<h2 class="media-heading">All photos (<%= photos.length %>)</h2>
+<% if (!photos.length) { %>
+<p>No photos yet.<% if (canEdit) { %> Use the box above to upload the first one.<% } %></p>
+<% } else { %>
+<div class="media-grid">
+<% photos.forEach((p) => { const here = p.media_id === errorId; %>
+  <article class="media-card" id="media-<%= p.media_id %>">
+    <img src="<%= p.thumb %>" alt="<%= p.alt_text %>" width="480" height="<%= Math.round(480 * p.height / p.width) %>" loading="lazy" decoding="async">
+    <div class="media-card__body">
+      <p class="media-card__alt"><%= p.alt_text %></p>
+      <p class="media-meta"><%= p.width %> × <%= p.height %> px · added <%= formatDate(p.created_at) %></p>
+      <% if (p.consentStatus === 'not-needed') { %>
+        <p class="media-status">No people shown. No consent needed.</p>
+      <% } else if (p.consentStatus === 'recorded') { %>
+        <p class="media-status media-status--ok"><strong>Shows people.</strong> Consent recorded.</p>
+        <p><a href="/admin/consent#media-<%= p.media_id %>">View consent record</a></p>
+      <% } else { %>
+        <p class="media-status media-status--warn"><strong>Shows people.</strong> <%= p.consentStatus === 'withdrawn' ? 'Consent was withdrawn.' : 'No consent recorded yet.' %> Hidden on the public site.</p>
+        <p><a class="button" href="/admin/consent#media-<%= p.media_id %>">Record consent for this photo</a></p>
+      <% } %>
+      <% if (canEdit) { %>
+      <details<%= here ? ' open' : '' %>>
+        <summary>Edit description</summary>
+        <form class="consent-form" method="post" action="/admin/media/<%= p.media_id %>/edit">
+          <label for="alt-<%= p.media_id %>">Describe the photo for people who can't see it</label>
+          <input id="alt-<%= p.media_id %>" name="alt_text" maxlength="200" required value="<%= p.alt_text %>">
+          <label class="media-check" for="people-<%= p.media_id %>">
+            <input id="people-<%= p.media_id %>" type="checkbox" name="shows_people" value="yes"<%= p.shows_people ? ' checked' : '' %>>
+            <span>This photo shows people</span>
+          </label>
+          <button class="button admin-submit" type="submit">Save changes</button>
+        </form>
+      </details>
+      <details<%= here ? ' open' : '' %>>
+        <summary>Delete this photo</summary>
+        <p class="media-help">A photo that is still used on a page or post cannot be deleted. This cannot be undone.</p>
+        <form method="post" action="/admin/media/<%= p.media_id %>/delete"><button class="admin-signout" type="submit">Yes, delete this photo</button></form>
+      </details>
+      <% } %>
+    </div>
+  </article>
+<% }); %>
+</div>
+<% } %>
+<p><a href="/admin">Back to admin overview</a></p>
+<%- include('../../partials/bottom') %>

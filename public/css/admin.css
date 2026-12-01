@@ -226,3 +226,30 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
     grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two cards balanced without overflow. */
   } /* Why: Finish the wider consent list. */
 } /* Why: Finish the desktop consent layout. */
+
+/* Media library (views/admin/media). Brand colours and spacing only. */
+.media-upload { display: grid; gap: var(--s1); max-width: 640px; margin-top: var(--s3); padding: var(--s3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--white); }
+.media-upload h2 { margin: 0; }
+.media-upload label { font-weight: 600; }
+.media-upload input[name="alt_text"], .media-card input[name="alt_text"] { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
+/* One big target: the whole box opens the file picker. */
+.media-drop { display: grid; gap: 4px; justify-items: center; padding: var(--s4) var(--s2); border: 2px dashed var(--teal); border-radius: var(--radius); background: var(--sky); text-align: center; cursor: pointer; }
+.media-drop__big { font-size: 1.5rem; font-weight: 600; }
+.media-drop__small { color: var(--slate); font-weight: 400; }
+.media-drop input { max-width: 100%; margin-top: var(--s1); }
+.media-check { display: flex; align-items: center; gap: var(--s1); min-height: 44px; }
+.media-check input { width: 24px; height: 24px; flex-shrink: 0; margin: 0; }
+.media-help, .media-meta { margin: 0; color: var(--slate); font-size: 0.95rem; }
+.media-heading { margin-top: var(--s4); }
+.media-grid { display: grid; gap: var(--s2); }
+.media-card { min-width: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--white); overflow-wrap: anywhere; }
+.media-card img { display: block; width: 100%; height: auto; background: var(--sky); }
+.media-card__body { display: grid; gap: var(--s1); padding: var(--s2); }
+.media-card__body p { margin: 0; }
+.media-card__alt { font-weight: 600; }
+.media-status { padding: var(--s1); background: var(--sky); }
+.media-status--ok { border-left: 4px solid var(--teal); }
+.media-status--warn { border-left: 4px solid var(--error); background: var(--sand); }
+.media-card summary { min-height: 44px; padding: 10px 0; color: var(--teal); font-weight: 600; cursor: pointer; }
+@media (min-width: 600px) { .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

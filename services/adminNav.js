@@ -36,6 +36,7 @@ const NAV = [
     role: 'viewer', // Why: Let every staff role review consent and let editors update it.
     built: true, // Why: Replace the placeholder for this specific consent task.
   }, // Why: Finish the consent navigation entry.
+  { group: 'Work Queues', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
   {
     group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: false,
     plan: {
