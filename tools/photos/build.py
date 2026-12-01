@@ -25,7 +25,6 @@ PHOTOS = {
     'water-tank-sink': ('Water Tank - 3.JPG', [480, 960, 1400], 64),
     'water-tank-crew': ('IMG_8955.HEIC', [480, 960], 64),
     'wash-station': ('WASH Station.JPG', [480, 800], 64),
-    'new-bathroom': ('New Bathroom.HEIC', [480, 800], 64),
     'home-before': ('Home Repair - Before.JPG', [480, 900], 64),
     'home-after': ('Home Repair - After.JPG', [480, 900], 68),
     'home-construction': ('Home Construction.JPG', [480, 800], 64),

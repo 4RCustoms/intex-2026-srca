@@ -16,7 +16,6 @@ const photos = {
   'water-tank-sink': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'Two women standing beside a new rainwater tank and concrete washing sink' },
   'water-tank-crew': { w: 960, h: 720, widths: [480, 960], alt: 'Four members of a work crew standing in front of a rainwater tank they installed' },
   'wash-station': { w: 800, h: 1067, widths: [480, 800], alt: 'Three people beside a large blue water tank and a concrete washing station' },
-  'new-bathroom': { w: 800, h: 1067, widths: [480, 800], alt: 'A newly built bathroom with a toilet and tiled floor' },
   'home-before': { w: 900, h: 675, widths: [480, 900], alt: 'A small house with rusted, buckled iron walls before repair' },
   'home-after': { w: 900, h: 675, widths: [480, 900], alt: 'A rebuilt house on stilts with blue walls and a red veranda' },
   'home-construction': { w: 800, h: 1067, widths: [480, 800], alt: 'The timber frame of a new house under construction' },
@@ -32,7 +31,7 @@ const photos = {
 // The lead photo for each area of work, by pillar slug.
 const forPillar = {
   education: ['school-uniforms', 'classroom'],
-  'basic-needs': ['water-tank-sink', 'wash-station', 'new-bathroom', 'home-construction'],
+  'basic-needs': ['water-tank-sink', 'wash-station', 'home-construction'],
   'job-creation': ['work-crew', 'laying-pipe', 'business-class'],
 };
 
