@@ -4,19 +4,37 @@ const db = require('../../db/knex');
 const results = require('../../services/results');
 const form = require('../../services/inquiryForm');
 const map = require('../../services/map');
+const sources = require('../../services/sources');
 
 const router = express.Router();
 
 const getPillars = () => db('pillars').orderBy('sort_order');
+
+// Which headline figures each pillar page shows. Jobs and businesses mean
+// nothing on the Education page, so each pillar shows only its own results.
+// Keys are fields of results.headline().
+const pillarFigures = {
+  education: [
+    { label: 'Students enrolled', key: 'studentsEnrolled' },
+    // The currency goes in the label because the counting animation in
+    // site.js reads the number from the figure's text.
+    { label: 'Tuition paid (US dollars)', key: 'tuitionPaidUsd' },
+  ],
+  'basic-needs': [{ label: 'People served', key: 'peopleServed' }],
+  'job-creation': [
+    { label: 'People employed', key: 'peopleEmployed' },
+    { label: 'Businesses running', key: 'businesses' },
+  ],
+};
 
 // ---------- Pages ----------
 
 router.get('/', async (req, res) => {
   const [pillars, headline, businesses] = await Promise.all([getPillars(), results.headline(), results.businesses()]);
   res.render('public/home', {
-    title: 'Solomon Rise & Care Association | Jobs, clean water and education in the Solomon Islands',
+    title: 'Solomon Rise & Care Association | Solomon Islands nonprofit',
     description:
-      'Solomon Rise & Care Association (SR&C) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
+      'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,
     headline,
     businesses,
@@ -25,8 +43,9 @@ router.get('/', async (req, res) => {
 
 router.get('/about', async (req, res) => {
   res.render('public/about', {
+    crumbs: [{ name: 'About', path: '/about' }],
     title: 'About | Solomon Rise & Care Association',
-    description: 'Who SR&C is, how it started in 2025, who leads it, its legal status and its partners.',
+    description: 'Who SRCA is, how it started in 2025, who leads it, its legal status and its partners.',
     // The timeline is built from project start dates so it stays current.
     projects: await db('projects').orderBy('start_date'),
   });
@@ -34,8 +53,9 @@ router.get('/about', async (req, res) => {
 
 router.get('/our-work', async (req, res) => {
   res.render('public/work', {
+    crumbs: [{ name: 'Our work', path: '/our-work' }],
     title: 'Our work | Solomon Rise & Care Association',
-    description: 'The three areas SR&C works in: education, basic human needs, and job creation.',
+    description: 'The three areas SRCA works in: education, basic human needs, and job creation.',
     pillars: await getPillars(),
   });
 });
@@ -48,18 +68,26 @@ router.get('/our-work/:slug', async (req, res, next) => {
     results.headline(pillar.pillar_id),
   ]);
   res.render('public/pillar', {
+    crumbs: [{ name: 'Our work', path: '/our-work' }, { name: pillar.name, path: `/our-work/${pillar.slug}` }],
     title: `${pillar.name} | Solomon Rise & Care Association`,
     description: pillar.summary,
     pillar,
     projects,
-    headline,
+    asOf: headline.asOf,
+    figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: headline[f.key] })),
+    rateNote:
+      pillar.slug === 'education'
+        ? `Tuition is paid in Solomon Islands dollars and shown here at ${results.SBD_PER_USD} to 1 US dollar.`
+        : null,
+    sources: sources[pillar.slug] || [],
   });
 });
 
 router.get('/businesses', async (req, res) => {
   res.render('public/businesses', {
+    crumbs: [{ name: 'Our businesses', path: '/businesses' }],
     title: 'Our businesses | Solomon Rise & Care Association',
-    description: 'The small businesses SR&C runs to create jobs, with people employed and start dates.',
+    description: 'The small businesses SRCA runs to create jobs, with people employed and start dates.',
     businesses: await results.businesses(),
   });
 });
@@ -68,6 +96,7 @@ router.get('/businesses/:slug', async (req, res, next) => {
   const business = (await results.businesses()).find((b) => b.slug === req.params.slug);
   if (!business) return next();
   res.render('public/business', {
+    crumbs: [{ name: 'Our businesses', path: '/businesses' }, { name: business.name, path: `/businesses/${business.slug}` }],
     title: `${business.name} | Solomon Rise & Care Association`,
     description: business.description,
     business,
@@ -77,8 +106,9 @@ router.get('/businesses/:slug', async (req, res, next) => {
 router.get('/impact-map', async (req, res) => {
   const places = (await results.mapPlaces()).map((place) => ({ ...place, point: map.toPoint(place.latitude, place.longitude) }));
   res.render('public/impact-map', {
+    crumbs: [{ name: 'Impact map', path: '/impact-map' }],
     title: 'Impact map | Solomon Rise & Care Association',
-    description: 'Where SR&C projects and businesses are in the Solomon Islands, with results from approved field reports.',
+    description: 'Where SRCA projects and businesses are in the Solomon Islands, with results from approved field reports.',
     places,
     mapSize: { width: map.WIDTH, height: map.HEIGHT },
   });
@@ -86,8 +116,9 @@ router.get('/impact-map', async (req, res) => {
 
 router.get('/accountability', (req, res) => {
   res.render('public/accountability', {
+    crumbs: [{ name: 'Accountability', path: '/accountability' }],
     title: 'Accountability | Solomon Rise & Care Association',
-    description: 'Where SR&C money goes, its annual reports and its governance documents.',
+    description: 'Where SRCA money goes, its annual reports and its governance documents.',
   });
 });
 
@@ -99,23 +130,26 @@ router.get('/university-projects', async (req, res) => {
     .select('u.*', 'pl.name as pillar_name', 'p.name as project_name')
     .orderBy('u.posted_on', 'desc');
   res.render('public/university-projects', {
+    crumbs: [{ name: 'Get involved', path: '/get-involved' }, { name: 'University projects', path: '/university-projects' }],
     title: 'University project board | Solomon Rise & Care Association',
-    description: 'Open problems from SR&C field work that university student teams can apply to solve.',
+    description: 'Open problems from SRCA field work that university student teams can apply to solve.',
     problems,
   });
 });
 
 router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', {
+    crumbs: [{ name: 'Get involved', path: '/get-involved' }],
     title: 'Get involved | Solomon Rise & Care Association',
-    description: 'How donors, universities and businesses can work with SR&C.',
+    description: 'How donors, universities and businesses can work with SRCA.',
   });
 });
 
 router.get('/privacy', (req, res) => {
   res.render('public/privacy', {
+    crumbs: [{ name: 'Privacy', path: '/privacy' }],
     title: 'Privacy | Solomon Rise & Care Association',
-    description: 'What information SR&C collects through this site and how it is used.',
+    description: 'What information SRCA collects through this site and how it is used.',
   });
 });
 
@@ -123,8 +157,9 @@ router.get('/privacy', (req, res) => {
 
 async function renderContact(res, values, errors = {}) {
   res.status(Object.keys(errors).length ? 422 : 200).render('public/contact', {
+    crumbs: [{ name: 'Contact', path: '/contact' }],
     title: 'Contact | Solomon Rise & Care Association',
-    description: 'Send SR&C an inquiry about giving, partnering or volunteering.',
+    description: 'Send SRCA an inquiry about giving, partnering or volunteering.',
     pillars: await getPillars(),
     form,
     values,
@@ -239,7 +274,7 @@ router.get('/contact/thanks', (req, res) => {
     description: 'Your message was received.',
     noindex: true,
     heading: 'Thank you. We have your message.',
-    body: 'A member of SR&C staff will reply by email within five working days.',
+    body: 'A member of SRCA staff will reply by email within five working days.',
   });
 });
 
@@ -247,7 +282,9 @@ router.get('/contact/thanks', (req, res) => {
 
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(
-    ['User-agent: *', 'Disallow: /admin', 'Disallow: /field', 'Disallow: /login', `Sitemap: ${res.locals.siteUrl}/sitemap.xml`].join('\n')
+    // Staff areas are kept out of search. Everything public stays open to all
+    // crawlers, including AI search tools, so SRCA can be found there too.
+    ['User-agent: *', 'Disallow: /admin', 'Disallow: /field', 'Disallow: /login', 'Disallow: /contact/thanks', '', `Sitemap: ${res.locals.siteUrl}/sitemap.xml`].join('\n')
   );
 });
 
@@ -272,7 +309,13 @@ router.get('/sitemap.xml', async (req, res) => {
     '/contact',
     '/privacy',
   ];
-  const urls = paths.map((p) => `  <url><loc>${res.locals.siteUrl}${p}</loc></url>`).join('\n');
+  // lastmod tells crawlers when to come back. Public numbers change whenever
+  // a field entry is approved, so the newest approval date is used.
+  const latest = await db('field_entries').where('review_status', 'approved').max({ d: 'entry_date' }).first();
+  const lastmod = latest.d ? new Date(latest.d).toISOString().slice(0, 10) : null;
+  const urls = paths
+    .map((p) => `  <url><loc>${res.locals.siteUrl}${p}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`)
+    .join('\n');
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`
   );

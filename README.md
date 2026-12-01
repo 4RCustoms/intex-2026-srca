@@ -1,6 +1,6 @@
-# SR&C website (INTEX Fall 2026)
+# SRCA website (INTEX Fall 2026)
 
-One web app for Solomon Rise & Care Association (SR&C): a public site for donors and partners, a staff admin area, and an offline field app for staff in the Solomon Islands.
+One web app for Solomon Rise & Care Association (SRCA): a public site for donors and partners, a staff admin area, and an offline field app for staff in the Solomon Islands.
 
 **Due:** Thu Dec 3, 11:59 PM. **Presentation:** Fri Dec 4.
 **Domain:** solomonrise.org
@@ -9,15 +9,17 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 ## Status
 
-**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), inquiry form saving to PostgreSQL, headline results calculated from approved field entries, sitemap, robots.txt, organization schema.
+**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), inquiry form saving to PostgreSQL, headline results calculated from approved field entries, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
 
-**Not built yet:** login and roles, CRM screens, field app, review queue, page editor, email, AI features, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. Photos, the home page film and all projects and figures are placeholders or sample data.
+**Real content now in the site** (from SRCA's company profile, founders bio, photos and logo, received 30 Nov): vision, mission, values, programs, who SRCA serves, founders, funding and oversight, legal registration, office address, phones and email. Projects, businesses and all figures are still sample data.
+
+**Not built yet:** login and roles, CRM screens, field app, review queue, page editor, email, AI features, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The home page film is a placeholder.
 
 Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
 
 ## The client
 
-SR&C is a charitable association in the Solomon Islands, founded in 2025, about 115 employees, no web presence. It works on three pillars: education, basic human needs (clean water, shelter), and job creation. For jobs, it starts small businesses and hires community members so they learn to hold a job before running a business themselves.
+SRCA is a charitable association in the Solomon Islands, founded in 2025, about 115 employees, no web presence. It works on three pillars: education, basic human needs (clean water, shelter), and job creation. For jobs, it starts small businesses and hires community members so they learn to hold a job before running a business themselves.
 
 We cannot ask the client questions this week. Anything we do not know is sample data and is labeled as sample data.
 
@@ -28,8 +30,8 @@ We cannot ask the client questions this week. Anything we do not know is sample 
 | Individual donors | Mission, results, a named person to contact | Phone and desktop, mostly US |
 | Institutional funders | Results, governance, a way to submit a proposal | Desktop; they read closely |
 | Partners (universities, NGOs, businesses) | Results, partner list, a way to propose an idea | Phone and desktop |
-| SR&C board and staff (US) | Manage inquiries, publish updates and results | Desktop, good internet |
-| SR&C field staff | Record results, photos and stories | Cheap, low-storage Android phones, sometimes shared; little or no data outside Honiara |
+| SRCA board and staff (US) | Manage inquiries, publish updates and results | Desktop, good internet |
+| SRCA field staff | Record results, photos and stories | Cheap, low-storage Android phones, sometimes shared; little or no data outside Honiara |
 
 ## Team
 
@@ -48,7 +50,7 @@ Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/202
 - **Stack is what IS 403 taught:** Node, Express, EJS, Knex, PostgreSQL. No React, Next.js or Tailwind, so every team member can explain every part.
 - **No WordPress.** The classes require PostgreSQL and our own code. Staff edit pages through a draft/publish editor in admin instead. WordPress stays in the build-vs-buy comparison for the presentation.
 - **Hosting:** AWS Elastic Beanstalk, load balanced across two Availability Zones, PostgreSQL on RDS, credentials from Secrets Manager, HTTPS with HTTP redirect, VPC outside 10.10.0.0/16.
-- **Short name is "SR&C".** English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
+- **Short name is "SRCA".** The team first chose "SR&C"; SRCA's own company profile and letterhead use "SRCA", so the site follows the client. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
 - **Running cost target:** under $200 a month.
 - **Search goal:** the site shows up on Google for "Solomon Rise and Care Association" by Friday. Bing is the fallback.
 
@@ -88,7 +90,7 @@ Everything in the client's wishlist is marked "build". Work goes in this order s
 - Field acceptance test: 10 entries with photos in airplane mode, reconnect, all 10 appear in admin, none lost, none duplicated.
 - Public numbers are calculated from approved field entries and show an as-of date. Nobody types a result into a page.
 - WCAG 2.2 AA.
-- A person approves every AI output before it leaves SR&C. No beneficiary personal information and no photos without consent go to an AI service.
+- A person approves every AI output before it leaves SRCA. No beneficiary personal information and no photos without consent go to an AI service.
 
 ## Folders
 
@@ -113,7 +115,7 @@ One owner per folder (owners are assigned in Trello). Do not edit another owner'
 - Which AI service and whose key
 - Which external API satisfies IS 403
 - Who writes the 30 sample inquiries (a person, not the model being tested)
-- Whether a public, indexed site under SR&C's name needs a "student prototype" note. Until answered, the footer carries one.
+- Whether a public, indexed site under SRCA's name needs a "student prototype" note. Until answered, the footer carries one.
 - This repo is private on a free account, so GitHub cannot enforce the pull-request rule. Follow it anyway.
 
 ## How we work

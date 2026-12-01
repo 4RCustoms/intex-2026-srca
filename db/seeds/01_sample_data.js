@@ -65,8 +65,11 @@ exports.seed = async (knex) => {
     entry('guadalcanal-school-kits', 'story', '2026-11-12', { note: 'Kits handed out at three schools before the new term.' }),
     entry('malaita-rain-tanks', 'people_served', '2026-10-14', { people_served: 215 }),
     entry('guadalcanal-school-kits', 'people_served', '2026-11-18', { people_served: 128 }),
+    entry('guadalcanal-school-kits', 'school_report', '2026-07-24', { students_enrolled: 112, tuition_paid: 33600 }),
+    entry('guadalcanal-school-kits', 'school_report', '2026-11-18', { students_enrolled: 128, tuition_paid: 38400 }),
     // Pending entries must NOT appear in public numbers. This row proves it.
     entry('guadalcanal-school-kits', 'people_served', '2026-11-29', { people_served: 999 }, 'pending'),
+    entry('guadalcanal-school-kits', 'school_report', '2026-11-29', { students_enrolled: 999, tuition_paid: 999999 }, 'pending'),
   ]);
 
   await knex('university_problems').insert([

@@ -1,6 +1,10 @@
 require('dotenv').config();
 const path = require('path');
 const express = require('express');
+const org = require('./services/org');
+const seo = require('./services/seo');
+const { photos, forPillar } = require('./services/photos');
+const programs = require('./services/programs');
 
 const app = express();
 const SITE_URL = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
@@ -19,8 +23,34 @@ const staticMaxAge = process.env.NODE_ENV === 'production' ? '7d' : 0;
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 
+// One address for the site. The load balancer, the default Beanstalk URL and
+// "www." all reach this app; Google should only ever see SITE_URL, or it
+// splits the site's ranking across copies. Only active when CANONICAL_HOST
+// is set (production), so localhost keeps working.
+const CANONICAL_HOST = process.env.CANONICAL_HOST;
+app.use((req, res, next) => {
+  // The load balancer's health check must get a 200 from any host name.
+  if (!CANONICAL_HOST || req.path === '/health' || req.hostname === CANONICAL_HOST) return next();
+  res.redirect(301, `https://${CANONICAL_HOST}${req.originalUrl}`);
+});
+
+app.get('/health', (req, res) => res.type('text/plain').send('ok'));
+
+// Added to CSS and JS links (?v=...). Browsers cache those files for a week,
+// so each deploy needs a new address or visitors keep the old styles. The
+// server's start time changes on every deploy.
+const ASSET_VERSION = Date.now().toString(36);
+
 // Values every template needs.
 app.use((req, res, next) => {
+  res.locals.assetVersion = ASSET_VERSION;
+  res.locals.org = org;
+  res.locals.seo = seo;
+  res.locals.photos = photos;
+  res.locals.pillarPhotos = forPillar;
+  res.locals.programs = programs;
+  res.locals.googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
+  res.locals.bingVerification = process.env.BING_SITE_VERIFICATION;
   res.locals.siteUrl = SITE_URL;
   res.locals.currentPath = req.path;
   res.locals.canonical = SITE_URL + (req.path === '/' ? '/' : req.path.replace(/\/$/, ''));
@@ -56,4 +86,4 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`SR&C site running on port ${port}`));
+app.listen(port, () => console.log(`SRCA site running on port ${port}`));

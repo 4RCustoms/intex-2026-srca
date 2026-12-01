@@ -1,0 +1,15 @@
+<%# Visible breadcrumb trail. The same list feeds the BreadcrumbList schema in
+    top.ejs, so what people see and what Google reads always match.
+    It reads `crumbs` set by the route. Pass tone: 'photo' inside a photo header. %>
+<% if (locals.crumbs && crumbs.length) { %>
+<nav class="crumbs<%= locals.tone === 'photo' ? ' crumbs--photo' : '' %>" aria-label="Breadcrumb">
+  <div class="wrap">
+    <ol>
+      <li><a href="/">Home</a></li>
+      <% crumbs.forEach((crumb, i) => { %>
+      <li><% if (i === crumbs.length - 1) { %><span aria-current="page"><%= crumb.name %></span><% } else { %><a href="<%= crumb.path %>"><%= crumb.name %></a><% } %></li>
+      <% }) %>
+    </ol>
+  </div>
+</nav>
+<% } %>
