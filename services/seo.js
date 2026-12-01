@@ -69,12 +69,45 @@ function breadcrumbList(siteUrl, crumbs) {
   };
 }
 
+// A blog post from the editor. Fields that are not known are left out
+// rather than guessed. With no named author the organization is the author.
+function blogPosting(siteUrl, post) {
+  const data = {
+    '@type': 'BlogPosting',
+    headline: post.headline,
+    description: post.description,
+    url: siteUrl + post.path,
+    mainEntityOfPage: siteUrl + post.path,
+    datePublished: post.datePublished && new Date(post.datePublished).toISOString(),
+    dateModified: post.dateModified && new Date(post.dateModified).toISOString(),
+    author: post.author ? { '@type': 'Person', name: post.author } : { '@type': 'NGO', '@id': `${siteUrl}/#organization`, name: org.name },
+    publisher: { '@type': 'NGO', '@id': `${siteUrl}/#organization`, name: org.name },
+  };
+  if (post.image) data.image = post.image;
+  return data;
+}
+
+// Questions and answers from a page's FAQ blocks, in one FAQPage.
+function faqPage(items) {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  };
+}
+
 // Everything for one page, as a single JSON-LD graph.
 //  - Home: organization + website.
 //  - Any other page: breadcrumbs, linked to the organization.
-function graphFor({ siteUrl, path, crumbs = [] }) {
+//  - Editor posts add `posting`; editor pages with FAQ blocks add `faq`.
+function graphFor({ siteUrl, path, crumbs = [], posting = null, faq = [] }) {
   const items = path === '/' ? [organization(siteUrl), website(siteUrl)] : [breadcrumbList(siteUrl, crumbs)];
+  if (posting) items.push(blogPosting(siteUrl, posting));
+  if (faq.length) items.push(faqPage(faq));
   return { '@context': 'https://schema.org', '@graph': items };
 }
 
-module.exports = { organization, website, breadcrumbList, graphFor };
+module.exports = { organization, website, breadcrumbList, blogPosting, faqPage, graphFor };

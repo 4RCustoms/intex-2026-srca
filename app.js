@@ -100,6 +100,7 @@ app.use((req, res, next) => {
 
 app.use('/', require('./routes/admin')); // Register staff routes before public fallbacks so login and admin paths resolve.
 app.use('/', require('./routes/public'));
+app.use('/', require('./routes/public/cms')); // Why: Editor-made pages come after every built-in page, so a built-in address always wins.
 
 app.use((req, res) => {
   res.status(404).render('public/message', {

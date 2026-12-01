@@ -1,0 +1,19 @@
+<%- include('../partials/top', { overHero: false }) %>
+<% if (preview) { %><%- include('../blocks/_preview') %><% } %>
+<% const photo = media[entry.featured_media_id]; const when = entry.published_at || entry.created_at; %>
+<%# The post's own title is the h1, so the blocks below never start a photo header. %>
+<section class="cms cms-title">
+  <div class="wrap">
+    <% if (entry.categories.length) { %>
+    <p class="badge"><% entry.categories.forEach((c, i) => { %><% if (i) { %> · <% } %><a href="/blog/category/<%= c.slug %>"><%= c.name %></a><% }) %></p>
+    <% } %>
+    <h1><%= entry.title %></h1>
+    <p class="cms-meta"><% if (entry.author_name) { %>By <%= entry.author_name %> · <% } %><time datetime="<%= new Date(when).toISOString() %>"><%= formatDate(when) %></time></p>
+    <% if (photo) { %>
+    <figure class="cms-figure cms-figure--wide"><div class="shot shot--wide"><%- include('../blocks/_img', { m: photo, sizes: '(min-width: 1200px) 1160px, 100vw' }) %></div></figure>
+    <% } %>
+  </div>
+</section>
+<%- include('../blocks/_list') %>
+<section class="cms"><div class="wrap"><a class="arrow" href="/blog">All posts</a></div></section>
+<%- include('../partials/bottom') %>

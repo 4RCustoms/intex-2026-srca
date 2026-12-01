@@ -1,0 +1,6 @@
+<%# Draws every block of a page or post in order. Each block's template is
+    views/blocks/<type>.ejs. Only the first block of a page can be the photo
+    header; any later hero becomes a smaller banner, so a page has one h1. %>
+<% blocks.forEach((block, index) => { %>
+<%- include('./' + block.type, { block, d: block.data, isHero: heroFirst && index === 0 }) %>
+<% }) %>

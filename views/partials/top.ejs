@@ -8,7 +8,9 @@
   <% if (locals.noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= canonical %>"><% } %>
   <%# Link previews on Facebook, X, LinkedIn, WhatsApp and iMessage. A page can
       pass its own shareImage; otherwise the site-wide one is used. %>
-  <% const shareImage = siteUrl + (locals.shareImage || '/img/share/link-preview.jpg'); %>
+  <%# Editor photos may live on another host (a full address); built-in images are paths on this site. %>
+  <% const shareSrc = locals.shareImage || '/img/share/link-preview.jpg'; %>
+  <% const shareImage = /^https?:\/\//i.test(shareSrc) ? shareSrc : siteUrl + shareSrc; %>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en">
   <meta property="og:site_name" content="<%= org.name %>">
