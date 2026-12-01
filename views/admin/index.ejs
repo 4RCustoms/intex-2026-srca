@@ -13,6 +13,8 @@
   <%# Why: Show pending field reviews as another meaningful staff metric. %>
   <article class="admin-metric"><h2>Field entries to review</h2><p class="admin-number"><%= formatNumber(metrics.pendingEntries) %></p></article>
 </section>
+<%# Why: Give every signed-in staff role a direct path from the overview to the CRM queue. %>
+<p><a class="button" href="/admin/inquiries">Open inquiries</a></p>
 <%# Why: Explain that other staff workspaces will appear as their Trello cards are completed. %>
 <p class="admin-note">More staff workspaces are being added to this admin area.</p>
 <%# Why: Close the shared document without public footer content or scripts. %>

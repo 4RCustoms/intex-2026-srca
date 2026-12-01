@@ -76,5 +76,8 @@ router.get('/admin', staffAuth.requireRole('viewer'), async (req, res, next) => 
   } // Finish building the admin overview or reporting its database error.
 }); // Finish the protected dashboard route registration.
 
+// Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
+router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
+
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.
