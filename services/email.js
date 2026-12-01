@@ -88,4 +88,32 @@ async function sendInquiryEmails(inquiry, typeLabel) {
   }
 }
 
-module.exports = { sendInquiryEmails };
+// Tell a staff member an inquiry has been given to them. The message names the
+// inquiry and links to it but leaves out the visitor's words and address, so
+// nothing private sits in a staff inbox. Never throws: a failed notice must
+// not undo the assignment that was just saved.
+async function sendOwnerNotice(owner, inquiry, assignedBy) {
+  const base = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
+  const link = `${base}/admin/inquiries/${inquiry.inquiry_id}`;
+  try {
+    await deliver({
+      to: owner.email,
+      subject: 'An SRCA inquiry was assigned to you',
+      text:
+        `Hello ${owner.full_name},
+
+` +
+        `${assignedBy} assigned inquiry #${inquiry.inquiry_id} to you. Please reply to the person within five working days of when it arrived.
+
+` +
+        `Open it in the staff site: ${link}
+
+` +
+        'Solomon Rise & Care Association',
+    });
+  } catch (err) {
+    console.error(`Owner notice failed for inquiry ${inquiry.inquiry_id}${PRODUCTION ? `: ${err.name}` : ':'}`, PRODUCTION ? '' : err);
+  }
+}
+
+module.exports = { sendInquiryEmails, sendOwnerNotice, deliver };

@@ -127,6 +127,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
+- Built: when an editor assigns an inquiry to another staff member, `sendOwnerNotice` emails them a link (no visitor details). Links use `PUBLIC_BASE_URL`.
 - Built: `services/email.js` sends an auto-reply and a notice to the `STAFF_NOTIFY_EMAIL` inbox from `POST /contact`. A failed email is logged and does not lose the inquiry.
 - **Real sending uses AWS SES** (`@aws-sdk/client-sesv2`). It is off until `EMAIL_PROVIDER=ses` is set together with `AWS_REGION` and an `EMAIL_FROM` address that SES has verified. Otherwise `deliver()` writes the message to the server log (only the subject, in production), so local work needs no AWS account. A missing setting is reported once at start-up and never stops the site or an inquiry being saved.
 - SES uses the credentials of the server's AWS role, so there is no key to store. To turn it on in production, IS 404 needs to: verify the sender domain or address in SES in the same region, set SPF, DKIM and DMARC for `solomonrise.org`, ask AWS to move SES out of the sandbox (until then it only delivers to verified addresses), give the Beanstalk instance role `ses:SendEmail`, and set the three variables above on the environment.
