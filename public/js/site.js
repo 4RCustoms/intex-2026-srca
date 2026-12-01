@@ -159,10 +159,12 @@ if (motionOK && 'IntersectionObserver' in window) {
       const el = entry.target;
       const end = Number(el.textContent.replace(/[^0-9]/g, ''));
       if (!end) return;
+      // Keep whatever follows the digits (600+, 61%, 156th) while it counts up.
+      const suffix = el.textContent.trim().replace(/^[^0-9]*[0-9,]+/, '');
       const started = performance.now();
       const step = (now) => {
         const t = clamp((now - started) / 1400);
-        el.textContent = Math.round(end * (1 - Math.pow(1 - t, 3))).toLocaleString('en-US');
+        el.textContent = Math.round(end * (1 - Math.pow(1 - t, 3))).toLocaleString('en-US') + suffix;
         if (t < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -480,3 +482,79 @@ if (gmapFigure && gmapData) {
   script.onerror = restoreDrawing;
   document.head.append(script);
 }
+
+// ---------- About page: core values carousel ----------
+// The slides are a scroll-snap row, so swiping and the trackpad already work.
+// This wires the arrows and dots to it and keeps them in step with the row.
+document.querySelectorAll('[data-carousel]').forEach((carousel) => {
+  const track = carousel.querySelector('.carousel__track');
+  const slides = [...track.children];
+  const dots = [...carousel.querySelectorAll('[data-carousel-dot]')];
+  const prev = carousel.querySelector('[data-carousel-prev]');
+  const next = carousel.querySelector('[data-carousel-next]');
+  let current = 0;
+
+  const show = (i) => {
+    const n = Math.max(0, Math.min(slides.length - 1, i));
+    track.scrollTo({ left: slides[n].offsetLeft - track.offsetLeft, behavior: motionOK ? 'smooth' : 'auto' });
+  };
+  const mark = (i) => {
+    current = i;
+    dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+  };
+
+  prev.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  dots.forEach((d, k) => d.addEventListener('click', () => show(k)));
+  // Left and right arrow keys move one slide when the row has focus.
+  track.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      show(current + (e.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  // Whichever slide fills the row after a swipe or click becomes current.
+  let timer;
+  track.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => mark(Math.round(track.scrollLeft / track.clientWidth)), 60);
+  });
+
+  mark(0);
+  carousel.classList.add('is-ready');
+});
+
+// ---------- About page: history timeline ----------
+// Each point is a tab. Without this script every story is shown in a list.
+document.querySelectorAll('[data-history]').forEach((history) => {
+  const tabs = [...history.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
+
+  const select = (i, focus) => {
+    tabs.forEach((t, k) => {
+      const on = k === i;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      panels[k].hidden = !on;
+    });
+    // Keep the chosen point in view when the line scrolls on small screens.
+    const line = tabs[i].closest('.history__line');
+    const li = tabs[i].parentElement;
+    line.scrollTo({ left: li.offsetLeft - (line.clientWidth - li.offsetWidth) / 2, behavior: motionOK ? 'smooth' : 'auto' });
+    if (focus) tabs[i].focus({ preventScroll: true });
+  };
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(i));
+    tab.addEventListener('keydown', (e) => {
+      const moves = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (!(e.key in moves)) return;
+      e.preventDefault();
+      select((moves[e.key] + tabs.length) % tabs.length, true);
+    });
+  });
+
+  select(0);
+});

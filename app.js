@@ -95,6 +95,7 @@ app.use((req, res, next) => {
   res.locals.formatDate = (d) =>
     new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   res.locals.formatNumber = (n) => Number(n || 0).toLocaleString('en-US');
+  res.locals.titleCase = require('./services/titleCase'); // headings are title case (see services/titleCase.js)
   next();
 });
 

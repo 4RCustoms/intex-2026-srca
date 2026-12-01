@@ -3,8 +3,7 @@
   <% items.forEach((item) => { %>
   <li class="card">
     <<%= level %>>
-      <% if (item.kind === 'business') { %><a href="/businesses/<%= item.slug %>"><%= item.name %></a><% } else { %><%= item.name %><% } %>
-      <% if (item.is_sample) { %><span class="tag">Sample</span><% } %>
+      <% if (item.kind === 'business') { %><a href="/businesses/<%= item.slug %>"><%= titleCase(item.name) %></a><% } else { %><%= titleCase(item.name) %><% } %>
     </<%= level %>>
     <p><%= item.description %></p>
     <p class="card__meta"><%= item.province %> · since <%= formatDate(item.start_date) %><% if (item.employees != null) { %> · <strong><%= item.employees %> employed</strong><% } %><% if (item.costsCovered != null) { %> · covers <%= item.costsCovered %>% of its costs<% } %></p>

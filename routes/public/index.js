@@ -52,24 +52,21 @@ router.get('/stories', async (req, res) => { // Why: Give approved stories a pub
 // ---------- Pages ----------
 
 router.get('/', async (req, res) => {
-  const [pillars, headline, businesses] = await Promise.all([getPillars(), results.headline(), results.businesses()]);
+  // Home shows SRCA's fixed program totals, so it needs only the pillars.
+  const pillars = await getPillars();
   res.render('public/home', {
     title: 'Solomon Rise & Care Association | Solomon Islands nonprofit',
     description:
       'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,
-    headline,
-    businesses,
   });
 });
 
-router.get('/about', async (req, res) => {
+router.get('/about', (req, res) => {
   res.render('public/about', {
     crumbs: [{ name: 'About', path: '/about' }],
     title: 'About | Solomon Rise & Care Association',
     description: 'Who SRCA is, how it started in 2025, who leads it, its legal status and its partners.',
-    // The timeline is built from project start dates so it stays current.
-    projects: await db('projects').orderBy('start_date'),
   });
 });
 
