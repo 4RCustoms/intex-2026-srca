@@ -373,10 +373,10 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio__photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); margin-bottom: var(--s2); }
 .place-bio__note { color: var(--slate); }
 .place-bio .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); background: var(--sky); margin: var(--s2) 0 0; padding: 10px 0; }
-.place-bio .facts div { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0 var(--s2); border-bottom: 0; border-left: 1px solid var(--rule); }
+.place-bio .facts div { flex-direction: column; justify-content: flex-start; align-items: center; text-align: center; gap: 2px; padding: 0 var(--s2); border-bottom: 0; border-left: 1px solid var(--rule); }
 .place-bio .facts div:first-child { border-left: 0; }
 .place-bio .facts dt { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
-.place-bio .facts dd { text-align: left; font-size: 0.9375rem; }
+.place-bio .facts dd { text-align: center; font-size: 0.9375rem; }
 @media (min-width: 960px) {
   /* The map is capped by height, so extra width goes to the panel instead. */
   .impact { grid-template-columns: 3fr 2fr; align-items: start; }
