@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SR&C admin prototype</title>
+<!-- Throwaway prototype to test flow. All people, numbers and text are Sample. Colors and type come from BRAND_GUIDE.md. -->
+<style>
+:root{--ocean:#153C48;--teal:#177A70;--sun:#E0A23C;--lagoon:#2FB5A6;--sky:#DDF3F0;--sand:#FFF4DC;--slate:#4A5E64;--rule:#BFDCD8;--error:#A92D3B;--radius:16px;
+--display:"Baloo 2","Trebuchet MS",sans-serif;--body:"Nunito","Trebuchet MS",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:400 16px/1.5 var(--body);color:var(--ocean);background:#fff}
+h1,h2,h3{font-family:var(--display);margin:0 0 8px;line-height:1.2}h1{font-size:1.6rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
+p{margin:0 0 8px}a{color:var(--teal);font-weight:700}
+:focus-visible{outline:3px solid var(--ocean);outline-offset:2px}
+button,select,input,textarea{font:inherit;color:inherit}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--slate);border-radius:8px;background:#fff}
+textarea{min-height:110px}
+.btn{display:inline-block;width:auto;border:0;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer;background:var(--sun);color:var(--ocean)}
+.btn--ghost{background:#fff;border:1px solid var(--ocean)}
+.btn--danger{background:#fff;border:1px solid var(--error);color:var(--error)}
+.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:700;background:var(--sand)}
+.badge--late{background:var(--error);color:#fff}.badge--ok{background:var(--sky)}
+.muted{color:var(--slate)}
+.sample{font-size:.8rem;color:var(--slate)}
+/* shell */
+#app{display:none;min-height:100vh}
+#app.on{display:flex}
+nav{width:220px;background:var(--ocean);color:#fff;padding:16px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+nav .brand{font:700 1.2rem var(--display);margin-bottom:12px}
+nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between}
+nav a[aria-current=page]{background:var(--teal)}
+nav .count{background:var(--sun);color:var(--ocean);border-radius:999px;padding:0 8px;font-size:.85rem}
+nav .who{margin-top:auto;font-size:.9rem}
+nav .who select{margin-top:4px}
+main{flex:1;padding:24px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:16px 0}
+.tile{background:var(--sky);border-radius:var(--radius);padding:16px;text-decoration:none;color:var(--ocean);display:block}
+.tile b{display:block;font:700 2rem var(--display)}
+.tile--late{background:var(--sand)}
+.panel{border:1px solid var(--rule);border-radius:var(--radius);padding:16px;margin:16px 0;background:#fff}
+.split{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px}
+.list{border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
+.row{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--rule);padding:10px 14px;cursor:pointer}
+.row[aria-pressed=true]{background:var(--sky)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.filters select{width:auto}
+.toast{position:sticky;bottom:12px;background:var(--ocean);color:#fff;border-radius:999px;padding:8px 18px;display:inline-block;margin-top:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule)}
+.view{display:none}.view.on{display:block}
+.hint{background:var(--sand);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:8px 0}
+.field-error{color:var(--error);font-weight:700}
+/* login */
+#login{max-width:400px;margin:48px auto;padding:0 16px}
+@media(max-width:800px){#app.on{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}nav .who{margin:0}.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>SR&amp;C staff sign in</h1>
+  <p class="muted">Prototype. Any email works, and any 6-digit code. Pick a role to see what that person sees.</p>
+  <form id="login-form" novalidate>
+    <div id="step-1">
+      <label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="name@example.org">
+      <label for="role-pick">Sign in as</label>
+      <select id="role-pick"><option value="admin">Admin</option><option value="editor">Editor</option><option value="viewer">Viewer</option></select>
+      <p id="login-err" class="field-error" role="alert"></p>
+      <button class="btn" type="submit">Continue</button>
+    </div>
+    <div id="step-2" hidden>
+      <p>Enter the 6-digit code from your authenticator app.</p>
+      <label for="code">Code</label><input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+      <p id="code-err" class="field-error" role="alert"></p>
+      <button class="btn" type="submit">Sign in</button>
+      <p class="hint">Prototype: any 6 digits work.</p>
+    </div>
+  </form>
+</section>
+
+<div id="app">
+  <nav aria-label="Admin">
+    <div class="brand">SR&amp;C admin</div>
+    <a href="#today" data-v="today">Today</a>
+    <a href="#inquiries" data-v="inquiries">Inquiries <span class="count" id="n-inq"></span></a>
+    <a href="#review" data-v="review">Review queue <span class="count" id="n-rev"></span></a>
+    <a href="#pages" data-v="pages">Pages and consent <span class="count" id="n-pg"></span></a>
+    <a href="#audit" data-v="audit">Audit log</a>
+    <div class="who"><span id="who"></span><br><button class="btn btn--ghost" id="logout" style="margin-top:8px">Sign out</button></div>
+  </nav>
+  <main>
+    <p class="sample">All names, numbers and messages here are Sample.</p>
+
+    <section id="v-today" class="view">
+      <h1>Today</h1>
+      <p class="muted">Three queues need a person. Nothing else is waiting.</p>
+      <div class="tiles" id="tiles"></div>
+      <div class="panel"><h2>Needs action first</h2><div id="urgent"></div></div>
+      <div class="panel"><h2>Headline numbers</h2>
+        <p>Calculated from approved field entries only. As of <span id="asof"></span>.</p>
+        <table><tbody id="numbers"></tbody></table></div>
+    </section>
+
+    <section id="v-inquiries" class="view">
+      <h1>Inquiries</h1>
+      <div class="filters">
+        <label class="muted" style="margin:0;align-self:center" for="f-status">Status</label>
+        <select id="f-status"><option value="">All</option><option>New</option><option>Contacted</option><option>In conversation</option><option>Partner/Donor</option><option>Closed</option></select>
+        <label class="muted" style="margin:0;align-self:center" for="f-type">Type</label>
+        <select id="f-type"><option value="">All</option><option>Donor</option><option>Funder</option><option>University</option><option>Business</option><option>Volunteer</option></select>
+        <label class="muted" style="margin:0;align-self:center" for="f-owner">Owner</label>
+        <select id="f-owner"><option value="">All</option><option>Unassigned</option><option>Sample staff A</option><option>Sample staff B</option></select>
+        <button class="btn btn--ghost" id="export" type="button">Export CSV</button>
+      </div>
+      <div class="split">
+        <div class="list" id="inq-list" role="list"></div>
+        <div class="panel" id="inq-detail" style="margin:0"></div>
+      </div>
+    </section>
+
+    <section id="v-review" class="view">
+      <h1>Review queue</h1>
+      <p class="muted">Field entries stay off the public site until someone approves them.</p>
+      <div id="entries"></div>
+    </section>
+
+    <section id="v-pages" class="view">
+      <h1>Pages and consent</h1>
+      <div class="split">
+        <div class="panel" style="margin:0">
+          <h2>Edit a page</h2>
+          <label for="page-pick">Page</label>
+          <select id="page-pick"><option>About: history</option><option>Our work: education</option></select>
+          <label for="page-text">Text</label><textarea id="page-text"></textarea>
+          <p><button class="btn btn--ghost" id="save-draft" type="button">Save draft</button>
+          <button class="btn" id="publish" type="button">Publish</button></p>
+          <p id="draft-state" class="muted"></p>
+          <h3>Version history</h3><ul id="history"></ul>
+        </div>
+        <div class="panel" style="margin:0">
+          <h2>Consent records</h2>
+          <p class="muted">Withdrawing an item removes it from the public site.</p>
+          <div id="consents"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-audit" class="view">
+      <h1>Audit log</h1><p class="muted">Every publish, approval, withdrawal and export.</p>
+      <div class="panel"><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody id="audit-rows"></tbody></table></div>
+    </section>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+  </main>
+</div>
+
+<script>
+// Sample state. A real build reads these from PostgreSQL.
+const S = {
+  user: null,
+  inquiries: [
+    {id:1,name:'Sample Donor One',type:'Donor',status:'New',owner:'Unassigned',days:6,pillar:'Education',support:'Funding',msg:'Sample message: I would like to sponsor school fees for a few students. Who can I talk to?',notes:[],contacts:[],draft:''},
+    {id:2,name:'Sample University Team',type:'University',status:'Contacted',owner:'Sample staff A',days:2,pillar:'Jobs',support:'Student projects',msg:'Sample message: Our class can build a small inventory tool. How do we apply?',notes:['Sample note: sent the project board link.'],contacts:['Sample Professor, prof@example.edu'],draft:''},
+    {id:3,name:'Sample Foundation',type:'Funder',status:'In conversation',owner:'Sample staff B',days:1,pillar:'Basic needs',support:'Funding',msg:'Sample message: We fund clean water work. Please send your governance documents.',notes:[],contacts:[],draft:''},
+    {id:4,name:'Sample Business Owner',type:'Business',status:'New',owner:'Unassigned',days:0,pillar:'Jobs',support:'Expertise',msg:'Sample message: We can offer a few hours of bookkeeping mentoring a month.',notes:[],contacts:[],draft:''}
+  ],
+  entries: [
+    {id:'e1',kind:'Visit',project:'Sample WASH station, Honiara',who:'Sample field officer',note:'Sample note: tank installed, family trained.',photos:2,consent:'Recorded'},
+    {id:'e2',kind:'People served',project:'Sample school fees round',who:'Sample field officer',note:'Sample note: 40 students paid.',photos:0,consent:'Not needed'},
+    {id:'e3',kind:'Business metrics',project:'Sample cafe pilot',who:'Sample field officer',note:'Sample note: 4 staff, revenue 900, costs 1,100.',photos:1,consent:'Missing'}
+  ],
+  approved: 12,
+  pageText: {'About: history':'Sample text. SR&C was founded in 2025 by a couple serving a mission in the Solomon Islands.','Our work: education':'Sample text. SR&C helps families pay school fees and keeps children in school.'},
+  draft: {}, history: {'About: history':['v2, Sample editor, 28 Nov','v1, Sample editor, 20 Nov'],'Our work: education':['v1, Sample editor, 20 Nov']},
+  consents: [{id:'c1',item:'Photo: water tank crew',by:'Sample guardian',on:'12 Nov',live:true},{id:'c2',item:'Story: school uniforms',by:'Sample parent',on:'14 Nov',live:true}],
+  audit: [['1 Dec 09:10','Sample admin','Exported CRM to CSV']],
+  sel: 1
+};
+const $ = (s) => document.querySelector(s);
+const can = (a) => ({viewer:[],editor:['edit','review'],admin:['edit','review','export']}[S.user.role].includes(a));
+const log = (what) => { S.audit.unshift([new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), S.user.role, what]); };
+const toast = (m) => { const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,3500); };
+const esc = (s) => String(s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const noAccess = () => toast('Your role cannot do this. Ask an editor or admin.');
+
+// Login: step 1 email, step 2 MFA code
+$('#login-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!$('#step-2').hidden) {
+    if (!/^\d{6}$/.test($('#code').value)) { $('#code-err').textContent='Enter the 6 digits from your app.'; return; }
+    S.user = {email:$('#email').value, role:$('#role-pick').value};
+    $('#login').style.display='none'; $('#app').classList.add('on');
+    $('#who').textContent = S.user.email + ' (' + S.user.role + ')';
+    route(); return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#email').value)) { $('#login-err').textContent='Enter an email address like name@example.org.'; return; }
+  $('#step-1').hidden=true; $('#step-2').hidden=false; $('#code').focus();
+});
+$('#logout').addEventListener('click', () => location.reload());
+
+// Routing
+function route() {
+  if (!S.user) return;
+  const v = (location.hash || '#today').slice(1);
+  document.querySelectorAll('.view').forEach((x) => x.classList.toggle('on', x.id==='v-'+v));
+  document.querySelectorAll('nav a[data-v]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.v===v) || a.removeAttribute('aria-current'));
+  document.querySelectorAll('nav a[data-v]').forEach((a) => { if (a.dataset.v===v) a.setAttribute('aria-current','page'); });
+  render();
+}
+addEventListener('hashchange', route);
+
+const overdue = (i) => i.days >= 5 && i.status === 'New';
+function render() {
+  const late = S.inquiries.filter(overdue).length, fresh = S.inquiries.filter((i)=>i.status==='New').length;
+  $('#n-inq').textContent = fresh; $('#n-rev').textContent = S.entries.length;
+  $('#n-pg').textContent = Object.keys(S.draft).length || '';
+  $('#tiles').innerHTML =
+    `<a class="tile" href="#inquiries"><b>${fresh}</b>New inquiries</a>
+     <a class="tile tile--late" href="#inquiries"><b>${late}</b>No reply after 5 working days</a>
+     <a class="tile" href="#review"><b>${S.entries.length}</b>Field entries to review</a>
+     <a class="tile" href="#pages"><b>${Object.keys(S.draft).length}</b>Drafts to publish</a>`;
+  $('#urgent').innerHTML = (late ? S.inquiries.filter(overdue).map((i)=>`<p><span class="badge badge--late">Overdue</span> ${esc(i.name)}, ${i.days} days with no reply. <a href="#inquiries" data-open="${i.id}">Open</a></p>`).join('') : '') +
+    (S.entries.length ? `<p><span class="badge">Waiting</span> ${S.entries.length} field entries are not on the public site yet. <a href="#review">Review</a></p>` : '<p>Nothing urgent.</p>');
+  $('#asof').textContent = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  $('#numbers').innerHTML = `<tr><td>Approved field entries</td><td><b>${S.approved}</b></td></tr><tr><td>Pending review</td><td><b>${S.entries.length}</b></td></tr>`;
+  renderInquiries(); renderEntries(); renderPages(); renderConsents();
+  $('#audit-rows').innerHTML = S.audit.map((r)=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+}
+document.addEventListener('click', (e) => { const a=e.target.closest('[data-open]'); if (a) S.sel=+a.dataset.open; });
+
+// Inquiries: list + detail
+['#f-status','#f-type','#f-owner'].forEach((s)=>document.addEventListener('change',(e)=>{ if(e.target.matches(s)) renderInquiries(); }));
+function renderInquiries() {
+  const f = {status:$('#f-status').value,type:$('#f-type').value,owner:$('#f-owner').value};
+  const rows = S.inquiries.filter((i)=>(!f.status||i.status===f.status)&&(!f.type||i.type===f.type)&&(!f.owner||i.owner===f.owner));
+  $('#inq-list').innerHTML = rows.length ? rows.map((i)=>`<button class="row" role="listitem" aria-pressed="${i.id===S.sel}" data-id="${i.id}"><b>${esc(i.name)}</b>${overdue(i)?' <span class="badge badge--late">Overdue</span>':''}<br><span class="muted">${i.type} · ${i.status} · ${i.owner}</span></button>`).join('') : '<p style="padding:14px">No inquiries match these filters.</p>';
+  const i = S.inquiries.find((x)=>x.id===S.sel);
+  if (!i) { $('#inq-detail').innerHTML='<p>Choose an inquiry from the list.</p>'; return; }
+  const opt = (arr,v)=>arr.map((o)=>`<option${o===v?' selected':''}>${o}</option>`).join('');
+  $('#inq-detail').innerHTML = `
+    <h2>${esc(i.name)}</h2><p class="muted">${i.type} · ${i.pillar} · offers ${i.support} · ${i.days} days ago</p>
+    <p>${esc(i.msg)}</p>
+    <label for="d-status">Status</label><select id="d-status">${opt(['New','Contacted','In conversation','Partner/Donor','Closed'],i.status)}</select>
+    <label for="d-owner">Owner</label><select id="d-owner">${opt(['Unassigned','Sample staff A','Sample staff B'],i.owner)}</select>
+    <h3 style="margin-top:16px">Notes</h3>${i.notes.map((n)=>`<p>${esc(n)}</p>`).join('')||'<p class="muted">No notes yet.</p>'}
+    <label for="d-note">Add a note</label><input id="d-note"><p><button class="btn btn--ghost" id="add-note" type="button">Add note</button></p>
+    <h3>Other contacts at this organization</h3>${i.contacts.map((n)=>`<p>${esc(n)}</p>`).join('')||'<p class="muted">None yet.</p>'}
+    <label for="d-contact">Add a contact</label><input id="d-contact" placeholder="Name, email"><p><button class="btn btn--ghost" id="add-contact" type="button">Add contact</button></p>
+    <h3>Reply</h3>
+    <p><button class="btn btn--ghost" id="draft" type="button">Draft a reply</button></p>
+    <label for="d-reply">Reply (edit before sending)</label><textarea id="d-reply">${esc(i.draft)}</textarea>
+    <p class="hint">Drafts are suggestions. Nothing is sent until you press Send reply.</p>
+    <p><button class="btn" id="send" type="button">Send reply</button></p>`;
+}
+document.addEventListener('click', (e) => {
+  const row = e.target.closest('#inq-list .row'); if (row) { S.sel=+row.dataset.id; renderInquiries(); return; }
+  const i = S.inquiries.find((x)=>x.id===S.sel); const id = e.target.id;
+  if (id==='add-note'&&i) { if(!can('edit')) return noAccess(); const v=$('#d-note').value.trim(); if(!v) return toast('Write a note first.'); i.notes.push(v); log('Added a note to inquiry '+i.id); renderInquiries(); }
+  if (id==='add-contact'&&i) { if(!can('edit')) return noAccess(); const v=$('#d-contact').value.trim(); if(!v) return toast('Enter a name and email first.'); i.contacts.push(v); renderInquiries(); }
+  if (id==='draft'&&i) { i.draft=`Hello ${i.name},\n\nThank you for writing to SR&C. [Sample draft: answers the question above in two or three lines.]\n\nSR&C`; renderInquiries(); toast('Draft added. Edit it, then send.'); }
+  if (id==='send'&&i) { if(!can('edit')) return noAccess(); if(!$('#d-reply').value.trim()) return toast('Write or draft a reply first.'); i.status='Contacted'; i.days=0; i.draft=''; log('Sent a reply on inquiry '+i.id); toast('Reply sent. Status is now Contacted.'); render(); }
+  if (id==='export') { if(!can('export')) return toast('Only admins can export the CRM.'); log('Exported CRM to CSV'); toast('CSV downloaded. This was recorded in the audit log.'); render(); }
+});
+document.addEventListener('change', (e) => {
+  const i = S.inquiries.find((x)=>x.id===S.sel);
+  if (e.target.id==='d-status'&&i) { if(!can('edit')){ noAccess(); return renderInquiries(); } i.status=e.target.value; render(); }
+  if (e.target.id==='d-owner'&&i) { if(!can('edit')){ noAccess(); return renderInquiries(); } i.owner=e.target.value; render(); }
+});
+
+// Review queue
+function renderEntries() {
+  $('#entries').innerHTML = S.entries.length ? S.entries.map((en)=>`<div class="panel"><h3>${en.kind}: ${esc(en.project)}</h3>
+    <p class="muted">${esc(en.who)} · ${en.photos} photos · Consent: ${en.consent}</p><p>${esc(en.note)}</p>
+    ${en.consent==='Missing'?'<p class="field-error">Photo consent is missing. Reject or ask the field officer to add it.</p>':''}
+    <button class="btn" data-approve="${en.id}" type="button">Approve entry</button> <button class="btn btn--danger" data-reject="${en.id}" type="button">Reject entry</button></div>`).join('') : '<div class="panel"><h2>Queue is empty</h2><p>New field entries appear here after they sync.</p></div>';
+}
+document.addEventListener('click', (e) => {
+  const a=e.target.dataset.approve, r=e.target.dataset.reject; if(!a&&!r) return;
+  if(!can('review')) return noAccess();
+  const en=S.entries.find((x)=>x.id===(a||r));
+  if (a && en.consent==='Missing') return toast('Cannot approve: photo consent is missing.');
+  S.entries=S.entries.filter((x)=>x!==en);
+  if (a) { S.approved++; log('Approved entry: '+en.project); toast('Approved. Public numbers now include it.'); } else { log('Rejected entry: '+en.project); toast('Rejected. It stays off the public site.'); }
+  render();
+});
+
+// Pages: draft, publish, history
+function renderPages() {
+  const p=$('#page-pick').value;
+  if (document.activeElement!==$('#page-text')) $('#page-text').value = S.draft[p] ?? S.pageText[p];
+  $('#draft-state').textContent = S.draft[p] !== undefined ? 'Draft saved. Not live yet.' : 'Live version shown.';
+  $('#history').innerHTML = (S.history[p]||[]).map((h)=>`<li>${esc(h)}</li>`).join('');
+}
+$('#page-pick').addEventListener('change', () => { $('#page-text').blur(); renderPages(); });
+$('#save-draft').addEventListener('click', () => { if(!can('edit')) return noAccess(); S.draft[$('#page-pick').value]=$('#page-text').value; log('Saved a draft of '+$('#page-pick').value); toast('Draft saved.'); render(); });
+$('#publish').addEventListener('click', () => {
+  if(!can('edit')) return noAccess(); const p=$('#page-pick').value; const t=$('#page-text').value.trim();
+  if(!t) return toast('The page cannot be empty.');
+  S.pageText[p]=t; delete S.draft[p]; S.history[p].unshift('v'+(S.history[p].length+1)+', '+S.user.role+', today'); log('Published '+p); toast('Published. The public page shows the new text.'); render();
+});
+function renderConsents() {
+  $('#consents').innerHTML = S.consents.map((c)=>`<p><b>${esc(c.item)}</b> ${c.live?'<span class="badge badge--ok">On public site</span>':'<span class="badge">Withdrawn</span>'}<br><span class="muted">Given by ${esc(c.by)} on ${c.on}</span><br>${c.live?`<button class="btn btn--danger" data-withdraw="${c.id}" type="button">Withdraw item</button>`:''}</p>`).join('');
+}
+document.addEventListener('click', (e) => { const w=e.target.dataset.withdraw; if(!w) return; if(!can('edit')) return noAccess();
+  const c=S.consents.find((x)=>x.id===w); c.live=false; log('Withdrew consent item: '+c.item); toast('Withdrawn. It is off the public site.'); render(); });
+</script>
+</body>
+</html>
