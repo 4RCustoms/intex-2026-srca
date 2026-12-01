@@ -1,13 +1,8 @@
-/* Shared by the share-image templates. Same colors and fonts as the site. */
-@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Nunito:wght@400;700&display=block");
+/* Shared by the share-image templates. Same colors and font as the site. */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=block");
 * { box-sizing: border-box; margin: 0; }
-body { width: var(--w); height: var(--h); overflow: hidden; color: #153C48; font-family: "Nunito", sans-serif;
-  background: linear-gradient(#BDE8E3, #E9F6EE 55%, #FFF0CF); position: relative; }
-h1 { font: 700 var(--h1)/1.02 "Baloo 2", sans-serif; letter-spacing: -0.01em; }
-.brand { display: flex; align-items: center; gap: 20px; font: 700 var(--brand)/1.05 "Baloo 2", sans-serif; }
-.brand small { display: block; font: 700 calc(var(--brand) * 0.5) "Nunito", sans-serif; color: #177A70; }
-.brand svg { width: calc(var(--brand) * 1.7); height: auto; flex: none; }
-.pill { display: inline-block; background: #E0A23C; color: #153C48; font-weight: 700; border-radius: 999px; }
-.scene { position: absolute; left: 0; right: 0; bottom: 0; }
-.palm { fill: #153C48; }
-.palm path:first-child { fill: none; stroke: #153C48; stroke-width: 9; stroke-linecap: round; }
+body { width: var(--w); height: var(--h); overflow: hidden; position: relative; background: #123C46; color: #fff; font-family: "Outfit", sans-serif; }
+.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+h1 { font-weight: 500; line-height: 1.04; letter-spacing: -0.02em; }
+h1 span { color: #EBAA3A; }
+.url { display: inline-block; background: #EBAA3A; color: #123C46; font-weight: 600; border-radius: 10px; }

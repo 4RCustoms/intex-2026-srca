@@ -12,9 +12,15 @@
     <div>
       <p class="badge">Contact</p>
       <h1>Send an inquiry</h1>
-      <p class="lead">A member of SR&amp;C staff reads every message and replies by email within five working days.</p>
-      <h2>Who you will hear from</h2>
-      <p>Named contacts will be listed here. <span class="tag">To come</span></p>
+      <p class="lead">A member of SRCA staff reads every message and replies by email within five working days.</p>
+      <h2>SRCA office, Honiara</h2>
+      <ul class="contact-list">
+        <li><span>Visit</span><%= org.address.street %>, <%= org.address.locality %>, <%= org.country %></li>
+        <li><span>Post</span><%= org.address.postal %>, <%= org.country %></li>
+        <li><span>Phone</span><% org.phones.forEach((phone, i) => { %><% if (i) { %> or <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %></li>
+        <li><span>Email</span><a href="mailto:<%= org.email %>"><%= org.email %></a></li>
+      </ul>
+      <p>The name of the staff member who handles inquiries will be added here. <span class="tag">To come</span></p>
     </div>
 
     <form class="form" method="post" action="/contact" novalidate>
@@ -34,7 +40,7 @@
       </div>
 
       <div class="<%= cls('inquiry_type') %>">
-        <label for="inquiry_type">I am contacting SR&amp;C as</label>
+        <label for="inquiry_type">I am contacting SRCA as</label>
         <select id="inquiry_type" name="inquiry_type" required<%- describe('inquiry_type') %>>
           <option value="">Choose one</option>
           <% Object.entries(form.INQUIRY_TYPES).forEach(([value, label]) => { %>
@@ -122,11 +128,11 @@
       </div>
 
       <div class="field">
-        <label class="check"><input type="checkbox" name="newsletter_opt_in"<%= v.newsletter_opt_in ? ' checked' : '' %>> Send me SR&amp;C updates by email</label>
+        <label class="check"><input type="checkbox" name="newsletter_opt_in"<%= v.newsletter_opt_in ? ' checked' : '' %>> Send me SRCA updates by email</label>
       </div>
 
       <div class="<%= cls('consent_to_contact') %>">
-        <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SR&amp;C may store this information and contact me about my inquiry. See the <a href="/privacy">privacy page</a>.</label>
+        <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SRCA may store this information and contact me about my inquiry. See the <a href="/privacy">privacy page</a>.</label>
         <% if (has('consent_to_contact')) { %><p class="error" id="consent_to_contact-error"><%= errors.consent_to_contact %></p><% } %>
       </div>
 

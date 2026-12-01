@@ -41,21 +41,23 @@ Both are private. If you cannot open them, ask your person which Trello card you
 
 - Build what the card says. Do not add features, pages, settings or sections nobody asked for.
 - Follow the build order in the README. Do not start a later group while an earlier one is unfinished unless your person says so.
-- Do not invent facts about SR&C: no made-up people, numbers, partners, quotes or history presented as real. Sample content goes in seed files and is labeled "Sample".
+- Do not invent facts about SRCA: no made-up people, numbers, partners, quotes or history presented as real. Sample content goes in seed files and is labeled "Sample".
 
 ## Writing (site copy, docs, PRs, commit messages)
 
 - Short, specific, plain English. Field staff read English as a second language.
 - Say a thing once. No filler openings, no summaries of what was just said, no marketing adjectives ("empowering", "transformative", "seamless", "robust").
-- Use "SR&C" as the short name. Describe Solomon Islanders as people doing things, never as "beneficiaries" in public copy.
+- Use "SRCA" as the short name (SRCA's own letterhead uses it). Describe Solomon Islanders as people doing things, never as "beneficiaries" in public copy.
 - Buttons are verbs that say what happens: "Send inquiry", "Approve entry".
 
 ## Design
 
-- Colors, fonts, shapes and spacing come only from [BRAND_GUIDE.md](BRAND_GUIDE.md), through the CSS variables in `public/css/site.css`. Do not introduce a color, gradient, shadow style or font that is not there.
-- The look is bright and tropical: water, sun, palms, rounded shapes. Reuse the existing pieces (`views/partials/water.ejs`, `palm.ejs`, `tiles.ejs`, `cards.ejs`, `logo.ejs`) instead of drawing new ones.
-- Admin and field screens use the same colors and fonts but no decoration: staff need speed, not scenery.
-- No default AI look: no purple or blue gradients, no glass effects, no emoji as icons, no vague headline over a stock photo.
+- Colors, the font, shapes, photo rules and motion come only from [BRAND_GUIDE.md](BRAND_GUIDE.md), through the CSS variables in `public/css/site.css`. Do not introduce a color, gradient, shadow style or font that is not there.
+- The public site is photo-led. Use the existing pieces instead of making new ones: `img.ejs` (a real photo), `page-hero.ejs` (photo header), `tiles.ejs`, `cards.ejs`, `results.ejs`, `share.ejs`, `water.ejs`.
+- Photos come only from `services/photos.js`. To add one, add it to `tools/photos/build.py` and run it; never drop an original phone photo into `public/`.
+- Motion is already handled by `public/js/site.js` (scroll reveal, counting numbers). Do not add animation libraries.
+- Admin and field screens use the same colors and font but no photos, no scroll effects and no see-through header: staff need speed.
+- No default AI look: no purple or blue gradients, no glass effects, no emoji as icons, no stock photos.
 - Design for a 360 px wide phone first, then widen. No sideways scroll at 320, 390, 768, 1024, 1440.
 - One primary action per screen.
 

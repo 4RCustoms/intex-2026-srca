@@ -58,7 +58,7 @@ function costsCovered(revenue, costs) {
   return Math.min(100, Math.round((Number(revenue) / Number(costs)) * 100));
 }
 
-// Every SR&C business with its latest approved figures (null until a report
+// Every SRCA business with its latest approved figures (null until a report
 // has been approved).
 async function businesses() {
   const rows = await db('projects as p')

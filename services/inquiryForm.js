@@ -63,7 +63,7 @@ function validate(body, pillarIds) {
   if (!values.consent_to_contact) errors.consent_to_contact = 'We need your consent before we can reply.';
 
   // Only keep answers that apply to this kind of inquiry, so we store no
-  // more than SR&C needs.
+  // more than SRCA needs.
   if (!['donor', 'funder'].includes(values.inquiry_type) || !GIVING_RANGES.includes(values.giving_range)) values.giving_range = '';
   if (values.inquiry_type !== 'university') values.university_program = '';
 

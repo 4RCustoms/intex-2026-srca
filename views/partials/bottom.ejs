@@ -1,17 +1,17 @@
 </main>
 <footer class="site-footer">
-  <%- include('water', { into: '#153C48' }) %>
+  <%- include('water', { into: '#123C46' }) %>
   <div class="site-footer__body">
   <div class="wrap site-footer__row">
-    <%# Name, address and contact (NAP) come from services/org.js so they match
+    <%# Name, address and phone (NAP) come from services/org.js so they match
         the schema and every other page exactly. %>
     <address class="site-footer__nap">
-      <p class="site-footer__name"><%= org.name %></p>
-      <p>A charitable association in the <%= org.country %>, established <%= org.foundingDate %>.</p>
-      <% if (org.address) { %><p><%= org.address.street %>, <%= org.address.locality %>, <%= org.country %></p><% } %>
-      <% if (org.phone) { %><p><a href="tel:<%= org.phone.replace(/\s/g, '') %>"><%= org.phone %></a></p><% } %>
-      <% if (org.email) { %><p><a href="mailto:<%= org.email %>"><%= org.email %></a></p><% } %>
-      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SR&amp;C on Facebook</a></p><% } %>
+      <span class="site-footer__logo" role="img" aria-label="<%= org.name %>"></span>
+      <p class="site-footer__tag"><%= org.tagline %></p>
+      <p><%= org.address.street %><br><%= org.address.locality %>, <%= org.country %><br><%= org.address.postal %></p>
+      <p><% org.phones.forEach((phone, i) => { %><% if (i) { %> · <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %><br>
+        <a href="mailto:<%= org.email %>"><%= org.email %></a></p>
+      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SRCA on Facebook</a></p><% } %>
     </address>
     <nav aria-label="Footer">
       <a href="/our-work">Our work</a>
@@ -26,7 +26,7 @@
     </nav>
   </div>
   <div class="wrap">
-    <p class="site-footer__note">Student prototype built for INTEX 2026. Projects, businesses and figures marked “Sample” are not real data.</p>
+    <p class="site-footer__note">Registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype built for INTEX 2026: projects, businesses and figures marked “Sample” are not real data.</p>
   </div>
   </div>
 </footer>

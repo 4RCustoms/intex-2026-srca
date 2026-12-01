@@ -3,6 +3,8 @@ const path = require('path');
 const express = require('express');
 const org = require('./services/org');
 const seo = require('./services/seo');
+const { photos, forPillar } = require('./services/photos');
+const programs = require('./services/programs');
 
 const app = express();
 const SITE_URL = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
@@ -44,6 +46,9 @@ app.use((req, res, next) => {
   res.locals.assetVersion = ASSET_VERSION;
   res.locals.org = org;
   res.locals.seo = seo;
+  res.locals.photos = photos;
+  res.locals.pillarPhotos = forPillar;
+  res.locals.programs = programs;
   res.locals.googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
   res.locals.bingVerification = process.env.BING_SITE_VERIFICATION;
   res.locals.siteUrl = SITE_URL;
@@ -81,4 +86,4 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`SR&C site running on port ${port}`));
+app.listen(port, () => console.log(`SRCA site running on port ${port}`));

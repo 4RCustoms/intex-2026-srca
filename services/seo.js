@@ -12,32 +12,32 @@ function organization(siteUrl) {
     name: org.name,
     alternateName: org.alternateNames,
     url: `${siteUrl}/`,
-    logo: `${siteUrl}/img/icon.svg`,
+    logo: `${siteUrl}/img/brand/icon-512.png`,
     foundingDate: org.foundingDate,
     description: org.description,
     areaServed: { '@type': 'Country', name: org.country },
   };
+  if (org.tagline) data.slogan = org.tagline;
   if (org.email) data.email = org.email;
-  if (org.phone) data.telephone = org.phone;
+  if (org.phones.length) data.telephone = org.phones[0];
   if (org.address) {
     data.address = {
       '@type': 'PostalAddress',
       streetAddress: org.address.street,
       addressLocality: org.address.locality,
       addressRegion: org.address.region,
-      postalCode: org.address.postalCode,
+      postOfficeBoxNumber: org.address.postal.replace(/^PO Box (\d+).*/, '$1'),
       addressCountry: 'SB',
     };
   }
-  if (org.email || org.phone) {
-    data.contactPoint = {
-      '@type': 'ContactPoint',
-      contactType: 'donor and partner inquiries',
-      ...(org.email && { email: org.email }),
-      ...(org.phone && { telephone: org.phone }),
-      url: `${siteUrl}/contact`,
-    };
-  }
+  if (org.founders) data.founder = org.founders.split(' and ').map((name, i, all) => ({ '@type': 'Person', name: i === 0 ? `${name} ${all[1].split(' ').pop()}` : name }));
+  data.contactPoint = org.phones.map((phone) => ({
+    '@type': 'ContactPoint',
+    contactType: 'donor and partner inquiries',
+    telephone: phone,
+    email: org.email,
+    url: `${siteUrl}/contact`,
+  }));
   const profiles = [...org.sameAs, org.facebook].filter(Boolean);
   if (profiles.length) data.sameAs = profiles;
   return data;

@@ -72,7 +72,7 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 1. **Your own router.** Create `routes/<area>/index.js` and mount it with one line in `app.js`, above the 404 handler: `app.use('/admin', require('./routes/admin'));`
 2. **Your own views folder**, `views/<area>/`. Start each page with `<%- include('../partials/top') %>` and end with `<%- include('../partials/bottom') %>`.
 3. **Every render passes `title` and `description`.** Staff and field pages also pass `noindex: true`.
-4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.button`, `.badge`, `.field`, `.cards`, `.card`, `.tiles`, `.facts`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
+4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.split`, `.button`, `.badge`, `.lead`, `.statement`, `.shot`, `.field`, `.cards`, `.card`, `.tiles`, `.rows`, `.facts`, `.values`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
 5. **Shared files** (`app.js`, `top.ejs`, `bottom.ejs`, `site.css`, migrations): keep changes to a few lines and call them out in the PR.
 
 ## Where each feature connects
@@ -128,11 +128,20 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 ### Donor update, receipts
 - Not started. Each gets its own route and views by the rules above.
 
+## Photos, logo and organization facts
+
+- **Organization facts:** `services/org.js` (name, tagline, vision, values, address, phones, email, founders, registration). Templates read it as `org`. Change a fact there, never in a template.
+- **Programs:** `services/programs.js` lists what SRCA does in each area of work, from its company profile.
+- **Photos:** `services/photos.js` lists every photo with its size and alt text. Show one with `<%- include('../partials/img', { name: 'work-crew', sizes: '(min-width: 700px) 50vw, 100vw' }) %>`. Wrap it in `<figure class="shot shot--wide">` for rounded corners and a fixed shape.
+- **Photo header on a page:** include top with `{ overHero: true }`, then `<%- include('../partials/page-hero', { photo, heading, lead }) %>`. The site header then sits see-through over the photo.
+- **Adding a photo:** put the original in `Images/` (not committed), add a line to `tools/photos/build.py` and to `services/photos.js`, and run `python3 tools/photos/build.py`. It resizes, converts to WebP and removes location data.
+- **Scroll effects** are automatic: `public/js/site.js` reveals headings, cards and photos as they scroll in. Nothing to add per page.
+
 ## SEO
 
 What is in place:
 - **Structured data:** `services/seo.js` builds one JSON-LD graph per page. Home has `NGO` and `WebSite`; every other public page has `BreadcrumbList`. Pages with `noindex` get none.
-- **Organization facts (NAP):** `services/org.js` holds SR&C's name, address, phone, email and official profiles. The footer and the schema both read it, so they always match. Fields stay `null` until SR&C confirms them; nothing null is shown.
+- **Organization facts (NAP):** `services/org.js` holds SRCA's name, address, phone, email and official profiles. The footer and the schema both read it, so they always match. The address, phones and email are SRCA's real ones from its company profile.
 - **Breadcrumbs:** a route passes `crumbs: [{ name, path }]` (top level down, without Home). The visible trail and the schema both come from it.
 - **Sitemap and robots:** `/sitemap.xml` (with `lastmod` from the newest approved entry) and `/robots.txt` are built in `routes/public/index.js`.
 - **One address:** in production, set `CANONICAL_HOST=solomonrise.org` and `SITE_URL=https://solomonrise.org`. Every other host (www., the Beanstalk URL) gets a 301 to it. `/health` answers on any host for the load balancer.
