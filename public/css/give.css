@@ -37,7 +37,9 @@
 .give__freq input:focus-visible + span, .give__amounts input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
 
 /* Amount tiers */
-.give__amounts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+.give__amounts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+/* Outranks the fieldset reset above, which otherwise removed this gap. */
+.give__form .give__amounts { margin-top: 24px; }
 @media (min-width: 420px) { .give__amounts { grid-template-columns: repeat(4, 1fr); } }
 .give__amounts label { position: relative; }
 .give__amounts span {
