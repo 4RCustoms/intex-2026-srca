@@ -646,7 +646,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .history__panel p:last-child { margin-bottom: 0; }
 .history__date { font-weight: 600; color: var(--teal); }
 .history__place { color: var(--slate); }
-.history__place .arrow { margin-left: var(--s1); }
 .history__panel[hidden] { display: none; }
 @media (min-width: 700px) { .history__panel { padding: var(--s4) var(--s6); } }
 

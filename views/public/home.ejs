@@ -56,14 +56,16 @@
 <section class="results section--tight" aria-labelledby="results-heading">
   <div class="wrap">
     <h2 id="results-heading">Results So Far</h2>
-    <%- include('../partials/results', {
-      asOf: headline.asOf,
-      figures: [
-        { label: 'People served', value: headline.peopleServed },
-        { label: 'People employed', value: headline.peopleEmployed },
-        { label: 'Businesses running', value: headline.businesses },
-      ],
-    }) %>
+    <%# SRCA's own program totals (Context for BYU IS Students slides,
+        November 2026), fixed here rather than counted from the sample field
+        reports. %>
+    <dl class="figures">
+      <div><dt>Children kept in school</dt><dd>977</dd></div>
+      <div><dt>WASH stations, serving 450+ people</dt><dd>105</dd></div>
+      <div><dt>Widows and single mothers fed</dt><dd>65</dd></div>
+      <div><dt>Local employees</dt><dd>110</dd></div>
+    </dl>
+    <p class="figures__note">SRCA program data, November 2026.</p>
     <div class="actions"><a class="arrow" href="/impact-map" style="color:#fff">See where we work</a></div>
   </div>
 </section>
@@ -95,8 +97,13 @@
 
 <section class="section section--tight section--sky" aria-labelledby="business-heading">
   <div class="wrap">
-    <h2 id="business-heading">Our Businesses</h2>
-    <%- include('../partials/cards', { items: businesses, level: 'h3' }) %>
+    <h2 id="business-heading">What’s Next: SRCA-Owned Businesses</h2>
+    <p class="lead">A job first, then a business. Two 6-month pilots will build businesses SRCA owns and staffs locally.</p>
+    <ul class="cards">
+      <li class="card"><h3>Café and Shave Ice Shop</h3><p>Led by the SRCA women’s team, in a location outside the hotels.</p></li>
+      <li class="card"><h3>Farming and Gardens</h3><p>Chickens, pigs, and crops to sell in local markets, where poultry demand is high.</p></li>
+    </ul>
+    <div class="actions"><a class="arrow" href="/our-work/job-creation">How the jobs model works</a></div>
   </div>
 </section>
 

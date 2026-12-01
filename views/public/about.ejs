@@ -15,18 +15,16 @@
   };
   const icon = (key) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[key] || ''}</svg>`;
 
-  // History events, oldest first: founding, each project start, registration.
+  // History events, in order. From SRCA's Company Profile and its Context for
+  // BYU IS Students slides (November 2026). Only founding and registration
+  // have dates in those sources, so the other points are named, not dated.
   const history = [
-    { date: '2025', title: 'SRCA is founded', text: 'Corey and Janis Lindley start SRCA, with local Solomon Islander citizens, to meet the needs they saw while serving an 18-month Church mission in the Solomon Islands.' },
-    ...projects.map((p) => ({
-      date: formatDate(p.start_date),
-      short: new Date(p.start_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
-      title: p.name,
-      text: p.description,
-      place: `${p.kind === 'business' ? 'Business' : 'Project'} in ${p.province}`,
-      href: p.kind === 'business' ? `/businesses/${p.slug}` : `/our-work/${p.pillar_slug}`,
-    })),
-    { date: '2026', title: 'Registered as a charitable trust', text: `SRCA is registered as a charitable trust (${org.registration}).` },
+    { when: '2025', title: 'SRCA is founded', text: 'Corey and Janis Lindley start SRCA, with local Solomon Islander citizens, to meet the needs they saw while serving an 18-month Church mission in the Solomon Islands.' },
+    { when: 'Microloans', title: '600+ microloans', text: 'SRCA lends to Church members who had taken the Church’s Starting and Growing a Business class, so they can start small businesses.' },
+    { when: 'Lesson', title: 'What the loans taught', text: 'Most of those businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs.' },
+    { when: 'New model', title: 'A job first, then a business', text: 'SRCA now employs 110 local people, including the crews who build WASH stations and repair homes, so people learn to hold a job before starting their own.', href: '/our-work/job-creation' },
+    { when: '2026', title: 'Registered as a charitable trust', text: `SRCA is registered as a charitable trust (${org.registration}).` },
+    { when: 'Next', title: 'SRCA-owned businesses', text: 'Two 6-month pilots: a café and shave ice shop led by the SRCA women’s team, and farming and gardens for local markets.', href: '/our-work/job-creation' },
   ];
 
   // The five leadership seats. Only the founders are published so far, so the
@@ -136,7 +134,7 @@
         <li role="presentation">
           <button type="button" class="history__point" role="tab" id="history-tab-<%= i %>" aria-controls="history-panel-<%= i %>" aria-selected="<%= i === 0 %>"<% if (i) { %> tabindex="-1"<% } %>>
             <span class="history__dot" aria-hidden="true"></span>
-            <span class="history__when"><%= e.short || e.date %></span>
+            <span class="history__when"><%= e.when %></span>
             <span class="history__what"><%= titleCase(e.title) %></span>
           </button>
         </li>
@@ -145,10 +143,10 @@
       <div class="history__panels">
         <% history.forEach((e, i) => { %>
         <article class="history__panel" role="tabpanel" id="history-panel-<%= i %>" aria-labelledby="history-tab-<%= i %>" tabindex="0">
-          <p class="history__date"><%= e.date %></p>
+          <p class="history__date"><%= e.when %></p>
           <h3><%= titleCase(e.title) %></h3>
           <p><%= e.text %></p>
-          <% if (e.place) { %><p class="history__place"><%= e.place %>. <a class="arrow" href="<%= e.href %>">Read more</a></p><% } %>
+          <% if (e.href) { %><p class="history__place"><a class="arrow" href="<%= e.href %>">Read more</a></p><% } %>
         </article>
         <% }) %>
       </div>
