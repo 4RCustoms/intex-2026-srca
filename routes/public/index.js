@@ -112,6 +112,10 @@ router.get('/impact-map', async (req, res) => {
     description: 'Where SRCA projects and businesses are in the Solomon Islands, with results from approved field reports.',
     places,
     mapSize: { width: map.WIDTH, height: map.HEIGHT },
+    // With a key the page swaps in a Google map. Without one, or if Google
+    // rejects the key, the built-in island drawing stays, so the page never
+    // breaks after hand-over.
+    mapsKey: process.env.GOOGLE_MAPS_API_KEY || '',
   });
 });
 
