@@ -127,6 +127,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
+- Built: staff can reply to an inquiry from its page (`/admin/inquiries/:id/reply`). "Draft with AI" (`services/replyDraft.js`, needs `GEMINI_API_KEY`) sends only the visitor message with emails and phones removed plus a first name to Gemini. Staff edit and send; nothing is auto-sent, and the sent text is saved as a staff note.
 - Built: when an editor assigns an inquiry to another staff member, `sendOwnerNotice` emails them a link (no visitor details). Links use `PUBLIC_BASE_URL`.
 - Built: `services/email.js` sends an auto-reply and a notice to the `STAFF_NOTIFY_EMAIL` inbox from `POST /contact`. A failed email is logged and does not lose the inquiry.
 - **Real sending uses AWS SES** (`@aws-sdk/client-sesv2`). It is off until `EMAIL_PROVIDER=ses` is set together with `AWS_REGION` and an `EMAIL_FROM` address that SES has verified. Otherwise `deliver()` writes the message to the server log (only the subject, in production), so local work needs no AWS account. A missing setting is reported once at start-up and never stops the site or an inquiry being saved.
