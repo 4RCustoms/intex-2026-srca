@@ -13,7 +13,7 @@
       <% } %>
     <% }) %>
   </dl>
-  <form action="/admin/data/delete" method="post" class="dt-delete-form">
+  <form action="/admin/data/delete" method="post" class="dt-delete-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <input type="hidden" name="table" value="<%= table.name %>">
     <input type="hidden" name="key" value="<%= key %>">
     <button class="button admin-submit dt-danger" type="submit">Delete record</button>
