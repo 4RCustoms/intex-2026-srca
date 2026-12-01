@@ -159,10 +159,12 @@ if (motionOK && 'IntersectionObserver' in window) {
       const el = entry.target;
       const end = Number(el.textContent.replace(/[^0-9]/g, ''));
       if (!end) return;
+      // Keep whatever follows the digits (600+, 61%, 156th) while it counts up.
+      const suffix = el.textContent.trim().replace(/^[^0-9]*[0-9,]+/, '');
       const started = performance.now();
       const step = (now) => {
         const t = clamp((now - started) / 1400);
-        el.textContent = Math.round(end * (1 - Math.pow(1 - t, 3))).toLocaleString('en-US');
+        el.textContent = Math.round(end * (1 - Math.pow(1 - t, 3))).toLocaleString('en-US') + suffix;
         if (t < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

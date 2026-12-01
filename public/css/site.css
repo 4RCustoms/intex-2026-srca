@@ -268,7 +268,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* ---------- Results ---------- */
 .results { background: var(--ocean); color: var(--white); padding: var(--s8) 0; text-align: center; }
 .figures { display: grid; gap: var(--s4); margin: var(--s4) 0 var(--s3); }
-.figures div { display: flex; flex-direction: column-reverse; gap: 6px; }
+.figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; } /* numbers line up across the top even when labels wrap to different lengths */
 .figures dt { font-weight: 500; }
 .figures dd { margin: 0; font-size: 3.5rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--sun); font-variant-numeric: tabular-nums; }
 .figures__note { font-size: 0.9375rem; margin: 0 auto; opacity: 0.9; }

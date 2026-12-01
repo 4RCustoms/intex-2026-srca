@@ -42,7 +42,7 @@
 <%- include('../partials/page-hero', {
   photo: 'office-team',
   heading: 'About Solomon Rise & Care Association',
-  lead: 'A charitable association based in Honiara, with about 115 employees, serving families across the Solomon Islands.',
+  lead: 'A charitable association run by a local team in Honiara, with 110 local employees, serving families across the Solomon Islands.',
 }) %>
 
 <section class="section" aria-labelledby="vision-heading">
@@ -57,6 +57,22 @@
       <li><strong>Humanitarian aid</strong> In partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
     </ul>
     <p>The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
+  </div>
+</section>
+
+<%# Program totals from SRCA's Context for BYU IS Students slides (program
+    data, November 2026). Fixed numbers, not the sample field-report data. %>
+<section class="results" aria-labelledby="glance-heading">
+  <div class="wrap">
+    <h2 id="glance-heading">SRCA at a Glance</h2>
+    <dl class="figures">
+      <div><dt>Children kept in school through school fees</dt><dd>977</dd></div>
+      <div><dt>WASH stations built, serving 450+ people</dt><dd>105</dd></div>
+      <div><dt>Local employees</dt><dd>110</dd></div>
+      <div><dt>Widows and single mothers receiving food support</dt><dd>65</dd></div>
+      <div><dt>Microloans provided to start small businesses</dt><dd>600+</dd></div>
+    </dl>
+    <p class="figures__note">SRCA program data, November 2026.</p>
   </div>
 </section>
 
@@ -182,7 +198,7 @@
       <li><span class="creds__icon"><%- icon('seal') %></span><h3>Non-Profit Charitable Trust</h3><p><%= org.registration %></p></li>
       <li><span class="creds__icon"><%- icon('pin') %></span><h3>Registered in the <%= titleCase(org.country) %></h3><p>Serving families across the islands</p></li>
       <li><span class="creds__icon"><%- icon('building') %></span><h3>Office in <%= titleCase(org.address.locality) %></h3><p><%= org.address.street %><br><%= org.address.postal %></p></li>
-      <li><span class="creds__icon"><%- icon('people') %></span><h3>About 115 Staff</h3><p>Employees across SRCA’s work</p></li>
+      <li><span class="creds__icon"><%- icon('people') %></span><h3>110 Local Employees</h3><p>All members of the Church</p></li>
     </ul>
   </div>
 </section>
@@ -193,6 +209,7 @@
     <div>
       <ul class="rows">
         <li><h3>The Lindley Family</h3><p>Their giving has been the foundation of SRCA’s work.</p></li>
+        <li><h3>Orchard Charities</h3><p>SRCA’s main funder to date.</p></li>
         <li><h3>The Church of Jesus Christ of Latter-day Saints</h3><p>Guidance and direction, including when to extend help beyond Church membership.</p></li>
         <li><h3>Local Church Leaders, Relief Society Sisters, and Volunteers</h3><p>They help identify the families most in need.</p></li>
         <li><h3>Families and Community Members</h3><p>They contribute their talents and faith.</p></li>
