@@ -151,7 +151,9 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 }
 .menu:target, .menu.is-open { opacity: 1; transform: none; visibility: visible; transition: opacity 200ms, transform 200ms var(--ease), visibility 0s; }
 .menu-open { overflow: hidden; }
-.menu__links { list-style: none; margin: 0 auto; padding-top: var(--s1); padding-bottom: var(--s3); }
+/* .menu prefix so .wrap's padding on wider screens can't wipe out the
+   space above and below the list. */
+.menu .menu__links { list-style: none; margin: 0 auto; padding-top: var(--s1); padding-bottom: var(--s4); }
 .menu__links > li { border-bottom: 1px solid var(--rule); }
 .menu__links a { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
 .menu__links a:hover, .menu__links a[aria-current] { color: var(--teal); }
@@ -332,7 +334,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .impact { display: grid; gap: var(--s3); margin-top: var(--s3); }
 .impact .map { margin: 0; }
 .place-panel { background: var(--sky); border-radius: var(--radius); padding: var(--s3); align-self: start; }
-.place-panel h2 { font-size: 1.5rem; margin: 0 0 var(--s2); }
+.place-panel h2 { font-size: 1.5rem; margin: 0 0 var(--s1); }
 .place-pick ol { list-style: none; margin: 0; padding: 0; }
 .place-pick a { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); color: var(--ocean); font-weight: 500; text-decoration: none; }
 .place-pick li:last-child a { border-bottom: 0; }
@@ -344,19 +346,30 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio:focus { outline: none; }
 .place-bio.is-shown, html:not(.js) .place-bio:target { display: block; }
 .place-panel.has-place .place-pick, html:not(.js) .place-panel:has(.place-bio:target) .place-pick { display: none; }
-.place-bio__back { display: table; margin-bottom: var(--s2); font-size: 0.9375rem; }
+.place-bio__top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
+.place-bio__top .label { margin: 0; }
+.place-bio__back { flex: none; font-size: 0.9375rem; }
 .place-bio__back::before { content: "← "; }
-.place-bio .label { margin-bottom: var(--s1); }
+.place-bio p { margin-bottom: var(--s1); }
 .place-bio__note { color: var(--slate); }
-.place-bio .facts { background: var(--white); margin: var(--s2) 0; }
-.place-bio .facts div { padding: 9px 0; }
+.place-bio .facts { background: var(--white); margin: var(--s2) 0 0; }
+.place-bio .facts { row-gap: var(--s1); padding: var(--s2) var(--s3); }
+.place-bio .facts div { padding: 0; }
 @media (min-width: 960px) {
-  .impact { grid-template-columns: 2fr 1fr; align-items: start; }
+  /* The map is capped by height, so extra width goes to the panel instead. */
+  .impact { grid-template-columns: 3fr 2fr; align-items: start; }
   /* The panel scrolls on its own if a place's details run longer than the map. */
-  .place-panel { max-height: min(640px, 70vh); overflow: auto; }
-  /* The drawing gets the same height as the Google map, so the panel lines
-     up with it. Extra width is filled with the drawing's own sea colour. */
-  .impact .map > svg { height: min(640px, 70vh); background: #E8F0ED; }
+  /* Map and panel share one height: what is left of the screen under the
+     header and heading, within sensible limits, so the page needs no scroll. */
+  .impact { --map-h: clamp(360px, calc(100vh - 290px), 640px); }
+  /* The key sits on the map's top-left corner instead of its own row. Google
+     keeps that corner free; its logo and controls use the others. */
+  .impact .map { position: relative; }
+  .impact .map figcaption { position: absolute; top: var(--s2); left: var(--s2); z-index: 1; margin: 0; padding: 6px 12px; background: var(--white); border-radius: 10px; box-shadow: 0 2px 8px rgba(18, 60, 70, 0.12); }
+  .place-panel { height: var(--map-h); overflow: auto; }
+  /* Extra width beside the drawing is filled with its own sea colour. */
+  .impact .map > svg { height: var(--map-h); background: #E8F0ED; }
+  .impact .gmap { height: var(--map-h); }
 }
 /* The Google map, when the site has a key. A fixed height, because the map
    has no size of its own; shorter on phones so the list below stays in reach. */
