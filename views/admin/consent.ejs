@@ -49,6 +49,48 @@
 <% }); %>
 </div>
 </section>
+<section class="consent-section" aria-labelledby="upload-consent-heading">
+<%# Why: Photos uploaded in the media library that show people need consent before they appear. %>
+<h2 id="upload-consent-heading">Uploaded photos that show people</h2>
+<% if (!uploads.length) { %><p>No uploaded photos are marked as showing people.</p><% } %>
+<%# Why: Keep each photo permission readable on a phone. %>
+<div class="consent-list">
+<% uploads.forEach((photo) => { const active = photo.event && photo.event.event_type === 'consent'; %>
+<%# Why: Associate each decision with a stable photo key and its catalog description. %>
+<article class="consent-card" id="media-<%= photo.media_id %>">
+<%# Why: Show the key staff can match to the image in the site catalog. %>
+<img src="<%= photo.thumb %>" alt="" width="120" style="max-width:120px;height:auto;border-radius:8px">
+<h3>Uploaded photo <%= photo.media_id %></h3>
+<%# Why: Preserve the catalog's existing alt text as factual review context. %>
+<p><%= photo.alt %></p>
+<%# Why: Display the current state without relying on color alone. %>
+<p class="consent-status"><strong>Status:</strong> <%= active ? 'Consent recorded' : photo.event ? 'Withdrawn' : 'Not recorded; hidden from public pages' %></p>
+<% if (active) { %>
+<%# Why: Allow editors to withdraw while viewers can still review the evidence. %>
+<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
+<%# Why: Show who and when for the latest permission decision. %>
+<p>Permission from <%= photo.event.consent_given_by %>, recorded <%= formatDate(photo.event.consent_recorded_at) %><% if (photo.event.includes_children) { %>; guardian <%= photo.event.guardian_name %>, recorded <%= formatDate(photo.event.guardian_consent_recorded_at) %><% } %>.</p>
+<% } else if (user.role === 'editor' || user.role === 'admin') { %>
+<%# Why: Require documented consent before the catalog image appears publicly. %>
+<form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/consent">
+<%# Why: Collect the person who gave permission rather than assuming it from the source folder. %>
+<label for="upload-consent-by-<%= photo.media_id %>">Consent given by</label><input id="upload-consent-by-<%= photo.media_id %>" name="consent_given_by" maxlength="120" required>
+<%# Why: Keep the permission date distinct from the date it was entered. %>
+<label for="upload-consent-date-<%= photo.media_id %>">Consent recorded on</label><input id="upload-consent-date-<%= photo.media_id %>" name="consent_recorded_at" type="date" required>
+<%# Why: Require staff to confirm whether a child appears before permission can be saved. %>
+<label for="upload-children-<%= photo.media_id %>">Are children shown?</label><select id="upload-children-<%= photo.media_id %>" name="includes_children" required><option value="">Choose one</option><option value="no">No children shown</option><option value="yes">Children shown</option></select>
+<%# Why: Capture the guardian evidence required for child photos. %>
+<label for="upload-guardian-<%= photo.media_id %>">Guardian who gave permission, if children are shown</label><input id="upload-guardian-<%= photo.media_id %>" name="guardian_name" maxlength="120">
+<%# Why: Record when the guardian's permission was documented. %>
+<label for="upload-guardian-date-<%= photo.media_id %>">Guardian consent recorded on</label><input id="upload-guardian-date-<%= photo.media_id %>" name="guardian_consent_recorded_at" type="date">
+<%# Why: Save one permission event after staff review its evidence. %>
+<button class="admin-submit" type="submit">Record photo consent</button>
+</form>
+<% } %>
+</article>
+<% }); %>
+</div>
+</section>
 <%# Why: Keep story consent independent from static photo permissions. %>
 <section class="consent-section" aria-labelledby="story-consent-heading">
 <%# Why: Identify field stories that staff may share publicly. %>
