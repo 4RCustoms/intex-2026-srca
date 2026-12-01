@@ -4,6 +4,7 @@ const db = require('../../db/knex'); // Read and write inquiry details through K
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
 const { sendOwnerNotice } = require('../../services/email'); // Why: Email a newly assigned owner.
+const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
 const router = express.Router(); // Mount these routes below the authenticated admin prefix.
 const statuses = { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner_donor: 'Partner/Donor', closed: 'Closed' }; // Match the existing database enum and Trello wording.
 const auditLabels = { crm_inquiry_updated: 'Inquiry updated', crm_contact_updated: 'Main contact updated', crm_inquiry_archived: 'Inquiry archived', crm_inquiry_restored: 'Inquiry restored', crm_note_added: 'Staff note added', crm_note_updated: 'Staff note updated', crm_note_archived: 'Staff note archived', crm_note_restored: 'Staff note restored', crm_contact_added: 'Additional contact added', crm_additional_contact_updated: 'Additional contact updated', crm_additional_contact_archived: 'Additional contact archived', crm_additional_contact_restored: 'Additional contact restored' }; // Why: Show clear staff-facing labels for recorded CRM actions.
@@ -16,6 +17,7 @@ function inquiryQuery(filters, includeDetails = false) { // Why: Keep both CRM v
   const query = db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').leftJoin('staff_users as s', 's.staff_user_id', 'i.owner_user_id'); // Why: Join only the current record, contact and owner tables.
   if (filters.archived) query.whereNotNull('i.archived_at'); // Why: Show archived inquiries only when staff explicitly opens the archive.
   else query.whereNull('i.archived_at'); // Why: Keep archived inquiries out of normal staff work queues.
+  if (filters.overdueIds) query.whereIn('i.inquiry_id', filters.overdueIds); // Only the inquiries past their five-business-day reply date.
   query.select(...(includeDetails ? ['i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'i.message', 'i.giving_range', 'i.university_program', 'c.full_name', 'c.email', 'c.phone', 'c.organization', 'c.country', 'c.state_region', 's.full_name as owner_name'] : ['i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'c.full_name', 'c.email', 'c.organization', 's.full_name as owner_name'])); // Why: Load message and extra contact fields only for an authorized export.
   if (filters.type) query.where('i.inquiry_type', filters.type); // Why: Restrict results to a known public form inquiry type.
   if (filters.status) query.where('i.status', filters.status); // Why: Reuse the existing database workflow states.
@@ -45,11 +47,14 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
   try { // Keep query failures in the shared Express error handler.
     const filters = validatedFilters(req.query); // Why: Keep the selected filters consistent with accepted server-side values.
     filters.archived = req.query.archived === '1'; // Why: Require an explicit archive view so old records do not crowd active work.
+    filters.overdue = req.query.overdue === '1'; // The "no reply after 5 business days" filter.
+    if (filters.overdue) filters.overdueIds = await overdueIds(); // The rule lives in services/responseDeadline.js.
     const [inquiries, pillars, owners] = await Promise.all([ // Why: Load matching records and the filter choices in parallel.
       inquiryQuery(filters), // Why: Apply the selected criteria to the complete inquiry list.
       db('pillars').select('pillar_id', 'name').orderBy('sort_order'), // Why: Use the existing pillar records for the filter labels.
       db('staff_users').select('staff_user_id', 'full_name').orderBy('full_name'), // Why: Let staff filter records by their current or previous owner.
     ]); // Why: Finish the independent CRM list queries.
+    inquiries.forEach((row) => { row.overdue = !filters.archived && isOverdue(row); }); // Flag unanswered inquiries past their reply date.
     res.render('admin/inquiries', { title: 'Inquiries | SRCA', description: 'Staff inquiry records.', noindex: true, inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
   } catch (error) { // Preserve database diagnostics for the server log.
     next(error); // Keep internal query details out of the staff page.
@@ -60,6 +65,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
 router.get('/export.csv', requireRole('admin'), async (req, res, next) => { // Why: Restrict contact data export to the highest staff role.
   try { // Why: Build the file and audit event before sending a success response.
     const filters = validatedFilters(req.query); // Why: Apply only supported filter values to exported records.
+    if (req.query.overdue === '1') filters.overdueIds = await overdueIds(); // Export exactly what the filtered list shows.
     const rows = await inquiryQuery(filters, true); // Why: Reuse exactly the same criteria as the staff list.
     const inquiryIds = rows.map((row) => row.inquiry_id); // Why: Fetch normalized pillar and support labels only for exported inquiries.
     const [pillarRows, supportRows] = inquiryIds.length ? await Promise.all([ // Why: Avoid extra queries when the filtered export has no records.
@@ -100,7 +106,7 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
       if (notes.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_note').whereIn('a.target_key', notes.map((note) => String(note.inquiry_note_id)))); // Why: Include changes to notes still attached to this inquiry.
       if (additionalContacts.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_additional_contact').whereIn('a.target_key', additionalContacts.map((contact) => String(contact.additional_contact_id)))); // Why: Include changes to additional contacts still attached here.
     }).select('a.action', 'a.created_at', 's.full_name as staff_name').orderBy('a.created_at', 'desc').limit(100); // Why: Keep the detail timeline readable and bounded for large records.
-    res.render('admin/inquiry', { title: `Inquiry ${inquiryId} | SRCA`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry, owners, notes, additionalContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
+    res.render('admin/inquiry', { overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SRCA`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry, owners, notes, additionalContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
   } // Finish loading the requested inquiry record.
