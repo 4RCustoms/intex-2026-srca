@@ -116,11 +116,11 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .site-nav > ul { display: flex; align-items: center; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
 .site-nav a { display: block; padding: 8px 0; color: var(--ocean); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .site-nav > ul > li > a { box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
-.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > a { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
-/* A link with pages under it: the arrow and a small panel below. */
+.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > .site-nav__toggle { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
+/* A label with pages under it: the label and arrow open a small panel below. */
 .site-nav__group { position: relative; display: flex; align-items: center; gap: 2px; }
-.site-nav__toggle { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.site-nav__toggle:hover { background: rgba(18, 60, 70, 0.08); }
+.site-nav__toggle { display: flex; align-items: center; gap: 6px; padding: 8px 0; border: 0; background: none; color: var(--ocean); font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
+.site-nav__toggle:hover, .site-nav__group.is-open .site-nav__toggle { color: var(--teal); }
 .site-nav__toggle svg { transition: transform 200ms var(--ease); }
 .site-nav__sub {
   position: absolute; top: 100%; left: -16px; min-width: 200px; list-style: none; margin: 0; padding: var(--s1);
@@ -139,7 +139,6 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
    sub-menu keeps its white panel and dark text. */
 .js .has-hero .site-header:not(.is-solid) .site-nav > ul > li > a,
 .js .has-hero .site-header:not(.is-solid) .site-nav__toggle { color: var(--white); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
-.js .has-hero .site-header:not(.is-solid) .site-nav__toggle:hover { background: rgba(255, 255, 255, 0.16); }
 
 /* ---------- Phone menu: drops down from under the header bar ---------- */
 .menu {
@@ -157,6 +156,7 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .menu__links > li { border-bottom: 1px solid var(--rule); }
 .menu__links a { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
 .menu__links a:hover, .menu__links a[aria-current] { color: var(--teal); }
+.menu__label { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; }
 /* Sub-pages sit indented under their parent. */
 .menu__sub { list-style: none; margin: -6px 0 var(--s1); padding: 0 0 0 var(--s3); }
 .menu__links .menu__sub a { padding: 8px 0; color: var(--slate); font-weight: 400; }
@@ -199,7 +199,9 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
     border-radius: 50%; box-shadow: 0 0 0 calc(var(--r, 0px) * 0.46) var(--sun);
   }
   .js .intro .intro__question { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; padding: 0 var(--s2); margin: 0; max-width: none; pointer-events: none; }
-  .intro__q { display: block; max-width: 17ch; text-align: center; font-size: clamp(2rem, 6.4vw, 4.25rem); font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; will-change: transform; }
+  /* Not promoted to its own layer on purpose: the sentence is scaled up to 30x and
+     a promoted layer is drawn once at 1x and stretched, which makes the letters grainy. */
+  .intro__q { display: block; max-width: 17ch; text-align: center; font-size: clamp(2rem, 6.4vw, 4.25rem); font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; }
   .intro__rest { opacity: var(--fade, 1); }
   .intro__word { color: var(--sun); white-space: nowrap; }
   .intro__o { display: inline-block; width: 0.61em; height: 0.61em; vertical-align: -0.045em; }
@@ -283,7 +285,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .card h2, .card h3 { font-size: 1.375rem; margin: 0; }
 .card h2 a, .card h3 a { color: var(--ocean); }
 .card p { margin: 0; color: var(--slate); }
-.card__meta { font-size: 0.9375rem; margin-top: auto; padding-top: var(--s1); }
+.card .card__meta { font-size: 0.9375rem; margin-top: auto; padding-top: var(--s1); }
 .card__meta strong { color: var(--teal); font-weight: 600; }
 
 .facts { margin: 0; background: var(--sky); border-radius: var(--radius); padding: var(--s1) var(--s3); }
@@ -368,20 +370,28 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio__back { flex: none; font-size: 0.9375rem; }
 .place-bio__back::before { content: "← "; }
 .place-bio p { margin-bottom: var(--s1); }
+.place-bio__photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); margin-bottom: var(--s2); }
 .place-bio__note { color: var(--slate); }
-.place-bio .facts { background: var(--white); margin: var(--s2) 0 0; }
-.place-bio .facts { row-gap: var(--s1); padding: var(--s2) var(--s3); }
-.place-bio .facts div { padding: 0; }
+.place-bio .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); background: var(--sky); margin: var(--s2) 0 0; padding: 10px 0; }
+.place-bio .facts div { flex-direction: column; justify-content: flex-start; align-items: center; text-align: center; gap: 2px; padding: 0 var(--s2); border-bottom: 0; border-left: 1px solid var(--rule); }
+.place-bio .facts div:first-child { border-left: 0; }
+.place-bio .facts dt { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.place-bio .facts dd { text-align: center; font-size: 0.9375rem; }
 @media (min-width: 960px) {
   /* The map is capped by height, so extra width goes to the panel instead. */
   .impact { grid-template-columns: 3fr 2fr; align-items: start; }
   /* The panel scrolls on its own if a place's details run longer than the map. */
   /* Map and panel share one height: what is left of the screen under the
      header and heading, within sensible limits, so the page needs no scroll. */
-  .impact { --map-h: clamp(360px, calc(100vh - 290px), 640px); }
+  .impact { --map-h: clamp(480px, calc(100vh - 290px), 640px); }
   /* The key sits on the map's top-left corner instead of its own row. Google
      keeps that corner free; its logo and controls use the others. */
-  .place-panel { height: var(--map-h); overflow: auto; }
+  .place-panel { height: var(--map-h); overflow: auto; display: flex; flex-direction: column; }
+  /* A chosen place fills the panel exactly: the photo gives up height first,
+     so the details fit beside the map without scrolling. */
+  .place-bio.is-shown, html:not(.js) .place-bio:target { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .place-bio > * { flex: none; }
+  .place-bio > .place-bio__photo { flex: 1 1 0; min-height: 72px; max-height: 200px; aspect-ratio: auto; }
   /* Extra width beside the drawing is filled with its own sea colour. */
   .impact .map > svg { height: var(--map-h); background: #E8F0ED; }
   .impact .gmap { height: var(--map-h); }
@@ -602,40 +612,51 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .aims li { background: var(--sky); border-radius: var(--radius); padding: var(--s2) var(--s3); color: var(--slate); }
 .aims strong { display: block; color: var(--ocean); }
 @media (min-width: 700px) { .aims { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .aims--row { grid-template-columns: repeat(4, 1fr); } }
+.aims--row { text-align: left; }
+.aims__intro, .aims__outro { max-width: 60ch; margin-inline: auto; }
 
 /* Line icons share one stroke style; color comes from the parent. */
 .icon { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Core values carousel: a scroll-snap row, one slide per view. */
-.carousel { max-width: 720px; margin: var(--s4) auto 0; }
-.carousel__track {
-  list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
-  scrollbar-width: none; border-radius: var(--radius); scroll-behavior: smooth;
+/* Home photo gallery and its viewer. */
+.gallery { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s1); }
+@media (min-width: 600px) { .gallery { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 960px) {
+  .gallery { grid-template-columns: repeat(4, 1fr); }
+  /* The first photo is shown large, which also makes 17 photos fill whole rows. */
+  .gallery li:first-child { grid-column: span 2; grid-row: span 2; }
+  .gallery li:first-child a, .gallery li:first-child img { height: 100%; }
 }
-.carousel__track::-webkit-scrollbar { display: none; }
-.carousel__track:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
-.carousel__slide {
-  flex: 0 0 100%; scroll-snap-align: center; background: var(--white); border-radius: var(--radius);
-  padding: var(--s6) var(--s3); display: grid; justify-items: center; gap: var(--s1); text-align: center; min-height: 300px; align-content: center;
-}
-.carousel__icon { width: 88px; height: 88px; padding: 20px; border-radius: 50%; background: var(--sky); color: var(--teal); margin-bottom: var(--s1); }
-.carousel__slide h3 { font-size: 1.5rem; margin: 0; }
-.carousel__slide p { margin: 0; color: var(--slate); max-width: 34ch; font-size: 1.125rem; }
-.carousel__controls { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin-top: var(--s3); }
-.carousel__arrow {
-  width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--teal); background: var(--white); color: var(--teal);
-  display: grid; place-items: center; cursor: pointer; padding: 0;
-}
-.carousel__arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.carousel__arrow:hover { background: var(--teal); color: var(--white); }
-.carousel__arrow:disabled { opacity: 0.35; cursor: default; background: var(--white); color: var(--teal); }
-.carousel__dots { display: flex; gap: 2px; }
-/* The dot is small but its button is a 24px tap target. */
-.carousel__dot { width: 24px; height: 24px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
-.carousel__dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--slate); opacity: 0.35; transition: width 0.2s, opacity 0.2s; }
-.carousel__dot[aria-current="true"]::before { width: 22px; border-radius: 5px; background: var(--teal); opacity: 1; }
-/* Without JavaScript the arrows and dots do nothing, so hide them. */
-.carousel:not(.is-ready) .carousel__controls { display: none; }
+.gallery a { display: block; border-radius: var(--radius); overflow: hidden; background: var(--sky); }
+.gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform 300ms var(--ease); }
+.gallery a:hover img { transform: scale(1.04); }
+.gallery a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.lightbox { width: min(1100px, 94vw); max-height: 94vh; padding: 0; border: 0; border-radius: var(--radius); background: var(--ocean); color: var(--white); overflow: hidden; }
+.lightbox::backdrop { background: rgba(8, 32, 38, 0.85); }
+.lightbox img { display: block; width: 100%; max-height: calc(94vh - 64px); object-fit: contain; background: #0B2A31; }
+.lightbox__caption { margin: 0; padding: var(--s2) 72px var(--s2) var(--s2); font-size: 0.9375rem; color: #D5E8E4; }
+.lightbox__close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: var(--ocean); font-size: 1.75rem; line-height: 1; cursor: pointer; }
+.lightbox__arrow { position: absolute; top: calc(50% - 54px); width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: var(--ocean); cursor: pointer; display: grid; place-items: center; }
+.lightbox__arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lightbox__arrow--prev { left: 10px; }
+.lightbox__arrow--next { right: 10px; }
+
+/* Core values: one short row of five. */
+.values-row { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); text-align: center; }
+.values-row li { display: grid; justify-items: center; align-content: start; gap: 6px; }
+.values-row__icon { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--sky); color: var(--teal); }
+.values-row h3 { font-size: 1rem; margin: 0; }
+.values-row p { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--slate); }
+
+/* Current partners: a logo and a name each. */
+.partners { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); }
+.partners li { display: grid; justify-items: center; align-content: start; gap: var(--s1); }
+.partners__logo { display: grid; place-items: center; width: 168px; height: 96px; padding: var(--s2); border-radius: var(--radius); background: var(--sky); color: var(--teal); }
+.partners__logo img { width: 100%; height: 100%; object-fit: contain; }
+.partners__logo .icon { width: 44px; height: 44px; }
+.partners__badge { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
+.partners h3 { font-size: 1rem; margin: 0; max-width: 18ch; }
 
 /* History: dated points on a line; the chosen point's story shows below. */
 .history__hint { color: var(--slate); margin: 0 auto var(--s3); }

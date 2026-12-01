@@ -64,61 +64,31 @@
       <div><dt>WASH stations, serving 450+ people</dt><dd>105</dd></div>
       <div><dt>Widows and single mothers fed</dt><dd>65</dd></div>
       <div><dt>Local employees</dt><dd>110</dd></div>
+      <div><dt>Microloans to start small businesses</dt><dd>600+</dd></div>
     </dl>
     <p class="figures__note">SRCA program data, November 2026.</p>
     <div class="actions"><a class="arrow" href="/impact-map" style="color:#fff">See where we work</a></div>
   </div>
 </section>
 
-<section class="section section--tight" aria-labelledby="home-heading">
+<section class="section section--tight" aria-labelledby="gallery-heading">
   <div class="wrap">
-    <div class="split">
-      <h2 id="home-heading">From a Shelter to a <span class="accent">Safe Home</span></h2>
-      <p class="lead">Housing repair goes first to the families who need it most: widows, the elderly, and single parents.</p>
-    </div>
-    <div class="pair" style="margin-top: var(--s4)">
-      <figure class="shot shot--wide shot--labelled"><%- include('../partials/img', { name: 'home-before', sizes: '(min-width: 700px) 50vw, 100vw' }) %><figcaption>Before</figcaption></figure>
-      <figure class="shot shot--wide shot--labelled"><%- include('../partials/img', { name: 'home-after', sizes: '(min-width: 700px) 50vw, 100vw' }) %><figcaption>After</figcaption></figure>
-    </div>
-    <div class="actions"><a class="arrow" href="/our-work/basic-needs">Housing and clean water</a></div>
-  </div>
-</section>
-
-<section class="section section--tight section--sand" aria-labelledby="founders-heading">
-  <div class="wrap split split--even">
-    <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
-    <div>
-      <h2 class="badge" id="founders-heading">Our Founders</h2>
-      <p class="statement">Started by a couple who came to serve and stayed committed.</p>
-      <div class="actions"><a class="arrow" href="/about#founders">Meet the founders</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="section section--tight section--sky" aria-labelledby="business-heading">
-  <div class="wrap">
-    <h2 id="business-heading">What’s Next: SRCA-Owned Businesses</h2>
-    <p class="lead">A job first, then a business. Two 6-month pilots will build businesses SRCA owns and staffs locally.</p>
-    <ul class="cards">
-      <li class="card"><h3>Café and Shave Ice Shop</h3><p>Led by the SRCA women’s team, in a location outside the hotels.</p></li>
-      <li class="card"><h3>Farming and Gardens</h3><p>Chickens, pigs, and crops to sell in local markets, where poultry demand is high.</p></li>
+    <h2 id="gallery-heading">See the Work</h2>
+    <p class="lead">Photos from SRCA's projects, crews, and communities across the Solomon Islands.</p>
+    <%# Every photo on the site. Each opens larger in a viewer (site.js); with
+        scripts off the link opens the full-size file instead. %>
+    <ul class="gallery" data-gallery>
+      <% Object.entries(photos).forEach(([name, p]) => { const big = p.widths[p.widths.length - 1]; %>
+      <li><a href="/img/photos/<%= name %>-<%= big %>.webp" data-gallery-item><%- include('../partials/img', { name, sizes: '(min-width: 960px) 25vw, (min-width: 600px) 33vw, 50vw' }) %></a></li>
+      <% }) %>
     </ul>
-    <div class="actions"><a class="arrow" href="/our-work/job-creation">How the jobs model works</a></div>
-  </div>
-</section>
-
-<section class="section section--tight" aria-labelledby="film-heading">
-  <div class="wrap split split--even">
-    <div>
-      <h2 id="film-heading">See the Work</h2>
-      <p>A short film from the field.</p>
-    </div>
-    <div class="film">
-      <%# preload="none": the video file is not downloaded until someone presses play. %>
-      <video controls preload="none" poster="/img/film-poster.svg" width="640" height="360" aria-label="Short film about SRCA's work">
-        <source src="/video/placeholder.mp4" type="video/mp4">
-      </video>
-    </div>
+    <dialog class="lightbox" data-lightbox aria-label="Photo viewer">
+      <img alt="">
+      <p class="lightbox__caption"></p>
+      <button type="button" class="lightbox__close" data-lightbox-close aria-label="Close photo">×</button>
+      <button type="button" class="lightbox__arrow lightbox__arrow--prev" data-lightbox-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="lightbox__arrow lightbox__arrow--next" data-lightbox-next aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </dialog>
   </div>
 </section>
 

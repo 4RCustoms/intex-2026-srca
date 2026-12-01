@@ -72,6 +72,10 @@ if (intro && motionOK) {
   const stage = intro.querySelector('.intro__stage');
   const question = intro.querySelector('.intro__q');
   const letter = intro.querySelector('.intro__o');
+  const photo = intro.querySelector('.intro__photo img');
+  // The face that shows inside the "o" at the start: the boy kneeling in the
+  // middle of the front row, as a share of the photo's width and height.
+  const FACE = { x: 0.586, y: 0.641, size: 0.05 };
   let base = null;
   let ticking = false;
 
@@ -95,6 +99,13 @@ if (intro && motionOK) {
     // letters are off screen, so stop drawing them.
     question.style.transform = `translate(${x - base.x}px, ${y - base.y}px) scale(${scale})`;
     question.style.visibility = scale > 30 ? 'hidden' : 'visible';
+    // The photo starts shrunk and shifted so the face fills the "o", then
+    // settles into its normal crop as the circle grows.
+    const settle = clamp((zoom - 0.2) / 0.7);
+    const ease = settle * settle * (3 - 2 * settle);
+    const shrink = Math.pow(base.s0, 1 - ease);
+    photo.style.transformOrigin = `${base.fx}px ${base.fy}px`;
+    photo.style.transform = `translate(${(x - base.fx) * (1 - ease)}px, ${(y - base.fy) * (1 - ease)}px) scale(${shrink})`;
   };
 
   // Find where the letter sits before any zoom is applied.
@@ -111,6 +122,14 @@ if (intro && motionOK) {
       r: o.width / 2 / 1.46, // the ring is drawn 0.46 radius thick around the photo
       cover: Math.hypot(s.width, s.height) / 2 + 2,
     };
+    // Where the face lands with the photo's normal crop (object-fit: cover,
+    // object-position: 50% 45%), and how far to shrink it to fit the "o".
+    const nw = (photo.getAttribute('width') | 0) || 1600;
+    const nh = (photo.getAttribute('height') | 0) || 1200;
+    const fit = Math.max(s.width / nw, s.height / nh);
+    base.fx = (s.width - nw * fit) * 0.5 + FACE.x * nw * fit;
+    base.fy = (s.height - nh * fit) * 0.45 + FACE.y * nh * fit;
+    base.s0 = Math.min(1, (base.r * 2) / (FACE.size * nw * fit));
     question.style.transformOrigin = `${o.left + o.width / 2 - q.left}px ${o.top + o.height / 2 - q.top}px`;
     update();
   };
@@ -365,7 +384,7 @@ if (placePanel) {
       selectPlace(null);
     }
   });
-  // A shared link such as /impact-map#honiara-bakery opens with that place shown.
+  // A shared link such as /impact-map#cafe-shave-ice-shop opens with that place shown.
   const fromLink = document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (fromLink && fromLink.classList.contains('place-bio')) selectPlace(fromLink.id);
 }
@@ -483,48 +502,38 @@ if (gmapFigure && gmapData) {
   document.head.append(script);
 }
 
-// ---------- About page: core values carousel ----------
-// The slides are a scroll-snap row, so swiping and the trackpad already work.
-// This wires the arrows and dots to it and keeps them in step with the row.
-document.querySelectorAll('[data-carousel]').forEach((carousel) => {
-  const track = carousel.querySelector('.carousel__track');
-  const slides = [...track.children];
-  const dots = [...carousel.querySelectorAll('[data-carousel-dot]')];
-  const prev = carousel.querySelector('[data-carousel-prev]');
-  const next = carousel.querySelector('[data-carousel-next]');
-  let current = 0;
-
+// ---------- Home: photo gallery viewer ----------
+// Each photo link opens a larger copy in a dialog; arrows and the keyboard
+// step through them. Without this script the link opens the file itself.
+const gallery = document.querySelector('[data-gallery]');
+const lightbox = document.querySelector('[data-lightbox]');
+if (gallery && lightbox && typeof lightbox.showModal === 'function') {
+  const items = [...gallery.querySelectorAll('[data-gallery-item]')];
+  const big = lightbox.querySelector('img');
+  const caption = lightbox.querySelector('.lightbox__caption');
+  let at = 0;
   const show = (i) => {
-    const n = Math.max(0, Math.min(slides.length - 1, i));
-    track.scrollTo({ left: slides[n].offsetLeft - track.offsetLeft, behavior: motionOK ? 'smooth' : 'auto' });
+    at = (i + items.length) % items.length;
+    const alt = items[at].querySelector('img').alt;
+    big.src = items[at].href;
+    big.alt = alt;
+    caption.textContent = alt;
   };
-  const mark = (i) => {
-    current = i;
-    dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
-    prev.disabled = i === 0;
-    next.disabled = i === slides.length - 1;
-  };
-
-  prev.addEventListener('click', () => show(current - 1));
-  next.addEventListener('click', () => show(current + 1));
-  dots.forEach((d, k) => d.addEventListener('click', () => show(k)));
-  // Left and right arrow keys move one slide when the row has focus.
-  track.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      show(current + (e.key === 'ArrowRight' ? 1 : -1));
-    }
+  items.forEach((link, i) => link.addEventListener('click', (event) => {
+    event.preventDefault();
+    show(i);
+    lightbox.showModal();
+  }));
+  lightbox.querySelector('[data-lightbox-prev]').addEventListener('click', () => show(at - 1));
+  lightbox.querySelector('[data-lightbox-next]').addEventListener('click', () => show(at + 1));
+  lightbox.querySelector('[data-lightbox-close]').addEventListener('click', () => lightbox.close());
+  // A click on the dark backdrop (the dialog itself, not its contents) closes it.
+  lightbox.addEventListener('click', (event) => { if (event.target === lightbox) lightbox.close(); });
+  lightbox.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') show(at - 1);
+    if (event.key === 'ArrowRight') show(at + 1);
   });
-  // Whichever slide fills the row after a swipe or click becomes current.
-  let timer;
-  track.addEventListener('scroll', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => mark(Math.round(track.scrollLeft / track.clientWidth)), 60);
-  });
-
-  mark(0);
-  carousel.classList.add('is-ready');
-});
+}
 
 // ---------- About page: history timeline ----------
 // Each point is a tab. Without this script every story is shown in a list.
