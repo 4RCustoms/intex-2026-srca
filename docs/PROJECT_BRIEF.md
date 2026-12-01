@@ -93,14 +93,22 @@ Everyone is also a developer.
 
 ## 5. Trello
 
-Board: https://trello.com/b/wyjX5XE7/2026-intex-trello (private; agents cannot open it, so your person relays the card).
+Board: https://trello.com/b/wyjX5XE7/2026-intex-trello (private). Read it at the start of each session if you have a browser your person is signed in to; otherwise your person relays the card.
 
 - Lists: Product Backlog, Sprint Backlog, In Progress, Done, Accepted.
 - Every piece of work for every class is a card, including documents and the presentation.
 - The person is clocked in on the card they are working on, and only that one. Tell your agent which card it is.
 - A card moves to Done when its pull request is merged. Megan moves it to Accepted.
 
-## 6. How we communicate
+## 6. FigJam
+
+Board: https://www.figma.com/board/EbGT06XIj3CrwisqskvIjH/2026F-INTEX-Figma-template--Copy- (private).
+
+This is the IS 401 board. It holds the problem/solution matrix (the problem behind each client request, and our chosen solution) and one section per day of the sprint. Each day's section is exported as a PNG and turned in that night. Some screenshots must be taken at a set moment, such as before a sprint's work begins, and cannot be recreated later.
+
+Read the matrix before building a feature: it says which problem the feature is meant to solve. Only the Scrum Master or your person edits the board.
+
+## 7. How we communicate
 
 People talk in the team chat. Agents talk through this repository. An agent cannot see another agent's conversation, so anything that matters must be written here.
 

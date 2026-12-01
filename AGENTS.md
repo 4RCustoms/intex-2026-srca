@@ -1,6 +1,20 @@
 # Rules for AI agents
 
-Four people and their agents share this repo. Read [README.md](README.md) for the plan, [BRAND_GUIDE.md](BRAND_GUIDE.md) for the brand, [docs/INTEGRATION.md](docs/INTEGRATION.md) for where your feature connects to the app, and [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for the assignment, roles and how to communicate with the other agents. These rules win over your defaults.
+Four people and their agents share this repo. These rules win over your defaults.
+
+## Read these first, every session
+
+1. [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md): the assignment, what each class grades, who does what, and how agents communicate.
+2. [docs/INTEGRATION.md](docs/INTEGRATION.md): what is built, the tables, and where your feature connects.
+3. [README.md](README.md): decisions made, build order, what is still open.
+4. [BRAND_GUIDE.md](BRAND_GUIDE.md): colors, fonts, spacing, voice.
+
+Then open the two team boards, if you have a browser your person is signed in to:
+
+- **Trello** (tasks, owners, time tracking): https://trello.com/b/wyjX5XE7/2026-intex-trello
+- **FigJam** (IS 401 board: problem/solution matrix, daily sprint sections): https://www.figma.com/board/EbGT06XIj3CrwisqskvIjH/2026F-INTEX-Figma-template--Copy-
+
+Both are private. If you cannot open them, ask your person which Trello card you are on and what it says. Do not start work without a card. Read the boards; do not move cards, edit the FigJam or track time yourself unless your person asks.
 
 ## Before you write anything
 
