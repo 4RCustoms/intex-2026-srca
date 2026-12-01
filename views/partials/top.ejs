@@ -7,6 +7,7 @@
   <meta name="description" content="<%= description %>">
   <% if (locals.noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= canonical %>"><% } %>
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en">
   <meta property="og:site_name" content="Solomon Rise &amp; Care Association">
   <meta property="og:title" content="<%= title %>">
   <meta property="og:description" content="<%= description %>">
@@ -18,7 +19,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Nunito:wght@400;700&display=swap">
   <link rel="stylesheet" href="/css/site.css">
-  <% if (locals.schema) { %><script type="application/ld+json"><%- JSON.stringify(schema) %></script><% } %>
+  <% if (locals.googleVerification) { %><meta name="google-site-verification" content="<%= googleVerification %>"><% } %>
+  <% if (locals.bingVerification) { %><meta name="msvalidate.01" content="<%= bingVerification %>"><% } %>
+  <%# One JSON-LD graph per page, built in services/seo.js. "<" is escaped so
+      text from the database can never close the script tag early. %>
+  <% if (!locals.noindex) { %><script type="application/ld+json"><%- JSON.stringify(seo.graphFor({ siteUrl, path: currentPath, crumbs: locals.crumbs || [] })).replace(/</g, '\\u003c') %></script><% } %>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -39,3 +44,4 @@
   </div>
 </header>
 <main id="main">
+<%- include('breadcrumbs') %>

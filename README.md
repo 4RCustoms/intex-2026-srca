@@ -9,7 +9,7 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 ## Status
 
-**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), inquiry form saving to PostgreSQL, headline results calculated from approved field entries, sitemap, robots.txt, organization schema.
+**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), inquiry form saving to PostgreSQL, headline results calculated from approved field entries, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
 
 **Not built yet:** login and roles, CRM screens, field app, review queue, page editor, email, AI features, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. Photos, the home page film and all projects and figures are placeholders or sample data.
 

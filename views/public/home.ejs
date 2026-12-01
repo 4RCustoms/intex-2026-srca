@@ -1,19 +1,4 @@
-<%
-  // Organization schema goes on the home page only (one source per type).
-  // It states facts from the project brief and nothing else.
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'NGO',
-    name: 'Solomon Rise & Care Association',
-    alternateName: ['SR&C', 'Solomon Rise and Care Association'],
-    url: siteUrl + '/',
-    logo: siteUrl + '/img/icon.svg',
-    foundingDate: '2025',
-    areaServed: { '@type': 'Country', name: 'Solomon Islands' },
-    description: description,
-  };
-%>
-<%- include('../partials/top', { schema }) %>
+<%- include('../partials/top') %>
 <%- include('../partials/palm') %>
 
 <section class="hero">

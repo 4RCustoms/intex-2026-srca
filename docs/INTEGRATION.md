@@ -128,6 +128,27 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 ### Donor update, receipts
 - Not started. Each gets its own route and views by the rules above.
 
+## SEO
+
+What is in place:
+- **Structured data:** `services/seo.js` builds one JSON-LD graph per page. Home has `NGO` and `WebSite`; every other public page has `BreadcrumbList`. Pages with `noindex` get none.
+- **Organization facts (NAP):** `services/org.js` holds SR&C's name, address, phone, email and official profiles. The footer and the schema both read it, so they always match. Fields stay `null` until SR&C confirms them; nothing null is shown.
+- **Breadcrumbs:** a route passes `crumbs: [{ name, path }]` (top level down, without Home). The visible trail and the schema both come from it.
+- **Sitemap and robots:** `/sitemap.xml` (with `lastmod` from the newest approved entry) and `/robots.txt` are built in `routes/public/index.js`.
+- **One address:** in production, set `CANONICAL_HOST=solomonrise.org` and `SITE_URL=https://solomonrise.org`. Every other host (www., the Beanstalk URL) gets a 301 to it. `/health` answers on any host for the load balancer.
+- **Outside sources:** `services/sources.js` lists checked links shown on each pillar page.
+
+When you add a public page:
+1. Pass `title`, `description` and `crumbs` from the route.
+2. Add its path to the `paths` list in the sitemap route.
+3. Staff and thank-you pages pass `noindex: true` instead.
+
+At launch:
+1. Set the production variables above in Beanstalk.
+2. Verify the domain in Google Search Console and Bing Webmaster Tools with the HTML tag method; put the codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
+3. Submit `https://solomonrise.org/sitemap.xml` in both, and request indexing for the home page.
+4. Check the home page in Google's Rich Results Test.
+
 ## Still undecided
 - Which external API satisfies IS 403
 - Which email service and AI service
