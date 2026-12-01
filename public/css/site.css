@@ -319,6 +319,8 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* Impact map */
 .map { margin: var(--s4) 0 0; }
 .map svg { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+/* The rule above would otherwise beat the hidden attribute the map script sets. */
+.map svg[hidden] { display: none; }
 .map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
 .map__marker--business { fill: var(--ocean); }
 .map a:hover .map__marker, .map a:focus-visible .map__marker { stroke: var(--sun); stroke-width: 6; }

@@ -340,7 +340,7 @@ if (gmapFigure && gmapData) {
   holder.className = 'gmap';
   const restoreDrawing = () => {
     holder.remove();
-    drawing.hidden = false;
+    drawing.removeAttribute('hidden');
     gmapFigure.querySelectorAll('[data-svg-only]').forEach((el) => { el.hidden = false; });
   };
   // Google calls this global function when the key is wrong or not allowed
@@ -353,7 +353,8 @@ if (gmapFigure && gmapData) {
     // future version drops it, keep the drawing rather than show a blank map.
     if (!google.maps.Marker) { restoreDrawing(); return; }
     const places = JSON.parse(gmapData.textContent);
-    drawing.hidden = true;
+    // An <svg> has no .hidden property, so the attribute is set directly.
+    drawing.setAttribute('hidden', '');
     gmapFigure.querySelectorAll('[data-svg-only]').forEach((el) => { el.hidden = true; });
     drawing.after(holder);
     const gmap = new google.maps.Map(holder, {
