@@ -194,6 +194,19 @@ function draw(name) {
   if (VIEWS[name + '_after']) VIEWS[name + '_after']();
 }
 addEventListener('hashchange', route);
+// Links like href="#inquiries" are handled here instead of by the browser, so
+// they also work where the address bar cannot change (some preview panes).
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || !S.user) return;
+  e.preventDefault();
+  const name = a.getAttribute('href').slice(1);
+  if (!VIEWS[name]) return;
+  try { history.replaceState(null, '', '#' + name); } catch { /* address bar locked: the view still changes */ }
+  draw.cur = null;
+  document.querySelectorAll('nav a[data-v]').forEach((n) => n.dataset.v === name ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
+  draw(name);
+});
 
 // One delegated click and change handler. Buttons carry data-act and data-arg.
 const ACT = {};
