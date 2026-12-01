@@ -29,13 +29,15 @@ const NAV = [
       questions: ['Can staff edit whole pages, or only set blocks such as the hero line and stories?', 'Who publishes: editors and admins both, or do editors submit and admins publish?', 'Is consent recorded here, in the field app, or both?'],
     },
   },
+  { // Why: Add this card's consent page without marking the broader page editor as finished.
+    group: 'Work Queues', // Why: Keep consent beside the related public-content area.
+    label: 'Story and Photo Consent', // Why: Name the permission controls staff can open here.
+    path: '/admin/consent', // Why: Match the route mounted by this card's admin handler.
+    role: 'viewer', // Why: Let every staff role review consent and let editors update it.
+    built: true, // Why: Replace the placeholder for this specific consent task.
+  }, // Why: Finish the consent navigation entry.
   {
-    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: false,
-    plan: {
-      summary: 'Every table in the database in an editable grid. Viewers read, editors edit, admins delete.',
-      cards: ['Lite CRM: CRUD operations on all tables'],
-      questions: ['Which tables may editors change? Contacts and inquiries hold personal details.', 'Should deleting a record that others point to be blocked, or remove the linked records too?'],
-    },
+    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
   },
   {
     group: 'Records', label: 'Emails', path: '/admin/emails', role: 'viewer', built: false,

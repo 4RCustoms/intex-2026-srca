@@ -10,12 +10,12 @@
         the schema and every other page exactly. %>
     <address class="site-footer__nap">
       <span class="site-footer__logo" role="img" aria-label="<%= org.name %>"></span>
-      <p class="site-footer__tag"><%= org.tagline %></p>
       <p><%= org.address.street %><br><%= org.address.locality %>, <%= org.country %><br><%= org.address.postal %></p>
       <p><% org.phones.forEach((phone, i) => { %><% if (i) { %> · <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %><br>
         <a href="mailto:<%= org.email %>"><%= org.email %></a></p>
       <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SRCA on Facebook</a></p><% } %>
     </address>
+    <div class="site-footer__side">
     <nav aria-label="Footer">
       <a href="/our-work">Our work</a>
       <a href="/impact-map">Impact map</a>
@@ -27,6 +27,10 @@
       <a href="/contact">Contact</a>
       <a href="/privacy">Privacy</a>
     </nav>
+    <%# A small share card on every page. Get involved has its own large share
+        section, so the card stays off that page rather than appear twice. %>
+    <% if (currentPath !== '/get-involved') { %><%- include('share', { url: siteUrl + '/', compact: true }) %><% } %>
+    </div>
   </div>
   <div class="wrap">
     <p class="site-footer__note">Registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype built for INTEX 2026: projects, businesses and figures marked “Sample” are not real data.</p>
