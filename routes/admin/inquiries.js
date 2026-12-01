@@ -3,6 +3,7 @@ const express = require('express'); // Reuse the app's existing router and reque
 const db = require('../../db/knex'); // Read and write inquiry details through Knex parameters.
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
+const { sendOwnerNotice } = require('../../services/email'); // Why: Email a newly assigned owner.
 const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
 const router = express.Router(); // Mount these routes below the authenticated admin prefix.
 const statuses = { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner_donor: 'Partner/Donor', closed: 'Closed' }; // Match the existing database enum and Trello wording.
@@ -129,7 +130,9 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
     if (ownerId !== null && !(await db('staff_users').where({ staff_user_id: ownerId, is_active: true }).first('staff_user_id'))) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Do not assign records to inactive or missing staff.
     const validPillars = await db('pillars').whereIn('pillar_id', pillarIds).pluck('pillar_id'); // Why: Confirm every selected area exists before replacing normalized answers.
     if (validPillars.length !== pillarIds.length) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Why: Reject IDs that were removed or forged after the form loaded.
+    let previousOwner = null; // Why: Only a real change of owner should send a notice.
     const updated = await db.transaction(async (trx) => { // Why: Keep the record change and its staff audit event atomic.
+      previousOwner = (await trx('inquiries').where({ inquiry_id: inquiryId }).first('owner_user_id'))?.owner_user_id ?? null; // Why: Read the owner before this edit replaces it.
       const count = await trx('inquiries').where({ inquiry_id: inquiryId }).whereNull('archived_at').update({ inquiry_type: inquiryType, status, owner_user_id: ownerId, message, giving_range: givingRange || null, university_program: universityProgram || null }); // Why: Update the editable inquiry fields and retain optional answers as null when cleared.
       if (!count) return 0; // Why: Do not alter related answers when the inquiry is missing or archived.
       await trx('inquiry_pillars').where({ inquiry_id: inquiryId }).del(); // Why: Replace the normalized work-area answers inside the same transaction.
@@ -139,6 +142,10 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
       await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_inquiry_updated', target_type: 'inquiry', target_key: String(inquiryId), details: { status, owner_user_id: ownerId, pillar_count: pillarIds.length, support_type_count: supportTypes.length } }); // Why: Record the edit scope without copying contact data or private message text into logs.
       return count; // Why: Preserve the existing not-found response when no inquiry was updated.
     }); // Why: Commit both the update and audit row together.
+    if (updated && ownerId !== null && ownerId !== previousOwner && ownerId !== req.staffUser.staff_user_id) { // Why: Tell a newly assigned colleague; skip self-assignment.
+      const owner = await db('staff_users').where({ staff_user_id: ownerId }).first('email', 'full_name'); // Why: Read the address only for the notice.
+      if (owner) await sendOwnerNotice(owner, { inquiry_id: inquiryId }, req.staffUser.full_name); // Why: The notice never throws, so the save stands.
+    }
     return res.redirect(updated ? `/admin/inquiries/${inquiryId}?saved=1` : '/admin/inquiries?error=1'); // Return to the record with a plain success or error state.
   } catch (error) { // Keep database errors out of user-controlled responses.
     next(error); // Let the shared error handler record the failure.
