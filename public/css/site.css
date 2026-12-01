@@ -438,3 +438,19 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .section--compact .lead { margin-bottom: var(--s2); }
 .section--compact h2 { margin-top: 0; }
 .section--compact .contact-list { margin: var(--s2) 0 0; }
+/* Business profiles use the compact section too, so they fit a laptop screen
+   without scrolling. Rows and gaps shrink; font sizes stay the same. */
+.section--compact .facts div { padding: 9px 0; }
+.section--compact .facts + h2 { margin-top: var(--s4); }
+.section--compact .meter { margin-bottom: var(--s2); }
+/* Two short facts side by side, with no rule between them. */
+.facts--pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s4); }
+/* In a half-width cell the label and figure stack, so neither wraps. */
+.facts--pair div { border-bottom: 0; flex-direction: column; gap: 2px; }
+.facts--pair dd { text-align: left; }
+@media (max-width: 520px) {
+  .facts--pair { grid-template-columns: 1fr; }
+  .facts--pair div { flex-direction: row; gap: var(--s2); }
+  .facts--pair dd { text-align: right; }
+  .facts--pair div:first-child { border-bottom: 1px solid var(--rule); }
+}
