@@ -1,0 +1,21 @@
+<%- include('../partials/top') %>
+<h1>Today</h1>
+<p class="admin-lead">Work waiting for staff attention. Counts come straight from the database.</p>
+<%# Why: Give staff a direct path to permissions that control public media. %>
+<p><a class="button" href="/admin/consent">Review story and photo consent</a></p>
+<section class="admin-metrics" aria-label="Work waiting for staff">
+  <a class="admin-metric" href="/admin/inquiries">
+    <h2>New inquiries</h2>
+    <p class="admin-number"><%= formatNumber(metrics.newInquiries) %></p>
+  </a>
+  <a class="admin-metric" href="/admin/review">
+    <h2>Field entries to review</h2>
+    <p class="admin-number"><%= formatNumber(metrics.pendingEntries) %></p>
+  </a>
+  <div class="admin-metric">
+    <h2>Approved field entries</h2>
+    <p class="admin-number"><%= formatNumber(metrics.approvedEntries) %></p>
+  </div>
+</section>
+<p class="admin-note">The other areas appear in the sidebar and fill in as their Trello cards are built.</p>
+<%- include('../partials/bottom') %>

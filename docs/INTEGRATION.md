@@ -12,6 +12,8 @@ The public site is the foundation. Admin, the CRM, the field app, email and AI a
 | Styles | `public/css/site.css` | Brand colors, type and spacing as CSS variables, plus shared components |
 | Public numbers | `services/results.js` | Calculates headline figures from approved field entries |
 | Form rules | `services/inquiryForm.js` | Inquiry types, support types and server-side validation |
+| Staff authentication | `routes/admin/index.js`, `services/staffAuth.js` | Password plus TOTP sign-in, server-side role checks, session logout and staff overview |
+| Staff pages | `views/admin`, `public/css/admin.css` | Phone-first sign-in and admin overview using live queue counts |
 | Public chatbot | `services/publicChatbot.js`, `routes/public/index.js`, `public/js/chatbot.js` | Homepage answers from organization facts, pillars and sample public results through Gemini |
 | Database | `db/migrations`, `db/seeds` | Tables below, with labeled sample data |
 
@@ -65,8 +67,20 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
 | `inquiry_pillars` | (`inquiry_id`, `pillar_id`) | Multi-select answers |
 | `inquiry_support_types` | (`inquiry_id`, `support_type`) | Multi-select answers |
+| `staff_users` | `staff_user_id` | Staff email, password hash, role, encrypted TOTP factor and active state. Roles are `admin`, `editor` and `viewer`. |
+| `staff_sessions` | `sid` | Server-side Express sessions shared by app instances through PostgreSQL. |
+| `media_consent_events` | `media_consent_event_id` | Append-only photo and story consent or withdrawal history, with staff author and guardian evidence where required. |
+| `staff_audit_events` | `staff_audit_event_id` | Staff-attributed export and change events; export logs store a row count without inquiry contact data. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
+
+### Staff sign-in setup
+
+Set `SESSION_SECRET` to a stable random value of at least 32 characters in production. Set `MFA_ENCRYPTION_KEY` to a base64-encoded 32-byte random key; keep both values in the hosting environment or Secrets Manager, never in the repository. After `npm run migrate`, run `node tools/create-staff-user.js` in an interactive terminal to create a staff account. The command asks for an email, name, role and hidden password, then prints a one-time `otpauth://` URI for the staff member's authenticator app. Treat that URI as a password and save it privately; it is not shown again.
+
+The login form requires the password and the current six-digit authenticator code. Sessions are stored in PostgreSQL, use an HTTP-only SameSite cookie, and are marked Secure in production. The admin overview is available to all roles; route handlers must use `services/staffAuth.js` `requireRole()` for each protected action.
+
+The staff account and session tables enable PostgreSQL row level security without public policies. The app connects as the table owner, so its Knex queries continue to work while the Supabase public API cannot read staff credentials or sessions.
 
 ## Rules for every feature
 
@@ -94,11 +108,33 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 - When logged in, set `res.locals.user` in `app.js` so `top.ejs` can show the Admin link. This is the "new tab appears after login" the team agreed on.
 - `/admin`, `/field` and `/login` are already blocked in `robots.txt`.
 
+### Admin shell (staff area layout)
+- Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. Admins see Staff Accounts; editors and viewers do not.
+- `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
+- **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
+- Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
+
+### Data Tables (admin grid)
+- `GET /admin/data?table=...` shows one table at a time in a grid. Everyone signed in can read; editors edit cells and add records; admins delete.
+- **The tables shown are a fixed list in `services/dataTables.js`**, with each column's kind, limits and choices. A table that is not listed there (staff accounts, sessions, migrations) can never be shown or changed. To add a table or column to the grid, add it to that file.
+- `contacts`, `inquiries` and their linking tables are read only here. Staff change them in the Inquiries pages, which keep owners, notes and history. `field_entries.review_status` is read only here and changed in the Review Queue.
+- Every value is checked on the server (`parseValue`), by kind: length, whole numbers, ranges, dates, listed choices, and that a linked record exists.
+- **Change log:** `data_changes` stores who, when, the column, and the old and new values for each edit, and the whole record as JSON for each insert and delete. A change and its log line are written in one transaction.
+- A record that other records point to cannot be deleted; the page says so.
+- Editing in place needs `public/js/admin-data.js`. Without it the grid is still readable and Add Record and delete still work.
+- Run `npm run migrate` after this merges (adds `data_changes`, with row level security on).
+
 ### CRM
 - Inquiries arrive in `contacts` and `inquiries` from `POST /contact`. The CRM reads and updates those tables; it does not need its own copy.
-- Statuses already exist in `inquiries.status`. Still to add by migration: owner (`owner_user_id`), notes table, extra contacts, first-response timestamp for the 5-business-day flag.
-- Filters by type, status and pillar join through `inquiry_pillars`. Labels for types come from `services/inquiryForm.js`; import them instead of retyping.
-- CSV export: admins only, and write an audit log row.
+- The staff inquiry queue is `GET /admin/inquiries`; a record is `GET /admin/inquiries/:id`. Viewers can read the queue and record, while editors and admins can change status and owner, add private notes, and attach additional contacts.
+- Statuses already exist in `inquiries.status`. Migration `20261201_03_admin_crm_record_details` adds nullable `inquiries.owner_user_id` (a staff user), `inquiry_notes` and `inquiry_additional_contacts`. The first-response timestamp for the 5-business-day flag remains to add.
+- New notes and additional-contact tables have row level security enabled without public policies, so only the app's database connection can read them.
+- Filters at `GET /admin/inquiries` cover type, status, pillar and owner; pillar matching uses `inquiry_pillars` without duplicating inquiries.
+- `GET /admin/inquiries/export.csv` is admins only, applies the same filters and writes a row to `staff_audit_events`.
+- Migration `20261201_05_admin_crm_export_audit` creates the audit table with row level security enabled and no public policies. Export audit details include the row count and staff ID, not contact fields.
+- Inquiry, contact, note and additional-contact edits are staff-attributed in `staff_audit_events`; inquiry details show a bounded change history without private message or contact values.
+- Migration `20261201_06_admin_crm_reversible_archive` adds archive timestamps and staff attribution to inquiries, notes and additional contacts. Editors can restore these rows; archiving an inquiry keeps its contact, notes and answers attached.
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
@@ -121,6 +157,13 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 - Lives in admin. Approving sets `field_entries.review_status = 'approved'`.
 - That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
 - **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
+
+### Story and photo consent
+- Staff review the catalog and field stories at `GET /admin/consent`; editor and admin roles can record permission or append a withdrawal event.
+- Migration `20261201_04_admin_media_consent` creates `media_consent_events` with row level security enabled and no public policies.
+- Each event identifies the person who gave permission and the date staff recorded it. If children appear, the record also requires a guardian name and consent date.
+- The newest event controls public display. Photos without current consent render as unavailable, and direct image URLs are checked too; images are not cached so a withdrawal takes effect on the next request. Stories appear at `/stories` only when approved, non-sample and currently consented.
+- No supplied photo or sample story is treated as consent evidence. Staff must record real permission before an item becomes public.
 
 ### Impact map
 - `GET /impact-map`. Data comes from `results.mapPlaces()`: projects with at least one approved field entry. Approving an entry in the review queue is all it takes for a place to appear.
@@ -174,6 +217,7 @@ At launch:
 2. Verify the domain in Google Search Console and Bing Webmaster Tools with the HTML tag method; put the codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 3. Submit `https://solomonrise.org/sitemap.xml` in both, and request indexing for the home page.
 4. Check the home page in Google's Rich Results Test.
+5. Set `GOOGLE_MAPS_API_KEY` in Beanstalk so the impact map shows a Google map. The key must allow `https://solomonrise.org/*` and `https://www.solomonrise.org/*` in Google Cloud. Without a key, or if Google rejects it, the page keeps the built-in island drawing.
 
 ## Deploying (Elastic Beanstalk, us-east-2)
 

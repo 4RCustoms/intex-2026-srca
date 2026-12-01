@@ -1,0 +1,101 @@
+<%# Why: Use the private staff layout and keep consent records out of search indexes. %>
+<%- include('../partials/top') %>
+<%# Why: Identify the current workspace and signed-in staff role. %>
+<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<%# Why: Give permission records a clear page heading. %>
+<h1>Story and photo consent</h1>
+<%# Why: Explain that media stays hidden until permission is recorded. %>
+<p class="admin-lead">Only items with current consent appear on the public site. Withdrawing consent hides the item.</p>
+<%# Why: Announce form results and validation feedback to assistive technology. %>
+<% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
+<%# Why: Separate the static image catalog from field stories. %>
+<section class="consent-section" aria-labelledby="photo-consent-heading">
+<%# Why: Make it clear that records apply to individual catalog images. %>
+<h2 id="photo-consent-heading">Photos</h2>
+<%# Why: Keep each photo permission readable on a phone. %>
+<div class="consent-list">
+<% photos.forEach((photo) => { const active = photo.event && photo.event.event_type === 'consent'; %>
+<%# Why: Associate each decision with a stable photo key and its catalog description. %>
+<article class="consent-card">
+<%# Why: Show the key staff can match to the image in the site catalog. %>
+<h3><%= photo.key %></h3>
+<%# Why: Preserve the catalog's existing alt text as factual review context. %>
+<p><%= photo.alt %></p>
+<%# Why: Display the current state without relying on color alone. %>
+<p class="consent-status"><strong>Status:</strong> <%= active ? 'Consent recorded' : photo.event ? 'Withdrawn' : 'Not recorded; hidden from public pages' %></p>
+<% if (active) { %>
+<%# Why: Allow editors to withdraw while viewers can still review the evidence. %>
+<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
+<%# Why: Show who and when for the latest permission decision. %>
+<p>Permission from <%= photo.event.consent_given_by %>, recorded <%= formatDate(photo.event.consent_recorded_at) %><% if (photo.event.includes_children) { %>; guardian <%= photo.event.guardian_name %>, recorded <%= formatDate(photo.event.guardian_consent_recorded_at) %><% } %>.</p>
+<% } else if (user.role === 'editor' || user.role === 'admin') { %>
+<%# Why: Require documented consent before the catalog image appears publicly. %>
+<form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/consent">
+<%# Why: Collect the person who gave permission rather than assuming it from the source folder. %>
+<label for="photo-consent-by-<%= photo.key %>">Consent given by</label><input id="photo-consent-by-<%= photo.key %>" name="consent_given_by" maxlength="120" required>
+<%# Why: Keep the permission date distinct from the date it was entered. %>
+<label for="photo-consent-date-<%= photo.key %>">Consent recorded on</label><input id="photo-consent-date-<%= photo.key %>" name="consent_recorded_at" type="date" required>
+<%# Why: Require staff to confirm whether a child appears before permission can be saved. %>
+<label for="photo-children-<%= photo.key %>">Are children shown?</label><select id="photo-children-<%= photo.key %>" name="includes_children" required><option value="">Choose one</option><option value="no">No children shown</option><option value="yes">Children shown</option></select>
+<%# Why: Capture the guardian evidence required for child photos. %>
+<label for="photo-guardian-<%= photo.key %>">Guardian who gave permission, if children are shown</label><input id="photo-guardian-<%= photo.key %>" name="guardian_name" maxlength="120">
+<%# Why: Record when the guardian's permission was documented. %>
+<label for="photo-guardian-date-<%= photo.key %>">Guardian consent recorded on</label><input id="photo-guardian-date-<%= photo.key %>" name="guardian_consent_recorded_at" type="date">
+<%# Why: Save one permission event after staff review its evidence. %>
+<button class="admin-submit" type="submit">Record photo consent</button>
+</form>
+<% } %>
+</article>
+<% }); %>
+</div>
+</section>
+<%# Why: Keep story consent independent from static photo permissions. %>
+<section class="consent-section" aria-labelledby="story-consent-heading">
+<%# Why: Identify field stories that staff may share publicly. %>
+<h2 id="story-consent-heading">Stories</h2>
+<%# Why: Reuse the phone-first card layout for field entries. %>
+<div class="consent-list">
+<% stories.forEach((story) => { const active = story.event && story.event.event_type === 'consent'; %>
+<%# Why: Pair every story's permission with its project and field date. %>
+<article class="consent-card">
+<%# Why: Show the source project and field date so staff can identify the entry. %>
+<h3><%= story.project_name %> · <%= formatDate(story.entry_date) %></h3>
+<% if (story.is_sample) { %>
+<%# Why: Prevent sample content from being mistaken for client-approved material. %>
+<p class="consent-status"><strong>Sample data:</strong> this story is not recordable or shown publicly.</p>
+<% } else { %>
+<%# Why: Show story text for review without treating it as permission evidence. %>
+<p class="consent-story"><%= story.note || 'No story text is recorded.' %></p>
+<%# Why: Display the current story permission state clearly. %>
+<p class="consent-status"><strong>Status:</strong> <%= active ? 'Consent recorded' : story.event ? 'Withdrawn' : 'Not recorded; hidden from public pages' %></p>
+<% if (active) { %>
+<%# Why: Let editors withdraw while viewers retain read access to current evidence. %>
+<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/story/<%= encodeURIComponent(story.entry_id) %>/withdraw"><button class="admin-signout" type="submit">Withdraw story</button></form><% } %>
+<%# Why: Show the source and date of the current story permission. %>
+<p>Permission from <%= story.event.consent_given_by %>, recorded <%= formatDate(story.event.consent_recorded_at) %>.</p>
+<% } else if (user.role === 'editor' || user.role === 'admin') { %>
+<%# Why: Require a named permission source before the story becomes public. %>
+<form class="consent-form" method="post" action="/admin/consent/story/<%= encodeURIComponent(story.entry_id) %>/consent">
+<%# Why: Record the person who gave permission for this story. %>
+<label for="story-consent-by-<%= story.entry_id %>">Consent given by</label><input id="story-consent-by-<%= story.entry_id %>" name="consent_given_by" maxlength="120" required>
+<%# Why: Record when story permission was documented. %>
+<label for="story-consent-date-<%= story.entry_id %>">Consent recorded on</label><input id="story-consent-date-<%= story.entry_id %>" name="consent_recorded_at" type="date" required>
+<%# Why: Require staff to check child involvement before storing story consent. %>
+<label for="story-children-<%= story.entry_id %>">Does this story include a child?</label><select id="story-children-<%= story.entry_id %>" name="includes_children" required><option value="">Choose one</option><option value="no">No child included</option><option value="yes">Child included</option></select>
+<%# Why: Identify the guardian whose permission is required for a child's story. %>
+<label for="story-guardian-<%= story.entry_id %>">Guardian who gave permission, if a child is included</label><input id="story-guardian-<%= story.entry_id %>" name="guardian_name" maxlength="120">
+<%# Why: Record when guardian permission was documented. %>
+<label for="story-guardian-date-<%= story.entry_id %>">Guardian consent recorded on</label><input id="story-guardian-date-<%= story.entry_id %>" name="guardian_consent_recorded_at" type="date">
+<%# Why: Save the evidence needed before the story can appear publicly. %>
+<button class="admin-submit" type="submit">Record story consent</button>
+</form>
+<% } %>
+<% } %>
+</article>
+<% }); %>
+</div>
+</section>
+<%# Why: Return staff to the admin overview after reviewing consent records. %>
+<p><a href="/admin">Back to admin overview</a></p>
+<%# Why: Close the shared private layout. %>
+<%- include('../partials/bottom') %>

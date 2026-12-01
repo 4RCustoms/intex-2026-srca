@@ -1,6 +1,11 @@
 require('dotenv').config();
 const path = require('path');
 const express = require('express');
+const session = require('express-session'); // Use server-side sessions so the browser cookie carries only an opaque identifier.
+const PgSession = require('connect-pg-simple')(session); // Persist sign-ins in PostgreSQL so load-balanced instances share them.
+const knexConfig = require('./knexfile'); // Reuse the same database connection settings as the app's Knex pool.
+const db = require('./db/knex'); // Load only the authenticated account into request-local template data.
+const { randomBytes } = require('node:crypto'); // Create disposable development-only session secrets without weakening production.
 const org = require('./services/org');
 const seo = require('./services/seo');
 const { photos, forPillar } = require('./services/photos');
@@ -8,6 +13,9 @@ const programs = require('./services/programs');
 
 const app = express();
 const SITE_URL = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+const sessionSecret = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : randomBytes(32).toString('hex')); // Keep development convenient while requiring a stable production key.
+
+if (sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters before starting production.'); // Refuse predictable or missing production session signing keys.
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -20,8 +28,37 @@ app.disable('x-powered-by');
 // repeat visit should download almost nothing. In development nothing is
 // cached, so a style change shows on the next refresh.
 const staticMaxAge = process.env.NODE_ENV === 'production' ? '7d' : 0;
+app.use('/img/photos', require('./routes/public/photos')); // Why: Check permission before the general static server can serve an image directly.
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
+app.use(session({ // Keep session identity and role data out of client-controlled cookies.
+  name: 'srca.sid', // Use a project-specific cookie name instead of the framework default.
+  store: new PgSession({ conObject: knexConfig.connection, tableName: 'staff_sessions', createTableIfMissing: false }), // Use the migrated table so every app instance sees the same sessions.
+  secret: sessionSecret, // Sign the opaque cookie identifier with a secret unavailable to browsers.
+  resave: false, // Avoid rewriting unchanged sessions on each public page request.
+  saveUninitialized: false, // Do not create cookies for visitors who have not signed in.
+  cookie: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }, // Limit script access and keep staff sessions short-lived.
+})); // Finish session middleware setup before any route reads or writes session data.
+
+app.use(async (req, res, next) => { // Load fresh role data so an admin's permission change takes effect on the next request.
+  res.locals.user = null; // Keep public templates free of account data unless a valid staff session exists.
+  if (!req.session.staffUserId) return next(); // Avoid a database lookup for anonymous visitors.
+  try { // Pass database errors to Express instead of silently granting access.
+    const staffUser = await db('staff_users').where({ staff_user_id: req.session.staffUserId, is_active: true }).first(); // Recheck account status and role for every authenticated request.
+    if (!staffUser) { // Clear stale sessions when an account was disabled or removed.
+      return req.session.destroy((error) => { // Remove invalid session state before continuing as anonymous.
+        if (error) return next(error); // Preserve session-store failures for the app's error handler.
+        res.clearCookie('srca.sid', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' }); // Remove the browser's stale session identifier.
+        next(); // Continue as an anonymous visitor after clearing the stale cookie.
+      }); // Finish removing the stale database session before continuing the request.
+    } // End stale-account handling before attaching active identity data.
+    req.staffUser = staffUser; // Keep the full row available only to server-side route middleware.
+    res.locals.user = { staffUserId: staffUser.staff_user_id, fullName: staffUser.full_name, role: staffUser.role }; // Expose only fields templates need to render staff navigation.
+    next(); // Continue after the role has been refreshed from PostgreSQL.
+  } catch (error) { // Keep database failures in the normal error path.
+    next(error); // Never treat a failed lookup as a successful login.
+  } // End the per-request identity lookup before Express continues to site routes.
+}); // Finish loading staff identity and role data for every dynamic page.
 
 // One address for the site. The load balancer, the default Beanstalk URL and
 // "www." all reach this app; Google should only ever see SITE_URL, or it
@@ -53,6 +90,7 @@ app.use((req, res, next) => {
   res.locals.bingVerification = process.env.BING_SITE_VERIFICATION;
   res.locals.siteUrl = SITE_URL;
   res.locals.currentPath = req.path;
+  res.locals.adminPage = req.path === '/login' || req.path === '/admin' || req.path.startsWith('/admin/'); // Let the shared layout use a plain shell on private staff routes.
   res.locals.canonical = SITE_URL + (req.path === '/' ? '/' : req.path.replace(/\/$/, ''));
   res.locals.formatDate = (d) =>
     new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -60,6 +98,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use('/', require('./routes/admin')); // Register staff routes before public fallbacks so login and admin paths resolve.
 app.use('/', require('./routes/public'));
 
 app.use((req, res) => {

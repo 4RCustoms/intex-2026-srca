@@ -1,0 +1,462 @@
+/* Why: Keep staff screens plain, fast and visually consistent with the SRCA brand guide. */
+.admin-body { /* Why: Admin pages use the same color and type tokens without public photo effects. */
+  min-height: 100vh; /* Why: Keep the staff workspace filling the screen on phones. */
+  background: var(--sky); /* Why: Separate internal tools from the public white canvas using an approved tint. */
+  color: var(--ocean); /* Why: Use the approved high-contrast brand text color. */
+} /* Why: End the shared staff page baseline. */
+.admin-header { /* Why: Give staff a small, predictable header rather than the animated public menu. */
+  display: flex; /* Why: Keep the logo aligned with the optional sign-out action. */
+  align-items: center; /* Why: Align header controls on narrow and wide screens. */
+  justify-content: center; /* Why: Center the logo on the sign-in screen. */
+  min-height: 76px; /* Why: Preserve a comfortable logo target without a tall public navigation bar. */
+  padding: var(--s1) var(--s2); /* Why: Keep the logo away from phone edges. */
+  background: var(--white); /* Why: Use the brand's plain white header surface. */
+} /* Why: End the staff header layout. */
+.admin-header--bar { /* Why: Put the logo and sign-out action on opposite sides after sign-in. */
+  justify-content: space-between; /* Why: Keep the sign-out control easy to find at any width. */
+  padding-right: max(var(--s2), calc((100vw - 1128px) / 2)); /* Why: Align desktop controls with the centered content. */
+  padding-left: max(var(--s2), calc((100vw - 1128px) / 2)); /* Why: Keep the logo aligned with the staff overview. */
+  box-shadow: 0 1px 0 rgba(18, 60, 70, 0.12); /* Why: Separate the page header without a new shadow style. */
+} /* Why: End the authenticated header variation. */
+.admin-header img { /* Why: Use the official supplied logo at a size that stays clear on phones. */
+  width: 164px; /* Why: Match the public header's established logo width. */
+  height: 52px; /* Why: Preserve the source asset's proportions. */
+  object-fit: contain; /* Why: Keep the official wordmark from stretching. */
+} /* Why: End the logo sizing rule. */
+.admin-header a { /* Why: Avoid adding public link underlines to the logo. */
+  display: inline-flex; /* Why: Give the logo a stable tap area. */
+  align-items: center; /* Why: Center the brand asset in the header. */
+} /* Why: End the logo link rule. */
+.admin-main { /* Why: Keep the login form centered and readable on a phone. */
+  display: grid; /* Why: Use the browser's built-in layout rather than a framework. */
+  place-items: center; /* Why: Center the one sign-in panel in the available space. */
+  min-height: calc(100vh - 76px); /* Why: Fill the space below the small header. */
+  padding: var(--s4) var(--s2); /* Why: Preserve the brand's phone-first spacing scale. */
+} /* Why: End the sign-in page layout. */
+.admin-main--wide { /* Why: Give authenticated staff room for a two-card overview on larger screens. */
+  display: block; /* Why: Let the overview follow a clear top-to-bottom reading order. */
+  width: min(100% - 32px, 1128px); /* Why: Keep content within comfortable reading width. */
+  min-height: calc(100vh - 76px); /* Why: Keep the workspace tall without stretching the content. */
+  margin: 0 auto; /* Why: Center the content within the page. */
+  padding-top: var(--s6); /* Why: Separate the heading from the header. */
+} /* Why: End the wide overview layout. */
+.admin-panel { /* Why: Group sign-in fields on a plain surface with clear boundaries. */
+  width: min(100%, 440px); /* Why: Prevent long form lines while filling a phone's content width. */
+  padding: var(--s3); /* Why: Give inputs room to breathe on touch screens. */
+  border: 1px solid var(--rule); /* Why: Use the approved rule color instead of a decorative shadow. */
+  border-radius: var(--radius); /* Why: Match the brand's 14-pixel card shape. */
+  background: var(--white); /* Why: Keep form controls on the approved white surface. */
+} /* Why: End the login panel. */
+.admin-eyebrow { /* Why: Identify the staff context without competing with the main heading. */
+  margin-bottom: var(--s1); /* Why: Keep the label close to its heading. */
+  color: var(--teal); /* Why: Use the approved secondary brand color for labels. */
+  font-size: 0.875rem; /* Why: Match the existing badge size. */
+  font-weight: 600; /* Why: Keep the short context label legible. */
+  letter-spacing: 0.04em; /* Why: Follow the existing uppercase label rhythm. */
+  text-transform: uppercase; /* Why: Distinguish context from the page's task instructions. */
+} /* Why: End the staff context label. */
+.admin-lead { /* Why: Explain the page purpose in a readable supporting style. */
+  margin-bottom: var(--s3); /* Why: Separate the introduction from the form or metrics. */
+  color: var(--slate); /* Why: Use the approved supporting-text color. */
+} /* Why: End the explanatory text rule. */
+.admin-form { /* Why: Stack credential fields in the order staff enter them. */
+  display: grid; /* Why: Align labels, fields and help text without extra markup. */
+  gap: var(--s1); /* Why: Preserve a consistent touch-friendly space between controls. */
+} /* Why: End the sign-in form layout. */
+.admin-form label { /* Why: Make each credential's purpose visible beside its input. */
+  margin-top: var(--s1); /* Why: Separate each new field group without adding visual clutter. */
+  font-weight: 600; /* Why: Keep labels distinct from help text. */
+} /* Why: End the form label style. */
+.admin-form input { /* Why: Make credential fields readable and touch-friendly. */
+  width: 100%; /* Why: Let fields use the panel's available width. */
+  min-height: 48px; /* Why: Exceed the minimum touch target on mobile. */
+  padding: 10px 12px; /* Why: Keep entered text clear of the field border. */
+  border: 1px solid var(--slate); /* Why: Use an approved high-contrast border. */
+  border-radius: 8px; /* Why: Match the existing button corner shape. */
+  background: var(--white); /* Why: Keep text-entry contrast high. */
+  color: var(--ocean); /* Why: Use the approved primary text color. */
+  font: inherit; /* Why: Keep fields consistent with the brand type system. */
+} /* Why: End the credential field style. */
+.admin-help { /* Why: Keep one-time-code instructions near the field they explain. */
+  margin: 0; /* Why: Let the form's grid control spacing consistently. */
+  color: var(--slate); /* Why: Use the approved supporting-text color. */
+  font-size: 0.9375rem; /* Why: Keep instructions readable without competing with labels. */
+} /* Why: End the authenticator help style. */
+.admin-submit { /* Why: Make sign-in the single primary action on the form. */
+  width: 100%; /* Why: Give the button a large, easy-to-tap target. */
+  min-height: 48px; /* Why: Exceed the minimum mobile touch target. */
+  margin-top: var(--s1); /* Why: Separate the action from the help text. */
+} /* Why: End the primary form action style. */
+.admin-error { /* Why: Make failed sign-in feedback visible without revealing which factor failed. */
+  padding: var(--s1) var(--s2); /* Why: Set the error apart from nearby fields. */
+  border-left: 4px solid var(--error); /* Why: Pair the approved error color with a visual cue. */
+  background: var(--sand); /* Why: Keep the alert legible on an approved light background. */
+  color: var(--ocean); /* Why: Preserve accessible contrast for the message text. */
+} /* Why: End the generic authentication error style. */
+.admin-signout { /* Why: Make sign-out a clear, keyboard-accessible control. */
+  min-width: 44px; /* Why: Keep the control comfortably tappable. */
+  min-height: 44px; /* Why: Exceed the minimum touch target. */
+  padding: 8px 14px; /* Why: Give the label space inside the button. */
+  border: 1px solid var(--ocean); /* Why: Use an approved outline for a secondary action. */
+  border-radius: 8px; /* Why: Match the site's button shape. */
+  background: var(--white); /* Why: Keep the secondary action distinct from the sun-colored primary button. */
+  color: var(--ocean); /* Why: Maintain readable contrast on white. */
+  font: inherit; /* Why: Keep staff controls consistent with the rest of the site. */
+  cursor: pointer; /* Why: Signal that the control can be activated. */
+} /* Why: End the sign-out button style. */
+.admin-metrics { /* Why: Show live work counts in a phone-first stack. */
+  display: grid; /* Why: Use native CSS layout without a new framework. */
+  grid-template-columns: 1fr; /* Why: Keep metric cards readable on narrow phones. */
+  gap: var(--s2); /* Why: Separate cards for scanning and touch use. */
+  margin-top: var(--s3); /* Why: Space the cards away from the overview introduction. */
+} /* Why: End the dashboard metric grid. */
+.admin-metric { /* Why: Give each live count a clear visual boundary. */
+  padding: var(--s3); /* Why: Keep metric content easy to scan and tap. */
+  border: 1px solid var(--rule); /* Why: Use the approved subtle rule color. */
+  border-radius: var(--radius); /* Why: Match the brand's existing card shape. */
+  background: var(--white); /* Why: Separate the metric from the sky-colored page. */
+} /* Why: End the metric card. */
+.admin-metric h2 { /* Why: Use a smaller heading so the number remains the main signal. */
+  margin-bottom: var(--s1); /* Why: Keep the label close to its count. */
+  font-size: 1.25rem; /* Why: Keep the label readable without competing with the page title. */
+} /* Why: End the metric title style. */
+.admin-number { /* Why: Make each live count the most visible item in its card. */
+  margin: 0 0 var(--s2); /* Why: Separate the number from its destination link. */
+  color: var(--teal); /* Why: Use the approved brand highlight for counts. */
+  font-size: 2.75rem; /* Why: Make numbers easy to scan at a glance. */
+  font-weight: 600; /* Why: Keep count shapes clear on small screens. */
+  line-height: 1; /* Why: Avoid unnecessary vertical height around the metric. */
+} /* Why: End the metric count style. */
+.admin-note { /* Why: Set unfinished module context apart from current metrics. */
+  margin-top: var(--s3); /* Why: Keep the note below the useful work counts. */
+  color: var(--slate); /* Why: Preserve supporting-text hierarchy. */
+} /* Why: End the staff overview note. */
+@media (min-width: 700px) { /* Why: Use the available space for side-by-side metrics on tablets and desktops. */
+  .admin-metrics { /* Why: Adjust only the metric grid at the wider breakpoint. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two cards equal and prevent long labels from widening the page. */
+  } /* Why: End the wider metric grid. */
+} /* Why: End the tablet and desktop layout adjustment. */
+
+/* Signed-in staff workspace: sidebar on the left, content on the right.
+   Same tokens as the public site; no photos, no animation. */
+.admin-app { display: flex; min-height: 100vh; }
+.admin-nav { width: clamp(210px, 16vw, 280px); flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: var(--s2); background: var(--ocean); color: var(--white); }
+.admin-nav__brand { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 var(--s2); color: var(--white); font-weight: 600; font-size: 0.95rem; text-decoration: none; }
+.admin-nav__brand:hover { color: var(--white); }
+.admin-nav__brand img { width: 96px; height: auto; }
+.admin-nav__group { margin: var(--s2) 12px 4px; font-size: 0.8rem; opacity: 0.8; }
+.admin-nav__link { display: flex; justify-content: space-between; align-items: center; gap: var(--s1); min-height: 44px; padding: 8px 12px; border-radius: 10px; color: var(--white); font-weight: 500; text-decoration: none; }
+.admin-nav__link:hover { background: rgba(255, 255, 255, 0.1); color: var(--white); }
+.admin-nav__link[aria-current="page"] { background: var(--teal); }
+.admin-nav__count { padding: 0 8px; border-radius: 999px; background: var(--sun); color: var(--ocean); font-size: 0.85rem; font-weight: 600; }
+.admin-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.admin-topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--s2); padding: var(--s1) clamp(16px, 2.5vw, 40px); background: var(--white); border-bottom: 1px solid var(--rule); }
+.admin-topbar__org { display: flex; align-items: center; gap: 10px; color: var(--ocean); font-weight: 600; text-decoration: none; }
+.admin-topbar__org img { width: auto; height: 30px; }
+.admin-topbar__user { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; }
+.admin-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ocean); color: var(--white); font-size: 0.8rem; font-weight: 600; }
+.admin-role { display: inline-block; padding: 0 10px; border-radius: 999px; background: var(--sky); font-size: 0.85rem; font-weight: 600; }
+/* Fill the window: the login page's narrow centred column does not apply here. */
+.admin-app .admin-main--wide { flex: 1; width: auto; min-height: 0; margin: 0; padding: clamp(16px, 2.5vw, 40px); place-items: stretch; } /* the login page centres its panel; staff pages start at the left */
+.admin-app .admin-metrics { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* site.css reserves room under the last child for the footer wave; staff pages have no footer. */
+.admin-app .admin-main > :last-child { padding-bottom: var(--s1); }
+a.admin-metric { display: block; color: var(--ocean); text-decoration: none; }
+a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
+.admin-panel--plain { width: auto; max-width: none; margin-top: var(--s3); }
+.admin-panel--plain h2 { font-size: 1.25rem; }
+.admin-questions { margin-top: var(--s3); padding: var(--s1) var(--s2); border: 2px dashed var(--sun); border-radius: var(--radius); background: var(--sand); }
+.admin-questions h2 { font-size: 1.1rem; }
+@media (max-width: 900px) {
+  .admin-app { flex-direction: column; }
+  .admin-nav { position: static; width: auto; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .admin-nav__brand { flex-direction: row; margin: 0 var(--s2) 0 0; }
+  .admin-nav__brand img { width: 40px; }
+  .admin-nav__group { display: none; }
+}
+
+.consent-section { /* Why: Separate consent records by media type for staff scanning. */
+  margin-top: var(--s4); /* Why: Keep each section clear of the preceding admin content. */
+} /* Why: Finish consent section spacing. */
+.consent-list { /* Why: Stack record cards on narrow staff screens. */
+  display: grid; /* Why: Use native CSS layout without another library. */
+  gap: var(--s2); /* Why: Separate items for quick scanning and touch use. */
+} /* Why: Finish the consent record list. */
+.consent-card { /* Why: Group a media item with its permission evidence and actions. */
+  min-width: 0; /* Why: Let long story text wrap instead of widening the page. */
+  padding: var(--s3); /* Why: Give forms and status text comfortable room on phones. */
+  border: 1px solid var(--rule); /* Why: Use the approved shared border color. */
+  border-radius: var(--radius); /* Why: Match the established card shape. */
+  background: var(--white); /* Why: Separate staff records from the sky page background. */
+  overflow-wrap: anywhere; /* Why: Keep long identifiers and story text within the card. */
+} /* Why: Finish the consent record card. */
+.consent-card h3 { /* Why: Keep media identifiers below the page's main heading. */
+  margin-top: 0; /* Why: Align the title with the card's top padding. */
+} /* Why: Finish consent card heading spacing. */
+.consent-status, .consent-notice { /* Why: Make state and form feedback easy to find. */
+  padding: var(--s1) var(--s2); /* Why: Give status text a clear bounded area. */
+  background: var(--sky); /* Why: Use an approved light brand tint. */
+  color: var(--ocean); /* Why: Keep the status contrast readable. */
+} /* Why: Finish consent feedback styles. */
+.consent-form { /* Why: Keep permission fields in a clear single-column flow. */
+  display: grid; /* Why: Align labels, fields and actions without a CSS framework. */
+  gap: var(--s1); /* Why: Separate each field while keeping the form compact. */
+  margin-top: var(--s2); /* Why: Distinguish form controls from record context. */
+} /* Why: Finish the consent form layout. */
+.consent-form input, .consent-form select { /* Why: Keep controls touch-friendly and within the card. */
+  width: 100%; /* Why: Use the full available phone width. */
+  min-height: 48px; /* Why: Exceed the minimum target size for touch input. */
+  box-sizing: border-box; /* Why: Keep borders inside the card width. */
+  padding: 10px 12px; /* Why: Keep entered values readable. */
+  border: 1px solid var(--slate); /* Why: Use an approved high-contrast form border. */
+  border-radius: 8px; /* Why: Match the existing staff control shape. */
+  background: var(--white); /* Why: Keep the control surface clear. */
+  color: var(--ocean); /* Why: Use the approved text color. */
+  font: inherit; /* Why: Keep controls aligned with the brand type system. */
+} /* Why: Finish consent form control styles. */
+.consent-form label { /* Why: Keep each permission field's purpose visible. */
+  margin-top: var(--s1); /* Why: Separate a label from the prior field. */
+  font-weight: 600; /* Why: Distinguish field names from their values. */
+} /* Why: Finish consent form label styles. */
+.consent-story { /* Why: Preserve line breaks from field story text when present. */
+  white-space: pre-wrap; /* Why: Keep staff-entered paragraphs readable. */
+} /* Why: Finish story text formatting. */
+@media (min-width: 700px) { /* Why: Use wider screens for two record cards per row. */
+  .consent-list { /* Why: Expand the list only when there is enough room. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two cards balanced without overflow. */
+  } /* Why: Finish the wider consent list. */
+} /* Why: Finish the desktop consent layout. */
+.crm-list { /* Why: Keep the recent inquiry queue readable as cards on narrow screens. */
+  display: grid; /* Why: Stack record summaries without a wide table. */
+  gap: var(--s2); /* Why: Separate records with the established spacing scale. */
+  margin-top: var(--s4); /* Why: Give the queue room below its heading. */
+} /* Why: Finish the inquiry list layout. */
+.crm-row { /* Why: Make each inquiry a clear, keyboard-accessible record link. */
+  display: grid; /* Why: Place related summary fields in a compact grid. */
+  gap: var(--s1); /* Why: Keep summary details distinct on phone screens. */
+  padding: var(--s3); /* Why: Give touch users comfortable room around the record link. */
+  border: 1px solid var(--rule); /* Why: Separate inquiry cards with the shared approved rule color. */
+  border-radius: 14px; /* Why: Match the existing rounded card style. */
+  background: var(--white); /* Why: Keep records legible against the staff page background. */
+  color: var(--ocean); /* Why: Maintain the brand's high-contrast text color. */
+  text-decoration: none; /* Why: Let the full card act as a clean navigation target. */
+} /* Why: Finish the clickable inquiry summary. */
+.crm-row:hover, .crm-row:focus-visible { /* Why: Show staff which record link is active. */
+  outline: 3px solid var(--sun); /* Why: Keep keyboard focus visible with an approved brand accent. */
+  outline-offset: 2px; /* Why: Separate the focus ring from the card border. */
+} /* Why: Finish the active inquiry card state. */
+.crm-row__person, .crm-contacts li { /* Why: Group names with their optional organization or role. */
+  display: grid; /* Why: Keep secondary contact details from crowding the name. */
+  gap: 4px; /* Why: Use a small gap for labels attached to one person. */
+} /* Why: Finish grouped person details. */
+.crm-row__person span, .crm-row__email, .crm-meta, .crm-history time { /* Why: Give supporting record details a consistent quiet style. */
+  color: var(--slate); /* Why: Use the brand's approved supporting text color. */
+  font-size: 0.9rem; /* Why: Keep secondary values below the contact name in hierarchy. */
+} /* Why: Finish the supporting inquiry text rules. */
+.crm-status { /* Why: Keep status readable without relying on color alone. */
+  font-weight: 600; /* Why: Make the workflow state easy to scan. */
+} /* Why: Finish the inquiry status label. */
+.crm-detail-grid { /* Why: Let inquiry content and contact details fit one mobile column. */
+  display: grid; /* Why: Create a simple layout that can widen on desktop. */
+  gap: var(--s3); /* Why: Separate record panels without adding heavy decoration. */
+  margin-top: var(--s3); /* Why: Keep panels below the page heading and notice. */
+} /* Why: Finish the record detail grid. */
+.crm-panel h2 { /* Why: Match panel headings to the staff type scale. */
+  margin-top: 0; /* Why: Align panel headings to the top edge. */
+} /* Why: Finish the panel heading spacing. */
+.crm-panel h3 { /* Why: Separate inquiry subsections with a smaller heading level. */
+  margin: var(--s3) 0 var(--s1); /* Why: Keep each label close to its saved value. */
+  font-size: 1rem; /* Why: Keep subsections below their panel title. */
+} /* Why: Finish the inquiry subsection headings. */
+.crm-message { /* Why: Preserve line breaks in a message written in a form textarea. */
+  white-space: pre-wrap; /* Why: Keep paragraphs and line breaks legible without HTML rendering. */
+  overflow-wrap: anywhere; /* Why: Prevent long unbroken text from widening the page. */
+} /* Why: Finish safe inquiry message presentation. */
+.crm-form { /* Why: Add space between the record fields and the one save action. */
+  margin-top: var(--s3); /* Why: Separate forms from the main contact details. */
+} /* Why: Finish CRM form spacing. */
+.crm-form textarea, .crm-form select, .crm-form input { /* Why: Keep staff inputs inside their panel at phone widths. */
+  width: 100%; /* Why: Make fields easy to tap and prevent overflow. */
+  box-sizing: border-box; /* Why: Keep borders inside the panel width. */
+} /* Why: Finish CRM input sizing. */
+.crm-history, .crm-contacts { /* Why: Keep notes and contacts in an understandable list. */
+  display: grid; /* Why: Stack history entries with consistent spacing. */
+  gap: var(--s2); /* Why: Separate each item without adding decoration. */
+  margin: var(--s3) 0 0; /* Why: Start the list below its form or heading. */
+  padding-left: 1.25rem; /* Why: Preserve the list marker and readable indentation. */
+} /* Why: Finish note and contact list spacing. */
+.crm-history li, .crm-contacts li { /* Why: Make each saved item a distinct content group. */
+  padding-left: var(--s1); /* Why: Keep text clear of its list marker. */
+  overflow-wrap: anywhere; /* Why: Keep long notes and addresses within the panel. */
+} /* Why: Finish saved item layout. */
+.crm-history time { /* Why: Keep a note's timestamp visible beside its author. */
+  margin-left: var(--s2); /* Why: Separate the date from the staff name. */
+} /* Why: Finish note timestamp spacing. */
+.crm-notice { /* Why: Make a successful form save visible to assistive technology and staff. */
+  padding: var(--s2); /* Why: Give the short status message room to read. */
+  background: var(--sky); /* Why: Use an approved light brand tint for feedback. */
+  color: var(--ocean); /* Why: Keep the feedback text above contrast requirements. */
+} /* Why: Finish the CRM saved notice. */
+@media (min-width: 760px) { /* Why: Use available desktop width for record context and follow-up. */
+  .crm-detail-grid { /* Why: Pair the inquiry with its main contact on wider screens. */
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.8fr); /* Why: Give the original message more room than contact controls. */
+  } /* Why: Finish the primary detail columns. */
+  .crm-detail-grid--secondary { /* Why: Give notes and additional contacts balanced space. */
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two secondary sections equal without overflow. */
+  } /* Why: Finish the secondary detail columns. */
+  .crm-row { /* Why: Show more inquiry summary fields on a desktop screen. */
+    grid-template-columns: minmax(150px, 1.2fr) minmax(120px, 1fr) minmax(110px, 0.8fr) minmax(120px, 1fr) minmax(180px, 1.2fr); /* Why: Balance each value while allowing names and emails to wrap. */
+    align-items: center; /* Why: Keep each inquiry row easy to scan horizontally. */
+  } /* Why: Finish the desktop queue layout. */
+} /* Why: Finish the wide CRM layout. */
+.crm-filters { /* Why: Keep the four CRM filters usable on phone and desktop screens. */
+  display: grid; /* Why: Stack inputs into a clear single-column flow by default. */
+  gap: var(--s1); /* Why: Separate labels and controls without wasting vertical space. */
+  margin-top: var(--s3); /* Why: Keep filters distinct from the page introduction. */
+  padding: var(--s3); /* Why: Group all criteria into one visible control panel. */
+  border: 1px solid var(--rule); /* Why: Use the approved subtle border color. */
+  border-radius: var(--radius); /* Why: Match the existing staff record cards. */
+  background: var(--white); /* Why: Keep fields readable against the admin background. */
+} /* Why: Finish the phone-first CRM filter panel. */
+.crm-filters label { /* Why: Keep each filter's purpose visible to staff. */
+  margin-top: var(--s1); /* Why: Separate each label from the prior selection. */
+  font-weight: 600; /* Why: Distinguish field names from selected values. */
+} /* Why: Finish the CRM filter labels. */
+.crm-filters select { /* Why: Keep filter controls touch-friendly and inside their panel. */
+  width: 100%; /* Why: Use the available phone width. */
+  min-height: 48px; /* Why: Exceed the minimum mobile touch target. */
+  box-sizing: border-box; /* Why: Keep borders inside the panel width. */
+  padding: 10px 12px; /* Why: Leave space around selected labels. */
+  border: 1px solid var(--slate); /* Why: Use an approved high-contrast control border. */
+  border-radius: 8px; /* Why: Match the existing form controls. */
+  background: var(--white); /* Why: Preserve control contrast. */
+  color: var(--ocean); /* Why: Use the approved text color. */
+  font: inherit; /* Why: Keep controls aligned with the brand type system. */
+} /* Why: Finish CRM filter control styles. */
+@media (min-width: 760px) { /* Why: Place related filter fields in rows when the screen is wide enough. */
+  .crm-filters { /* Why: Expand the criteria grid on desktop. */
+    grid-template-columns: repeat(4, minmax(0, 1fr)); /* Why: Keep all four filters equal without overflow. */
+    align-items: end; /* Why: Align labels and controls to a common baseline. */
+  } /* Why: Finish the desktop filter grid. */
+} /* Why: Finish the wider CRM filter layout. */
+.crm-checklist { /* Why: Group editable normalized inquiry answers with clear labels. */
+  display: grid; /* Why: Let each checkbox occupy its own predictable row. */
+  gap: var(--s1); /* Why: Keep checkbox labels separated for phone touch use. */
+  margin: var(--s2) 0; /* Why: Separate each answer group from adjacent form fields. */
+  padding: var(--s2); /* Why: Keep choice labels inside the group boundary. */
+  border: 1px solid var(--rule); /* Why: Use the approved staff panel divider color. */
+  border-radius: 8px; /* Why: Match the existing admin form controls. */
+} /* Why: Finish grouping the checkbox choices. */
+.crm-checklist label { /* Why: Keep each checkbox aligned with its full text label. */
+  display: flex; /* Why: Prevent long answer text from separating from its control. */
+  align-items: flex-start; /* Why: Align wrapped labels to the checkbox top edge. */
+  gap: var(--s1); /* Why: Leave room between checkbox and answer text. */
+} /* Why: Finish the checkbox label layout. */
+.crm-checklist input[type="checkbox"] { /* Why: Keep checkbox controls compact inside the full-width staff form. */
+  width: auto; /* Why: Override the text-field width rule for native checkboxes. */
+  min-height: 24px; /* Why: Meet the minimum touch target height. */
+  margin: 0; /* Why: Align the native control with its label. */
+} /* Why: Finish the checkbox sizing. */
+.crm-archive-notice { /* Why: Make an archived record's status clear before staff edit its history. */
+  width: auto; /* Why: Let the notice use the full available page width. */
+  margin-top: var(--s3); /* Why: Separate the archive state from the page heading. */
+  border-left: 4px solid var(--teal); /* Why: Use an approved brand color to mark recoverable status. */
+} /* Why: Finish the archived inquiry notice. */
+.crm-archive-notice h2 { /* Why: Keep the archive heading compact inside its notice. */
+  margin-top: 0; /* Why: Align the heading with the notice's top padding. */
+} /* Why: Finish archive notice heading spacing. */
+.crm-archive-form { /* Why: Separate reversible archive actions from ordinary edit forms. */
+  margin-top: var(--s2); /* Why: Keep the action from touching adjacent content. */
+} /* Why: Finish archive action spacing. */
+.crm-archive-button { /* Why: Give reversible archive actions a clear secondary appearance. */
+  min-height: 44px; /* Why: Keep the action easy to use on a touch screen. */
+  padding: 8px 12px; /* Why: Preserve a comfortable click target. */
+  border: 1px solid var(--slate); /* Why: Use an existing accessible admin border color. */
+  border-radius: 8px; /* Why: Match the other staff form actions. */
+  background: var(--white); /* Why: Keep the action visually secondary to save buttons. */
+  color: var(--ocean); /* Why: Preserve contrast using approved brand colors. */
+  font: inherit; /* Why: Keep the action consistent with the staff type system. */
+  cursor: pointer; /* Why: Show that the label is an available action. */
+} /* Why: Finish reversible archive action styling. */
+.crm-inline-edit { /* Why: Keep editing controls close to the note or contact they change. */
+  margin-top: var(--s2); /* Why: Separate edit controls from the record summary. */
+  padding-top: var(--s2); /* Why: Leave breathing room above the form fields. */
+  border-top: 1px solid var(--rule); /* Why: Distinguish edit controls from saved content. */
+} /* Why: Finish inline CRM edit spacing. */
+.crm-archived-item { /* Why: Distinguish retained history from current notes and contacts. */
+  padding: var(--s2); /* Why: Give archived content a clear visual boundary. */
+  border: 1px solid var(--rule); /* Why: Use the existing muted divider token. */
+  border-radius: 8px; /* Why: Match other staff content groups. */
+  background: var(--sky); /* Why: Use the approved low-contrast admin surface tint. */
+} /* Why: Finish archived child record styling. */
+.crm-archived-label { /* Why: Name archived state for staff and screen readers. */
+  display: inline-block; /* Why: Keep the state label beside its record heading. */
+  margin-left: var(--s1); /* Why: Separate the label from the person's or author's name. */
+  color: var(--slate); /* Why: Use the approved supporting text color. */
+  font-size: 0.9rem; /* Why: Match other CRM supporting details. */
+  font-weight: 600; /* Why: Keep the state legible without relying on color alone. */
+} /* Why: Finish the archived state label. */
+.crm-audit-panel { /* Why: Give the change log the full inquiry page width. */
+  width: auto; /* Why: Let the timeline use the available content area. */
+  margin-top: var(--s3); /* Why: Separate the audit history from editable CRM sections. */
+} /* Why: Finish the inquiry audit panel layout. */
+
+/* ---- Data Tables: a spreadsheet-style grid ---- */
+.dt-tabs { display: flex; gap: 4px; overflow-x: auto; margin: var(--s2) 0 var(--s1); border-bottom: 1px solid var(--rule); }
+.dt-tabs a { padding: 8px 14px; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; color: var(--slate); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.dt-tabs a:hover { color: var(--ocean); }
+.dt-tabs a[aria-current="page"] { border-bottom-color: var(--teal); background: var(--white); color: var(--ocean); }
+.dt-count { margin-left: 4px; color: var(--slate); font-size: 0.8rem; font-weight: 400; }
+.dt-notice { display: inline-block; margin: 0 0 var(--s1); padding: 6px 14px; border-radius: 999px; background: var(--ocean); color: var(--white); font-size: 0.95rem; }
+.dt-notice--error { background: var(--error); }
+.dt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); padding: var(--s1) 0; }
+.dt-find { width: 240px; max-width: 100%; min-height: 44px; padding: 8px 16px; border: 1px solid var(--rule); border-radius: 999px; background: var(--white); color: var(--ocean); font: inherit; }
+.dt-clear { font-size: 0.95rem; }
+.dt-grow { flex: 1; }
+.dt-add { min-height: 44px; }
+.dt-fields { position: relative; }
+.dt-fields summary { list-style: none; cursor: pointer; }
+.dt-fields summary::-webkit-details-marker { display: none; }
+.dt-pop { position: absolute; z-index: 5; top: 52px; left: 0; min-width: 220px; max-height: 320px; overflow: auto; padding: var(--s1) var(--s2); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--white); }
+.dt-pop label { display: flex; align-items: center; gap: var(--s1); margin: 6px 0; font-weight: 400; }
+.dt-wrap { overflow: auto; max-height: calc(100vh - 340px); min-height: 220px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--white); }
+.dt-grid { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.95rem; }
+.dt-grid th { position: sticky; top: 0; z-index: 2; height: 40px; padding: 0 12px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--sky); text-align: left; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+.dt-grid th a { color: var(--ocean); text-decoration: none; }
+.dt-arrow { color: var(--teal); font-size: 0.7rem; }
+.dt-grid td { height: 40px; max-width: 360px; padding: 0 12px; overflow: hidden; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.dt-grid tbody tr:hover td { background: #f6fbfa; }
+.dt-grid td.dt-editable { cursor: cell; }
+.dt-grid td.is-selected { outline: 2px solid var(--teal); outline-offset: -2px; background: var(--white); }
+.dt-grid td.is-editing { padding: 0; }
+.dt-grid td[hidden], .dt-grid th[hidden] { display: none; }
+.dt-edit { display: block; width: 100%; min-width: 180px; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 0; background: var(--white); color: var(--ocean); font: inherit; white-space: normal; }
+textarea.dt-edit { min-width: 320px; }
+.dt-rn { position: sticky; left: 0; z-index: 1; width: 56px; min-width: 56px; padding: 0 4px; background: #fafcfc; color: var(--slate); font-size: 0.8rem; text-align: center; }
+th.dt-rn { z-index: 3; }
+.dt-x { display: none; padding: 0 8px; color: var(--error); font-size: 1.2rem; line-height: 1; text-decoration: none; }
+.dt-grid tbody tr:hover .dt-n, .dt-grid tbody tr:focus-within .dt-n { display: none; }
+.dt-grid tbody tr:hover .dt-x, .dt-grid tbody tr:focus-within .dt-x { display: inline; }
+.dt-tag { display: inline-block; padding: 0 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; line-height: 1.6; }
+.dt-tag-0 { background: var(--sky); } .dt-tag-1 { background: var(--sand); } .dt-tag-2 { background: var(--rule); } .dt-tag-3 { border: 1px solid var(--rule); background: var(--white); }
+.dt-chip { display: inline-block; padding: 0 8px; border-radius: 6px; background: var(--sky); }
+.dt-muted { color: var(--slate); }
+.dt-check { width: 18px; height: 18px; accent-color: var(--teal); cursor: pointer; }
+.dt-check:disabled { cursor: default; }
+.dt-addline { position: sticky; bottom: 0; display: block; padding: 10px 16px; border-top: 1px solid var(--rule); background: var(--white); color: var(--slate); font-weight: 500; text-decoration: none; }
+.dt-addline:hover { background: #f6fbfa; color: var(--ocean); }
+.dt-none { padding: var(--s3); white-space: normal; }
+.dt-foot { margin: var(--s1) 0 0; color: var(--slate); font-size: 0.9rem; }
+.dt-pages { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s1); }
+.dt-req { color: var(--slate); font-weight: 400; }
+.dt-field-error { color: var(--error); font-weight: 600; }
+.dt-record { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px var(--s3); margin: 0 0 var(--s3); }
+.dt-record dt { color: var(--slate); font-weight: 600; }
+.dt-record dd { margin: 0; overflow-wrap: anywhere; }
+.dt-delete-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.dt-delete-form .admin-submit { width: auto; padding: 0 var(--s3); margin: 0; }
+.dt-danger { background: var(--error); color: var(--white); }
+.admin-form--wide { width: min(100%, 720px); }
+.admin-form select, .admin-form textarea { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
+.admin-form input[aria-invalid="true"], .admin-form select[aria-invalid="true"], .admin-form textarea[aria-invalid="true"] { border-color: var(--error); border-width: 2px; }
+@media (max-width: 900px) { .dt-wrap { max-height: none; } }
