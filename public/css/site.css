@@ -116,11 +116,11 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .site-nav > ul { display: flex; align-items: center; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
 .site-nav a { display: block; padding: 8px 0; color: var(--ocean); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .site-nav > ul > li > a { box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
-.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > a { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
-/* A link with pages under it: the arrow and a small panel below. */
+.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > .site-nav__toggle { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
+/* A label with pages under it: the label and arrow open a small panel below. */
 .site-nav__group { position: relative; display: flex; align-items: center; gap: 2px; }
-.site-nav__toggle { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.site-nav__toggle:hover { background: rgba(18, 60, 70, 0.08); }
+.site-nav__toggle { display: flex; align-items: center; gap: 6px; padding: 8px 0; border: 0; background: none; color: var(--ocean); font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
+.site-nav__toggle:hover, .site-nav__group.is-open .site-nav__toggle { color: var(--teal); }
 .site-nav__toggle svg { transition: transform 200ms var(--ease); }
 .site-nav__sub {
   position: absolute; top: 100%; left: -16px; min-width: 200px; list-style: none; margin: 0; padding: var(--s1);
@@ -139,7 +139,6 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
    sub-menu keeps its white panel and dark text. */
 .js .has-hero .site-header:not(.is-solid) .site-nav > ul > li > a,
 .js .has-hero .site-header:not(.is-solid) .site-nav__toggle { color: var(--white); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
-.js .has-hero .site-header:not(.is-solid) .site-nav__toggle:hover { background: rgba(255, 255, 255, 0.16); }
 
 /* ---------- Phone menu: drops down from under the header bar ---------- */
 .menu {
@@ -157,6 +156,7 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .menu__links > li { border-bottom: 1px solid var(--rule); }
 .menu__links a { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
 .menu__links a:hover, .menu__links a[aria-current] { color: var(--teal); }
+.menu__label { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; }
 /* Sub-pages sit indented under their parent. */
 .menu__sub { list-style: none; margin: -6px 0 var(--s1); padding: 0 0 0 var(--s3); }
 .menu__links .menu__sub a { padding: 8px 0; color: var(--slate); font-weight: 400; }
@@ -370,6 +370,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio__back { flex: none; font-size: 0.9375rem; }
 .place-bio__back::before { content: "← "; }
 .place-bio p { margin-bottom: var(--s1); }
+.place-bio__photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); margin-bottom: var(--s2); }
 .place-bio__note { color: var(--slate); }
 .place-bio .facts { background: var(--white); margin: var(--s2) 0 0; }
 .place-bio .facts { row-gap: var(--s1); padding: var(--s2) var(--s3); }
