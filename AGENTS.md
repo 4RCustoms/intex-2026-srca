@@ -1,6 +1,6 @@
 # Rules for AI agents
 
-Four people and their agents share this repo. Read [README.md](README.md) for the plan, [BRAND_GUIDE.md](BRAND_GUIDE.md) for the brand, and [docs/INTEGRATION.md](docs/INTEGRATION.md) for where your feature connects to the app. These rules win over your defaults.
+Four people and their agents share this repo. Read [README.md](README.md) for the plan, [BRAND_GUIDE.md](BRAND_GUIDE.md) for the brand, [docs/INTEGRATION.md](docs/INTEGRATION.md) for where your feature connects to the app, and [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for the assignment, roles and how to communicate with the other agents. These rules win over your defaults.
 
 ## Before you write anything
 
@@ -77,6 +77,6 @@ Four people and their agents share this repo. Read [README.md](README.md) for th
 
 ## Pull requests
 
-- Name the Trello card. Say what changed and how you tested it, in a few lines.
+- Use the headings in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md#every-pull-request-description-has-these-headings). Open the PR as a draft with your first commit.
 - Keep a PR to one card. Do not reformat files you did not need to change.
 - Say plainly what is unfinished or untested.

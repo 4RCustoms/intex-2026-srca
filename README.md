@@ -5,7 +5,7 @@ One web app for Solomon Rise & Care Association (SR&C): a public site for donors
 **Due:** Thu Dec 3, 11:59 PM. **Presentation:** Fri Dec 4.
 **Domain:** solomonrise.org
 
-AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in [BRAND_GUIDE.md](BRAND_GUIDE.md). To add a feature, follow [docs/INTEGRATION.md](docs/INTEGRATION.md).
+AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in [BRAND_GUIDE.md](BRAND_GUIDE.md). To add a feature, follow [docs/INTEGRATION.md](docs/INTEGRATION.md). The assignment, roles, Trello rules and how agents communicate are in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
 
 ## Status
 

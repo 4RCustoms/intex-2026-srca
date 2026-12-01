@@ -36,7 +36,21 @@ npm run migrate && npm run seed
 npm run dev
 ```
 
-Open http://localhost:3000. `DATABASE_URL` in `.env` can point at local PostgreSQL or a shared hosted one (set `DATABASE_SSL=true` for hosted). Production uses RDS through the `RDS_*` variables; see `knexfile.js`.
+Open http://localhost:3000.
+
+### Databases
+
+| Use | Where | How the app connects |
+|---|---|---|
+| Your own machine | Local PostgreSQL | `DATABASE_URL=postgres://localhost:5432/srca_dev` |
+| Shared while we build | Supabase project `intex-srca-dev` (free tier, region us-west-1) | `DATABASE_URL` copied from the Supabase dashboard's **Connect** button (session pooler), and `DATABASE_SSL=true`. Jordan shares the password person to person. |
+| Graded and final | AWS RDS PostgreSQL | The `RDS_*` variables Beanstalk sets; see `knexfile.js` |
+
+Supabase is only a shared development database. IS 404 requires RDS or Aurora for the real one.
+
+The shared database already has the first migration and the sample data. If you add a migration, run `npm run migrate` against it after your pull request merges.
+
+Supabase also publishes tables through its own web API. Every table there has row level security turned on with no policies, which blocks that API; our app connects as the table owner and is not affected. **A table created by a new migration does not get this automatically.** After migrating the shared database, turn it on for the new table in the Supabase dashboard, or contact form data could be read by anyone.
 
 ## Tables
 
