@@ -53,20 +53,20 @@ for (const [path, kind] of Object.entries(KINDS)) {
   router.get(`/${path}`, viewerOnly, async (req, res, next) => {
     try {
       const rows = await entries.list(kind.type);
-      res.render('admin/cms/list', { title: `${kind.Many} | SR&C staff`, description: `Add and edit ${kind.Many.toLowerCase()}.`, noindex: true, kind, rows, canEdit: req.staffUser.role !== 'viewer', notice: NOTICES[req.query.notice] || null });
+      res.render('admin/cms/list', { title: `${kind.Many} | SRCA staff`, description: `Add and edit ${kind.Many.toLowerCase()}.`, noindex: true, kind, rows, canEdit: req.staffUser.role !== 'viewer', notice: NOTICES[req.query.notice] || null });
     } catch (err) { next(err); }
   });
 
   // Add: choose a template (pages) and a title.
   router.get(`/${path}/new`, editorOnly, (req, res) => {
-    res.render('admin/cms/new', { title: `Add ${kind.one} | SR&C staff`, description: `Start a new ${kind.one}.`, noindex: true, kind, templates: kind.type === 'page' ? TEMPLATES : null, errors: [], values: { title: '', template: 'blank' } });
+    res.render('admin/cms/new', { title: `Add ${kind.one} | SRCA staff`, description: `Start a new ${kind.one}.`, noindex: true, kind, templates: kind.type === 'page' ? TEMPLATES : null, errors: [], values: { title: '', template: 'blank' } });
   });
 
   router.post(`/${path}/new`, editorOnly, async (req, res, next) => {
     try {
       const values = { title: String(req.body.title || ''), template: TEMPLATES[req.body.template] ? req.body.template : 'blank' };
       const result = await entries.create({ type: kind.type, title: values.title, template: values.template, staffId: req.staffUser.staff_user_id });
-      if (result.errors) return res.status(422).render('admin/cms/new', { title: `Add ${kind.one} | SR&C staff`, description: `Start a new ${kind.one}.`, noindex: true, kind, templates: kind.type === 'page' ? TEMPLATES : null, errors: result.errors, values });
+      if (result.errors) return res.status(422).render('admin/cms/new', { title: `Add ${kind.one} | SRCA staff`, description: `Start a new ${kind.one}.`, noindex: true, kind, templates: kind.type === 'page' ? TEMPLATES : null, errors: result.errors, values });
       res.redirect(`${kind.base}/${result.entry.entry_id}?notice=created`);
     } catch (err) { next(err); }
   });
@@ -78,7 +78,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
       const [revisions, categories] = await Promise.all([entries.revisions(entry.entry_id), kind.type === 'post' ? entries.categories() : []]);
       res.set('Cache-Control', 'no-store');
       res.render('admin/cms/editor', {
-        title: `${entry.title} | SR&C staff`, description: `Edit ${kind.one}.`, noindex: true,
+        title: `${entry.title} | SRCA staff`, description: `Edit ${kind.one}.`, noindex: true,
         kind, entry, revisions, categories, blockTypes: BLOCK_TYPES, readOnly: req.staffUser.role === 'viewer',
         notice: NOTICES[req.query.notice] || null,
       });
@@ -144,7 +144,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
     try {
       const entry = await load(req, res, kind);
       if (!entry) return;
-      res.render('admin/cms/delete', { title: `Delete ${entry.title} | SR&C staff`, description: `Confirm deleting this ${kind.one}.`, noindex: true, kind, entry });
+      res.render('admin/cms/delete', { title: `Delete ${entry.title} | SRCA staff`, description: `Confirm deleting this ${kind.one}.`, noindex: true, kind, entry });
     } catch (err) { next(err); }
   });
 
@@ -172,7 +172,7 @@ router.get('/preview/:id', viewerOnly, async (req, res, next) => {
     }
     res.set('Cache-Control', 'no-store');
     if (publicSite && typeof publicSite.renderEntry === 'function') return await publicSite.renderEntry(req, res, entry, { preview: true });
-    res.render('admin/cms/preview-json', { title: `Preview: ${entry.title} | SR&C staff`, description: 'Draft preview.', noindex: true, entry });
+    res.render('admin/cms/preview-json', { title: `Preview: ${entry.title} | SRCA staff`, description: 'Draft preview.', noindex: true, entry });
   } catch (err) { next(err); }
 });
 
