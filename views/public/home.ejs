@@ -32,14 +32,33 @@
 
 <%# Home sections use section--tight: less padding and shorter photos, so
     the page takes less scrolling. %>
-<%# Links to home from inside the site point at #vision, so people who have
-    already seen the opening animation land on the content below it. %>
+<%# Results first, straight after the opening, on white (Brook's request).
+    Links to home from inside the site point at #vision, so people who have
+    already seen the opening animation land here, just below it. %>
+<section class="results results--light section--tight" id="vision" aria-labelledby="results-heading">
+  <div class="wrap">
+    <h2 id="results-heading">Results So Far</h2>
+    <%# SRCA's own program totals (Context for BYU IS Students slides,
+        November 2026), fixed here rather than counted from the sample field
+        reports. %>
+    <dl class="figures">
+      <div><dt>Children kept in school</dt><dd>977</dd></div>
+      <div><dt>WASH stations, serving 450+ people</dt><dd>105</dd></div>
+      <div><dt>Widows and single mothers fed</dt><dd>65</dd></div>
+      <div><dt>Local employees</dt><dd>110</dd></div>
+      <div><dt>Microloans to start small businesses</dt><dd>600+</dd></div>
+    </dl>
+    <p class="figures__note">SRCA program data, November 2026.</p>
+    <div class="actions"><a class="arrow" href="/impact-map">See where we work</a></div>
+  </div>
+</section>
+
 <%# Mission on a dark panel over a photo of a village on the water. A girl
     holding a sleeping baby, cut out of her photo (tools/photos/cutout.swift),
     stands in front of the panel's lower edge. As the page scrolls, site.js
     moves the photo and the cut-out at different speeds, an idea taken from
     farmafrica.org and built with our own code, photos and words. %>
-<section class="rise" id="vision" aria-labelledby="vision-heading" data-rise>
+<section class="rise" aria-labelledby="vision-heading" data-rise>
   <div class="rise__bg"><%- include('../partials/img', { name: 'village-water', sizes: '100vw' }) %></div>
   <div class="wrap">
     <div class="rise__panel">
@@ -56,24 +75,6 @@
   <div class="wrap">
     <h2 id="work-heading">What We Work On</h2>
     <%- include('../partials/tiles', { pillars, level: 'h3' }) %>
-  </div>
-</section>
-
-<section class="results section--tight" aria-labelledby="results-heading">
-  <div class="wrap">
-    <h2 id="results-heading">Results So Far</h2>
-    <%# SRCA's own program totals (Context for BYU IS Students slides,
-        November 2026), fixed here rather than counted from the sample field
-        reports. %>
-    <dl class="figures">
-      <div><dt>Children kept in school</dt><dd>977</dd></div>
-      <div><dt>WASH stations, serving 450+ people</dt><dd>105</dd></div>
-      <div><dt>Widows and single mothers fed</dt><dd>65</dd></div>
-      <div><dt>Local employees</dt><dd>110</dd></div>
-      <div><dt>Microloans to start small businesses</dt><dd>600+</dd></div>
-    </dl>
-    <p class="figures__note">SRCA program data, November 2026.</p>
-    <div class="actions"><a class="arrow" href="/impact-map" style="color:#fff">See where we work</a></div>
   </div>
 </section>
 

@@ -275,6 +275,12 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .figures__note { font-size: 0.9375rem; margin: 0 auto; opacity: 0.9; }
 .figures__note .tag { background: transparent; color: var(--white); }
 .section--sky .figures dd { color: var(--teal); }
+/* Results on white (home): ocean text, teal numbers, since sun on white is too faint to read. */
+.results--light { background: var(--white); color: var(--ocean); }
+.results--light .figures dd { color: var(--teal); }
+.results--light .figures__note { color: var(--slate); }
+.results--light .arrow { color: var(--teal); font-weight: 500; }
+.results--light .actions { justify-content: center; }
 .section--sky .figures__note .tag { color: var(--slate); }
 
 /* ---------- Cards and lists ---------- */
@@ -540,10 +546,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .site-footer__links { flex-wrap: nowrap; justify-content: space-between; }
 }
 
-/* Home links land at #vision, past the opening animation. The section's own
-   top padding clears the fixed header, so this cancels the page-wide
-   scroll-padding and the header turns solid straight away. */
-#vision { scroll-margin-top: calc(-1 * (var(--header) + 16px)); }
+/* Home links land at #vision (Results So Far), past the opening animation.
+   Its top sits right under the fixed header, so the header turns solid
+   straight away; this cancels the 16 px gap the page-wide scroll-padding adds. */
+#vision { scroll-margin-top: -16px; }
 
 /* The contact page keeps the site's font sizes but less space around them,
    so the details and each form step fit on a laptop screen without scrolling. */
