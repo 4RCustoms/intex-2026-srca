@@ -368,6 +368,27 @@ if (placePanel) {
   if (fromLink && fromLink.classList.contains('place-bio')) selectPlace(fromLink.id);
 }
 
+// ---------- Impact map: key as a filter ----------
+// Pressing "Projects" or "Businesses" shows only that kind on the map and in
+// the list; pressing it again shows everything. A place that is open in the
+// panel closes if the filter hides it.
+const keyButtons = document.querySelectorAll('[data-filter]');
+keyButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const kind = btn.getAttribute('aria-pressed') === 'true' ? null : btn.dataset.filter;
+    keyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
+    document.querySelectorAll('[data-impact] [data-kind]').forEach((el) => {
+      el.classList.toggle('is-filtered', Boolean(kind) && el.dataset.kind !== kind);
+    });
+    const open = document.querySelector('.place-bio.is-shown');
+    if (open && kind && document.querySelector(`.map [data-place="${open.id}"], .place-pick [data-place="${open.id}"]`)?.closest('[data-kind]')?.dataset.kind !== kind) {
+      history.replaceState(null, '', location.pathname);
+      selectPlace(null);
+    }
+    document.dispatchEvent(new CustomEvent('placefilter', { detail: kind }));
+  });
+});
+
 // ---------- Impact map: Google map when the site has a key ----------
 // The built-in island drawing is already on the page. The Google script is
 // only fetched when a key is set, and the drawing comes back if Google rejects
@@ -412,11 +433,10 @@ if (gmapFigure && gmapData) {
       const marker = new google.maps.Marker({
         map: gmap,
         position: { lat: place.lat, lng: place.lng },
-        title: `${place.number}. ${place.name}`,
-        label: { text: String(place.number), color: '#FFFFFF', fontWeight: '600' },
+        title: place.name,
         icon: business
-          ? { path: 'M -12 -12 H 12 V 12 H -12 Z', fillColor: '#153C48', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 1.1 }
-          : { path: google.maps.SymbolPath.CIRCLE, fillColor: '#177A70', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 14 },
+          ? { path: 'M -12 -12 H 12 V 12 H -12 Z', fillColor: '#153C48', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 0.6 }
+          : { path: google.maps.SymbolPath.CIRCLE, fillColor: '#177A70', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2, scale: 8 },
       });
       bounds.extend(marker.getPosition());
       // A click shows the place in the panel beside the map, like the drawing.
@@ -436,6 +456,18 @@ if (gmapFigure && gmapData) {
     document.addEventListener('placeselect', (event) => highlight(event.detail));
     highlight(document.querySelector('.place-bio.is-shown')?.id);
     if (places.length > 1) gmap.fitBounds(bounds, 40);
+    // The key's filter hides markers too, and the map zooms to what is left.
+    document.addEventListener('placefilter', (event) => {
+      const shown = new google.maps.LatLngBounds();
+      let count = 0;
+      places.forEach((place) => {
+        const visible = !event.detail || place.kind === event.detail;
+        markers[place.slug].setVisible(visible);
+        if (visible) { shown.extend(markers[place.slug].getPosition()); count += 1; }
+      });
+      if (count > 1) gmap.fitBounds(shown, 40);
+      else if (count === 1) gmap.panTo(shown.getCenter());
+    });
   };
 
   const script = document.createElement('script');

@@ -324,22 +324,37 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* The rule above would otherwise beat the hidden attribute the map script sets. */
 .map svg[hidden] { display: none; }
 .map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
+.map__hit { fill: transparent; }
 .map__marker--business { fill: var(--ocean); }
-.map a:hover .map__marker, .map a:focus-visible .map__marker, .map a.is-selected .map__marker { stroke: var(--sun); stroke-width: 6; }
+.map a:hover .map__marker, .map a:focus-visible .map__marker, .map a.is-selected .map__marker { stroke: var(--sun); stroke-width: 5; }
 .map a:focus-visible { outline: none; }
-.map__number { fill: var(--white); font: 600 20px var(--font); text-anchor: middle; pointer-events: none; }
-.map figcaption { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
-.map__key { display: inline-flex; align-items: center; gap: var(--s1); }
+.map figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
+/* Key buttons. The pressed one is the active filter; while a filter is on,
+   the other button fades. */
+.map__key { display: inline-flex; align-items: center; gap: var(--s1); min-height: 32px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--white); color: var(--ocean); font: inherit; font-weight: 500; cursor: pointer; }
+.map__key:hover { border-color: var(--teal); }
+.map__key[aria-pressed="true"] { background: var(--sky); border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+.map figcaption:has([aria-pressed="true"]) .map__key[aria-pressed="false"] { opacity: 0.55; }
+.map [data-kind].is-filtered, .place-pick li.is-filtered { display: none; }
 /* Impact map page: the map and a details panel for the chosen place. */
 .impact { display: grid; gap: var(--s3); margin-top: var(--s3); }
-.impact .map { margin: 0; }
+.impact .map { margin: 0; position: relative; }
+/* The key sits on the map's top-left corner at every size. Google keeps that
+   corner free; its logo and controls use the others. */
+.impact .map figcaption { position: absolute; top: var(--s1); left: var(--s1); z-index: 1; margin: 0; padding: 6px; background: var(--white); border-radius: 12px; box-shadow: 0 2px 8px rgba(18, 60, 70, 0.12); }
+/* On phones the Temotu note would cover half the map, so it shows only beside wider maps. */
+.impact .map__note { display: none; padding-right: 6px; }
+@media (min-width: 960px) { .impact .map__note { display: inline; } }
 .place-panel { background: var(--sky); border-radius: var(--radius); padding: var(--s3); align-self: start; }
 .place-panel h2 { font-size: 1.5rem; margin: 0 0 var(--s1); }
 .place-pick ol { list-style: none; margin: 0; padding: 0; }
-.place-pick a { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); color: var(--ocean); font-weight: 500; text-decoration: none; }
-.place-pick li:last-child a { border-bottom: 0; }
+.place-pick a { display: flex; gap: 12px; padding: 10px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
+/* A rule between shown items only, so a filtered list has no stray line. */
+.place-pick li:not(.is-filtered) ~ li a { border-top: 1px solid var(--rule); }
 .place-pick a:hover { color: var(--teal); }
-.place-pick span, .place-bio__number { color: var(--teal); min-width: 1.2em; }
+/* A small dot or square before each name, matching the map's markers. */
+.place-pick a::before { content: ""; flex: none; width: 12px; height: 12px; margin-top: 0.45em; border-radius: 50%; background: var(--teal); }
+.place-pick li[data-kind="business"] a::before { border-radius: 2px; background: var(--ocean); }
 /* One place at a time. With scripts, the is-shown class picks it; without,
    the #slug in the address does. The list hides once a place is showing. */
 .place-bio { display: none; scroll-margin-top: calc(var(--header) + 16px); }
@@ -364,8 +379,6 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
   .impact { --map-h: clamp(360px, calc(100vh - 290px), 640px); }
   /* The key sits on the map's top-left corner instead of its own row. Google
      keeps that corner free; its logo and controls use the others. */
-  .impact .map { position: relative; }
-  .impact .map figcaption { position: absolute; top: var(--s2); left: var(--s2); z-index: 1; margin: 0; padding: 6px 12px; background: var(--white); border-radius: 10px; box-shadow: 0 2px 8px rgba(18, 60, 70, 0.12); }
   .place-panel { height: var(--map-h); overflow: auto; }
   /* Extra width beside the drawing is filled with its own sea colour. */
   .impact .map > svg { height: var(--map-h); background: #E8F0ED; }
