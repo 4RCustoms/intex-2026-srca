@@ -58,7 +58,8 @@ Supabase also publishes tables through its own web API. Every table there has ro
 |---|---|---|
 | `pillars` | `pillar_id` | The three areas of work. `slug` is used in URLs. |
 | `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
-| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`. `review_status`: `pending`, `approved`, `rejected`. |
+| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. |
+| `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
 | `inquiry_pillars` | (`inquiry_id`, `pillar_id`) | Multi-select answers |
@@ -110,15 +111,21 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 - **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
 
 ### Impact map
-- Not built. Add `GET /impact-map` in the public router. Data: `projects` (coordinates, province) joined to approved `field_entries`.
-- Add the path to the `paths` list in the sitemap route and a nav link in `top.ejs`.
-- Watch page weight: map libraries and tiles are the easiest way to break the 1 MB limit.
+- `GET /impact-map`. Data comes from `results.mapPlaces()`: projects with at least one approved field entry. Approving an entry in the review queue is all it takes for a place to appear.
+- No map library. The islands are a static image, `public/img/solomon-islands.svg`; `services/map.js` turns latitude and longitude into a position on it. Change both together if the frame changes.
+
+### University project board
+- `GET /university-projects` lists rows from `university_problems`. "Apply" opens the inquiry form with the type, area, support type and a message outline filled in (`/contact?type=university&problem=<slug>`).
+- Still to build in admin: adding and closing problems, an applications table, rubric scoring by reviewers, milestones with funding released at each, and progress reports.
 
 ### Page editing (drafts, publish, history)
 - Page copy currently sits in the EJS files. Pillar text is already in the `pillars` table.
 - The editor needs a content table (page, block, draft text, published text, version) and the public views then read published text from it.
 
-### Accountability page, university board, donor update, receipts
+### Accountability page
+- `GET /accountability`. Spending shares, the annual report and governance documents are placeholders marked "To come". When the page editor exists, staff should be able to upload the PDFs and enter the shares.
+
+### Donor update, receipts
 - Not started. Each gets its own route and views by the rules above.
 
 ## Still undecided

@@ -9,7 +9,7 @@ const db = require('../db/knex');
 function latestBusinessMetrics() {
   return db('field_entries as e')
     .distinctOn('e.project_id')
-    .select('e.project_id', 'e.employees', 'e.hours_worked', 'e.monthly_revenue', 'e.entry_date')
+    .select('e.project_id', 'e.employees', 'e.hours_worked', 'e.monthly_revenue', 'e.monthly_costs', 'e.entry_date')
     .where({ 'e.review_status': 'approved', 'e.entry_type': 'business_metrics' })
     .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
 }
@@ -50,14 +50,52 @@ async function headline(pillarId) {
   };
 }
 
-// Every SR&C business with its latest approved figures (null until a report
-// has been approved).
-function businesses() {
-  return db('projects as p')
-    .leftJoin(latestBusinessMetrics().as('m'), 'm.project_id', 'p.project_id')
-    .where('p.kind', 'business')
-    .select('p.*', 'm.employees', 'm.hours_worked', 'm.monthly_revenue', 'm.entry_date as reported_on')
-    .orderBy('p.start_date');
+// Share of last month's costs that the business paid from its own revenue,
+// capped at 100. A business is self-sustaining when this reaches 100.
+// Null when the report has no costs, so the page shows nothing rather than 0.
+function costsCovered(revenue, costs) {
+  if (revenue === null || !Number(costs)) return null;
+  return Math.min(100, Math.round((Number(revenue) / Number(costs)) * 100));
 }
 
-module.exports = { headline, businesses };
+// Every SR&C business with its latest approved figures (null until a report
+// has been approved).
+async function businesses() {
+  const rows = await db('projects as p')
+    .leftJoin(latestBusinessMetrics().as('m'), 'm.project_id', 'p.project_id')
+    .where('p.kind', 'business')
+    .select('p.*', 'm.employees', 'm.hours_worked', 'm.monthly_revenue', 'm.monthly_costs', 'm.entry_date as reported_on')
+    .orderBy('p.start_date');
+  return rows.map((b) => ({ ...b, costsCovered: costsCovered(b.monthly_revenue, b.monthly_costs) }));
+}
+
+// Projects and businesses for the impact map. A place appears only once at
+// least one of its field entries has been approved, so the map never shows
+// work that staff have not checked.
+function mapPlaces() {
+  const approved = db('field_entries')
+    .where('review_status', 'approved')
+    .groupBy('project_id')
+    .select('project_id')
+    .sum({ people_served: 'people_served' })
+    .max({ last_report: 'entry_date' })
+    .as('a');
+  // The newest approved note for each place, shown as a short update.
+  const latestNote = db('field_entries')
+    .distinctOn('project_id')
+    .select('project_id', 'note')
+    .where('review_status', 'approved')
+    .whereNotNull('note')
+    .orderBy([{ column: 'project_id' }, { column: 'entry_date', order: 'desc' }])
+    .as('n');
+  return db('projects as p')
+    .join(approved, 'a.project_id', 'p.project_id')
+    .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
+    .leftJoin(latestNote, 'n.project_id', 'p.project_id')
+    .leftJoin(latestBusinessMetrics().as('m'), 'm.project_id', 'p.project_id')
+    .whereNotNull('p.latitude')
+    .select('p.*', 'pl.name as pillar_name', 'pl.slug as pillar_slug', 'a.people_served', 'a.last_report', 'n.note', 'm.employees')
+    .orderBy('p.name');
+}
+
+module.exports = { headline, businesses, mapPlaces };

@@ -13,13 +13,76 @@
   </div>
 </section>
 
+<<<<<<< HEAD
 <section class="section section--sky">
+=======
+<section class="section section--mist" aria-labelledby="history-heading">
+>>>>>>> origin/main
   <div class="wrap split">
-    <h2>How the jobs model works</h2>
+    <h2 id="history-heading">History</h2>
+    <div>
+      <p>SR&amp;C was founded in 2025 by a couple serving a mission in the Solomon Islands. The full story will be written with SR&amp;C. <span class="tag">To come</span></p>
+      <ol class="timeline">
+        <li><span class="timeline__date">2025</span> SR&amp;C is founded in the Solomon Islands.</li>
+        <% projects.forEach((p) => { %>
+        <li><span class="timeline__date"><%= formatDate(p.start_date) %></span> <%= p.name %> starts in <%= p.province %>. <% if (p.is_sample) { %><span class="tag">Sample</span><% } %></li>
+        <% }) %>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="model-heading">
+  <div class="wrap split">
+    <h2 id="model-heading">How the jobs model works</h2>
     <div>
       <p>SR&amp;C starts small businesses and hires people from the community to work in them. Staff learn what it takes to hold a job: showing up, serving customers, handling money.</p>
       <p>The aim is that people who have held a job go on to run a business of their own, and that each SR&amp;C business covers its own costs.</p>
       <div class="actions"><a href="/businesses">See the businesses</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--mist" id="board" aria-labelledby="board-heading">
+  <div class="wrap split">
+    <div>
+      <h2 id="board-heading">Board and leadership</h2>
+      <p>SR&amp;C has not yet confirmed which names it wants published. The roles below are placeholders until it does. <span class="tag">To come</span></p>
+    </div>
+    <dl class="facts">
+      <div><dt>Founders</dt><dd>Names to come</dd></div>
+      <div><dt>Board chair</dt><dd>Name to come</dd></div>
+      <div><dt>Treasurer</dt><dd>Name to come</dd></div>
+      <div><dt>Secretary</dt><dd>Name to come</dd></div>
+      <div><dt>Country director, Honiara</dt><dd>Name to come</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="legal-heading">
+  <div class="wrap split">
+    <div>
+      <h2 id="legal-heading">Legal status</h2>
+      <p>Registration details will be added once SR&amp;C supplies them. <span class="tag">To come</span></p>
+    </div>
+    <dl class="facts">
+      <div><dt>Type</dt><dd>Non-profit charitable association</dd></div>
+      <div><dt>Country</dt><dd>Solomon Islands</dd></div>
+      <div><dt>Founded</dt><dd>2025</dd></div>
+      <div><dt>Staff</dt><dd>About 115</dd></div>
+      <div><dt>Registration number</dt><dd>To come</dd></div>
+      <div><dt>Tax status for US donors</dt><dd>To come</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section section--mist" aria-labelledby="partners-heading">
+  <div class="wrap split">
+    <h2 id="partners-heading">Current partners</h2>
+    <div>
+      <p>SR&amp;C will list its partners here, each with their permission. <span class="tag">To come</span></p>
+      <p>Universities, businesses and other organisations that want to work with SR&amp;C can start on the Get involved page.</p>
+      <div class="actions"><a href="/get-involved">Ways to partner with SR&amp;C</a></div>
     </div>
   </div>
 </section>

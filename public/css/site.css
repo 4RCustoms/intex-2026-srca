@@ -14,6 +14,7 @@
   --sky: #DDF3F0;
   --sand: #FFF4DC;
   --slate: #4A5E64;
+  --rule: #BFDCD8; /* hairlines between list rows */
   --error: #A92D3B;
 
   --display: "Baloo 2", "Trebuchet MS", Verdana, sans-serif;
@@ -145,6 +146,51 @@ main > :last-child { padding-bottom: calc(var(--s6) + var(--wave)); }
 .facts div:last-child { border-bottom: 0; }
 .facts dt { color: var(--slate); }
 .facts dd { margin: 0; font-weight: 700; text-align: right; }
+.facts + h2 { margin-top: var(--s6); }
+
+/* Plain lists: documents, open problems, dated history. */
+.rows, .timeline, .places { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.rows li, .timeline li { background: var(--white); border-radius: var(--radius); padding: var(--s2) var(--s3); margin-bottom: var(--s1); border-left: 6px solid var(--lagoon); display: grid; gap: 4px; }
+.rows li:nth-child(even), .timeline li:nth-child(even) { border-left-color: var(--sun); }
+.section:not(.section--sky):not(.section--sand) .rows li, .section:not(.section--sky):not(.section--sand) .timeline li { background: var(--sky); }
+.rows h2, .rows h3 { margin: 0; font-size: 1.25rem; }
+.rows h2 a, .rows h3 a { color: var(--ocean); }
+.rows p { margin: 0; color: var(--slate); }
+.rows__meta { font-size: 0.9375rem; }
+.rows__meta strong { color: var(--teal); }
+.timeline__date { display: block; font-weight: 700; color: var(--teal); }
+
+/* Business progress toward covering its costs. The sentence beside it carries
+   the number, so the bar is decoration only. */
+.meter { height: 14px; background: var(--white); border: 2px solid var(--rule); border-radius: 999px; overflow: hidden; margin-bottom: var(--s3); }
+.meter span { display: block; height: 100%; background: var(--teal); }
+
+/* Impact map: the islands are an image, markers are SVG links on top. */
+.map { margin: var(--s4) 0 0; }
+.map svg { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+.map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
+.map__marker--business { fill: var(--ocean); }
+.map a:hover .map__marker, .map a:focus-visible .map__marker { stroke: var(--sun); stroke-width: 6; }
+.map a:focus-visible { outline: none; }
+.map__number { fill: var(--white); font: 700 20px var(--body); text-anchor: middle; pointer-events: none; }
+.map figcaption { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 0.9375rem; color: var(--slate); }
+.map__key { display: inline-flex; align-items: center; gap: var(--s1); }
+.places > li { display: grid; gap: var(--s3); padding: var(--s4) 0; border-bottom: 2px dotted var(--rule); scroll-margin-top: var(--s2); }
+.places h3 { font-size: 1.375rem; }
+.places__number { display: inline-block; min-width: 1.6em; color: var(--teal); }
+.places__note { color: var(--slate); }
+
+/* University board: numbered steps. */
+.steps { margin: 0; padding-left: 1.25em; }
+.steps li { margin-bottom: var(--s1); }
+
+/* Older class names still used by some pages. Same look as the new ones. */
+.label { display: inline-block; background: var(--sun); color: var(--ocean); font: 700 0.875rem/1 var(--body); padding: 8px 14px; border-radius: 999px; margin: 0 0 var(--s2); }
+.label a { color: var(--ocean); }
+.section--mist { background: var(--sky); }
+.section--ocean { background: var(--teal); color: var(--white); }
+.section--ocean a:not(.button) { color: var(--white); }
+.section--ocean .lead { color: var(--white); }
 
 /* Photo placeholder: drawn in CSS so it costs no download. */
 .photo {
@@ -226,6 +272,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .cards { grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
   .split { grid-template-columns: 5fr 7fr; gap: var(--s8); }
   .split--even { grid-template-columns: 1fr 1fr; align-items: center; }
+  .places > li { grid-template-columns: 7fr 5fr; gap: var(--s6); align-items: start; }
   .form { padding: var(--s4); }
   .shore__palms { width: 420px; height: 340px; right: 4%; opacity: 0.3; }
   .site-footer__row { grid-template-columns: 1fr auto; }

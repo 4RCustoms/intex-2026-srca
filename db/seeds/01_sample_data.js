@@ -6,7 +6,7 @@ const { randomUUID } = require('crypto');
 
 exports.seed = async (knex) => {
   await knex.raw(
-    'TRUNCATE inquiry_support_types, inquiry_pillars, inquiries, contacts, field_entries, projects, pillars RESTART IDENTITY CASCADE'
+    'TRUNCATE university_problems, inquiry_support_types, inquiry_pillars, inquiries, contacts, field_entries, projects, pillars RESTART IDENTITY CASCADE'
   );
 
   const pillars = await knex('pillars')
@@ -57,14 +57,21 @@ exports.seed = async (knex) => {
   });
 
   await knex('field_entries').insert([
-    entry('honiara-bakery', 'business_metrics', '2026-10-31', { employees: 9, hours_worked: 1310, monthly_revenue: 41200 }),
-    entry('honiara-bakery', 'business_metrics', '2026-11-28', { employees: 11, hours_worked: 1540, monthly_revenue: 46800 }),
-    entry('auki-sewing-workshop', 'business_metrics', '2026-11-27', { employees: 6, hours_worked: 780, monthly_revenue: 18500 }),
-    entry('gizo-boat-repair', 'business_metrics', '2026-11-25', { employees: 4, hours_worked: 560, monthly_revenue: 22300 }),
+    entry('honiara-bakery', 'business_metrics', '2026-10-31', { employees: 9, hours_worked: 1310, monthly_revenue: 41200, monthly_costs: 44100 }),
+    entry('honiara-bakery', 'business_metrics', '2026-11-28', { employees: 11, hours_worked: 1540, monthly_revenue: 46800, monthly_costs: 45900 }),
+    entry('auki-sewing-workshop', 'business_metrics', '2026-11-27', { employees: 6, hours_worked: 780, monthly_revenue: 18500, monthly_costs: 23700 }),
+    entry('gizo-boat-repair', 'business_metrics', '2026-11-25', { employees: 4, hours_worked: 560, monthly_revenue: 22300, monthly_costs: 39800 }),
     entry('malaita-rain-tanks', 'people_served', '2026-11-20', { people_served: 340, note: 'Two tanks finished at Fiu.' }),
+    entry('guadalcanal-school-kits', 'story', '2026-11-12', { note: 'Kits handed out at three schools before the new term.' }),
     entry('malaita-rain-tanks', 'people_served', '2026-10-14', { people_served: 215 }),
     entry('guadalcanal-school-kits', 'people_served', '2026-11-18', { people_served: 128 }),
     // Pending entries must NOT appear in public numbers. This row proves it.
     entry('guadalcanal-school-kits', 'people_served', '2026-11-29', { people_served: 999 }, 'pending'),
+  ]);
+
+  await knex('university_problems').insert([
+    { slug: 'rain-tank-first-flush', title: 'A first-flush filter local crews can build', pillar_id: pillarId['basic-needs'], project_id: projectId['malaita-rain-tanks'], posted_on: '2026-11-02', is_sample: true, skills: 'Civil or mechanical engineering, water quality', description: 'Design a filter that keeps the first, dirtiest rain out of a tank, using parts sold in Auki and tools the crew already has.' },
+    { slug: 'bakery-delivery-routes', title: 'Morning delivery routes for the bakery', pillar_id: pillarId['job-creation'], project_id: projectId['honiara-bakery'], posted_on: '2026-11-09', is_sample: true, skills: 'Operations, supply chain, data analysis', description: 'Plan delivery routes and order sizes so bread reaches shops and schools by 7 AM with less fuel.' },
+    { slug: 'school-attendance-records', title: 'Paper attendance records teachers will keep', pillar_id: pillarId['education'], project_id: projectId['guadalcanal-school-kits'], posted_on: '2026-11-16', is_sample: true, skills: 'Education, information systems', description: 'Design a simple attendance sheet and monthly summary that teachers can fill in quickly and staff can enter in the field app.' },
   ]);
 };

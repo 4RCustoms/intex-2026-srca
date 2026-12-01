@@ -7,7 +7,7 @@
       <% if (item.is_sample) { %><span class="tag">Sample</span><% } %>
     </<%= level %>>
     <p><%= item.description %></p>
-    <p class="card__meta"><%= item.province %> · since <%= formatDate(item.start_date) %><% if (item.employees != null) { %> · <strong><%= item.employees %> employed</strong><% } %></p>
+    <p class="card__meta"><%= item.province %> · since <%= formatDate(item.start_date) %><% if (item.employees != null) { %> · <strong><%= item.employees %> employed</strong><% } %><% if (item.costsCovered != null) { %> · covers <%= item.costsCovered %>% of its costs<% } %></p>
   </li>
   <% }) %>
 </ul>
