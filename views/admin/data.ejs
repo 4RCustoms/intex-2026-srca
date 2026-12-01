@@ -1,0 +1,87 @@
+<%- include('../partials/top') %>
+<h1>Data Tables</h1>
+<p class="admin-lead"><%= table.note %></p>
+
+<nav class="dt-tabs" aria-label="Tables">
+  <% dt.TABLES.forEach((t) => { %>
+    <a href="/admin/data?table=<%= t.name %>"<% if (t.name === table.name) { %> aria-current="page"<% } %>><%= t.label %> <span class="dt-count"><%= counts[t.name] %></span></a>
+  <% }) %>
+</nav>
+
+<% if (notice) { %><p class="dt-notice" role="status"><%= notice %></p><% } %>
+<p class="dt-notice dt-notice--error" id="grid-status" role="status" hidden></p>
+
+<form class="dt-toolbar" method="get" action="/admin/data">
+  <input type="hidden" name="table" value="<%= table.name %>">
+  <% if (sort) { %><input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>"><% } %>
+  <label class="sr-only" for="dt-find">Find a record</label>
+  <input id="dt-find" class="dt-find" type="search" name="q" value="<%= q %>" placeholder="Find a record" maxlength="100">
+  <button class="admin-signout" type="submit">Find</button>
+  <% if (q) { %><a class="dt-clear" href="/admin/data?table=<%= table.name %>">Clear</a><% } %>
+  <details class="dt-fields">
+    <summary class="admin-signout">Fields</summary>
+    <div class="dt-pop">
+      <% table.columns.forEach((col, i) => { %>
+        <label><input type="checkbox" data-field="<%= i %>" checked> <%= col.name %></label>
+      <% }) %>
+    </div>
+  </details>
+  <span class="dt-grow"></span>
+  <% if (canCreate) { %><a class="button dt-add" href="/admin/data/new?table=<%= table.name %>">Add Record</a><% } %>
+</form>
+
+<% const ARROW = dir === 'desc' ? '▼' : '▲'; %>
+<div class="dt-wrap">
+  <table class="dt-grid" data-grid data-table="<%= table.name %>" data-can-edit="<%= canEdit %>">
+    <thead>
+      <tr>
+        <th class="dt-rn"><span class="sr-only">Row</span></th>
+        <% table.columns.forEach((col, i) => { %>
+          <% const next = sort === col.name && dir === 'asc' ? 'desc' : 'asc'; %>
+          <th data-col-index="<%= i %>"<% if (sort === col.name) { %> aria-sort="<%= dir === 'desc' ? 'descending' : 'ascending' %>"<% } %>>
+            <% if (col.kind === 'longtext') { %><%= col.name %>
+            <% } else { %><a href="/admin/data?table=<%= table.name %>&sort=<%= col.name %>&dir=<%= next %><% if (q) { %>&q=<%= encodeURIComponent(q) %><% } %>"><%= col.name %><% if (sort === col.name) { %> <span class="dt-arrow"><%= ARROW %></span><% } %></a>
+            <% } %>
+          </th>
+        <% }) %>
+      </tr>
+    </thead>
+    <tbody>
+      <% rows.forEach((row, n) => { %>
+        <% const key = table.pk ? String(row[table.pk]) : ''; %>
+        <tr data-key="<%= key %>">
+          <td class="dt-rn">
+            <span class="dt-n"><%= (page - 1) * pageSize + n + 1 %></span>
+            <% if (canDelete) { %><a class="dt-x" href="/admin/data/delete?table=<%= table.name %>&key=<%= encodeURIComponent(key) %>" aria-label="Delete record <%= (page - 1) * pageSize + n + 1 %>">×</a><% } %>
+          </td>
+          <% table.columns.forEach((col, i) => { %>
+            <% const editable = canEdit && !['id', 'time'].includes(col.kind) && !col.readOnly; %>
+            <td data-col-index="<%= i %>" data-column="<%= col.name %>" data-kind="<%= col.kind %>" data-value="<%= row[col.name] === null ? '' : row[col.name] %>"<% if (col.kind === 'select') { %> data-choices="<%= JSON.stringify(col.choices) %>"<% } %><% if (col.kind === 'select' || col.kind === 'link') { %> data-nullable="<%= !col.required %>"<% } %><% if (editable) { %> class="dt-editable" tabindex="0"<% } %>>
+              <%- include('partials/data-cell', { dt, table, col, value: row[col.name], labels, canEdit }) %>
+            </td>
+          <% }) %>
+        </tr>
+      <% }) %>
+      <% if (!rows.length) { %><tr><td colspan="<%= table.columns.length + 1 %>" class="dt-none">No records<% if (q) { %> match "<%= q %>"<% } %>.</td></tr><% } %>
+    </tbody>
+  </table>
+  <% if (canCreate) { %><a class="dt-addline" href="/admin/data/new?table=<%= table.name %>">+ Add Record</a><% } %>
+</div>
+
+<p class="dt-foot">
+  <%= formatNumber(total) %> record<%= total === 1 ? '' : 's' %>
+  <% if (table.pk) { %> · Key: <%= table.pk %><% } else { %> · Linking table: both columns together are the key<% } %>
+  <% if (canEdit) { %> · Click a cell to select it, click again to edit<% } else if (!table.editable) { %> · Read only<% } else { %> · Your role can read but not edit<% } %>
+</p>
+<% if (pages > 1) { %>
+  <nav class="dt-pages" aria-label="Pages">
+    <% if (page > 1) { %><a href="/admin/data?table=<%= table.name %>&sort=<%= sort %>&dir=<%= dir %>&page=<%= page - 1 %><% if (q) { %>&q=<%= encodeURIComponent(q) %><% } %>">Previous</a><% } %>
+    <span>Page <%= page %> of <%= pages %></span>
+    <% if (page < pages) { %><a href="/admin/data?table=<%= table.name %>&sort=<%= sort %>&dir=<%= dir %>&page=<%= page + 1 %><% if (q) { %>&q=<%= encodeURIComponent(q) %><% } %>">Next</a><% } %>
+  </nav>
+<% } %>
+
+<%# Choices for the dropdown that appears when a link cell is edited. "<" is escaped so database text can never close the script tag. %>
+<script type="application/json" id="data-links"><%- JSON.stringify(options).replace(/</g, '\\u003c') %></script>
+<script src="/js/admin-data.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/bottom') %>
