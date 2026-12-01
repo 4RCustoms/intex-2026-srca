@@ -52,8 +52,10 @@ Both are private. If you cannot open them, ask your person which Trello card you
 
 ## Design
 
-- Colors, fonts and spacing come only from [BRAND_GUIDE.md](BRAND_GUIDE.md), through the CSS variables in `public/css`. Do not introduce a color, gradient, shadow style or font that is not there.
-- No default AI look: no purple or blue gradients, no glass effects, no emoji as icons, no three identical cards with an icon on top as a stand-in for content, no centered hero with a vague headline.
+- Colors, fonts, shapes and spacing come only from [BRAND_GUIDE.md](BRAND_GUIDE.md), through the CSS variables in `public/css/site.css`. Do not introduce a color, gradient, shadow style or font that is not there.
+- The look is bright and tropical: water, sun, palms, rounded shapes. Reuse the existing pieces (`views/partials/water.ejs`, `palm.ejs`, `tiles.ejs`, `cards.ejs`, `logo.ejs`) instead of drawing new ones.
+- Admin and field screens use the same colors and fonts but no decoration: staff need speed, not scenery.
+- No default AI look: no purple or blue gradients, no glass effects, no emoji as icons, no vague headline over a stock photo.
 - Design for a 360 px wide phone first, then widen. No sideways scroll at 320, 390, 768, 1024, 1440.
 - One primary action per screen.
 
