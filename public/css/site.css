@@ -275,10 +275,11 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .figures__note { font-size: 0.9375rem; margin: 0 auto; opacity: 0.9; }
 .figures__note .tag { background: transparent; color: var(--white); }
 .section--sky .figures dd { color: var(--teal); }
-/* Home results: waves sit on top of the section and overlap the bottom of
-   the opening photo above it. */
-.results--wave { position: relative; z-index: 1; }
-.results--wave > .water { position: absolute; left: 0; top: calc(var(--wave) * -1 + 1px); }
+/* Home results: the opening photo first fades toward ocean, then the waves
+   roll in, sitting mostly inside the section so less of the photo is covered. */
+.results--wave { position: relative; z-index: 1; padding-top: calc(var(--wave) * 0.6 + var(--s6)) !important; }
+.results--wave::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 90px; background: linear-gradient(to bottom, rgba(18, 60, 70, 0), rgba(18, 60, 70, 0.7)); pointer-events: none; }
+.results--wave > .water { position: absolute; left: 0; top: calc(var(--wave) * -0.4); }
 .results .arrow { color: var(--white); }
 .results .actions { justify-content: center; }
 .section--sky .figures__note .tag { color: var(--slate); }
