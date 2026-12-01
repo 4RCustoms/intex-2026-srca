@@ -121,6 +121,8 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Filters at `GET /admin/inquiries` cover type, status, pillar and owner; pillar matching uses `inquiry_pillars` without duplicating inquiries.
 - `GET /admin/inquiries/export.csv` is admins only, applies the same filters and writes a row to `staff_audit_events`.
 - Migration `20261201_05_admin_crm_export_audit` creates the audit table with row level security enabled and no public policies. Export audit details include the row count and staff ID, not contact fields.
+- Inquiry, contact, note and additional-contact edits are staff-attributed in `staff_audit_events`; inquiry details show a bounded change history without private message or contact values.
+- Migration `20261201_06_admin_crm_reversible_archive` adds archive timestamps and staff attribution to inquiries, notes and additional contacts. Editors can restore these rows; archiving an inquiry keeps its contact, notes and answers attached.
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.

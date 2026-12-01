@@ -1,8 +1,10 @@
 <%# Why: Use the shared staff header and authenticated navigation. %><%- include('../partials/top') %>
-<%# Why: Tell staff that the page contains inquiry records. %><p class="admin-eyebrow">Staff workspace · Inquiries</p>
-<%# Why: Give the table one clear page heading. %><h1>Inquiries</h1>
+<%# Why: Tell staff whether they are viewing active or archived inquiry records. %><p class="admin-eyebrow">Staff workspace · <%= filters.archived ? 'Archived inquiries' : 'Inquiries' %></p>
+<%# Why: Give each CRM list one clear page heading. %><h1><%= filters.archived ? 'Archived inquiries' : 'Inquiries' %></h1>
 <%# Why: Keep the purpose of the first CRM view clear. %><p class="admin-lead">Recent messages from people who contacted SRCA.</p>
+<%# Why: Let staff move between current work and recoverable archived inquiries. %><p><a href="<%= filters.archived ? '/admin/inquiries' : '/admin/inquiries?archived=1' %>"><%= filters.archived ? 'View active inquiries' : 'View archived inquiries' %></a></p>
 <%# Why: Let staff narrow the queue using the card's four supported CRM fields. %><form class="crm-filters" action="/admin/inquiries" method="get">
+<%# Why: Keep the archive view selected while staff applies ordinary filters. %><% if (filters.archived) { %><input type="hidden" name="archived" value="1"><% } %>
 <%# Why: Bind the inquiry type field to an accessible label. %><label for="filter-type">Type</label>
 <%# Why: Reuse the public form's inquiry type values. %><select id="filter-type" name="type"><option value="">All types</option><% Object.entries(inquiryTypes).forEach(([value, label]) => { %><option value="<%= value %>" <%= filters.type === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
 <%# Why: Bind the workflow state filter to an accessible label. %><label for="filter-status">Status</label>
@@ -21,7 +23,7 @@
 <%# Why: Keep each summary scannable without exposing its full message in the list. %><a class="crm-row" href="/admin/inquiries/<%= inquiry.inquiry_id %>">
 <%# Why: Show who sent the inquiry and whether they represent an organization. %><span class="crm-row__person"><strong><%= inquiry.full_name %></strong><% if (inquiry.organization) { %><span><%= inquiry.organization %></span><% } %></span>
 <%# Why: Use the canonical inquiry labels from the public form rules. %><span><%= inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type %></span>
-<%# Why: Make the existing CRM status visible in the queue. %><span class="crm-status"><%= statuses[inquiry.status] || inquiry.status %></span>
+<%# Why: Make archived state and the CRM status visible without color alone. %><span class="crm-status"><%= filters.archived ? 'Archived · ' : '' %><%= statuses[inquiry.status] || inquiry.status %></span>
 <%# Why: Help staff see current ownership without opening the record. %><span><%= inquiry.owner_name || 'Unassigned' %></span>
 <%# Why: Provide contact information for staff who are choosing a record. %><span class="crm-row__email"><%= inquiry.email %></span>
 <%# Why: Close the clickable summary card. %></a>

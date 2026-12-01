@@ -287,6 +287,67 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
     align-items: end; /* Why: Align labels and controls to a common baseline. */
   } /* Why: Finish the desktop filter grid. */
 } /* Why: Finish the wider CRM filter layout. */
+.crm-checklist { /* Why: Group editable normalized inquiry answers with clear labels. */
+  display: grid; /* Why: Let each checkbox occupy its own predictable row. */
+  gap: var(--s1); /* Why: Keep checkbox labels separated for phone touch use. */
+  margin: var(--s2) 0; /* Why: Separate each answer group from adjacent form fields. */
+  padding: var(--s2); /* Why: Keep choice labels inside the group boundary. */
+  border: 1px solid var(--rule); /* Why: Use the approved staff panel divider color. */
+  border-radius: 8px; /* Why: Match the existing admin form controls. */
+} /* Why: Finish grouping the checkbox choices. */
+.crm-checklist label { /* Why: Keep each checkbox aligned with its full text label. */
+  display: flex; /* Why: Prevent long answer text from separating from its control. */
+  align-items: flex-start; /* Why: Align wrapped labels to the checkbox top edge. */
+  gap: var(--s1); /* Why: Leave room between checkbox and answer text. */
+} /* Why: Finish the checkbox label layout. */
+.crm-checklist input[type="checkbox"] { /* Why: Keep checkbox controls compact inside the full-width staff form. */
+  width: auto; /* Why: Override the text-field width rule for native checkboxes. */
+  min-height: 24px; /* Why: Meet the minimum touch target height. */
+  margin: 0; /* Why: Align the native control with its label. */
+} /* Why: Finish the checkbox sizing. */
+.crm-archive-notice { /* Why: Make an archived record's status clear before staff edit its history. */
+  width: auto; /* Why: Let the notice use the full available page width. */
+  margin-top: var(--s3); /* Why: Separate the archive state from the page heading. */
+  border-left: 4px solid var(--teal); /* Why: Use an approved brand color to mark recoverable status. */
+} /* Why: Finish the archived inquiry notice. */
+.crm-archive-notice h2 { /* Why: Keep the archive heading compact inside its notice. */
+  margin-top: 0; /* Why: Align the heading with the notice's top padding. */
+} /* Why: Finish archive notice heading spacing. */
+.crm-archive-form { /* Why: Separate reversible archive actions from ordinary edit forms. */
+  margin-top: var(--s2); /* Why: Keep the action from touching adjacent content. */
+} /* Why: Finish archive action spacing. */
+.crm-archive-button { /* Why: Give reversible archive actions a clear secondary appearance. */
+  min-height: 44px; /* Why: Keep the action easy to use on a touch screen. */
+  padding: 8px 12px; /* Why: Preserve a comfortable click target. */
+  border: 1px solid var(--slate); /* Why: Use an existing accessible admin border color. */
+  border-radius: 8px; /* Why: Match the other staff form actions. */
+  background: var(--white); /* Why: Keep the action visually secondary to save buttons. */
+  color: var(--ocean); /* Why: Preserve contrast using approved brand colors. */
+  font: inherit; /* Why: Keep the action consistent with the staff type system. */
+  cursor: pointer; /* Why: Show that the label is an available action. */
+} /* Why: Finish reversible archive action styling. */
+.crm-inline-edit { /* Why: Keep editing controls close to the note or contact they change. */
+  margin-top: var(--s2); /* Why: Separate edit controls from the record summary. */
+  padding-top: var(--s2); /* Why: Leave breathing room above the form fields. */
+  border-top: 1px solid var(--rule); /* Why: Distinguish edit controls from saved content. */
+} /* Why: Finish inline CRM edit spacing. */
+.crm-archived-item { /* Why: Distinguish retained history from current notes and contacts. */
+  padding: var(--s2); /* Why: Give archived content a clear visual boundary. */
+  border: 1px solid var(--rule); /* Why: Use the existing muted divider token. */
+  border-radius: 8px; /* Why: Match other staff content groups. */
+  background: var(--sky); /* Why: Use the approved low-contrast admin surface tint. */
+} /* Why: Finish archived child record styling. */
+.crm-archived-label { /* Why: Name archived state for staff and screen readers. */
+  display: inline-block; /* Why: Keep the state label beside its record heading. */
+  margin-left: var(--s1); /* Why: Separate the label from the person's or author's name. */
+  color: var(--slate); /* Why: Use the approved supporting text color. */
+  font-size: 0.9rem; /* Why: Match other CRM supporting details. */
+  font-weight: 600; /* Why: Keep the state legible without relying on color alone. */
+} /* Why: Finish the archived state label. */
+.crm-audit-panel { /* Why: Give the change log the full inquiry page width. */
+  width: auto; /* Why: Let the timeline use the available content area. */
+  margin-top: var(--s3); /* Why: Separate the audit history from editable CRM sections. */
+} /* Why: Finish the inquiry audit panel layout. */
 
 /* ---- Data Tables: a spreadsheet-style grid ---- */
 .dt-tabs { display: flex; gap: 4px; overflow-x: auto; margin: var(--s2) 0 var(--s1); border-bottom: 1px solid var(--rule); }
