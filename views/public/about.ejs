@@ -40,87 +40,7 @@
 <%- include('../partials/page-hero', {
   photo: 'office-team',
   heading: 'About Solomon Rise & Care Association',
-  lead: 'A charitable association run by a local team in Honiara, with 110 local employees, serving families across the Solomon Islands.',
 }) %>
-
-<section class="section" aria-labelledby="vision-heading">
-  <div class="wrap narrow center">
-    <h2 id="vision-heading">Vision and Mission</h2>
-    <p class="statement statement--sm"><%= org.vision %></p>
-    <p>SRCA exists to serve vulnerable families and communities through:</p>
-    <ul class="aims">
-      <li><strong>Education support</strong> From nursery to Form 7, so every child has the chance to learn and grow.</li>
-      <li><strong>Housing repair and improvement</strong> Turning shelters into safe and dignified homes.</li>
-      <li><strong>Clean water</strong> Tanks, sinks, and sanitation facilities for healthier living.</li>
-      <li><strong>Humanitarian aid</strong> In partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
-    </ul>
-    <p>The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
-  </div>
-</section>
-
-<%# Program totals from SRCA's Context for BYU IS Students slides (program
-    data, November 2026). Fixed numbers, not the sample field-report data. %>
-<section class="results" aria-labelledby="glance-heading">
-  <div class="wrap">
-    <h2 id="glance-heading">SRCA at a Glance</h2>
-    <dl class="figures">
-      <div><dt>Children kept in school through school fees</dt><dd>977</dd></div>
-      <div><dt>WASH stations built, serving 450+ people</dt><dd>105</dd></div>
-      <div><dt>Local employees</dt><dd>110</dd></div>
-      <div><dt>Widows and single mothers receiving food support</dt><dd>65</dd></div>
-      <div><dt>Microloans provided to start small businesses</dt><dd>600+</dd></div>
-    </dl>
-    <p class="figures__note">SRCA program data, November 2026.</p>
-  </div>
-</section>
-
-<section class="section section--sky" aria-labelledby="values-heading">
-  <div class="wrap center">
-    <h2 id="values-heading">Core Values</h2>
-    <%# One value per slide. Without JavaScript it is still a row you can swipe
-        or scroll; site.js adds the arrows' behaviour and the dots. It never
-        moves on its own, so nobody loses their place while reading. %>
-    <div class="carousel" aria-roledescription="carousel" aria-label="Core values" data-carousel>
-      <ul class="carousel__track" tabindex="0">
-        <% org.values.forEach(([name, meaning], i) => { %>
-        <li class="carousel__slide" role="group" aria-roledescription="slide" aria-label="<%= i + 1 %> of <%= org.values.length %>: <%= name %>">
-          <span class="carousel__icon"><%- icon(name) %></span>
-          <h3><%= titleCase(name) %></h3>
-          <p><%= meaning %></p>
-        </li>
-        <% }) %>
-      </ul>
-      <div class="carousel__controls">
-        <button class="carousel__arrow" type="button" data-carousel-prev aria-label="Previous value"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <div class="carousel__dots">
-          <% org.values.forEach(([name], i) => { %>
-          <button type="button" class="carousel__dot" data-carousel-dot="<%= i %>" aria-label="Show <%= name %>"<% if (i === 0) { %> aria-current="true"<% } %>></button>
-          <% }) %>
-        </div>
-        <button class="carousel__arrow" type="button" data-carousel-next aria-label="Next value"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="serve-heading">
-  <div class="wrap narrow center">
-    <h2 id="serve-heading">Who SRCA Serves</h2>
-    <p class="lead">The primary beneficiaries of SRCA are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
-    <p>SRCA also extends help to others in the wider community when directed by Church leadership.</p>
-  </div>
-</section>
-
-<section class="section section--sand" id="founders" aria-labelledby="founders-heading">
-  <div class="wrap split split--even">
-    <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
-    <div>
-      <h2 id="founders-heading">Our Founders</h2>
-      <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
-      <p>With local Solomon Islanders, they founded and continue to fund SRCA after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints.</p>
-    </div>
-  </div>
-</section>
 
 <section class="section" aria-labelledby="history-heading">
   <div class="wrap">
@@ -151,17 +71,6 @@
         <% }) %>
       </div>
     </div>
-  </div>
-</section>
-
-<section class="section section--sky" aria-labelledby="model-heading">
-  <div class="wrap split split--photo">
-    <div>
-      <h2 id="model-heading">How the Jobs Model Works</h2>
-      <p>SRCA starts small businesses and hires local people to run them. The goal is that each business covers its own costs, and that staff go on to start businesses of their own.</p>
-      <div class="actions"><a class="arrow" href="/businesses">See the businesses</a></div>
-    </div>
-    <figure class="shot shot--wide"><%- include('../partials/img', { name: 'business-class', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
   </div>
 </section>
 

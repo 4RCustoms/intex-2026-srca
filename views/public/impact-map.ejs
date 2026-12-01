@@ -51,17 +51,23 @@
           <% }) %>
         </ol>
       </div>
-      <% places.forEach((place, i) => { %>
+      <%# Each place shows a photo from its area of work, taking turns through
+          that area's photos so neighbouring places don't all match. %>
+      <% const seen = {}; places.forEach((place, i) => {
+           const shots = pillarPhotos[place.pillar_slug] || ['community-beach'];
+           const n = seen[place.pillar_slug] = (seen[place.pillar_slug] || 0) + 1;
+           const shot = shots[(n - 1) % shots.length]; %>
       <article class="place-bio" id="<%= place.slug %>" tabindex="-1">
         <div class="place-bio__top">
           <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a></p>
           <a class="place-bio__back" href="#" data-place-back>All places</a>
         </div>
+        <%- include('../partials/img', { name: shot, sizes: '(min-width: 960px) 420px, 100vw', cls: 'place-bio__photo' }) %>
         <h2><% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= titleCase(place.name) %></a><% } else { %><%= titleCase(place.name) %><% } %></h2>
         <p><%= place.description %></p>
         <% if (place.note) { %><p class="place-bio__note">Latest update: <%= place.note %></p><% } %>
-        <%# Facts two to a row, so a whole place fits beside the map. %>
-        <dl class="facts facts--pair">
+        <%# A short label-and-value list: label left, value right. %>
+        <dl class="facts">
           <div><dt>Province</dt><dd><%= place.province %></dd></div>
           <% if (place.kind === 'business' && place.employees !== null) { %><div><dt>People employed</dt><dd><%= formatNumber(place.employees) %></dd></div><% } %>
           <% if (Number(place.people_served)) { %><div><dt>People served</dt><dd><%= formatNumber(place.people_served) %></dd></div><% } %>
