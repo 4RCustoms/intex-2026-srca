@@ -43,12 +43,12 @@ Open http://localhost:3000.
 | Use | Where | How the app connects |
 |---|---|---|
 | Your own machine | Local PostgreSQL | `DATABASE_URL=postgres://localhost:5432/srca_dev` |
-| Shared while we build | Supabase project `intex-srca-dev` (free tier, region us-west-1) | `DATABASE_URL` copied from the Supabase dashboard's **Connect** button (session pooler), and `DATABASE_SSL=true`. Jordan shares the password person to person. |
+| Shared while we build | Supabase project `Intext` (ref `sbbkcwpbpfirhewytfqq`, region us-east-1). The team has been added to it. | `DATABASE_URL` copied from the Supabase dashboard's **Connect** button, with the database password filled in, and `DATABASE_SSL=true`. If the direct connection times out (common on networks without IPv6), use the **Session pooler** string from the same screen. Get the password from Jordan, person to person. |
 | Graded and final | AWS RDS PostgreSQL | The `RDS_*` variables Beanstalk sets; see `knexfile.js` |
 
 Supabase is only a shared development database. IS 404 requires RDS or Aurora for the real one.
 
-The shared database already has the first migration and the sample data. If you add a migration, run `npm run migrate` against it after your pull request merges.
+The shared database already has both migrations so far (`20261130_01` and `20261201_01`) and the sample data, as of 30 Nov. If you add a migration, run `npm run migrate` against it after your pull request merges.
 
 Supabase also publishes tables through its own web API. Every table there has row level security turned on with no policies, which blocks that API; our app connects as the table owner and is not affected. **A table created by a new migration does not get this automatically.** After migrating the shared database, turn it on for the new table in the Supabase dashboard, or contact form data could be read by anyone.
 
