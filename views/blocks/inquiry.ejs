@@ -1,0 +1,7 @@
+<section class="section section--ocean" aria-labelledby="<%= 'inquiry-' + block.id %>">
+  <div class="wrap">
+    <h2 id="<%= 'inquiry-' + block.id %>"><%= d.heading || 'Talk to a person at SRCA' %></h2>
+    <p class="lead">A staff member replies within five working days.</p>
+    <div class="actions"><a class="button" href="/contact<%= d.inquiry_type ? '?type=' + encodeURIComponent(d.inquiry_type) : '' %>">Send an inquiry</a></div>
+  </div>
+</section>

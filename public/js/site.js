@@ -305,3 +305,22 @@ if (shareBox) {
     });
   });
 }
+
+// ---------- CMS video blocks ----------
+// A video block is only a play button. The YouTube or Vimeo player (with its
+// scripts and cookies) is built when someone presses it, so a page with a
+// video costs nothing extra until then. Only these two hosts are accepted.
+document.querySelectorAll('[data-video-embed]').forEach((play) => {
+  play.addEventListener('click', (event) => {
+    const src = play.dataset.videoEmbed;
+    if (!/^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(src)) return; // let the link open the video instead
+    event.preventDefault();
+    const frame = document.createElement('iframe');
+    frame.src = src;
+    frame.title = play.dataset.videoTitle || 'Video';
+    frame.allow = 'autoplay; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    play.replaceWith(frame);
+    frame.focus();
+  });
+});
