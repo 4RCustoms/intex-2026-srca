@@ -1,5 +1,11 @@
 const db = require('../db/knex');
 
+// Field staff record tuition in Solomon Islands dollars, the currency it is
+// paid in. Most donors are in the US, so the Education page shows US dollars.
+// A fixed rate keeps the figure steady and needs no outside service; update
+// it here when the rate moves, and the page states the rate it used.
+const SBD_PER_USD = 8.4;
+
 // Public numbers are always calculated here from APPROVED field entries.
 // Nobody types a result into a page, so a figure can be traced to its entries.
 
@@ -11,6 +17,17 @@ function latestBusinessMetrics() {
     .distinctOn('e.project_id')
     .select('e.project_id', 'e.employees', 'e.hours_worked', 'e.monthly_revenue', 'e.monthly_costs', 'e.entry_date')
     .where({ 'e.review_status': 'approved', 'e.entry_type': 'business_metrics' })
+    .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
+}
+
+// A school reports how many students are enrolled each term. As with
+// headcount above, only the most recent approved report for each project
+// counts, so a student is not counted once per term.
+function latestSchoolReports() {
+  return db('field_entries as e')
+    .distinctOn('e.project_id')
+    .select('e.project_id', 'e.students_enrolled')
+    .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report' })
     .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
 }
 
@@ -34,6 +51,22 @@ async function headline(pillarId) {
       .first()
   );
 
+  const enrolled = await scope(
+    db.from(latestSchoolReports().as('s'))
+      .join('projects as p', 'p.project_id', 's.project_id')
+      .sum({ total: 's.students_enrolled' })
+      .first()
+  );
+
+  // Tuition is money paid each term, so every approved report adds to it.
+  const tuition = await scope(
+    db('field_entries as e')
+      .join('projects as p', 'p.project_id', 'e.project_id')
+      .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report' })
+      .sum({ total: 'e.tuition_paid' })
+      .first()
+  );
+
   const asOf = await scope(
     db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
@@ -46,6 +79,8 @@ async function headline(pillarId) {
     peopleServed: Number(served.total || 0),
     peopleEmployed: Number(employed.total || 0),
     businesses: Number(employed.businesses || 0),
+    studentsEnrolled: Number(enrolled.total || 0),
+    tuitionPaidUsd: Math.round(Number(tuition.total || 0) / SBD_PER_USD),
     asOf: asOf.date,
   };
 }
@@ -98,4 +133,16 @@ function mapPlaces() {
     .orderBy('p.name');
 }
 
-module.exports = { headline, businesses, mapPlaces };
+// Approved success stories, newest first, with the pillar each belongs to.
+// Like every public figure, a story appears only after staff approve it.
+function stories() {
+  return db('field_entries as e')
+    .join('projects as p', 'p.project_id', 'e.project_id')
+    .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
+    .where({ 'e.review_status': 'approved', 'e.entry_type': 'story' })
+    .whereNotNull('e.story_title')
+    .select('e.entry_id', 'e.story_title', 'e.note', 'e.entry_date', 'p.name as project_name', 'p.province', 'p.is_sample', 'pl.slug as pillar_slug')
+    .orderBy('e.entry_date', 'desc');
+}
+
+module.exports = { headline, businesses, mapPlaces, stories, SBD_PER_USD };

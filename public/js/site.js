@@ -162,6 +162,104 @@ if (typeSelect) {
   show();
 }
 
+// Inquiry form in steps: one group of questions at a time, so the form is
+// shorter on screen. Without this script every step shows and the form still
+// sends; the server checks everything again either way.
+const steps = [...document.querySelectorAll('.form .step')];
+if (steps.length > 1) {
+  const form = steps[0].closest('form');
+  let current = 0;
+
+  // "Step 1 of 3" is announced when it changes.
+  const status = document.createElement('p');
+  status.className = 'step__status';
+  status.setAttribute('aria-live', 'polite');
+  form.insertBefore(status, steps[0]);
+
+  const show = (index, focus) => {
+    current = index;
+    steps.forEach((step, i) => { step.hidden = i !== index; });
+    status.textContent = `Step ${index + 1} of ${steps.length}: ${steps[index].dataset.step}`;
+    if (focus) status.focus();
+  };
+  status.tabIndex = -1;
+
+  // Show a message under a field, the same way the server does.
+  const setError = (field, message) => {
+    let error = field.querySelector('.step__error');
+    field.classList.toggle('field--error', Boolean(message));
+    if (!message) { if (error) error.remove(); return; }
+    if (!error) {
+      error = document.createElement('p');
+      error.className = 'error step__error';
+      error.id = `${field.id || field.querySelector('[id]').id}-step-error`;
+      field.append(error);
+    }
+    error.textContent = message;
+    (field.matches('fieldset') ? field : field.querySelector('input, select, textarea')).setAttribute('aria-describedby', error.id);
+  };
+
+  // Checks only the questions that are on screen in this step.
+  const stepIsValid = (step) => {
+    let firstBad = null;
+    step.querySelectorAll('.field').forEach((field) => {
+      if (field.closest('[hidden]')) return;
+      let message = '';
+      if (field.dataset.requiredGroup) {
+        if (!field.querySelector('input:checked')) message = field.dataset.requiredGroup;
+      } else {
+        const input = field.querySelector('[required]');
+        if (input && !input.checkValidity()) message = input.type === 'email' && input.value ? 'Enter an email address like name@example.com.' : 'This question needs an answer.';
+      }
+      setError(field, message);
+      if (message && !firstBad) firstBad = field;
+    });
+    if (firstBad) (firstBad.querySelector('input, select, textarea')).focus();
+    return !firstBad;
+  };
+
+  steps.forEach((step, i) => {
+    const nav = document.createElement('div');
+    nav.className = 'step__nav';
+    if (i > 0) {
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'button button--plain';
+      back.textContent = 'Back';
+      back.addEventListener('click', () => show(i - 1, true));
+      nav.append(back);
+    }
+    if (i < steps.length - 1) {
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'button';
+      next.textContent = 'Next';
+      next.addEventListener('click', () => { if (stepIsValid(step)) show(i + 1, true); });
+      nav.append(next);
+      step.append(nav);
+    } else {
+      // The last step already ends with "Send inquiry": put Back beside it.
+      const submit = step.querySelector('[type="submit"]');
+      submit.before(nav);
+      nav.append(submit);
+    }
+  });
+
+  // Links in the server's error summary jump to a field that may be on
+  // another step.
+  form.querySelectorAll('.error-summary a').forEach((link) => {
+    link.addEventListener('click', () => {
+      const target = document.querySelector(link.getAttribute('href'));
+      if (target) show(steps.indexOf(target.closest('.step')), false);
+    });
+  });
+
+  // After the server sends the form back with errors, open the first step
+  // that has one.
+  const firstError = form.querySelector('.step .field--error');
+  show(firstError ? steps.indexOf(firstError.closest('.step')) : 0, false);
+}
+
 // "Share our message" panel (views/partials/share.ejs).
 const shareBox = document.querySelector('.share__buttons');
 if (shareBox) {

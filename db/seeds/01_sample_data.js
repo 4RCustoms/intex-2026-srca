@@ -15,21 +15,21 @@ exports.seed = async (knex) => {
         slug: 'education',
         name: 'Education',
         sort_order: 1,
-        summary: 'Keeping children in school and helping adults learn skills they can use at work.',
+        summary: 'Keeping children in school and teaching adults skills they can use at work.',
         goal: 'Every child in the communities we work with finishes primary school.',
       },
       {
         slug: 'basic-needs',
         name: 'Basic human needs',
         sort_order: 2,
-        summary: 'Clean water and safe shelter, built and maintained by people who live there.',
+        summary: 'Clean water and safe homes, built and looked after by the people who live there.',
         goal: 'Clean water within a short walk of every home in the villages we serve.',
       },
       {
         slug: 'job-creation',
         name: 'Job creation',
         sort_order: 3,
-        summary: 'We start small businesses and hire community members, so people learn to hold a job before running a business of their own.',
+        summary: 'Small businesses that hire local people, so they can later run their own.',
         goal: 'Each business covers its own costs and is run by local staff.',
       },
     ])
@@ -62,11 +62,22 @@ exports.seed = async (knex) => {
     entry('auki-sewing-workshop', 'business_metrics', '2026-11-27', { employees: 6, hours_worked: 780, monthly_revenue: 18500, monthly_costs: 23700 }),
     entry('gizo-boat-repair', 'business_metrics', '2026-11-25', { employees: 4, hours_worked: 560, monthly_revenue: 22300, monthly_costs: 39800 }),
     entry('malaita-rain-tanks', 'people_served', '2026-11-20', { people_served: 340, note: 'Two tanks finished at Fiu.' }),
-    entry('guadalcanal-school-kits', 'story', '2026-11-12', { note: 'Kits handed out at three schools before the new term.' }),
+    entry('guadalcanal-school-kits', 'story', '2026-11-12', { story_title: 'Ready on the first day', note: 'Kits handed out at three schools before the new term.' }),
+    // Sample success stories. They name no one: real stories will need a
+    // consent record before they are published.
+    entry('guadalcanal-school-kits', 'story', '2026-10-02', { story_title: 'Back in class after two years', note: 'A 13-year-old girl in north Guadalcanal stopped going to school when her family could not pay the fees. SRCA now pays her tuition and gave her a uniform and books. She started Form 1 this year and walks to school with her younger brother.' }),
+    entry('malaita-rain-tanks', 'story', '2026-11-05', { story_title: 'Water at the meeting house', note: 'Families in Fiu used to carry water from a stream 40 minutes away. The new tank at the meeting house fills in the rainy season, and a local crew of four cleans the gutters and checks the tap each month.' }),
+    entry('honiara-bakery', 'story', '2026-09-30', { story_title: 'From trainee to shift lead', note: 'A young man who joined Honiara Bakery as a trainee in 2025 now opens the bakery at 4 AM, runs the ovens and trains new staff.' }),
+    entry('auki-sewing-workshop', 'story', '2026-11-20', { story_title: 'School uniforms made in Auki', note: 'The workshop made 300 school uniforms for the new term, so families in Auki no longer wait for uniforms to arrive from Honiara.' }),
+    // Pending stories must NOT appear on the stories page.
+    entry('gizo-boat-repair', 'story', '2026-11-26', { story_title: 'Not yet approved', note: 'This story is waiting for review.' }, 'pending'),
     entry('malaita-rain-tanks', 'people_served', '2026-10-14', { people_served: 215 }),
     entry('guadalcanal-school-kits', 'people_served', '2026-11-18', { people_served: 128 }),
+    entry('guadalcanal-school-kits', 'school_report', '2026-07-24', { students_enrolled: 112, tuition_paid: 33600 }),
+    entry('guadalcanal-school-kits', 'school_report', '2026-11-18', { students_enrolled: 128, tuition_paid: 38400 }),
     // Pending entries must NOT appear in public numbers. This row proves it.
     entry('guadalcanal-school-kits', 'people_served', '2026-11-29', { people_served: 999 }, 'pending'),
+    entry('guadalcanal-school-kits', 'school_report', '2026-11-29', { students_enrolled: 999, tuition_paid: 999999 }, 'pending'),
   ]);
 
   await knex('university_problems').insert([

@@ -3,12 +3,30 @@ const rateLimit = require('express-rate-limit');
 const db = require('../../db/knex');
 const results = require('../../services/results');
 const form = require('../../services/inquiryForm');
+const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
 
 const router = express.Router();
 
 const getPillars = () => db('pillars').orderBy('sort_order');
+
+// Which headline figures each pillar page shows. Jobs and businesses mean
+// nothing on the Education page, so each pillar shows only its own results.
+// Keys are fields of results.headline().
+const pillarFigures = {
+  education: [
+    { label: 'Students enrolled', key: 'studentsEnrolled' },
+    // The currency goes in the label because the counting animation in
+    // site.js reads the number from the figure's text.
+    { label: 'Tuition paid (US dollars)', key: 'tuitionPaidUsd' },
+  ],
+  'basic-needs': [{ label: 'People served', key: 'peopleServed' }],
+  'job-creation': [
+    { label: 'People employed', key: 'peopleEmployed' },
+    { label: 'Businesses running', key: 'businesses' },
+  ],
+};
 
 // ---------- Pages ----------
 
@@ -56,7 +74,12 @@ router.get('/our-work/:slug', async (req, res, next) => {
     description: pillar.summary,
     pillar,
     projects,
-    headline,
+    asOf: headline.asOf,
+    figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: headline[f.key] })),
+    rateNote:
+      pillar.slug === 'education'
+        ? `Tuition is paid in Solomon Islands dollars and shown here at ${results.SBD_PER_USD} to 1 US dollar.`
+        : null,
     sources: sources[pillar.slug] || [],
   });
 });
@@ -112,6 +135,18 @@ router.get('/university-projects', async (req, res) => {
     title: 'University project board | Solomon Rise & Care Association',
     description: 'Open problems from SRCA field work that university student teams can apply to solve.',
     problems,
+  });
+});
+
+// Linked only from the pillar pages, on purpose: it is not in the menu,
+// footer or sitemap.
+router.get('/success-stories', async (req, res) => {
+  const [pillars, stories] = await Promise.all([getPillars(), results.stories()]);
+  res.render('public/success-stories', {
+    crumbs: [{ name: 'Our work', path: '/our-work' }, { name: 'Success stories', path: '/success-stories' }],
+    title: 'Success stories | Solomon Rise & Care Association',
+    description: 'Short stories from SRCA field staff about people in education, clean water and jobs.',
+    pillars: pillars.map((pillar) => ({ ...pillar, stories: stories.filter((st) => st.pillar_slug === pillar.slug) })),
   });
 });
 
@@ -194,13 +229,24 @@ router.post('/contact', inquiryLimit, async (req, res) => {
   // worked so the bot learns nothing, and save nothing.
   if (req.body.website) return res.redirect('/contact/thanks');
 
+  // Time trap: the form carries the moment it was shown. A person needs
+  // longer than MIN_FILL_MS to fill in the required fields; a script posts
+  // at once. A missing or invalid timestamp counts as a script too. The same
+  // quiet response as the honeypot, so the bot learns nothing.
+  const MIN_FILL_MS = 5000;
+  const openedAt = Number(req.body.opened_at);
+  if (!Number.isFinite(openedAt) || Date.now() - openedAt < MIN_FILL_MS) return res.redirect('/contact/thanks');
+
   const pillarIds = (await getPillars()).map((p) => p.pillar_id);
   const { values, errors } = form.validate(req.body, pillarIds);
-  if (Object.keys(errors).length) return renderContact(res, values, errors);
+  if (Object.keys(errors).length) {
+    // Send the original time back with the form (see the time trap above).
+    return renderContact(res, { ...values, opened_at: openedAt }, errors);
+  }
 
   // One transaction: an inquiry is never saved without its contact or its
   // multi-select answers.
-  await db.transaction(async (trx) => {
+  const inquiryId = await db.transaction(async (trx) => {
     const contactFields = {
       full_name: values.full_name,
       phone: values.phone || null,
@@ -232,7 +278,12 @@ router.post('/contact', inquiryLimit, async (req, res) => {
     await trx('inquiry_support_types').insert(
       values.support_types.map((support_type) => ({ inquiry_id: inquiry.inquiry_id, support_type }))
     );
+    return inquiry.inquiry_id;
   });
+
+  // Saved first; a failed email is logged inside sendInquiryEmails and never
+  // stops the visitor seeing the thank-you page.
+  await email.sendInquiryEmails({ inquiry_id: inquiryId, ...values }, form.INQUIRY_TYPES[values.inquiry_type]);
 
   // Redirect after saving so a page refresh cannot send the form twice.
   res.redirect('/contact/thanks');

@@ -60,7 +60,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 |---|---|---|
 | `pillars` | `pillar_id` | The three areas of work. `slug` is used in URLs. |
 | `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
-| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. |
+| `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`, `school_report`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. `school_report` entries carry `students_enrolled` (latest report per project counts) and `tuition_paid` in SBD (every report adds up); the Education page shows both, with tuition converted to US dollars at the fixed `SBD_PER_USD` rate in `services/results.js`. Approved `story` entries with a `story_title` appear on `/success-stories`, which only the pillar pages link to. |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
@@ -103,7 +103,8 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
-- Put sending code in `services/email.js`. A failed email must not lose the inquiry: catch the error, log it, still redirect.
+- Built: `services/email.js` sends an auto-reply and a notice to the `STAFF_NOTIFY_EMAIL` inbox from `POST /contact`. A failed email is logged and does not lose the inquiry.
+- Still to do: the real send (only `deliver()` in `services/email.js` changes; today it writes to the server log), and notifying the inquiry's owner once staff accounts exist.
 
 ### AI triage and draft replies
 - Same connection point as email, or a button in the CRM. Put calls in `services/ai.js`.
@@ -174,6 +175,19 @@ At launch:
 2. Verify the domain in Google Search Console and Bing Webmaster Tools with the HTML tag method; put the codes in `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`.
 3. Submit `https://solomonrise.org/sitemap.xml` in both, and request indexing for the home page.
 4. Check the home page in Google's Rich Results Test.
+
+## Deploying (Elastic Beanstalk, us-east-2)
+
+These files ship with the code and run on every deploy:
+
+| File | What it does |
+|---|---|
+| `.ebextensions/01-env.config` | Sets `NODE_ENV`, `SITE_URL`, `CANONICAL_HOST`, the `/health` check, and the `RDS_*` database settings, read from the Secrets Manager secret `srca/database/app` at deploy time |
+| `.platform/hooks/prebuild/00_swap.sh` | Adds 2 GB of swap so `npm install` does not run out of memory on the t3.micro |
+| `.platform/hooks/postdeploy/01_migrate.sh` | Runs `npm run migrate` after each deploy. Seeds are never run automatically |
+| `.platform/nginx/conf.d/gzip.conf` | Compresses pages, CSS and JS before they are sent |
+
+A new migration therefore reaches production on the next deploy with no extra step. To load sample data once, run `npm run seed` by hand (it resets the sample tables).
 
 ## Still undecided
 - Which external API satisfies IS 403

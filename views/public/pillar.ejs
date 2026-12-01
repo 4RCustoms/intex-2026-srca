@@ -25,21 +25,13 @@
       <% if (program && program.note) { %><p><%= program.note %></p><% } %>
     </div>
   </div>
-  <% if (shots.length > 1) { %>
-  <div class="wrap">
-    <div class="gallery">
-      <% shots.slice(1).forEach((name) => { %>
-      <figure class="shot shot--square"><%- include('../partials/img', { name, sizes: '(min-width: 700px) 25vw, 50vw' }) %></figure>
-      <% }) %>
-    </div>
-  </div>
-  <% } %>
 </section>
 
 <section class="section section--sky" aria-labelledby="results-heading">
   <div class="wrap center">
     <h2 id="results-heading">Results in <%= pillar.name.toLowerCase() %></h2>
-    <%- include('../partials/results', { headline }) %>
+    <%- include('../partials/results', { figures, asOf, rateNote }) %>
+    <p><a href="/success-stories#<%= pillar.slug %>">Read success stories in <%= pillar.name.toLowerCase() %></a></p>
   </div>
 </section>
 

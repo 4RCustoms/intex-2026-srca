@@ -58,6 +58,9 @@ function validate(body, pillarIds) {
   if (!COUNTRIES.includes(values.country)) errors.country = 'Choose your country.';
   if (!values.pillars.length) errors.pillars = 'Choose at least one area of work.';
   if (!values.support_types.length) errors.support_types = 'Choose at least one kind of support.';
+  // "Not sure yet" is one of the choices, so asking donors and funders for a
+  // range never forces them to commit to an amount.
+  if (['donor', 'funder'].includes(values.inquiry_type) && !GIVING_RANGES.includes(values.giving_range)) errors.giving_range = 'Choose a giving range, or "Not sure yet".';
   if (values.inquiry_type === 'university' && !values.university_program) errors.university_program = 'Enter your university and program.';
   if (!values.message) errors.message = 'Write a short message.';
   if (!values.consent_to_contact) errors.consent_to_contact = 'We need your consent before we can reply.';

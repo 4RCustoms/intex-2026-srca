@@ -263,6 +263,10 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .rows h2 a, .rows h3 a { color: var(--ocean); }
 .rows p { margin: 0; color: var(--slate); }
 .rows__meta { font-size: 0.9375rem; }
+/* A story with a small photo beside it. */
+.rows--photos li { grid-template-columns: 88px 1fr; gap: var(--s2); align-items: start; }
+.rows--photos li > div { display: grid; gap: 4px; justify-items: start; }
+@media (min-width: 700px) { .rows--photos li { grid-template-columns: 120px 1fr; } }
 .rows__meta strong { color: var(--teal); }
 .timeline__date { display: block; font-weight: 600; color: var(--teal); }
 .values { display: grid; gap: var(--s3); }
@@ -293,7 +297,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .steps li { margin-bottom: var(--s1); }
 
 .film video { width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--ocean); border-radius: var(--radius); }
-.film__note { font-size: 0.9375rem; color: var(--slate); margin-top: var(--s1); }
+.film__note { font-size: 0.9375rem; color: var(--slate); }
 
 .split { display: grid; gap: var(--s4); }
 
@@ -324,6 +328,22 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .check input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--teal); }
 .field--error input, .field--error select, .field--error textarea { border-color: var(--error); }
 .error { color: var(--error); font-weight: 600; margin: 6px 0 0; }
+/* Inquiry form: on wider screens, short questions sit in pairs and the
+   checkboxes in two columns, so each step stays about as tall as the
+   contact details beside it. Phones keep one column for easy tapping. */
+@media (min-width: 700px) {
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s2); align-items: start; }
+  .field-row .hint { display: inline; margin-left: 6px; }
+  .form fieldset.field { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s2); }
+  .form fieldset.field legend, .form fieldset.field .error { grid-column: 1 / -1; }
+}
+.form .field { margin-bottom: var(--s2); }
+.form .field textarea { min-height: 120px; }
+.form .field label, .form .field legend { margin-bottom: 4px; }
+/* Inquiry form steps (site.js). */
+.step__status { font-weight: 600; color: var(--teal); margin: 0 0 var(--s1); }
+.step__status:focus { outline: none; }
+.step__nav { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .error-summary { border-left: 6px solid var(--error); background: var(--white); border-radius: 8px; padding: var(--s2); margin-bottom: var(--s4); }
 .error-summary h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; margin-bottom: var(--s1); }
 .error-summary ul { margin: 0; padding-left: 20px; }
@@ -331,7 +351,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .hp { position: absolute; left: -9999px; } /* honeypot for spam bots */
 [hidden] { display: none !important; }
 .contact-list { list-style: none; margin: var(--s3) 0; padding: 0; }
-.contact-list li { padding: 12px 0; border-top: 1px solid var(--rule); }
+.contact-list li { padding: var(--s1) 0; border-top: 1px solid var(--rule); }
 .contact-list span { display: block; font-size: 0.875rem; color: var(--slate); }
 
 /* ---------- Footer ---------- */
@@ -385,7 +405,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .hero__text { padding: calc(var(--header) + var(--s8)) var(--s4) var(--s8); }
   .statement { font-size: 2.75rem; }
 
-  .figures { grid-template-columns: repeat(3, 1fr); }
+  /* Equal columns for however many figures a page shows (one to three). */
+  .figures { grid-auto-flow: column; grid-auto-columns: 1fr; }
   .figures dd { font-size: 5rem; }
   .tiles { grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
   .cards { grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
@@ -405,3 +426,15 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 @media (min-width: 1000px) {
   .values { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Home links land at #vision, past the opening animation. The section's own
+   top padding clears the fixed header, so this cancels the page-wide
+   scroll-padding and the header turns solid straight away. */
+#vision { scroll-margin-top: calc(-1 * (var(--header) + 16px)); }
+
+/* The contact page keeps the site's font sizes but less space around them,
+   so the details and each form step fit on a laptop screen without scrolling. */
+.section--compact { padding: var(--s4) 0 var(--s6); }
+.section--compact .lead { margin-bottom: var(--s2); }
+.section--compact h2 { margin-top: 0; }
+.section--compact .contact-list { margin: var(--s2) 0 0; }
