@@ -1,4 +1,6 @@
 </main>
+<%# Why: Keep admin screens free of public contact and animation elements. %>
+<% if (!locals.adminPage) { %>
 <footer class="site-footer">
   <%- include('water', { into: '#123C46' }) %>
   <div class="site-footer__body">
@@ -31,5 +33,7 @@
   </div>
 </footer>
 <script src="/js/site.js?v=<%= assetVersion %>" defer></script>
+<%# Why: Stop rendering public footer elements once the admin-only branch ends. %>
+<% } %>
 </body>
 </html>
