@@ -6,6 +6,7 @@ const form = require('../../services/inquiryForm');
 const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
+const mediaConsent = require('../../services/mediaConsent'); // Why: Keep photos hidden unless staff recorded current permission.
 
 const router = express.Router();
 
@@ -27,6 +28,26 @@ const pillarFigures = {
     { label: 'Businesses running', key: 'businesses' },
   ],
 };
+
+// Why: Apply the current consent decision to every public photo partial.
+router.use(async (req, res, next) => { // Why: Resolve visibility before any public page renders an image.
+  try { // Why: A database failure must not accidentally expose unverified media.
+    res.locals.activePhotoKeys = await mediaConsent.activeKeys('photo'); // Why: Only the newest consent event permits a photo to render.
+    next(); // Why: Continue after the visibility set is ready.
+  } catch (error) { // Why: Keep unavailable consent data on the application's normal error path.
+    next(error); // Why: Fail closed rather than rendering photos without consent state.
+  } // Why: Finish loading public photo permissions.
+}); // Why: Protect photo rendering on every route in this public router.
+
+// Why: Publish only approved field stories with current consent and no sample data.
+router.get('/stories', async (req, res) => { // Why: Give approved stories a public route that honors withdrawals.
+  const [rows, activeStoryKeys] = await Promise.all([ // Why: Load candidate content and permission state together.
+    db('field_entries as e').join('projects as p', 'p.project_id', 'e.project_id').where({ 'e.entry_type': 'story', 'e.review_status': 'approved', 'p.is_sample': false }).select('e.entry_id', 'e.note', 'e.entry_date', 'p.name as project_name').orderBy('e.entry_date', 'desc'), // Why: Exclude unreviewed and labeled sample stories.
+    mediaConsent.activeKeys('story'), // Why: Require a current consent event for each story.
+  ]); // Why: Finish both independent lookups before rendering.
+  const stories = rows.filter((story) => activeStoryKeys.has(String(story.entry_id))); // Why: Hide stories with no current permission or a later withdrawal.
+  res.render('public/stories', { crumbs: [{ name: 'Stories', path: '/stories' }], title: 'Stories | Solomon Rise & Care Association', description: 'Stories shared by SRCA with current consent.', stories }); // Why: Render only approved stories with current permission.
+}); // Why: Finish registering the public story page.
 
 // ---------- Pages ----------
 
@@ -326,6 +347,7 @@ router.get('/sitemap.xml', async (req, res) => {
     ...businesses.map((b) => `/businesses/${b.slug}`),
     '/impact-map',
     '/accountability',
+    '/stories', // Why: List the consented public story page in the sitemap.
     '/get-involved',
     '/university-projects',
     '/contact',

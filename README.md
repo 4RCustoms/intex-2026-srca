@@ -9,11 +9,11 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 ## Status
 
-**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), inquiry form saving to PostgreSQL, headline results calculated from approved field entries, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
+**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), inquiry form saving to PostgreSQL, staff login with MFA and roles, CRM inquiry queue and details with notes and contacts, filters, admin CSV export, reversible CRM archives and audit history, headline results calculated from approved field entries, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
 
 **Real content now in the site** (from SRCA's company profile, founders bio, photos and logo, received 30 Nov): vision, mission, values, programs, who SRCA serves, founders, funding and oversight, legal registration, office address, phones and email. Projects, businesses and all figures are still sample data.
 
-**Not built yet:** login and roles, CRM screens, field app, review queue, page editor, email, AI features, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The home page film is a placeholder.
+**Not built yet:** field app, review queue, page editor, email, AI features, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The home page film is a placeholder.
 
 Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
 

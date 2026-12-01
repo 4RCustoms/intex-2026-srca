@@ -6,7 +6,7 @@
 const NAV = [
   { group: 'Overview', label: 'Today', path: '/admin', role: 'viewer', built: true },
   {
-    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: false,
+    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: true, // Why: Route the shell to the implemented CRM pages instead of its placeholder.
     plan: {
       summary: 'Everyone who wrote to SR&C, with a status, an owner, notes, filters, a reply box and CSV export for admins.',
       cards: ['Lite CRM: a database of partners, donors and anyone who submits the inquiry form', 'Lite CRM: filter by type, status, pillar and owner; export to CSV', 'Lite CRM: flag inquiries with no staff response after 5 business days', 'AI: draft replies for staff to edit'],
@@ -29,6 +29,13 @@ const NAV = [
       questions: ['Can staff edit whole pages, or only set blocks such as the hero line and stories?', 'Who publishes: editors and admins both, or do editors submit and admins publish?', 'Is consent recorded here, in the field app, or both?'],
     },
   },
+  { // Why: Add this card's consent page without marking the broader page editor as finished.
+    group: 'Work Queues', // Why: Keep consent beside the related public-content area.
+    label: 'Story and Photo Consent', // Why: Name the permission controls staff can open here.
+    path: '/admin/consent', // Why: Match the route mounted by this card's admin handler.
+    role: 'viewer', // Why: Let every staff role review consent and let editors update it.
+    built: true, // Why: Replace the placeholder for this specific consent task.
+  }, // Why: Finish the consent navigation entry.
   {
     group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
   },
