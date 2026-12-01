@@ -12,6 +12,8 @@ The public site is the foundation. Admin, the CRM, the field app, email and AI a
 | Styles | `public/css/site.css` | Brand colors, type and spacing as CSS variables, plus shared components |
 | Public numbers | `services/results.js` | Calculates headline figures from approved field entries |
 | Form rules | `services/inquiryForm.js` | Inquiry types, support types and server-side validation |
+| Staff authentication | `routes/admin/index.js`, `services/staffAuth.js` | Password plus TOTP sign-in, server-side role checks, session logout and staff overview |
+| Staff pages | `views/admin`, `public/css/admin.css` | Phone-first sign-in and admin overview using live queue counts |
 | Database | `db/migrations`, `db/seeds` | Tables below, with labeled sample data |
 
 ## Run it
@@ -64,8 +66,18 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
 | `inquiry_pillars` | (`inquiry_id`, `pillar_id`) | Multi-select answers |
 | `inquiry_support_types` | (`inquiry_id`, `support_type`) | Multi-select answers |
+| `staff_users` | `staff_user_id` | Staff email, password hash, role, encrypted TOTP factor and active state. Roles are `admin`, `editor` and `viewer`. |
+| `staff_sessions` | `sid` | Server-side Express sessions shared by app instances through PostgreSQL. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
+
+### Staff sign-in setup
+
+Set `SESSION_SECRET` to a stable random value of at least 32 characters in production. Set `MFA_ENCRYPTION_KEY` to a base64-encoded 32-byte random key; keep both values in the hosting environment or Secrets Manager, never in the repository. After `npm run migrate`, run `node tools/create-staff-user.js` in an interactive terminal to create a staff account. The command asks for an email, name, role and hidden password, then prints a one-time `otpauth://` URI for the staff member's authenticator app. Treat that URI as a password and save it privately; it is not shown again.
+
+The login form requires the password and the current six-digit authenticator code. Sessions are stored in PostgreSQL, use an HTTP-only SameSite cookie, and are marked Secure in production. The admin overview is available to all roles; route handlers must use `services/staffAuth.js` `requireRole()` for each protected action.
+
+The staff account and session tables enable PostgreSQL row level security without public policies. The app connects as the table owner, so its Knex queries continue to work while the Supabase public API cannot read staff credentials or sessions.
 
 ## Rules for every feature
 
@@ -82,6 +94,23 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 - Add `express-session` in `app.js` before the routers, a `users` table (role: `admin`, `editor`, `viewer`), and a `requireRole('editor')` middleware in `routes/admin/`.
 - When logged in, set `res.locals.user` in `app.js` so `top.ejs` can show the Admin link. This is the "new tab appears after login" the team agreed on.
 - `/admin`, `/field` and `/login` are already blocked in `robots.txt`.
+
+### Admin shell (staff area layout)
+- Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. Admins see Staff Accounts; editors and viewers do not.
+- `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
+- **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
+- Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
+
+### Data Tables (admin grid)
+- `GET /admin/data?table=...` shows one table at a time in a grid. Everyone signed in can read; editors edit cells and add records; admins delete.
+- **The tables shown are a fixed list in `services/dataTables.js`**, with each column's kind, limits and choices. A table that is not listed there (staff accounts, sessions, migrations) can never be shown or changed. To add a table or column to the grid, add it to that file.
+- `contacts`, `inquiries` and their linking tables are read only here. Staff change them in the Inquiries pages, which keep owners, notes and history. `field_entries.review_status` is read only here and changed in the Review Queue.
+- Every value is checked on the server (`parseValue`), by kind: length, whole numbers, ranges, dates, listed choices, and that a linked record exists.
+- **Change log:** `data_changes` stores who, when, the column, and the old and new values for each edit, and the whole record as JSON for each insert and delete. A change and its log line are written in one transaction.
+- A record that other records point to cannot be deleted; the page says so.
+- Editing in place needs `public/js/admin-data.js`. Without it the grid is still readable and Add Record and delete still work.
+- Run `npm run migrate` after this merges (adds `data_changes`, with row level security on).
 
 ### CRM
 - Inquiries arrive in `contacts` and `inquiries` from `POST /contact`. The CRM reads and updates those tables; it does not need its own copy.

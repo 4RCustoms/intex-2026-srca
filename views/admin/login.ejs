@@ -1,0 +1,34 @@
+<%# Why: Use the shared document head while its adminPage flag selects the plain staff layout. %>
+<%- include('../partials/top') %>
+<%# Why: Group sign-in fields on one screen so staff can finish the task on a phone. %>
+<section class="admin-panel" aria-labelledby="login-title">
+  <%# Why: Identify the purpose of the page before asking for credentials. %>
+  <p class="admin-eyebrow">Staff access</p>
+  <%# Why: Use one clear heading for the password and MFA form. %>
+  <h1 id="login-title">Sign in to SRCA</h1>
+  <%# Why: Explain that the form uses both a password and an authenticator code. %>
+  <p class="admin-lead">Enter your staff email, password and authenticator code.</p>
+  <%# Why: Announce failures without revealing which sign-in factor was wrong. %>
+  <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+  <%# Why: Submit all factors to the same-origin POST route over HTTPS in production. %>
+  <form class="admin-form" action="/login" method="post" autocomplete="on">
+    <%# Why: Associate a visible label with the sign-in name for assistive technology. %>
+    <label for="email">Staff email</label>
+    <%# Why: Offer an email keyboard while leaving final validation on the server. %>
+    <input id="email" name="email" type="email" maxlength="254" autocomplete="username" required value="<%= values.email %>">
+    <%# Why: Identify the password field and let password managers fill it. %>
+    <label for="password">Password</label>
+    <%# Why: Never refill a password after a rejected sign-in. %>
+    <input id="password" name="password" type="password" maxlength="1024" autocomplete="current-password" required>
+    <%# Why: Give the second factor its own visible label. %>
+    <label for="totp-code">Authenticator code</label>
+    <%# Why: Keep six-digit codes as text so a leading zero is preserved. %>
+    <input id="totp-code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-describedby="totp-help" required>
+    <%# Why: Explain the expected code before an error occurs. %>
+    <p class="admin-help" id="totp-help">Use the current six-digit code from your authenticator app.</p>
+    <%# Why: Make sign-in the single primary action on the page. %>
+    <button class="button admin-submit" type="submit">Sign in</button>
+  </form>
+</section>
+<%# Why: Close the shared document without public footer content or scripts. %>
+<%- include('../partials/bottom') %>
