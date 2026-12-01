@@ -582,6 +582,9 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .aims li { background: var(--sky); border-radius: var(--radius); padding: var(--s2) var(--s3); color: var(--slate); }
 .aims strong { display: block; color: var(--ocean); }
 @media (min-width: 700px) { .aims { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .aims--row { grid-template-columns: repeat(4, 1fr); } }
+.aims--row { text-align: left; }
+.aims__intro, .aims__outro { max-width: 60ch; margin-inline: auto; }
 
 /* Line icons share one stroke style; color comes from the parent. */
 .icon { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -589,15 +592,15 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 /* Core values: one short row of five. */
 .values-row { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); text-align: center; }
 .values-row li { display: grid; justify-items: center; align-content: start; gap: 6px; }
-.values-row__icon { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--white); color: var(--teal); }
+.values-row__icon { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--sky); color: var(--teal); }
 .values-row h3 { font-size: 1rem; margin: 0; }
 .values-row p { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--slate); }
 
 /* Current partners: a logo and a name each. */
 .partners { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); }
 .partners li { display: grid; justify-items: center; align-content: start; gap: var(--s1); }
-.partners__logo { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--sky); color: var(--teal); }
-.partners__logo img { max-width: 72px; max-height: 72px; object-fit: contain; }
+.partners__logo { display: grid; place-items: center; width: 168px; height: 96px; padding: var(--s2); border-radius: var(--radius); background: var(--sky); color: var(--teal); }
+.partners__logo img { width: 100%; height: 100%; object-fit: contain; }
 .partners__logo .icon { width: 44px; height: 44px; }
 .partners__badge { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
 .partners h3 { font-size: 1rem; margin: 0; max-width: 18ch; }
