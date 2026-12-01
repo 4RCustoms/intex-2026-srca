@@ -38,4 +38,14 @@ const forPillar = {
   'job-creation': ['work-crew', 'laying-pipe', 'business-class'],
 };
 
-module.exports = { photos, forPillar };
+// A photo for each business card, by business slug. Both businesses are
+// pilots that have not started, so there are no photos of them yet. These are
+// existing SRCA photos that fit the work, and the card labels them
+// "Illustrative" so no one reads them as the business itself. Replace with a
+// real photo (and drop the label) once the pilot is running.
+const forBusiness = {
+  'cafe-shave-ice-shop': { name: 'business-class', illustrative: true },
+  'farming-and-gardens': { name: 'village-visit', illustrative: true },
+};
+
+module.exports = { photos, forPillar, forBusiness };
