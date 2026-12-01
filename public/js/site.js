@@ -144,6 +144,35 @@ if (intro && motionOK) {
   measure();
 }
 
+// ---------- Home mission panel: layers move at different speeds ----------
+// The photo behind drifts a little slower than the page, and the people rise
+// up out of the bottom edge as the panel comes into view, so the three layers
+// feel separate. Only transforms change, which the browser draws cheaply.
+const rise = document.querySelector('[data-rise]');
+if (rise && motionOK) {
+  const bg = rise.querySelector('.rise__bg');
+  const people = rise.querySelector('.rise__people');
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const box = rise.getBoundingClientRect();
+    const vh = window.innerHeight;
+    if (box.bottom < 0 || box.top > vh) return;
+    // How far the section's middle is from the screen's middle.
+    const offset = box.top + box.height / 2 - vh / 2;
+    bg.style.transform = `translateY(${offset * -0.08}px)`;
+    // 0 once the section's top is in the top quarter of the screen, 1 while it
+    // is still at the bottom: the people start low and stand up to full height.
+    const sunk = clamp((box.top - vh * 0.2) / (vh * 0.6));
+    people.style.transform = `translateY(${sunk * 30}%)`;
+  };
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+}
+
 // ---------- Scroll reveal and counting numbers ----------
 if (motionOK && 'IntersectionObserver' in window) {
   const targets = document.querySelectorAll(
