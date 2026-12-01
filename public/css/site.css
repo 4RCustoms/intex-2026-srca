@@ -414,7 +414,6 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* The footer's share card. */
 .share-card { margin-top: var(--s3); padding: var(--s3); border: 1px solid #35616B; border-radius: var(--radius); }
 .share-card h2 { font-size: 1.25rem; color: var(--white); margin-bottom: var(--s1); }
-.share-card p { margin-bottom: 0; }
 .share-card .share__buttons { justify-content: flex-start; gap: var(--s1); margin-top: var(--s2); }
 .share-card .share__buttons .button { padding: 8px 14px; font-size: 0.9375rem; color: var(--ocean); }
 .share-card .share__buttons .button:hover { background: var(--teal); color: var(--white); }
@@ -477,7 +476,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .site-footer__nap { font-style: normal; }
 .site-footer__nap p { margin-bottom: var(--s2); }
 .site-footer__logo { display: block; width: 190px; height: 60px; background: url(/img/brand/logo-white.webp) left center / contain no-repeat; margin-bottom: var(--s1); }
-.site-footer__tag { color: var(--sun); font-weight: 500; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 4px var(--s3); align-content: flex-start; }
 .site-footer a { color: var(--white); padding: 6px 0; }
 .site-footer a:hover { color: var(--sun); }
@@ -567,24 +565,4 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .site-nav { display: block; }
   .site-header__cta { display: inline-block; padding: 13px 22px; }
   .menu-button, .menu { display: none; }
-}
-
-/* Home intro on wide screens: the group photo sits on the right and the
-   headline on a dark field to its left, so the words no longer cover
-   people's faces. The photo layer stays full size, so the opening circle
-   animation still lines up. */
-@media (min-width: 960px) {
-  .intro__photo { background: var(--ocean); }
-  .intro__photo img { position: absolute; top: 0; right: 0; width: 58%; object-position: 45% 40%; }
-  .intro__photo::after { content: ""; position: absolute; top: 0; bottom: 0; left: 42%; width: 14%; background: linear-gradient(to right, var(--ocean), rgba(18, 60, 70, 0)); }
-  /* Light shading top and bottom keeps the white header links and the photo edge readable. */
-  .intro__scrim { background: linear-gradient(to bottom, rgba(8, 32, 38, 0.55), rgba(8, 32, 38, 0) 22%, rgba(8, 32, 38, 0) 60%, rgba(8, 32, 38, 0.6)); }
-}
-/* On smaller laptops the photo takes a little less width and the headline
-   steps down a size, so the two still don't overlap. */
-@media (min-width: 960px) and (max-width: 1199px) {
-  .intro__photo img { width: 50%; }
-  .intro__photo::after { left: 50%; width: 10%; }
-  .intro__answer h1 { font-size: 3.5rem; }
-  .intro__answer .lead { max-width: 26ch; }
 }
