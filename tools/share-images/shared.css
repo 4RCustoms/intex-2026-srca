@@ -1,7 +1,7 @@
 /* Shared by the share-image templates. Same colors and font as the site. */
-@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&display=block");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=block");
 * { box-sizing: border-box; margin: 0; }
-body { width: var(--w); height: var(--h); overflow: hidden; position: relative; background: #123C46; color: #fff; font-family: "Source Serif 4", Georgia, serif; }
+body { width: var(--w); height: var(--h); overflow: hidden; position: relative; background: #123C46; color: #fff; font-family: "Outfit", sans-serif; }
 .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 h1 { font-weight: 500; line-height: 1.04; letter-spacing: -0.02em; }
 h1 span { color: #EBAA3A; }
