@@ -9,6 +9,8 @@
   <%# Why: Explain that the form uses both a password and an authenticator code. %>
   <p class="admin-lead">Enter your staff email, password and authenticator code.</p>
   <%# Why: Announce failures without revealing which sign-in factor was wrong. %>
+  <%# Why: Tell staff why they have to sign in again after an idle sign-out. %>
+  <% if (locals.notice) { %><p class="admin-note" role="status"><%= notice %></p><% } %>
   <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
   <%# Why: Submit all factors to the same-origin POST route over HTTPS in production. %>
   <form class="admin-form" action="/login" method="post" autocomplete="on">

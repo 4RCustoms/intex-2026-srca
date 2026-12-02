@@ -5,6 +5,7 @@ const { randomBytes } = require('node:crypto'); // Generate unknown-account work
 const db = require('../../db/knex'); // Read staff accounts and admin overview counts from PostgreSQL.
 const staffAuth = require('../../services/staffAuth'); // Centralize password, TOTP and role checks.
 const signInAudit = require('../../services/signInAudit'); // Log failed and new-browser sign-ins for admins.
+const sessionTimeout = require('../../services/sessionTimeout'); // Start the idle and maximum session clocks at sign-in.
 const lockout = require('../../services/loginLockout'); // Lock one account after repeated failures, from any address.
 
 // Limit repeated sign-in failures per network address while keeping successful users out of the lockout count.
@@ -23,7 +24,7 @@ const router = express.Router(); // Keep admin routes mountable before the publi
 router.get('/login', (req, res) => { // Let logged-in staff return to the admin page directly.
   if (req.staffUser) return res.redirect('/admin'); // Avoid showing a redundant sign-in form to authenticated staff.
   res.set('Cache-Control', 'no-store'); // Keep the login response out of shared browser and proxy caches.
-  res.render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: null, values: { email: '' } }); // Render only a generic, empty login form.
+  res.render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: null, values: { email: '' }, notice: req.query.timeout === '1' ? 'You were signed out after 30 minutes without activity, or 8 hours after signing in. Sign in again to continue.' : null }); // Render only a generic, empty login form.
 }); // Finish the no-store sign-in form route.
 
 // Verify email, password and authenticator code before generating a staff session.
@@ -60,6 +61,7 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     if (consumedCodes !== 1) return res.status(401).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Treat an already-used code like any other sign-in failure.
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
+    sessionTimeout.start(req.session);
     await lockout.recordSuccess(staffUser); // Why: A successful sign-in clears the failure count.
     await signInAudit.checkDevice(req, res, staffUser); // Why: Log a sign-in from a browser this account has not used before.
     await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve())); // Persist the authenticated session before redirecting.
