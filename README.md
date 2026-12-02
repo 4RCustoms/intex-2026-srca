@@ -128,6 +128,12 @@ One owner per folder (owners are assigned in Trello). Do not edit another owner'
 3. Open a pull request that names the Trello card. One teammate reviews. Anyone can merge.
 4. Never push straight to `main`.
 
+
+## Security checks
+
+- **npm audit** runs on every pull request (GitHub › Actions › "Security checks"). A red X means a package the live site uses has a known high or critical advisory: update it before merging. Run it yourself with `npm audit --omit=dev`.
+- **Dependabot** (`.github/dependabot.yml`) opens a pull request each week when a package or GitHub Action has a newer version. Review and test those like any other PR.
+- **Dependabot alerts** must be switched on once by the repo owner: Settings › Code security › Dependabot alerts. Secret scanning is not available for private repositories on GitHub's free plan, so never commit `.env` or keys.
 ## AI disclosure
 
 AI tools (Claude Code, Codex) are used for planning, code and documentation. The team reviews, tests and is responsible for everything here. A full statement goes in the final submission.
