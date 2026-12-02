@@ -16,20 +16,19 @@
 %>
 <%
   const shareUrl = locals.url || canonical;
-  const caption = `Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water and school. See the work: ${shareUrl}`;
-  const xText = 'Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water and school.';
+  const caption = `Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water, and school. See the work: ${shareUrl}`;
+  const xText = 'Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water, and school.';
 %>
 <% if (locals.compact) { %>
 <div class="share-card" aria-labelledby="share-heading">
-  <h2 id="share-heading"><%= locals.heading || 'Help for free: share our message' %></h2>
+  <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
 <% } else { %>
 <section class="section section--sand share" aria-labelledby="share-heading">
   <div class="wrap center">
-    <h2 id="share-heading"><%= locals.heading || 'Help for free: share our message' %></h2>
-    <p class="lead">One share puts SRCA in front of people we could never reach on our own.</p>
+    <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
 <% } %>
     <div class="share__buttons" data-caption="<%= caption %>" data-story="/img/share/story.jpg">
-      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram story</a>
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram</a>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="tiktok">TikTok</a>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://x.com/intent/post?text=<%= encodeURIComponent(xText) %>&amp;url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">X</a>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">Facebook</a>
