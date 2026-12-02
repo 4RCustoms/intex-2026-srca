@@ -24,7 +24,7 @@ function newSetupToken() {
 // The address to send. In production it uses the site's own address, never
 // the request's Host header, so a forged header cannot change the link.
 function setupUrl(req, token) {
-  const base = process.env.NODE_ENV === 'production' && process.env.SITE_URL ? process.env.SITE_URL.replace(/\/$/, '') : `${req.protocol}://${req.get('host')}`;
+  const base = process.env.NODE_ENV === 'production' ? (process.env.SITE_URL || 'https://solomonrise.org').replace(/\/$/, '') : `${req.protocol}://${req.get('host')}`;
   return `${base}/account-setup/${token}`;
 }
 
