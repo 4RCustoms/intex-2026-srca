@@ -226,6 +226,33 @@ At launch:
 4. Check the home page in Google's Rich Results Test.
 5. Set `GOOGLE_MAPS_API_KEY` in Beanstalk so the impact map shows a Google map. The key must allow `https://solomonrise.org/*` and `https://www.solomonrise.org/*` in Google Cloud. Without a key, or if Google rejects it, the page keeps the built-in island drawing.
 
+## Production settings
+
+Beanstalk environment properties. **Required** ones break the site when missing: a missing `SESSION_SECRET` stopped the app starting and caused a four-minute outage on 2026-12-01. Secrets live in Secrets Manager (`srca/database/app`, `srca/app/secrets`) and are copied onto the environment; never in the repository.
+
+| Setting | Needed | What happens without it |
+|---|---|---|
+| `NODE_ENV=production` | Required | Development mode: no secure cookies, no caching |
+| `RDS_HOSTNAME`, `RDS_PORT`, `RDS_DB_NAME`, `RDS_USERNAME`, `RDS_PASSWORD` | Required | No database |
+| `SESSION_SECRET` (32+ characters) | Required | **The app refuses to start** |
+| `MFA_ENCRYPTION_KEY` (base64 of 32 bytes) | Required | Staff sign-in fails. Changing it later breaks every existing staff account's authenticator |
+| `SITE_URL`, `CANONICAL_HOST` | Required | Wrong links in the sitemap and emails; no redirect to one address |
+| `GOOGLE_MAPS_API_KEY` | Optional | Impact map shows the built-in island drawing |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional | No AI draft replies or chatbot answers |
+| `EMAIL_PROVIDER=ses`, `AWS_REGION`, `EMAIL_FROM`, `STAFF_NOTIFY_EMAIL`, `PUBLIC_BASE_URL` | Optional | Emails are written to the log instead of sent |
+| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
+| `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
+| `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |
+
+**Every pull request that reads a new setting says so** under a "Settings" line in its description, and says whether the app refuses to start without it.
+
+Before each deploy, list every setting the code reads and every startup check, and compare with the environment:
+
+```bash
+grep -rhoE "process\.env\.[A-Z_][A-Z0-9_]*" --include="*.js" --include="*.ejs" --exclude-dir=node_modules . | sed 's/process\.env\.//' | sort -u
+grep -rn "throw new Error" --include="*.js" app.js routes services knexfile.js
+```
+
 ## Deploying (Elastic Beanstalk, us-east-2)
 
 These files ship with the code and run on every deploy:
