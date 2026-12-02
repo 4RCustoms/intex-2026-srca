@@ -40,6 +40,9 @@ const NAV = [
     group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
   },
   {
+    group: 'Records', label: 'Contacts', path: '/admin/contacts', role: 'viewer', built: true,
+  },
+  {
     group: 'Records', label: 'Emails', path: '/admin/emails', role: 'viewer', built: false,
     plan: {
       summary: 'The auto-reply and staff notice wording, and a list of what was sent and what failed.',

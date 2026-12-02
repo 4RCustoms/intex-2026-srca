@@ -1,0 +1,31 @@
+<%- include('../partials/top') %>
+<p class="admin-eyebrow"><a href="/admin/contacts">← All contacts</a></p>
+<h1><%= contact.full_name %></h1>
+<% if (contact.organization) { %><p class="admin-lead"><%= contact.organization %></p><% } %>
+<section class="admin-panel admin-panel--plain">
+  <h2>Details</h2>
+  <dl class="dt-record">
+    <dt>email</dt><dd><%= contact.email %></dd>
+    <% if (contact.phone) { %><dt>phone</dt><dd><%= contact.phone %></dd><% } %>
+    <dt>country</dt><dd><%= contact.country %><%= contact.state_region ? ', ' + contact.state_region : '' %></dd>
+    <dt>newsletter</dt><dd><%= contact.newsletter_opt_in ? 'Opted in' : 'Not opted in' %></dd>
+    <dt>first wrote</dt><dd><%= new Date(contact.created_at).toISOString().slice(0, 10) %></dd>
+  </dl>
+  <p class="admin-help">To change these details, open one of their inquiries.</p>
+</section>
+<section class="admin-panel admin-panel--plain">
+  <h2>Inquiries</h2>
+  <% if (!inquiries.length) { %><p class="admin-note">No inquiries.</p><% } %>
+  <div class="crm-list" aria-label="Inquiries from this person">
+    <% inquiries.forEach((i) => { %>
+      <a class="crm-row" href="/admin/inquiries/<%= i.inquiry_id %>">
+        <span><strong>Inquiry <%= i.inquiry_id %></strong></span>
+        <span><%= inquiryTypes[i.inquiry_type] || i.inquiry_type %></span>
+        <span class="crm-status"><%= i.archived_at ? 'Archived · ' : '' %><%= statuses[i.status] || i.status %></span>
+        <span><%= i.owner_name || 'Unassigned' %></span>
+        <span class="dt-muted"><%= new Date(i.created_at).toISOString().slice(0, 10) %></span>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/bottom') %>
