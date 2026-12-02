@@ -152,4 +152,8 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`SRCA site running on port ${port}`));
+const server = app.listen(port, () => console.log(`SRCA site running on port ${port}`));
+// Why: Node cuts off any request still arriving after 5 minutes. A 100 MB
+// video on slow mobile data can take longer, so allow 20 minutes. Headers must
+// still arrive within Node's usual 60 seconds, which keeps slow-header attacks out.
+server.requestTimeout = 20 * 60 * 1000;
