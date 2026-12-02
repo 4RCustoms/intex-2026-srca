@@ -9,33 +9,35 @@
 <section class="section"><div class="wrap"><h1><%= titleCase(pillar.name) %></h1><p class="lead"><%= pillar.summary %></p></div></section>
 <% } %>
 
-<section class="section" aria-labelledby="does-heading">
-  <div class="wrap split">
-    <div>
+<%# Two bands instead of four, so a pillar page takes about two screens:
+    what SRCA does with its results beside it, then projects with further
+    reading underneath (Brook's call). %>
+<section class="section section--compact" aria-labelledby="does-heading">
+  <div class="wrap work">
+    <div class="work__intro">
       <h2 id="does-heading">What SRCA Does</h2>
       <p class="lead"><strong>Goal:</strong> <%= pillar.goal %></p>
+      <div class="work__results" aria-labelledby="results-heading">
+        <h3 id="results-heading">Results So Far</h3>
+        <%- include('../partials/results', { figures, asOf, rateNote }) %>
+        <a class="arrow" href="/success-stories#<%= pillar.slug %>">Read success stories</a>
+      </div>
     </div>
-    <div>
+    <div class="work__groups">
       <% if (program) { program.groups.forEach((group) => { %>
-      <h3><%= titleCase(group.name) %></h3>
-      <ul class="plain-list">
-        <% group.items.forEach((item) => { %><li><%= item %></li><% }) %>
-      </ul>
+      <div class="work__group">
+        <h3><%= titleCase(group.name) %></h3>
+        <ul class="plain-list">
+          <% group.items.forEach((item) => { %><li><%= item %></li><% }) %>
+        </ul>
+      </div>
       <% }) } %>
-      <% if (program && program.note) { %><p><%= program.note %></p><% } %>
+      <% if (program && program.note) { %><p class="work__note"><%= program.note %></p><% } %>
     </div>
   </div>
 </section>
 
-<section class="section section--sky" aria-labelledby="results-heading">
-  <div class="wrap center">
-    <h2 id="results-heading">Results in <%= titleCase(pillar.name.toLowerCase()) %></h2>
-    <%- include('../partials/results', { figures, asOf, rateNote }) %>
-    <p><a href="/success-stories#<%= pillar.slug %>">Read success stories in <%= pillar.name.toLowerCase() %></a></p>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="projects-heading">
+<section class="section section--compact section--sky" aria-labelledby="projects-heading">
   <div class="wrap">
     <h2 id="projects-heading">Projects</h2>
     <% if (projects.length) { %>
@@ -43,23 +45,18 @@
     <% } else { %>
     <p>No projects are listed yet.</p>
     <% } %>
-  </div>
-</section>
-
-<% if (sources.length) { %>
-<section class="section section--sand" aria-labelledby="sources-heading">
-  <div class="wrap">
-    <h2 id="sources-heading">Learn More About <%= titleCase(pillar.name.toLowerCase()) %> in the Solomon Islands</h2>
-    <ul class="rows">
+    <% if (sources.length) { %>
+    <h3 class="work__more">Learn More About <%= titleCase(pillar.name.toLowerCase()) %> in the Solomon Islands</h3>
+    <ul class="rows work__sources">
       <% sources.forEach((source) => { %>
       <li>
-        <h3><a href="<%= source.url %>" rel="noopener"><%= titleCase(source.name) %></a></h3>
+        <h4><a href="<%= source.url %>" rel="noopener"><%= titleCase(source.name) %></a></h4>
         <p><%= source.about %></p>
       </li>
       <% }) %>
     </ul>
+    <% } %>
   </div>
 </section>
-<% } %>
 
 <%- include('../partials/bottom') %>

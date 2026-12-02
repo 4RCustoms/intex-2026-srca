@@ -13,16 +13,24 @@
       <p class="badge">Contact</p>
       <h1>Send an Inquiry</h1>
       <p class="lead">We reply by email within five working days.</p>
-      <h2>SRCA Office, Honiara</h2>
+      <h2 class="contact-office">SRCA Office, Honiara</h2>
       <ul class="contact-list">
         <li><span>Visit</span><%= org.address.street %>, <%= org.address.locality %>, <%= org.country %></li>
         <li><span>Post</span><%= org.address.postal %>, <%= org.country %></li>
         <li><span>Phone</span><% org.phones.forEach((phone, i) => { %><% if (i) { %> or <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %></li>
         <li><span>Email</span><a href="mailto:<%= org.email %>"><%= org.email %></a></li>
+        <li><span>Registration</span>Charitable trust, <%= org.registration %></li>
       </ul>
     </div>
 
-    <form class="form" method="post" action="/contact" novalidate>
+    <%# A plain bordered panel with a title bar, square-ish corners and
+        required-field marks, so the form reads like an official office form
+        rather than a floating app card (Brook's call). %>
+    <form class="form form--official" method="post" action="/contact" novalidate aria-labelledby="inquiry-form-title">
+      <div class="form__head">
+        <h2 id="inquiry-form-title">Inquiry Form</h2>
+        <p>Fields marked <span class="req" aria-hidden="true">*</span> are required.</p>
+      </div>
       <% if (Object.keys(errors).length) { %>
       <div class="error-summary" role="alert" tabindex="-1">
         <h2>Please fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %> below</h2>
@@ -44,7 +52,7 @@
           time; without JavaScript all three show as one page and still send. %>
       <div class="step" data-step="About you">
       <div class="<%= cls('inquiry_type') %>">
-        <label for="inquiry_type">I am contacting SRCA as</label>
+        <label for="inquiry_type">I am contacting SRCA as <span class="req" aria-hidden="true">*</span></label>
         <select id="inquiry_type" name="inquiry_type" required<%- describe('inquiry_type') %>>
           <option value="">Choose one</option>
           <% Object.entries(form.INQUIRY_TYPES).forEach(([value, label]) => { %>
@@ -56,13 +64,13 @@
 
       <div class="field-row">
       <div class="<%= cls('full_name') %>">
-        <label for="full_name">Name</label>
+        <label for="full_name">Name <span class="req" aria-hidden="true">*</span></label>
         <input type="text" id="full_name" name="full_name" autocomplete="name" required value="<%= v.full_name || '' %>"<%- describe('full_name') %>>
         <% if (has('full_name')) { %><p class="error" id="full_name-error"><%= errors.full_name %></p><% } %>
       </div>
 
       <div class="<%= cls('email') %>">
-        <label for="email">Email</label>
+        <label for="email">Email <span class="req" aria-hidden="true">*</span></label>
         <input type="email" id="email" name="email" autocomplete="email" required value="<%= v.email || '' %>"<%- describe('email') %>>
         <% if (has('email')) { %><p class="error" id="email-error"><%= errors.email %></p><% } %>
       </div>
@@ -70,7 +78,7 @@
 
       <div class="field-row">
       <div class="<%= cls('country') %>">
-        <label for="country">Country</label>
+        <label for="country">Country <span class="req" aria-hidden="true">*</span></label>
         <select id="country" name="country" autocomplete="country-name" required<%- describe('country') %>>
           <option value="">Choose one</option>
           <% form.COUNTRIES.forEach((country) => { %>
@@ -94,7 +102,7 @@
       </div>
 
       <div class="<%= cls('organization') %>" data-show-for="funder university business">
-        <label for="organization">Organization and your role</label>
+        <label for="organization">Organization and your role <span class="req" aria-hidden="true">*</span></label>
         <input type="text" id="organization" name="organization" autocomplete="organization" required value="<%= v.organization || '' %>"<%- describe('organization') %>>
         <% if (has('organization')) { %><p class="error" id="organization-error"><%= errors.organization %></p><% } %>
       </div>
@@ -104,7 +112,7 @@
 
       <div class="step" data-step="Your interest">
       <fieldset class="<%= cls('pillars') %>" id="pillars" data-required-group="Choose at least one area of work."<%- describe('pillars') %>>
-        <legend>Which areas of work interest you?</legend>
+        <legend>Which areas of work interest you? <span class="req" aria-hidden="true">*</span></legend>
         <% pillars.forEach((pillar) => { %>
         <label class="check"><input type="checkbox" name="pillars" value="<%= pillar.pillar_id %>"<%= v.pillars.includes(pillar.pillar_id) ? ' checked' : '' %>> <%= pillar.name %></label>
         <% }) %>
@@ -112,7 +120,7 @@
       </fieldset>
 
       <fieldset class="<%= cls('support_types') %>" id="support_types" data-required-group="Choose at least one kind of support."<%- describe('support_types') %>>
-        <legend>What kind of support do you have in mind?</legend>
+        <legend>What kind of support do you have in mind? <span class="req" aria-hidden="true">*</span></legend>
         <% Object.entries(form.SUPPORT_TYPES).forEach(([value, label]) => { %>
         <label class="check"><input type="checkbox" name="support_types" value="<%= value %>"<%= v.support_types.includes(value) ? ' checked' : '' %>> <%= label %></label>
         <% }) %>
@@ -120,7 +128,7 @@
       </fieldset>
 
       <div class="<%= cls('giving_range') %>" data-show-for="donor funder">
-        <label for="giving_range">Giving range <span class="hint">Helps us send you to the right person. "Not sure yet" is fine.</span></label>
+        <label for="giving_range">Giving range <span class="req" aria-hidden="true">*</span> <span class="hint">Helps us send you to the right person. "Not sure yet" is fine.</span></label>
         <select id="giving_range" name="giving_range" required<%- describe('giving_range') %>>
           <option value="">Choose one</option>
           <% form.GIVING_RANGES.forEach((range) => { %>
@@ -131,7 +139,7 @@
       </div>
 
       <div class="<%= cls('university_program') %>" data-show-for="university">
-        <label for="university_program">University and program</label>
+        <label for="university_program">University and program <span class="req" aria-hidden="true">*</span></label>
         <input type="text" id="university_program" name="university_program" required value="<%= v.university_program || '' %>"<%- describe('university_program') %>>
         <% if (has('university_program')) { %><p class="error" id="university_program-error"><%= errors.university_program %></p><% } %>
       </div>
@@ -140,7 +148,7 @@
 
       <div class="step" data-step="Your message">
       <div class="<%= cls('message') %>">
-        <label for="message">Message</label>
+        <label for="message">Message <span class="req" aria-hidden="true">*</span></label>
         <textarea id="message" name="message" required<%- describe('message') %>><%= v.message || '' %></textarea>
         <% if (has('message')) { %><p class="error" id="message-error"><%= errors.message %></p><% } %>
       </div>

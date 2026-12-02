@@ -757,8 +757,11 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   width: 100%; max-width: 168px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; margin-bottom: var(--s2);
   background: var(--sky); border: 4px solid var(--white); box-shadow: 0 0 0 2px var(--sun);
 }
-/* The founders photo is a group shot; zoom in on Corey and Janis. */
-.people__img { width: 100%; height: 100%; object-fit: cover; object-position: 54% 50%; transform: scale(2.3); transform-origin: 57% 50%; }
+/* Framed on the faces: the founders' portrait has its faces in the upper part. */
+.people__img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+/* Our Founders on About: a landscape crop of the portrait group photo, so the band stays short. */
+.founders__shot { aspect-ratio: 4 / 3; max-height: 420px; }
+.founders__shot img { object-position: 50% 25%; }
 .people__photo--empty { display: grid; place-items: center; color: var(--slate); }
 .people__photo--empty svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 1.2; opacity: 0.55; }
 .people h3 { font-size: 1.125rem; margin: 0; }
@@ -877,3 +880,47 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .tiles--compact .tile p { font-size: 0.9375rem; margin: 0 0 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .tiles--compact .tile .arrow { font-size: 0.9375rem; }
 }
+
+/* Our Work pillar pages: goal and results on the left, the program in small
+   boxes on the right, so the whole program fits about one screen. */
+.work { display: grid; gap: var(--s4); }
+.work__intro .lead { margin-bottom: var(--s3); }
+.work__results { background: var(--ocean); color: var(--white); border-radius: var(--radius); padding: var(--s3); }
+.work__results h3 { margin: 0; font-size: 1.125rem; color: var(--white); }
+.work__results .figures { margin: var(--s2) 0; gap: var(--s3); grid-auto-flow: column; grid-auto-columns: 1fr; }
+.work__results .figures dd { font-size: 2.75rem; }
+.work__results .figures__note { margin: 0 0 var(--s2); }
+.work__results a { color: var(--white); }
+.work__groups { display: grid; gap: var(--s2); align-content: start; }
+.work__group { background: var(--sky); border-radius: var(--radius); padding: var(--s2) var(--s3); }
+.work__group h3 { font-size: 1.125rem; margin: 0 0 var(--s1); }
+.work__group .plain-list { margin: 0; }
+.work__note { margin: 0; color: var(--slate); font-size: 0.9375rem; grid-column: 1 / -1; }
+/* An odd last box (or a single one) takes the full row, so no gap is left. */
+.work__group:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
+.work__more { font-size: 1.25rem; margin: var(--s4) 0 0; }
+.work__sources h4 { margin: 0; font-size: 1.0625rem; }
+.work__sources h4 a { color: var(--ocean); }
+@media (min-width: 768px) {
+  .work { grid-template-columns: 5fr 7fr; gap: var(--s6); align-items: start; }
+  .work__groups { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .work__sources { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1) var(--s2); }
+  .work__sources li { margin: 0; }
+}
+
+/* Contact page: the inquiry form as an official office form. A title bar, a
+   thin border, small corners and crisp dark field borders replace the soft
+   floating card. Scoped to .form--official so other forms keep their look. */
+.form--official { background: var(--white); border: 1px solid var(--rule); border-radius: 6px; padding: 0 0 var(--s3); overflow: hidden; }
+.form--official > :not(.form__head) { margin-left: var(--s3); margin-right: var(--s3); }
+.form__head { background: var(--ocean); color: var(--white); padding: var(--s2) var(--s3); margin-bottom: var(--s3); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px var(--s2); }
+.form__head h2 { margin: 0; font-size: 1.25rem; color: var(--white); }
+.form__head p { margin: 0; font-size: 0.875rem; color: #D5E8E4; }
+.form__head .req { color: var(--sun); }
+.req { color: var(--error); font-weight: 600; }
+.form--official .step__status { font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate); padding-bottom: var(--s1); border-bottom: 1px solid var(--rule); margin-bottom: var(--s2); }
+.form--official .field input[type="text"], .form--official .field input[type="email"], .form--official .field input[type="tel"], .form--official .field select, .form--official .field textarea { border: 1px solid var(--slate); border-radius: 4px; padding: 10px 12px; }
+.form--official .field input:focus, .form--official .field select:focus, .form--official .field textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+.form--official .field label, .form--official .field legend { font-size: 0.9375rem; font-weight: 600; }
+.form--official .button { border-radius: 4px; }
+.contact-office { font-size: 1.375rem; margin: var(--s3) 0 0; }

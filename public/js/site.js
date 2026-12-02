@@ -73,9 +73,10 @@ if (intro && motionOK) {
   const question = intro.querySelector('.intro__q');
   const letter = intro.querySelector('.intro__o');
   const photo = intro.querySelector('.intro__photo img');
-  // The face that shows inside the "o" at the start: the woman in the green
-  // shirt, right of centre, as a share of the photo's width and height.
-  const FACE = { x: 0.637, y: 0.423, size: 0.032 };
+  // What shows inside the "o" at the start, as a share of the photo's width
+  // and height: the thatched roof, so the ring never sits over anyone's face
+  // (Brook's call).
+  const START = { x: 0.66, y: 0.29, size: 0.07 };
   let base = null;
   let ticking = false;
 
@@ -130,9 +131,9 @@ if (intro && motionOK) {
     const nh = (photo.getAttribute('height') | 0) || 1200;
     const pw = photo.offsetWidth, ph = photo.offsetHeight;
     const fit = Math.max(pw / nw, ph / nh);
-    base.fx = photo.offsetLeft + (pw - nw * fit) * 0.5 + FACE.x * nw * fit;
-    base.fy = photo.offsetTop + FACE.y * nh * fit;
-    base.s0 = Math.min(1, (base.r * 2) / (FACE.size * nw * fit));
+    base.fx = photo.offsetLeft + (pw - nw * fit) * 0.5 + START.x * nw * fit;
+    base.fy = photo.offsetTop + START.y * nh * fit;
+    base.s0 = Math.min(1, (base.r * 2) / (START.size * nw * fit));
     question.style.transformOrigin = `${o.left + o.width / 2 - q.left}px ${o.top + o.height / 2 - q.top}px`;
     update();
   };
