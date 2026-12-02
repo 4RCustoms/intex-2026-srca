@@ -15,7 +15,7 @@ module.exports = {
   foundingDate: '2025', // from the INTEX project brief
   registration: 'CT 134 of 2026, Charitable Trusts Act',
   description:
-    'A charitable association in Honiara that supports families in the Solomon Islands with education, clean water, housing repair and jobs.',
+    'A charitable association in Honiara that supports families in the Solomon Islands with education, clean water, housing repair, and jobs.',
   country: 'Solomon Islands',
 
   vision:
