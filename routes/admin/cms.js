@@ -31,6 +31,7 @@ const asId = (value) => (/^\d{1,9}$/.test(value) ? Number(value) : 0);
 const editorOnly = staffAuth.requireRole('editor');
 const viewerOnly = staffAuth.requireRole('viewer');
 
+// The same plain 404 page for any page or post that doesn't exist or was deleted.
 function notFound(res) {
   return res.status(404).render('public/message', { title: 'Not found', description: 'That page or post does not exist.', noindex: true, heading: 'Not found', body: 'It may have been deleted. Go back to the list and choose another.' });
 }
@@ -53,6 +54,7 @@ function fieldsFrom(body) {
 }
 
 for (const [path, kind] of Object.entries(KINDS)) {
+  // The list of pages or posts (/admin/pages, /admin/posts).
   router.get(`/${path}`, viewerOnly, async (req, res, next) => {
     try {
       const rows = await entries.list(kind.type);
@@ -65,6 +67,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
     res.render('admin/cms/new', { title: `Add ${kind.one} | SR&C staff`, description: `Start a new ${kind.one}.`, noindex: true, kind, templates: kind.type === 'page' ? TEMPLATES : null, errors: [], values: { title: '', template: 'blank' } });
   });
 
+  // Creates a draft from the title (and template) and opens it in the page builder.
   router.post(`/${path}/new`, editorOnly, async (req, res, next) => {
     try {
       const values = { title: String(req.body.title || ''), template: TEMPLATES[req.body.template] ? req.body.template : 'blank' };
@@ -109,6 +112,8 @@ for (const [path, kind] of Object.entries(KINDS)) {
       await publicSite.renderEntry(req, res, draft, { preview: true, canvas: true });
     } catch (err) { next(err); }
   };
+  // The page builder's live picture. GET draws the saved draft; POST draws the blocks the
+  // builder sends (up to 2 MB of JSON) without saving them.
   router.get(`/${path}/:id/canvas`, viewerOnly, canvas);
   router.post(`/${path}/:id/canvas`, viewerOnly, express.json({ limit: '2mb' }), canvas);
 
@@ -155,6 +160,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
     } catch (err) { next(err); }
   });
 
+  // Takes the entry off the public site; the draft and versions stay. Logged as cms_unpublished.
   router.post(`/${path}/:id/unpublish`, editorOnly, async (req, res, next) => {
     try {
       const entry = await load(req, res, kind);
@@ -166,6 +172,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
     } catch (err) { next(err); }
   });
 
+  // Makes a private draft copy with its own address, to start a similar page.
   router.post(`/${path}/:id/duplicate`, editorOnly, async (req, res, next) => {
     try {
       const entry = await load(req, res, kind);
@@ -175,6 +182,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
     } catch (err) { next(err); }
   });
 
+  // Copies an old published version back into the draft (it is not live until published).
   router.post(`/${path}/:id/restore/:revisionId`, editorOnly, async (req, res, next) => {
     try {
       const entry = await load(req, res, kind);
@@ -195,6 +203,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
     } catch (err) { next(err); }
   });
 
+  // Deletes after the confirmation page (GET .../delete). Logged as cms_deleted.
   router.post(`/${path}/:id/delete`, editorOnly, async (req, res, next) => {
     try {
       const entry = await load(req, res, kind);

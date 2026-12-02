@@ -18,6 +18,7 @@ function consentOk(item) {
   return item.source === 'site' ? item.consentStatus !== 'withdrawn' : item.consentStatus === 'recorded';
 }
 
+// Size of one of SR&C's photo files on disk, or null if it's missing.
 async function fileSize(file) {
   try {
     return (await fs.stat(file)).size;
@@ -26,6 +27,7 @@ async function fileSize(file) {
   }
 }
 
+// SR&C's own 20 photos as list items, with their on/off and people flags from site_photos.
 async function siteItems() {
   const [rows, events] = await Promise.all([db('site_photos'), latestEvents('photo')]);
   const flags = new Map(rows.map((r) => [r.photo_key, r]));
@@ -58,6 +60,7 @@ async function siteItems() {
   }));
 }
 
+// Every upload as a list item, with who added it and which pages use it.
 async function uploadItems() {
   const [rows, usage, staff] = await Promise.all([media.listAll(), media.usageMap(), db('staff_users').select('staff_user_id', 'full_name')]);
   const names = new Map(staff.map((s) => [s.staff_user_id, s.full_name]));
@@ -93,6 +96,7 @@ const FILTERS = {
 };
 const SORTS = { date: 'Date added', name: 'Name', kind: 'Kind', size: 'Size' };
 
+// Reads the search, filters and sort from the address, keeping only known values.
 function readQuery(query) {
   const pick = (key) => (typeof query[key] === 'string' && FILTERS[key][query[key]] ? query[key] : '');
   return {
@@ -106,6 +110,7 @@ function readQuery(query) {
   };
 }
 
+// Does an item pass the filters and contain every word of the search?
 function matches(item, f) {
   if (f.kind && item.kind !== f.kind) return false;
   if (f.people && item.shows_people !== (f.people === 'yes')) return false;
@@ -116,6 +121,7 @@ function matches(item, f) {
   return f.q.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
+// Sort order for a column; clicking the same heading again reverses it, like Finder.
 function sorter(sort, dir) {
   // Finder's defaults: newest first by date, A to Z otherwise.
   const flip = (dir || (sort === 'date' || sort === 'size' ? 'desc' : 'asc')) === 'desc' ? -1 : 1;

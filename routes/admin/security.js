@@ -7,6 +7,7 @@ const { CANARY_CONTACT_EMAIL } = require('../../services/canary');
 
 const router = express.Router();
 
+// The Security tab (/admin/security): decoy hits and the canary contact. Admins only.
 router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
   try {
     // Why: A week is enough to see a pattern without loading every old row.
