@@ -468,3 +468,9 @@ th.dt-rn { z-index: 3; }
 .admin-form select, .admin-form textarea { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
 .admin-form input[aria-invalid="true"], .admin-form select[aria-invalid="true"], .admin-form textarea[aria-invalid="true"] { border-color: var(--error); border-width: 2px; }
 @media (max-width: 900px) { .dt-wrap { max-height: none; } }
+
+/* Contacts directory filters: search and stage side by side, one action group. */
+.crm-filters input[type="search"] { width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
+.crm-field { display: grid; gap: var(--s1); min-width: 0; }
+.crm-field--actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+@media (min-width: 760px) { .crm-filters--contacts { grid-template-columns: 2fr 1fr auto; } }

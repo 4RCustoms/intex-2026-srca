@@ -1,0 +1,41 @@
+<%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
+<%- include('../partials/top') %>
+<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<h1>Security</h1>
+<%# Why: Staff need to know what a hit means before they react to one. %>
+<p class="admin-lead">These are addresses and staff sign-in names SRCA's site never uses. Bots try them on every website to look for weak spots. A hit here means the site was probed, not that it was broken into. Visitors who try them see a normal "Page not found".</p>
+
+<h2>Last 7 days</h2>
+<% if (byPath.length) { %>
+<div class="dt-wrap">
+<table class="dt-grid">
+  <thead><tr><th scope="col">Decoy address</th><th scope="col">Hits</th><th scope="col">Last hit</th></tr></thead>
+  <tbody>
+  <% byPath.forEach((row) => { %>
+    <tr><td><code><%= row.decoy_path %></code></td><td><%= formatNumber(row.hits) %></td><td><%= new Date(row.last_hit).toISOString().slice(0, 16).replace('T', ' ') %> UTC</td></tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } else { %>
+<p>No decoy hits in the last 7 days.</p>
+<% } %>
+
+<h2>Latest 50 hits</h2>
+<% if (latest.length) { %>
+<div class="dt-wrap">
+<table class="dt-grid">
+  <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Decoy address</th><th scope="col">Method</th></tr></thead>
+  <tbody>
+  <% latest.forEach((row) => { %>
+    <tr><td><%= new Date(row.created_at).toISOString().slice(0, 16).replace('T', ' ') %></td><td><code><%= row.decoy_path %></code></td><td><%= row.http_method %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } else { %>
+<p>Nothing caught yet.</p>
+<% } %>
+<%# Why: Say plainly what is not stored, so staff can answer privacy questions. %>
+<p class="admin-lead">Stored for each hit: the decoy address, the request method and the time. Not stored: IP address, cookies, headers or anything the visitor sent. After 30 hits from one address in 15 minutes, further hits are not saved.</p>
+<%- include('../partials/bottom') %>
