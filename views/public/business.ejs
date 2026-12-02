@@ -3,16 +3,32 @@
   // SRCA asked that every business profile show four things: what it does,
   // people employed, start date, and progress toward paying its own way. Each
   // always shows; where there is no figure yet the page says so plainly
-  // instead of leaving the row out or showing a zero.
-  const pilot = business.stage === 'possible' ? 'possible pilot' : '6-month pilot';
+  // instead of leaving the row out or showing a zero. Brook asked for more
+  // figures and a dark blue page (2 Dec 2026); every figure is from a record.
+  const pilot = business.stage === 'possible' ? 'Possible pilot' : '6-month pilot';
   const shot = businessPhotos[business.slug];
+  const reported = !!business.reported_on;
+  const sbd = (n) => 'SBD ' + formatNumber(n);
+  const stats = [
+    { label: 'Stage', value: business.start_date ? 'Running' : pilot },
+    { label: 'Start date', value: business.start_date ? formatDate(business.start_date) : 'Not started yet' },
+    { label: 'People employed', value: reported ? formatNumber(business.employees) : 'None yet', big: reported },
+    { label: 'Hours worked last month', value: reported ? formatNumber(business.hours_worked) : 'No report yet', big: reported },
+    { label: 'Revenue last month', value: reported && business.monthly_revenue !== null ? sbd(business.monthly_revenue) : 'No report yet', big: reported },
+    { label: 'Costs last month', value: reported && business.monthly_costs !== null ? sbd(business.monthly_costs) : 'No report yet', big: reported },
+    { label: 'Monthly reports approved', value: formatNumber(counts.reports), big: true },
+    { label: 'Field stories approved', value: formatNumber(counts.stories), big: true },
+  ];
+  // Bar heights for the revenue chart, against the largest month shown.
+  const peak = Math.max(1, ...reports.map((r) => Number(r.monthly_revenue || 0)));
 %>
 
-<section class="section section--compact section--sky">
+<section class="section section--ocean business-dark" aria-labelledby="business-heading">
   <div class="wrap split">
     <div>
       <p class="badge"><a href="/businesses">Our businesses</a></p>
-      <h1><%= titleCase(business.name) %></h1>
+      <h1 id="business-heading"><%= titleCase(business.name) %></h1>
+      <p class="business-dark__where"><%= business.province %><% if (pillar) { %> · <a href="/our-work/<%= pillar.slug %>"><%= titleCase(pillar.name) %></a><% } %></p>
       <h2 class="business__label">What It Does</h2>
       <p class="lead"><%= business.description %></p>
       <%# An SRCA photo of related work until the business has its own
@@ -22,32 +38,46 @@
         <%- include('../partials/img', { name: shot, sizes: '(min-width: 768px) 50vw, 100vw', eager: true }) %>
       </figure>
       <% } %>
+      <p class="business-dark__links">
+        <a class="arrow" href="/impact-map#<%= business.slug %>">See it on the impact map</a>
+        <% if (counts.problems) { %><a class="arrow" href="/university-projects"><%= counts.problems %> open student <%= counts.problems === 1 ? 'project' : 'projects' %></a><% } %>
+      </p>
     </div>
     <div>
       <h2>At a Glance</h2>
-      <dl class="facts">
-        <div><dt>Location</dt><dd><%= business.province %></dd></div>
-        <div><dt>Start date</dt><dd><%= business.start_date ? formatDate(business.start_date) : 'Not started: ' + pilot %></dd></div>
-        <div><dt>People employed</dt><dd><%= business.reported_on ? formatNumber(business.employees) : 'None yet' %></dd></div>
-        <% if (business.reported_on) { %>
-        <div><dt>Hours worked last month</dt><dd><%= formatNumber(business.hours_worked) %></dd></div>
-        <% } %>
+      <dl class="bstats">
+        <% stats.forEach((s) => { %>
+        <div<% if (!s.big) { %> class="bstats--text"<% } %>><dt><%= s.label %></dt><dd><%= s.value %></dd></div>
+        <% }) %>
       </dl>
+
       <h2>Progress Toward Paying Its Own Way</h2>
       <% if (business.costsCovered !== null) { %>
-      <p><strong>Covers <%= business.costsCovered %>% of its costs</strong></p>
+      <p class="bprogress__figure"><strong><%= business.costsCovered %>%</strong> of last month's costs covered by its own revenue</p>
       <div class="meter" aria-hidden="true"><span style="width: <%= business.costsCovered %>%"></span></div>
-      <%# Revenue and costs sit side by side so the whole profile fits one
-          laptop screen without scrolling. %>
-      <dl class="facts facts--pair">
-        <div><dt>Revenue last month</dt><dd>SBD <%= formatNumber(business.monthly_revenue) %></dd></div>
-        <div><dt>Costs last month</dt><dd>SBD <%= formatNumber(business.monthly_costs) %></dd></div>
-      </dl>
       <p class="figures__note">As of <%= formatDate(business.reported_on) %>.</p>
       <% } else { %>
-      <p><strong>No figures yet</strong></p>
+      <p class="bprogress__figure"><strong>No figures yet</strong></p>
       <div class="meter" aria-hidden="true"><span style="width: 0%"></span></div>
-      <p class="figures__note"><%= business.reported_on ? 'The last monthly report had no costs to compare.' : 'The share of its costs it covers appears here once its first monthly report is approved.' %></p>
+      <p class="figures__note"><%= reported ? 'The last monthly report had no costs to compare.' : 'The share of its costs it covers appears here once its first monthly report is approved.' %></p>
+      <% } %>
+
+      <% if (reports.length > 1) { %>
+      <%# Revenue for each approved month, as a small bar chart with the
+          figures in a table for screen readers. %>
+      <h2>Revenue by Month</h2>
+      <table class="bchart">
+        <caption class="sr-only">Revenue in Solomon Islands dollars for each approved monthly report</caption>
+        <thead class="sr-only"><tr><th scope="col">Month</th><th scope="col">Revenue</th></tr></thead>
+        <tbody>
+          <% reports.forEach((r) => { %>
+          <tr>
+            <th scope="row"><%= formatDate(r.entry_date).replace(/^\d+ /, '') %></th>
+            <td><span class="bchart__bar" style="height: <%= Math.round(Number(r.monthly_revenue || 0) / peak * 100) %>%"></span><span class="bchart__value"><%= formatNumber(r.monthly_revenue || 0) %></span></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
       <% } %>
     </div>
   </div>
