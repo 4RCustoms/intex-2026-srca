@@ -100,7 +100,7 @@ async function businesses() {
     .leftJoin(latestBusinessMetrics().as('m'), 'm.project_id', 'p.project_id')
     .where('p.kind', 'business')
     .select('p.*', 'm.employees', 'm.hours_worked', 'm.monthly_revenue', 'm.monthly_costs', 'm.entry_date as reported_on')
-    .orderBy('p.start_date');
+    .orderBy(['p.start_date', 'p.project_id']); // pilots with no date: oldest entry first
   return rows.map((b) => ({ ...b, costsCovered: costsCovered(b.monthly_revenue, b.monthly_costs) }));
 }
 

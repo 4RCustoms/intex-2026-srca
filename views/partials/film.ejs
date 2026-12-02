@@ -3,10 +3,10 @@
   is a lazy image and the video has preload="none". Without JavaScript the
   plain video controls show instead of the big play button.
 %>
-<section class="section film-band" aria-labelledby="film-heading">
+<%# No heading or text beside the film (Brook's call): the poster and play
+    button say enough, and the label below names the section for screen readers. %>
+<section class="section section--tight film-band" aria-label="SRCA story film">
   <div class="wrap">
-    <h2 id="film-heading">Our Story in <%= film.seconds %> Seconds</h2>
-    <p class="lead film-band__lead">Why SRCA exists, told by the people and places it works with.</p>
     <div class="film-band__frame" data-film data-small="<%= film.small %>" data-large="<%= film.large %>">
       <video controls preload="none" playsinline poster="<%= film.poster %>" aria-label="SRCA story film, <%= film.seconds %> seconds">
         <source src="<%= film.small %>" type="video/mp4">

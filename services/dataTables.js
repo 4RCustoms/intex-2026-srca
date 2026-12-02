@@ -44,6 +44,7 @@ const TABLES = [
       c('latitude', 'decimal', { min: -90, max: 90 }),
       c('longitude', 'decimal', { min: -180, max: 180 }),
       c('start_date', 'date'),
+      c('stage', 'select', { choices: ['possible', 'planned', 'running'] }),
       c('is_sample', 'bool', { required: true, default: false }),
     ],
   },
