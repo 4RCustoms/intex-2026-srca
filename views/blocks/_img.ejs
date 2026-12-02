@@ -1,0 +1,9 @@
+<%#
+  One editor photo from the media library. Pass: m (an entry of the media
+  map), sizes, optional cls. Only the first photo on a page loads at once;
+  all later ones wait until they are near the screen. The media library
+  already left out any photo without consent, so a missing entry is skipped
+  by the caller.
+%>
+<% const firstPhoto = !cms.imageSeen; cms.imageSeen = true; %>
+<img<% if (locals.cls) { %> class="<%= cls %>"<% } %> src="<%= m.src %>"<% if (m.srcset) { %> srcset="<%= m.srcset %>" sizes="<%= locals.sizes || '100vw' %>"<% } %> width="<%= m.width %>" height="<%= m.height %>" alt="<%= m.alt %>"<% if (firstPhoto) { %> fetchpriority="high"<% } else { %> loading="lazy" decoding="async"<% } %>>

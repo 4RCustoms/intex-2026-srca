@@ -1,5 +1,6 @@
 <%# The areas of work as photo cards. Pass: pillars, level ('h2' or 'h3'). %>
-<ul class="tiles">
+<%# compact: on phones each card becomes a short row (small photo beside the text). %>
+<ul class="tiles<%= locals.compact ? ' tiles--compact' : '' %>">
   <% pillars.forEach((pillar) => { const photo = (pillarPhotos[pillar.slug] || [])[0]; %>
   <li class="tile">
     <a href="/our-work/<%= pillar.slug %>">

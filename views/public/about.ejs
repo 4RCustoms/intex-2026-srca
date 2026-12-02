@@ -19,46 +19,42 @@
   // BYU IS Students slides (November 2026). Only founding and registration
   // have dates in those sources, so the other points are named, not dated.
   const history = [
-    { when: '2025', title: 'SRCA is founded', text: 'Corey and Janis Lindley start SRCA, with local Solomon Islander citizens, to meet the needs they saw while serving an 18-month Church mission in the Solomon Islands.' },
-    { when: 'Microloans', title: '600+ microloans', text: 'SRCA lends to Church members who had taken the Church’s Starting and Growing a Business class, so they can start small businesses.' },
+    { when: '2025', title: 'SR&C is founded', text: 'Corey and Janis Lindley start SR&C, with local Solomon Islander citizens, to meet the needs they saw while serving an 18-month Church mission in the Solomon Islands.' },
+    { when: 'Microloans', title: '600+ microloans', text: 'SR&C lends to Church members who had taken the Church’s Starting and Growing a Business class, so they can start small businesses.' },
     { when: 'Lesson', title: 'What the loans taught', text: 'Most of those businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs.' },
-    { when: 'New model', title: 'A job first, then a business', text: 'SRCA now employs 110 local people, including the crews who build WASH stations and repair homes, so people learn to hold a job before starting their own.', href: '/our-work/job-creation' },
-    { when: '2026', title: 'Registered as a charitable trust', text: `SRCA is registered as a charitable trust (${org.registration}).` },
-    { when: 'Next', title: 'SRCA-owned businesses', text: 'Two 6-month pilots: a café and shave ice shop led by the SRCA women’s team, and farming and gardens for local markets.', href: '/our-work/job-creation' },
+    { when: 'New model', title: 'A job first, then a business', text: 'SR&C now employs 110 local people, including the crews who build WASH stations and repair homes, so people learn to hold a job before starting their own.', href: '/our-work/job-creation' },
+    { when: '2026', title: 'Registered as a charitable trust', text: `SR&C is registered as a charitable trust (${org.registration}).` },
+    { when: 'Next', title: 'SR&C-owned businesses', text: 'Two 6-month pilots: a café and shave ice shop led by the SR&C women’s team, and farming and gardens for local markets.', href: '/our-work/job-creation' },
   ];
 
-  // The five leadership seats. Only the founders are published so far, so the
-  // other four show an empty photo spot and "Name to come" until SRCA confirms.
+  // Only the founders are published so far. The board chair, treasurer,
+  // secretary and country director in Honiara are added here with a name and
+  // photo once SRCA confirms them; empty seats are not shown.
   const leaders = [
-    { role: 'Founders', name: org.founders, photo: 'founders' },
-    { role: 'Board chair' },
-    { role: 'Treasurer' },
-    { role: 'Secretary' },
-    { role: 'Country director, Honiara' },
+    { role: 'Founders', name: org.founders, photo: 'founders-portrait' },
   ];
 %>
-<%- include('../partials/page-hero', {
-  photo: 'office-team',
-  heading: 'Our Mission',
-}) %>
-
-<section class="section section--sky" aria-labelledby="vision-heading">
-  <div class="wrap center">
-    <h2 id="vision-heading">Vision and Mission</h2>
-    <p class="statement statement--sm"><%= org.vision %></p>
-    <ul class="aims aims--row">
+<%# One full screen: the whole team (nobody cropped) with the vision and the
+    four aims centred in the same picture, below the faces. %>
+<section class="hero hero--full hero--team" data-hero aria-labelledby="mission-heading">
+  <%- include('../partials/img', { name: 'office-team', sizes: '(min-width: 1000px) 140vh, 100vw', eager: true }) %>
+  <div class="hero__text">
+    <h1 id="mission-heading">Our Mission</h1>
+    <h2 class="hero__label">Vision and Mission</h2>
+    <p class="hero__statement"><%= org.vision %></p>
+    <ul class="hero__aims">
       <li><strong>Education support</strong> From nursery to Form 7, so every child has the chance to learn and grow.</li>
       <li><strong>Housing repair and improvement</strong> Turning shelters into safe and dignified homes.</li>
       <li><strong>Clean water</strong> Tanks, sinks, and sanitation facilities for healthier living.</li>
       <li><strong>Humanitarian aid</strong> In partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
     </ul>
-    <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
   </div>
 </section>
 
 <section class="section section--compact" aria-labelledby="values-heading">
   <div class="wrap center">
     <h2 id="values-heading">Core Values</h2>
+    <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
     <%# All five in one short row on a computer, wrapping on a phone. %>
     <ul class="values-row">
       <% org.values.forEach(([name, meaning]) => { %>
@@ -68,13 +64,14 @@
   </div>
 </section>
 
-<section class="section section--sand" id="founders" aria-labelledby="founders-heading">
+<%# A landscape crop and tight padding keep this band short (Brook's call). %>
+<section class="section section--compact section--sand" id="founders" aria-labelledby="founders-heading">
   <div class="wrap split split--even">
-    <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
+    <figure class="shot founders__shot"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
     <div>
       <h2 id="founders-heading">Our Founders</h2>
       <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
-      <p>With local Solomon Islanders, they founded and continue to fund SRCA after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints.</p>
+      <p>With local Solomon Islanders, they founded and continue to fund SR&amp;C after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints.</p>
     </div>
   </div>
 </section>
@@ -82,11 +79,11 @@
 <section class="section section--sky" aria-labelledby="history-heading">
   <div class="wrap">
     <h2 id="history-heading" class="center">History</h2>
-    <p class="center history__hint">Select a point on the line to read what happened.</p>
+    <p class="center history__hint">Select a point on the line to read what happened.<span class="history__swipe"> Swipe the line to see all <%= history.length %>.</span></p>
     <%# Each point is a tab and its story is the panel under the line. Without
         JavaScript every story shows in order, so nothing is hidden. %>
     <div class="history" data-history>
-      <ol class="history__line" role="tablist" aria-label="SRCA history">
+      <ol class="history__line" role="tablist" aria-label="SR&amp;C history">
         <% history.forEach((e, i) => { %>
         <li role="presentation">
           <button type="button" class="history__point" role="tab" id="history-tab-<%= i %>" aria-controls="history-panel-<%= i %>" aria-selected="<%= i === 0 %>"<% if (i) { %> tabindex="-1"<% } %>>
@@ -99,12 +96,12 @@
       </ol>
       <div class="history__panels">
         <% history.forEach((e, i) => { %>
-        <article class="history__panel" role="tabpanel" id="history-panel-<%= i %>" aria-labelledby="history-tab-<%= i %>" tabindex="0">
+        <div class="history__panel" role="tabpanel" id="history-panel-<%= i %>" aria-labelledby="history-tab-<%= i %>" tabindex="0">
           <p class="history__date"><%= e.when %></p>
           <h3><%= titleCase(e.title) %></h3>
           <p><%= e.text %></p>
           <% if (e.href) { %><p class="history__place"><a class="arrow" href="<%= e.href %>">Read more</a></p><% } %>
-        </article>
+        </div>
         <% }) %>
       </div>
     </div>
@@ -120,12 +117,10 @@
     <ul class="people">
       <% leaders.forEach((l) => { %>
       <li>
-        <div class="people__photo<%= l.photo ? '' : ' people__photo--empty' %>">
-          <% if (l.photo) { %><%- include('../partials/img', { name: l.photo, sizes: '200px', cls: 'people__img' }) %><% } else { %>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-          <span class="sr-only">Photo to come</span><% } %>
+        <div class="people__photo">
+          <%- include('../partials/img', { name: l.photo, sizes: '200px', cls: 'people__img' }) %>
         </div>
-        <h3><%= titleCase(l.name || 'Name to come') %></h3>
+        <h3><%= titleCase(l.name) %></h3>
         <p><%= l.role %></p>
       </li>
       <% }) %>
@@ -172,7 +167,7 @@
       </li>
       <% }) %>
     </ul>
-    <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SRCA</a></div>
+    <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SR&amp;C</a></div>
   </div>
 </section>
 
