@@ -8,7 +8,7 @@ const db = require('./db/knex'); // Load only the authenticated account into req
 const { randomBytes } = require('node:crypto'); // Create disposable development-only session secrets without weakening production.
 const org = require('./services/org');
 const seo = require('./services/seo');
-const { photos, forPillar } = require('./services/photos');
+const { photos, forPillar, forBusiness } = require('./services/photos');
 const programs = require('./services/programs');
 
 const app = express();
@@ -28,6 +28,12 @@ app.disable('x-powered-by');
 // repeat visit should download almost nothing. In development nothing is
 // cached, so a style change shows on the next refresh.
 const staticMaxAge = process.env.NODE_ENV === 'production' ? '7d' : 0;
+// Compress text responses (HTML, CSS, JS, JSON) here rather than in nginx.
+// Beanstalk's own nginx config sets gzip in its server block, so our nginx
+// file either did nothing or, placed in the server block, stopped nginx
+// starting. Doing it in the app works the same on every host. Images are
+// already compressed, so the library skips them.
+app.use(require('compression')());
 app.use('/img/photos', require('./routes/public/photos')); // Why: Check permission before the general static server can serve an image directly.
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
@@ -85,6 +91,7 @@ app.use((req, res, next) => {
   res.locals.seo = seo;
   res.locals.photos = photos;
   res.locals.pillarPhotos = forPillar;
+  res.locals.businessPhotos = forBusiness;
   res.locals.programs = programs;
   res.locals.googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
   res.locals.bingVerification = process.env.BING_SITE_VERIFICATION;
@@ -95,6 +102,7 @@ app.use((req, res, next) => {
   res.locals.formatDate = (d) =>
     new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   res.locals.formatNumber = (n) => Number(n || 0).toLocaleString('en-US');
+  res.locals.titleCase = require('./services/titleCase'); // headings are title case (see services/titleCase.js)
   next();
 });
 
