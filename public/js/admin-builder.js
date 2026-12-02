@@ -854,6 +854,9 @@
       if (key === 'category_ids') (payload.category_ids = payload.category_ids || []).push(value);
       else payload[key] = value;
     });
+    // Menu tick boxes go as true or false, so "not ticked" is never mistaken
+    // for "not sent" (the classic editor does not send them at all).
+    pageForm.querySelectorAll('[data-flag]').forEach((box) => { payload[box.dataset.flag] = box.checked; });
     payload.blocks = blocks;
     payload.action = action;
     return payload;

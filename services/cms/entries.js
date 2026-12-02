@@ -81,6 +81,9 @@ const liveMeta = (row) => ({
   noindex: row.noindex,
   excerpt: row.excerpt,
   featured_media_id: row.featured_media_id,
+  // Menu links change when the page is published, like its other settings.
+  show_in_header: Boolean(row.show_in_header),
+  show_in_footer: Boolean(row.show_in_footer),
 });
 
 const addRevision = (trx, entryId, snapshot, note, staffId) =>
@@ -197,6 +200,9 @@ async function saveDraft(id, fields, staffId) {
         noindex: truthy(f.noindex),
         excerpt: entry.type === 'post' ? orNull(excerpt) : null,
         featured_media_id: entry.type === 'post' ? mediaId(f.featured_media_id) : null,
+        // Pages only. Left alone when the form does not send them (the classic editor).
+        show_in_header: entry.type === 'page' && (f.show_in_header === undefined ? entry.show_in_header : truthy(f.show_in_header)),
+        show_in_footer: entry.type === 'page' && (f.show_in_footer === undefined ? entry.show_in_footer : truthy(f.show_in_footer)),
         updated_at: trx.fn.now(),
       });
       if (entry.type === 'post') {
