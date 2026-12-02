@@ -3,7 +3,7 @@
 <p class="admin-lead"><%= table.note %></p>
 
 <nav class="dt-tabs" aria-label="Tables">
-  <% dt.TABLES.forEach((t) => { %>
+  <% tables.forEach((t) => { %>
     <a href="/admin/data?table=<%= t.name %>"<% if (t.name === table.name) { %> aria-current="page"<% } %>><%= t.label %> <span class="dt-count"><%= counts[t.name] %></span></a>
   <% }) %>
 </nav>
