@@ -602,7 +602,11 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   /* The children fill the form's bottom-right corner. They overlap only its
      lowest strip (the padding and the row with the step's button, which sits
      on the left), so no field or label is covered, and clicks pass through. */
-  .contact-scenic__formwrap { position: relative; margin-bottom: 340px; }
+  /* One screen: the section is exactly the window's height, with only room
+     for the wave under the form; the wave may cut off the children's feet
+     (Brook, 2 Dec 2026). It still grows if a step runs taller than the window. */
+  main > .contact-scenic { min-height: 100vh; min-height: 100svh; padding-bottom: var(--wave); }
+  .contact-scenic__formwrap { position: relative; }
   .contact-scenic__kids { display: block; position: absolute; z-index: 1; right: -24px; top: calc(100% - 96px); width: clamp(300px, 28vw, 420px); height: auto; pointer-events: none; }
 }
 /* Wide screens have room beside the form, so the children step further out. */
