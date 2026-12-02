@@ -95,8 +95,8 @@ function generateTotpSecret() { // Keep the factor unique for every provisioned 
 
 // Build an otpauth URI for staff to enter when their account is created.
 function provisioningUri(email, secret) { // Use manual entry so no QR image dependency is needed.
-  const label = encodeURIComponent(`SRCA:${email}`); // Identify the account clearly in the authenticator app.
-  const issuer = encodeURIComponent('SRCA'); // Let the authenticator group SRCA codes by issuer.
+  const label = encodeURIComponent(`SR&C:${email}`); // Identify the account clearly in the authenticator app.
+  const issuer = encodeURIComponent('SR&C'); // Let the authenticator group SRCA codes by issuer.
   return `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`; // Match the standard six-digit TOTP parameters.
 } // Finish building one authenticator enrollment URI.
 

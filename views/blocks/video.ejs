@@ -1,0 +1,17 @@
+<%# No picture and no player are fetched until the visitor presses play: the
+    iframe is built by public/js/site.js. Without scripts the link opens the
+    video on its own site. %>
+<% const embed = videoEmbed(d.url); %>
+<% if (embed) { %>
+<section class="cms"><div class="wrap">
+  <figure class="cms-video">
+    <div class="cms-video__frame">
+      <a class="cms-video__play" href="<%= d.url %>" rel="noopener" role="button" data-video-embed="<%= embed %>" data-video-title="<%= d.caption || 'Video' %>">
+        <svg class="cms-video__icon" viewBox="0 0 72 72" width="72" height="72" aria-hidden="true" focusable="false"><circle cx="36" cy="36" r="36"/><path d="M29 22l22 14-22 14z"/></svg>
+        <span>Play video</span>
+      </a>
+    </div>
+    <% if (d.caption) { %><figcaption class="cms-caption"><%= d.caption %></figcaption><% } %>
+  </figure>
+</div></section>
+<% } %>

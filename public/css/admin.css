@@ -226,6 +226,34 @@ a.admin-metric:hover { border-color: var(--teal); color: var(--ocean); }
     grid-template-columns: repeat(2, minmax(0, 1fr)); /* Why: Keep two cards balanced without overflow. */
   } /* Why: Finish the wider consent list. */
 } /* Why: Finish the desktop consent layout. */
+
+/* Media library (views/admin/media). Brand colours and spacing only. */
+.media-upload { display: grid; gap: var(--s1); max-width: 640px; margin-top: var(--s3); padding: var(--s3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--white); }
+.media-upload h2 { margin: 0; }
+.media-upload label { font-weight: 600; }
+.media-upload input[name="alt_text"], .media-card input[name="alt_text"] { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
+/* One big target: the whole box opens the file picker. */
+.media-drop { display: grid; gap: 4px; justify-items: center; padding: var(--s4) var(--s2); border: 2px dashed var(--teal); border-radius: var(--radius); background: var(--sky); text-align: center; cursor: pointer; }
+.media-drop__big { font-size: 1.5rem; font-weight: 600; }
+.media-drop__small { color: var(--slate); font-weight: 400; }
+.media-drop input { max-width: 100%; margin-top: var(--s1); }
+.media-check { display: flex; align-items: center; gap: var(--s1); min-height: 44px; }
+.media-check input { width: 24px; height: 24px; flex-shrink: 0; margin: 0; }
+.media-help, .media-meta { margin: 0; color: var(--slate); font-size: 0.95rem; }
+.media-heading { margin-top: var(--s4); }
+.media-grid { display: grid; gap: var(--s2); }
+.media-card { min-width: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--white); overflow-wrap: anywhere; }
+.media-card img { display: block; width: 100%; height: auto; background: var(--sky); }
+.media-card__body { display: grid; gap: var(--s1); padding: var(--s2); }
+.media-card__body p { margin: 0; }
+.media-card__alt { font-weight: 600; }
+.media-status { padding: var(--s1); background: var(--sky); }
+.media-status--ok { border-left: 4px solid var(--teal); }
+.media-status--warn { border-left: 4px solid var(--error); background: var(--sand); }
+.media-card summary { min-height: 44px; padding: 10px 0; color: var(--teal); font-weight: 600; cursor: pointer; }
+@media (min-width: 600px) { .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 .crm-list { /* Why: Keep the recent inquiry queue readable as cards on narrow screens. */
   display: grid; /* Why: Stack record summaries without a wide table. */
   gap: var(--s2); /* Why: Separate records with the established spacing scale. */
@@ -468,6 +496,25 @@ th.dt-rn { z-index: 3; }
 .admin-form select, .admin-form textarea { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
 .admin-form input[aria-invalid="true"], .admin-form select[aria-invalid="true"], .admin-form textarea[aria-invalid="true"] { border-color: var(--error); border-width: 2px; }
 @media (max-width: 900px) { .dt-wrap { max-height: none; } }
+
+/* Review Queue (field reports) */
+.review-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.review-tabs a { padding: .4rem .9rem; border: 1.5px solid currentColor; border-radius: 999px; text-decoration: none; }
+.review-tabs a[aria-current="page"] { background: var(--ocean, #123C46); border-color: var(--ocean, #123C46); color: #fff; }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; max-width: 46rem; }
+.review-item { background: #fff; border: 1px solid #D5DEDB; border-radius: 10px; padding: 1rem; }
+.review-head { display: grid; gap: .15rem; }
+.review-head span, .review-meta { color: #4E5F64; font-size: .92rem; }
+.review-title { font-weight: 700; margin: .6rem 0 0; }
+.review-figures { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: .7rem 0 0; }
+.review-figures dt { font-size: .85rem; color: #4E5F64; }
+.review-figures dd { margin: 0; font-weight: 700; font-size: 1.1rem; }
+.review-note { white-space: pre-line; margin: .7rem 0 0; }
+.review-photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.review-photos img { width: 120px; height: 90px; object-fit: cover; border-radius: 6px; display: block; }
+.review-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.review-actions form { margin: 0; }
+.review-actions .admin-submit { width: auto; margin: 0; padding: 0 1.2rem; }
 
 /* Contacts directory filters: search and stage side by side, one action group. */
 .crm-filters input[type="search"] { width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
