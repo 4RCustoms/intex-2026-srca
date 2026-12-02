@@ -1,0 +1,7 @@
+<%- include('../../partials/top') %>
+<link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
+<p class="admin-eyebrow">Draft preview</p>
+<h1><%= entry.title %></h1>
+<p class="ed-notice" role="status">The page designs are not connected yet, so this shows the draft blocks as plain data.</p>
+<pre class="ed-json"><%= JSON.stringify(entry.draft_blocks, null, 2) %></pre>
+<%- include('../../partials/bottom') %>

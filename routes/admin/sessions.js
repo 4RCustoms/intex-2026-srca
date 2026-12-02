@@ -32,7 +32,7 @@ router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
       if (!person) people.push(person = { staff_user_id: s.staff_user_id, full_name: s.full_name, email: s.email, role: s.role, sessions: [] });
       person.sessions.push(s);
     }
-    res.render('admin/sessions', { title: 'Active sessions | SRCA staff', description: 'Staff who are signed in now.', noindex: true, people, ended: req.query.ended === '1' });
+    res.render('admin/sessions', { title: 'Active sessions | SR&C staff', description: 'Staff who are signed in now.', noindex: true, people, ended: req.query.ended === '1' });
   } catch (err) {
     next(err);
   }
