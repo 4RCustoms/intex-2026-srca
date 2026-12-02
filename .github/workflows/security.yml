@@ -1,0 +1,27 @@
+# Runs on every pull request and every push to main. Fails if a package the
+# live site uses has a known high or critical security advisory, so the PR
+# shows a red X before it can bring that package in.
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Why: Install exactly what package-lock.json lists, like the server does.
+      - run: npm ci --ignore-scripts
+      # Why: Only packages that ship to the live site (--omit=dev), and only
+      # advisories serious enough to stop a merge.
+      - run: npm audit --omit=dev --audit-level=high
