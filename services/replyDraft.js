@@ -36,7 +36,9 @@ async function draft({ firstName, typeKey, typeLabel, message }) {
   const payload = await require('./gemini').generate({
     systemInstruction: { parts: [{ text: instruction(typeLabel, TYPE_HINTS[typeKey]) }] },
     contents: [{ role: 'user', parts: [{ text: `First name: ${name}\n--- MESSAGE START ---\n${safeMessage}\n--- MESSAGE END ---` }] }],
-    generationConfig: { temperature: 0.4, maxOutputTokens: 2000 },
+    // Why: Gemini 3's hidden thinking counts against this cap too; 4096
+    // leaves room for the draft instead of failing with MAX_TOKENS.
+    generationConfig: { temperature: 0.4, maxOutputTokens: 4096 },
   });
   const text = payload.candidates?.[0]?.content?.parts?.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
   if (payload.candidates?.[0]?.finishReason === 'MAX_TOKENS') throw new Error('Gemini draft was cut off.');
