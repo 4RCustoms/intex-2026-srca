@@ -1,0 +1,23 @@
+<%- include('../partials/top') %>
+<p class="admin-eyebrow"><a href="/admin/data?table=<%= table.name %>">← <%= table.label %></a></p>
+<h1>Delete this record?</h1>
+<p class="admin-lead">It is removed from <%= table.label %>. The full record is kept in the change log.</p>
+<% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+<section class="admin-panel admin-panel--plain">
+  <dl class="dt-record">
+    <% table.columns.forEach((col) => { %>
+      <% const v = row[col.name]; %>
+      <% if (v !== null && v !== '') { %>
+        <dt><%= col.name.replace(/_/g, ' ') %></dt>
+        <dd><% if (col.kind === 'link') { %><%= dt.linkText(labels, col, v) %><% } else { %><%= String(v) %><% } %></dd>
+      <% } %>
+    <% }) %>
+  </dl>
+  <form action="/admin/data/delete" method="post" class="dt-delete-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="table" value="<%= table.name %>">
+    <input type="hidden" name="key" value="<%= key %>">
+    <button class="button admin-submit dt-danger" type="submit">Delete record</button>
+    <a class="admin-signout" href="/admin/data?table=<%= table.name %>">Cancel</a>
+  </form>
+</section>
+<%- include('../partials/bottom') %>

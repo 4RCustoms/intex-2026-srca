@@ -35,8 +35,11 @@
   <link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
   <%# Why: Keep staff-only layout rules out of public page downloads. %>
   <% if (locals.adminPage) { %><link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>"><% } %>
+  <%# Keep the chatbot's small style sheet on its one public page, not every admin and field request. %>
+  <% if (locals.chatbotPage) { %><link rel="stylesheet" href="/css/chatbot.css?v=<%= assetVersion %>"><% } %>
   <%# Marks the page as script-enabled before it paints, so scroll animations
       never flash. Without scripts everything is simply visible. %>
+  <%# Why: This exact script is allowed by its hash in services/securityHeaders.js. Changing it means updating that hash. %>
   <script>document.documentElement.classList.add('js')</script>
   <% if (locals.googleVerification) { %><meta name="google-site-verification" content="<%= googleVerification %>"><% } %>
   <% if (locals.bingVerification) { %><meta name="msvalidate.01" content="<%= bingVerification %>"><% } %>
@@ -63,50 +66,74 @@
 <% } %>
 <%# Why: Use the public header only when this request is not in the staff area. %>
 <% } else { %>
-<%# Header: logo left, menu tab hanging from the top centre, one button right.
-    Over a hero photo it is see-through with the white logo; once the visitor
-    scrolls (or on pages with no hero) it becomes a white bar. %>
+<%# One list of links feeds both the header bar and the phone menu, so the two
+    never drift apart. About us is a label, not a page: Our mission (the About
+    page), Our work and Our businesses sit under it. Get
+    involved is left out because the yellow button already links there, and
+    University projects is reached from the footer and the Get involved page. %>
+<%
+  const navLinks = [
+    { label: 'About Us', sub: [{ href: '/about', label: 'Our Mission' }, { href: '/our-work', label: 'Our Work' }, { href: '/businesses', label: 'Our Businesses' }] },
+    { href: '/impact-map', label: 'Impact Map' }, { href: '/accountability', label: 'Accountability' },
+    { href: '/contact', label: 'Contact Us' },
+  ];
+  const isHere = (href) => currentPath === href || currentPath.startsWith(href + '/');
+%>
+<%# Header: logo left, links across the middle, one button right. On narrow
+    screens the links fold into the Menu button, which drops a list below the
+    bar. Over a hero photo it is
+    see-through with the white logo; once the visitor scrolls (or on pages with
+    no hero) it becomes a white bar. %>
 <header class="site-header" data-header>
   <a class="site-header__logo" href="/#vision"><span class="sr-only"><%= org.name %>, home</span></a>
+  <nav class="site-nav" aria-label="Main">
+    <ul>
+      <% navLinks.forEach((link, i) => { const subHere = (link.sub || []).some((s) => isHere(s.href)); %>
+      <li<% if (link.sub) { %> class="site-nav__group<%= subHere ? ' is-here' : '' %>"<% } %>>
+        <% if (link.sub) { %>
+        <%# The label opens the sub-menu on click, tap or the keyboard; a mouse
+            also opens it by hovering. %>
+        <button type="button" class="site-nav__toggle" aria-expanded="false" aria-controls="sub-<%= i %>" data-subnav>
+          <%= link.label %>
+          <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="site-nav__sub" id="sub-<%= i %>">
+          <% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %>
+        </ul>
+        <% } else { %>
+        <a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+        <% } %>
+      </li>
+      <% }) %>
+    </ul>
+  </nav>
+  <a class="button site-header__cta" href="/get-involved">Get Involved</a>
   <%# A link to #menu, so the menu opens even with scripts blocked. %>
-  <a class="menu-tab" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
-    <svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><path d="M1 2h26M1 12h26" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <a class="menu-button" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="menu-button__bars" d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="menu-button__x" d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span>Menu</span>
   </a>
-  <a class="button site-header__cta" href="/get-involved">Get involved</a>
 </header>
 
-<nav class="menu" id="menu" aria-label="Main">
-  <div class="menu__inner wrap">
-    <a class="menu__logo" href="/#vision"><span class="sr-only"><%= org.name %>, home</span></a>
-    <ul class="menu__links">
-      <%
-        const links = [
-          ['/about', 'About us'], ['/our-work', 'Our work'], ['/impact-map', 'Impact map'], ['/businesses', 'Our businesses'],
-          ['/get-involved', 'Get involved'], ['/university-projects', 'University projects'], ['/accountability', 'Accountability'], ['/contact', 'Contact us'],
-        ];
-        links.forEach(([href, label]) => {
-      %><li><a href="<%= href %>"<% if (currentPath === href || currentPath.startsWith(href + '/')) { %> aria-current="page"<% } %>><%= label %></a></li><% }) %>
-      <%# Why: Let authenticated staff return to the private workspace from the public menu. %>
-      <% if (locals.user) { %><li><a href="/admin">Staff admin</a></li><% } %>
-    </ul>
-    <div class="menu__card">
-      <h2>Work with SRCA</h2>
-      <p>Give, partner, mentor or send a student team. Tell us what you have in mind.</p>
-      <a class="button" href="/get-involved">Get involved</a>
-    </div>
-    <p class="menu__contact">
-      <a href="tel:<%= org.phones[0].replace(/\s/g, '') %>"><%= org.phones[0] %></a>
-      <a href="mailto:<%= org.email %>"><%= org.email %></a>
-    </p>
-  </div>
-  <a class="menu__close" href="#" role="button" data-menu-close>Close</a>
+<%# Phone and tablet menu: the same links as the header, dropping down from
+    under the bar. %>
+<nav class="menu" id="menu" aria-label="Menu">
+  <ul class="menu__links wrap">
+    <% navLinks.forEach((link) => { %>
+    <li><% if (link.sub) { %><span class="menu__label"><%= link.label %></span><% } else { %><a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a><% } %>
+      <% if (link.sub) { %><ul class="menu__sub"><% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %></ul><% } %>
+    </li>
+    <% }) %>
+    <li class="menu__cta"><a class="button" href="/get-involved">Get Involved</a></li>
+  </ul>
+  <%# Only needed when scripts are blocked; otherwise the Menu button closes it. %>
+  <a class="menu__close" href="#" role="button" data-menu-close>Close menu</a>
 </nav>
+
 <%# Why: Keep public navigation out of the staff layout. %>
 <% } %>
 
 <%# Why: Apply phone-first staff sizing without changing public page layout. %>
 <main id="main"<% if (locals.adminPage) { %> class="admin-main<% if (locals.user) { %> admin-main--wide<% } %>"<% } %>>
-<%# Pages with a photo header show their breadcrumbs inside it. %>
-<%# Why: Staff pages have no public breadcrumb trail. %>
-<% if (!locals.adminPage && !locals.overHero) { %><%- include('breadcrumbs') %><% } %>
+<%# Visible breadcrumbs were removed at Brook's request; the route's crumbs
+    still feed the BreadcrumbList structured data in the head. %>

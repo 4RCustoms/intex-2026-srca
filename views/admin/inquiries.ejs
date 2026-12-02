@@ -1,0 +1,34 @@
+<%# Why: Use the shared staff header and authenticated navigation. %><%- include('../partials/top') %>
+<%# Why: Tell staff whether they are viewing active or archived inquiry records. %><p class="admin-eyebrow">Staff workspace · <%= filters.archived ? 'Archived inquiries' : 'Inquiries' %></p>
+<%# Why: Give each CRM list one clear page heading. %><h1><%= filters.archived ? 'Archived inquiries' : 'Inquiries' %></h1>
+<%# Why: Keep the purpose of the first CRM view clear. %><p class="admin-lead">Recent messages from people who contacted SRCA.</p>
+<%# Why: Let staff move between current work and recoverable archived inquiries. %><p><a href="<%= filters.archived ? '/admin/inquiries' : '/admin/inquiries?archived=1' %>"><%= filters.archived ? 'View active inquiries' : 'View archived inquiries' %></a></p>
+<%# Why: Let staff narrow the queue using the card's four supported CRM fields. %><form class="crm-filters" action="/admin/inquiries" method="get">
+<%# Why: Keep the archive view selected while staff applies ordinary filters. %><% if (filters.archived) { %><input type="hidden" name="archived" value="1"><% } %>
+<%# Why: Bind the inquiry type field to an accessible label. %><label for="filter-type">Type</label>
+<%# Why: Reuse the public form's inquiry type values. %><select id="filter-type" name="type"><option value="">All types</option><% Object.entries(inquiryTypes).forEach(([value, label]) => { %><option value="<%= value %>" <%= filters.type === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
+<%# Why: Bind the workflow state filter to an accessible label. %><label for="filter-status">Status</label>
+<%# Why: Reuse the database statuses used by the inquiry detail page. %><select id="filter-status" name="status"><option value="">All statuses</option><% Object.entries(statuses).forEach(([value, label]) => { %><option value="<%= value %>" <%= filters.status === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
+<%# Why: Bind the area filter to an accessible label. %><label for="filter-pillar">Pillar</label>
+<%# Why: Use normalized pillar records rather than text typed into each inquiry. %><select id="filter-pillar" name="pillar"><option value="">All pillars</option><% pillars.forEach((pillar) => { %><option value="<%= pillar.pillar_id %>" <%= filters.pillar === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.name %></option><% }); %></select>
+<%# Why: Bind the owner filter to an accessible label. %><label for="filter-owner">Owner</label>
+<%# Why: Let staff find assigned and unassigned records. %><select id="filter-owner" name="owner"><option value="">All owners</option><option value="unassigned" <%= filters.owner === 'unassigned' ? 'selected' : '' %>>Unassigned</option><% owners.forEach((owner) => { %><option value="<%= owner.staff_user_id %>" <%= filters.owner === String(owner.staff_user_id) ? 'selected' : '' %>><%= owner.full_name %></option><% }); %></select>
+<label class="crm-check"><input type="checkbox" name="overdue" value="1" <%= filters.overdue ? 'checked' : '' %>> No reply after 5 business days</label>
+<%# Why: Give staff one button to apply the selected filters. %><button class="button admin-submit" type="submit">Filter inquiries</button>
+<%# Why: Restrict contact-data downloads to administrators. %><% if (user.role === 'admin') { %><button class="admin-signout" type="submit" formaction="/admin/inquiries/export.csv" formmethod="get">Export CSV</button><% } %>
+<%# Why: Let staff clear all selected criteria in one action. %><a href="/admin/inquiries">Clear filters</a>
+<%# Why: Close the filter form before the result list. %></form>
+<%# Why: Explain whether the list is empty or the selected filters found no records. %><% if (!inquiries.length) { %><p class="admin-note"><%= filters.type || filters.status || filters.pillar || filters.owner || filters.overdue ? 'No inquiries match these filters.' : 'No inquiries have been received.' %></p><% } %>
+<%# Why: Use a compact responsive card list instead of a wide table on phones. %><section class="crm-list" aria-label="Recent inquiries">
+<%# Why: Render each inquiry as a direct link to its staff-only details. %><% inquiries.forEach((inquiry) => { %>
+<%# Why: Keep each summary scannable without exposing its full message in the list. %><a class="crm-row" href="/admin/inquiries/<%= inquiry.inquiry_id %>">
+<%# Why: Show who sent the inquiry and whether they represent an organization. %><span class="crm-row__person"><strong><%= inquiry.full_name %></strong><% if (inquiry.organization) { %><span><%= inquiry.organization %></span><% } %></span>
+<%# Why: Use the canonical inquiry labels from the public form rules. %><span><%= inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type %></span>
+<%# Why: Make archived state and the CRM status visible without color alone. %><span class="crm-status"><%= filters.archived ? 'Archived · ' : '' %><%= statuses[inquiry.status] || inquiry.status %></span>
+<% if (inquiry.overdue) { %><span class="crm-flag">Overdue · no reply</span><% } %>
+<%# Why: Help staff see current ownership without opening the record. %><span><%= inquiry.owner_name || 'Unassigned' %></span>
+<%# Why: Provide contact information for staff who are choosing a record. %><span class="crm-row__email"><%= inquiry.email %></span>
+<%# Why: Close the clickable summary card. %></a>
+<%# Why: Finish rendering every inquiry in date order. %><% }); %>
+<%# Why: Close the recent inquiry list. %></section>
+<%# Why: Close the shared staff page without the public footer. %><%- include('../partials/bottom') %>

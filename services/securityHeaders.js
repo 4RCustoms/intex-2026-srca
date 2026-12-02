@@ -1,0 +1,50 @@
+// Security headers sent with every response. Written by hand instead of
+// adding a package: each line below is one header the team can explain.
+
+// Why: The only inline script is the one-line "js" class switch in
+// views/partials/top.ejs. Allowing it by its hash keeps every other inline
+// script blocked. If that line changes, this hash must change too.
+const INLINE_JS_HASH = "'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='";
+
+// Why: Google Maps is only loaded when its key is set (see public/js/site.js),
+// so its addresses are only allowed then.
+const MAPS = process.env.GOOGLE_MAPS_API_KEY
+  ? { script: ' https://maps.googleapis.com', img: ' https://*.googleapis.com https://*.gstatic.com https://*.google.com', connect: ' https://*.googleapis.com' }
+  : { script: '', img: '', connect: '' };
+
+const production = process.env.NODE_ENV === 'production';
+
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' ${INLINE_JS_HASH}${MAPS.script}`,
+  // Why: Several templates set a width or colour with style="" (e.g. the
+  // business progress bar), and Google Fonts serves the stylesheet.
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  // Why: blob: is used by the share buttons, which build an image in the browser.
+  `img-src 'self' data: blob:${MAPS.img}`,
+  `connect-src 'self'${MAPS.connect}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  // Why: No other site may show our pages in a frame (clickjacking).
+  "frame-ancestors 'none'",
+  ...(production ? ['upgrade-insecure-requests'] : []),
+].join('; ');
+
+module.exports = function securityHeaders(req, res, next) {
+  res.set({
+    'Content-Security-Policy': CSP,
+    // Why: Older browsers ignore frame-ancestors; this header covers them.
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    // Why: Other sites see only "solomonrise.org", never the page path a visitor came from.
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    // Why: The field app needs the camera and location on our own pages; nothing else does.
+    'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=()',
+  });
+  // Why: Only over HTTPS. Browsers then refuse plain HTTP to the site for a
+  // year, so a network attacker cannot strip the encryption on a later visit.
+  if (production) res.set('Strict-Transport-Security', 'max-age=31536000');
+  next();
+};

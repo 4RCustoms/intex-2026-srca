@@ -1,34 +1,35 @@
 <%- include('../partials/top') %>
 
-<section class="section">
+<section class="section section--compact section--sky">
   <div class="wrap split">
     <div>
       <p class="badge"><a href="/businesses">Our businesses</a></p>
-      <h1><%= business.name %> <% if (business.is_sample) { %><span class="tag">Sample</span><% } %></h1>
+      <h1><%= titleCase(business.name) %></h1>
       <p class="lead"><%= business.description %></p>
-      <%- include('../partials/photo', { want: 'Staff at work at ' + business.name + '.' }) %>
     </div>
     <div>
-      <h2>At a glance</h2>
+      <h2>At a Glance</h2>
       <dl class="facts">
         <div><dt>Location</dt><dd><%= business.province %></dd></div>
-        <div><dt>Started</dt><dd><%= formatDate(business.start_date) %></dd></div>
+        <div><dt>Started</dt><dd><%= business.start_date ? formatDate(business.start_date) : 'Not yet: 6-month pilot' %></dd></div>
         <% if (business.reported_on) { %>
         <div><dt>People employed</dt><dd><%= formatNumber(business.employees) %></dd></div>
         <div><dt>Hours worked last month</dt><dd><%= formatNumber(business.hours_worked) %></dd></div>
         <% } %>
       </dl>
       <% if (business.costsCovered !== null) { %>
-      <h2>Progress toward paying its own way</h2>
-      <p><strong>Covers <%= business.costsCovered %>% of its monthly costs</strong> from its own revenue<%= business.costsCovered === 100 ? ', so it is self-sustaining' : '' %>.</p>
+      <h2>Paying Its Own Way</h2>
+      <p><strong>Covers <%= business.costsCovered %>% of its costs</strong></p>
       <div class="meter" aria-hidden="true"><span style="width: <%= business.costsCovered %>%"></span></div>
-      <dl class="facts">
+      <%# Revenue and costs sit side by side so the whole profile fits one
+          laptop screen without scrolling. %>
+      <dl class="facts facts--pair">
         <div><dt>Revenue last month</dt><dd>SBD <%= formatNumber(business.monthly_revenue) %></dd></div>
         <div><dt>Costs last month</dt><dd>SBD <%= formatNumber(business.monthly_costs) %></dd></div>
       </dl>
       <% } %>
       <% if (business.reported_on) { %>
-      <p class="figures__note">As of <%= formatDate(business.reported_on) %>, from the latest approved monthly report.</p>
+      <p class="figures__note">As of <%= formatDate(business.reported_on) %>.</p>
       <% } else { %>
       <p class="figures__note">Figures appear here once a monthly report has been approved.</p>
       <% } %>

@@ -1,0 +1,39 @@
+<%- include('../partials/top') %>
+<p class="admin-eyebrow"><a href="/admin/data?table=<%= table.name %>">← <%= table.label %></a></p>
+<h1>Add a record to <%= table.label %></h1>
+<% if (Object.keys(errors).length) { %>
+  <div class="admin-error" role="alert">
+    <p>Fix these first:</p>
+    <ul><% Object.entries(errors).forEach(([name, message]) => { %><li><a href="#f-<%= name %>"><%= message %></a></li><% }) %></ul>
+  </div>
+<% } %>
+<form class="admin-form admin-form--wide" action="/admin/data/new" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="table" value="<%= table.name %>">
+  <% fields.forEach((col) => { %>
+    <% const label = col.name.replace(/_/g, ' '); const v = values[col.name] === undefined || values[col.name] === null ? '' : String(values[col.name]); %>
+    <label for="f-<%= col.name %>"><%= label %><% if (col.required) { %> <span class="dt-req">(required)</span><% } %></label>
+    <% if (col.kind === 'longtext') { %>
+      <textarea id="f-<%= col.name %>" name="<%= col.name %>" rows="4"<% if (errors[col.name]) { %> aria-invalid="true"<% } %>><%= v %></textarea>
+    <% } else if (col.kind === 'select') { %>
+      <select id="f-<%= col.name %>" name="<%= col.name %>"<% if (errors[col.name]) { %> aria-invalid="true"<% } %>>
+        <% if (!col.required) { %><option value="">None</option><% } else if (!v) { %><option value="">Choose one</option><% } %>
+        <% col.choices.forEach((choice) => { %><option value="<%= choice %>"<% if (choice === v) { %> selected<% } %>><%= choice.replace(/_/g, ' ') %></option><% }) %>
+      </select>
+    <% } else if (col.kind === 'link') { %>
+      <select id="f-<%= col.name %>" name="<%= col.name %>"<% if (errors[col.name]) { %> aria-invalid="true"<% } %>>
+        <% if (!col.required) { %><option value="">None</option><% } else if (!v) { %><option value="">Choose one</option><% } %>
+        <% options[col.name].forEach(([id, text]) => { %><option value="<%= id %>"<% if (String(id) === v) { %> selected<% } %>><%= text %></option><% }) %>
+      </select>
+    <% } else if (col.kind === 'bool') { %>
+      <select id="f-<%= col.name %>" name="<%= col.name %>">
+        <option value="false"<% if (v !== 'true') { %> selected<% } %>>No</option>
+        <option value="true"<% if (v === 'true') { %> selected<% } %>>Yes</option>
+      </select>
+    <% } else { %>
+      <input id="f-<%= col.name %>" name="<%= col.name %>" value="<%= v %>"<% if (col.kind === 'date') { %> type="date"<% } else { %> type="text"<% } %><% if (col.kind === 'int') { %> inputmode="numeric"<% } else if (col.kind === 'decimal') { %> inputmode="decimal"<% } %><% if (col.maxLength) { %> maxlength="<%= col.maxLength %>"<% } %><% if (errors[col.name]) { %> aria-invalid="true"<% } %>>
+    <% } %>
+    <% if (errors[col.name]) { %><p class="admin-help dt-field-error"><%= errors[col.name] %></p><% } %>
+  <% }) %>
+  <button class="button admin-submit" type="submit">Add record</button>
+</form>
+<%- include('../partials/bottom') %>

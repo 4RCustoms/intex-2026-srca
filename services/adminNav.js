@@ -6,7 +6,7 @@
 const NAV = [
   { group: 'Overview', label: 'Today', path: '/admin', role: 'viewer', built: true },
   {
-    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: false,
+    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'viewer', count: 'newInquiries', built: true, // Why: Route the shell to the implemented CRM pages instead of its placeholder.
     plan: {
       summary: 'Everyone who wrote to SR&C, with a status, an owner, notes, filters, a reply box and CSV export for admins.',
       cards: ['Lite CRM: a database of partners, donors and anyone who submits the inquiry form', 'Lite CRM: filter by type, status, pillar and owner; export to CSV', 'Lite CRM: flag inquiries with no staff response after 5 business days', 'AI: draft replies for staff to edit'],
@@ -14,12 +14,7 @@ const NAV = [
     },
   },
   {
-    group: 'Work Queues', label: 'Review Queue', path: '/admin/review', role: 'viewer', count: 'pendingEntries', built: false,
-    plan: {
-      summary: 'Field entries wait here. Only approved entries reach the public numbers, pillar pages and the impact map.',
-      cards: ['Review before publishing: field entries land in admin for review'],
-      questions: ['Who may approve: editors and admins, or only admins?', 'Can an approved entry be taken back, and how does it leave the public numbers?', 'Is a reason required to reject, and does the field officer see it?'],
-    },
+    group: 'Work Queues', label: 'Review Queue', path: '/admin/review', role: 'viewer', count: 'pendingEntries', built: true,
   },
   { group: 'Content', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
   { group: 'Content', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
@@ -32,12 +27,10 @@ const NAV = [
   }, // Why: Finish the consent navigation entry.
   { group: 'Content', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
   {
-    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: false,
-    plan: {
-      summary: 'Every table in the database in an editable grid. Viewers read, editors edit, admins delete.',
-      cards: ['Lite CRM: CRUD operations on all tables'],
-      questions: ['Which tables may editors change? Contacts and inquiries hold personal details.', 'Should deleting a record that others point to be blocked, or remove the linked records too?'],
-    },
+    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
+  },
+  {
+    group: 'Records', label: 'Contacts', path: '/admin/contacts', role: 'viewer', built: true,
   },
   {
     group: 'Records', label: 'Emails', path: '/admin/emails', role: 'viewer', built: false,
@@ -55,6 +48,8 @@ const NAV = [
       questions: ['Do viewers exist for a real reason, such as board members who only read?', 'Is MFA required for every role?'],
     },
   },
+  // Why: Decoy URL hits show how the site is probed, so only admins see them.
+  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
   {
     group: 'Admin', label: 'Audit Log', path: '/admin/audit', role: 'viewer', built: false,
     plan: {

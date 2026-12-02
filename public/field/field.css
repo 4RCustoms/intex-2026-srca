@@ -1,0 +1,123 @@
+/* Field app. Built for a 360 px Android phone used outdoors: large tap
+   targets, strong contrast for sunlight, system fonts (nothing to download). */
+
+:root {
+  --ocean: #123C46;
+  --teal: #177A70;
+  --sun: #EBAA3A;
+  --lagoon: #2FB5A6;
+  --sky: #E4F2EF;
+  --sand: #FBF3E3;
+  --ink: #17262B;
+  --muted: #4E5F64;
+  --line: #D5DEDB;
+  --red: #A1281F;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--sand);
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 .75rem; color: var(--ocean); }
+.muted { color: var(--muted); }
+.optional { font-weight: 400; color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Top bar and status strip */
+.bar {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .6rem 1rem; padding-top: max(.6rem, env(safe-area-inset-top));
+  background: var(--ocean); color: #fff;
+}
+.bar-home { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.05rem; }
+.bar-install { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 999px; padding: .35rem .9rem; font: inherit; font-size: .9rem; min-height: 36px; }
+.strip { margin: 0; padding: .55rem 1rem; font-size: .95rem; background: var(--sky); color: var(--ocean); border-bottom: 1px solid var(--line); }
+.strip[data-tone="off"] { background: #ECEAE4; color: var(--ink); }
+.strip[data-tone="warn"] { background: #FBE7C2; color: #5A3B00; }
+.strip[data-tone="busy"] { background: var(--sky); }
+
+main { padding: 1.1rem 1rem 7rem; max-width: 40rem; margin: 0 auto; }
+
+/* Buttons */
+.button, .button-secondary {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: .7rem 1.4rem; border-radius: var(--radius);
+  font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.button { background: var(--sun); color: var(--ocean); border: 0; width: 100%; font-size: 1.1rem; }
+.button-secondary { background: #fff; color: var(--ocean); border: 2px solid var(--ocean); min-height: 48px; }
+.link { background: none; border: 0; padding: .6rem 0; font: inherit; color: var(--teal); text-decoration: underline; cursor: pointer; min-height: 44px; }
+.danger { color: var(--red); }
+
+/* The one main action sits where a thumb reaches it. */
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  padding: .75rem 1rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+  background: var(--sand); border-top: 1px solid var(--line);
+}
+.dock .button { max-width: 38rem; margin: 0 auto; display: flex; }
+
+/* Sign-in notice */
+.signin { background: #fff; border: 2px solid var(--sun); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1.2rem; }
+.signin p { margin: 0 0 .7rem; }
+
+/* Reports list */
+.reports { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; }
+.report {
+  display: grid; grid-template-columns: 56px 1fr; gap: .25rem .8rem; align-items: center;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: .7rem; color: inherit; text-decoration: none;
+}
+.report img, .report-noimg { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; grid-row: span 2; }
+.report-noimg { background: var(--sky); }
+.report-body { display: grid; min-width: 0; }
+.report-body strong { overflow-wrap: anywhere; }
+.report-body .muted { font-size: .9rem; }
+.report-error { color: var(--red); font-size: .9rem; }
+.tag { justify-self: start; font-size: .8rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; }
+.tag-waiting { background: #FBE7C2; color: #5A3B00; }
+.tag-sent { background: var(--sky); color: var(--teal); }
+.tag-fix { background: #F7DAD7; color: var(--red); }
+
+/* Form */
+form label, legend { display: block; font-weight: 700; margin: 1.1rem 0 .35rem; }
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  width: 100%; min-height: 50px; padding: .65rem .8rem;
+  font: inherit; color: var(--ink); background: #fff;
+  border: 1.5px solid #8A9A9E; border-radius: 8px;
+}
+textarea { min-height: 7rem; resize: vertical; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.hint { font-size: .9rem; color: var(--muted); margin: .35rem 0 0; }
+
+.types { display: grid; gap: .5rem; }
+.types legend { margin-top: 0; }
+.type { display: flex; gap: .75rem; align-items: center; margin: 0 !important; padding: .75rem .9rem; background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius); font-weight: 400 !important; cursor: pointer; }
+.type input { width: 22px; height: 22px; accent-color: var(--teal); flex: none; }
+.type span { display: grid; }
+.type small { color: var(--muted); font-size: .88rem; }
+.type:has(input:checked) { border-color: var(--teal); background: var(--sky); }
+
+.place, .photos { margin-top: 1.3rem; padding-top: .2rem; }
+.place .muted { margin: 0 0 .6rem; }
+.photo-list { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; gap: .7rem; }
+.photo { display: grid; grid-template-columns: 72px 1fr; gap: .8rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; }
+.photo img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
+.photo-fields label { margin-top: .4rem; }
+.photo-fields .check:first-child { margin-top: 0; }
+.check { display: flex !important; align-items: center; gap: .55rem; font-weight: 400 !important; min-height: 40px; }
+.check input { width: 22px; height: 22px; accent-color: var(--teal); }
+.photo-add { cursor: pointer; }
+
+.error-box { background: #F7DAD7; color: var(--red); border-radius: var(--radius); padding: .8rem 1rem; margin-bottom: 1rem; }
+.error-box p { margin: 0 0 .3rem; font-weight: 700; }
+.error-box ul { margin: 0; padding-left: 1.2rem; }
+
+.form-actions { display: grid; gap: .4rem; justify-items: center; margin-top: 1.8rem; }
