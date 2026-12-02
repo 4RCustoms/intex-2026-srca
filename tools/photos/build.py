@@ -43,7 +43,7 @@ PHOTOS = {
     'lagoon-island': ('pexels-slimmars-13-197677686-13828642.jpg', [800, 1200, 1600], 62),
     'coast-aerial': ('gilly-tanabose-o7oV-rGy53Y-unsplash.jpg', [800, 1200, 1600], 62),
     'stilt-houses': ('snapsaga-CTLGSQfOcu0-unsplash.jpg', [800, 1200, 1600], 62),
-    'island-town': ('shaamil-ali-E7KnssEkyN8-unsplash.jpg', [800, 1200, 1600], 62),
+    'palm-island': ('pexels-slimmars-13-197677686-13831871.jpg', [800, 1200, 1600], 62),
     'bay-mountains': ('pexels-rdhartdesign-11633996.jpg', [800, 1200, 1600], 62),
     'village-visit': ('EC204BE1-A513-4E1D-B9CA-C657BDBD2599.JPG', [480, 960, 1200, 1600], 64),
 }

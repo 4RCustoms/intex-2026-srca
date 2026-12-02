@@ -37,10 +37,10 @@ const photos = {
   'lagoon-island': { w: 5120, h: 2880, widths: [800, 1200, 1600], alt: 'A wide blue lagoon with a low wooded island and mountains behind' },
   'coast-aerial': { w: 3992, h: 2242, widths: [800, 1200, 1600], alt: 'Aerial view of green hills and forest above a sandy shore and calm turquoise water' },
   'stilt-houses': { w: 3936, h: 2624, widths: [800, 1200, 1600], alt: 'Wooden houses on stilts over a clear turquoise lagoon, joined to a white beach by a long jetty' },
-  'island-town': { w: 3892, h: 2186, widths: [800, 1200, 1600], alt: 'Aerial view of a small town on a forested island, with a harbour, reef and open sea' },
+  'palm-island': { w: 5120, h: 2880, widths: [800, 1200, 1600], alt: 'A small island of palm trees with a white beacon, across open blue water' },
   'bay-mountains': { w: 2500, h: 2500, widths: [800, 1200, 1600], alt: 'A calm bay with small boats below forested mountains and a cloudy sky' },
-  // Cut out of a photo Brook sent (2 Dec 2026), for the contact page.
-  'kids-hammock-cutout': { w: 560, h: 657, widths: [560], alt: 'Three smiling children sitting close together' },
+  // Cut-out Brook sent (2 Dec 2026), for the contact page.
+  'kids-hammock-cutout': { w: 640, h: 826, widths: [640], alt: 'Three smiling children sitting close together' },
   'village-visit': { w: 1600, h: 1200, widths: [480, 960, 1200, 1600], alt: 'A group of villagers and visitors standing in front of a thatched house' },
 };
 

@@ -599,15 +599,15 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 /* Phones: no cut-out, so the form comes straight after the details. */
 .contact-scenic__kids { display: none; }
 @media (min-width: 1000px) {
-  /* The children overlap only the form's bottom-right corner (the last 70px:
-     the padding and the row with the step's button, which sits on the left),
-     so no field is covered. Clicks pass through them. */
-  .contact-scenic__formwrap { position: relative; margin-bottom: 260px; }
-  .contact-scenic__kids { display: block; position: absolute; z-index: 1; right: -24px; top: calc(100% - 70px); width: 300px; height: auto; pointer-events: none; }
+  /* The children fill the form's bottom-right corner. They overlap only its
+     lowest strip (the padding and the row with the step's button, which sits
+     on the left), so no field or label is covered, and clicks pass through. */
+  .contact-scenic__formwrap { position: relative; margin-bottom: 340px; }
+  .contact-scenic__kids { display: block; position: absolute; z-index: 1; right: -24px; top: calc(100% - 96px); width: clamp(300px, 28vw, 420px); height: auto; pointer-events: none; }
 }
 /* Wide screens have room beside the form, so the children step further out. */
 @media (min-width: 1320px) {
-  .contact-scenic__kids { right: -110px; }
+  .contact-scenic__kids { right: -150px; }
 }
 
 .photo-withheld { /* Why: Keep the photo layout stable until permission is documented. */
