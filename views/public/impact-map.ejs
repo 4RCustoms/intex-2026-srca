@@ -59,7 +59,7 @@
            const shot = shots[(n - 1) % shots.length]; %>
       <article class="place-bio" id="<%= place.slug %>" tabindex="-1">
         <div class="place-bio__top">
-          <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a></p>
+          <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a><% if (place.is_sample) { %> · Sample data<% } %></p>
           <a class="place-bio__back" href="#" data-place-back>All places</a>
         </div>
         <%- include('../partials/img', { name: shot, sizes: '(min-width: 960px) 420px, 100vw', cls: 'place-bio__photo' }) %>

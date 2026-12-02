@@ -16,5 +16,12 @@
         <span class="film-band__button"><span class="film-band__icon" aria-hidden="true"></span>Play the film <small>1:07</small></span>
       </button>
     </div>
+    <%# The browser's own controls hide while the film plays, and the Ask SRCA
+        button can sit over them on a phone, so pause and sound also get
+        buttons of their own under the film once it starts. %>
+    <div class="film-band__controls" hidden>
+      <button class="button button--plain button--small" type="button" data-film-pause>Pause</button>
+      <button class="button button--plain button--small" type="button" data-film-mute>Mute</button>
+    </div>
   </div>
 </section>

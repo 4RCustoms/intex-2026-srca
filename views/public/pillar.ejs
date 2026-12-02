@@ -19,8 +19,8 @@
       <p class="lead"><strong>Goal:</strong> <%= pillar.goal %></p>
       <div class="work__results" aria-labelledby="results-heading">
         <h3 id="results-heading">Results So Far</h3>
-        <%- include('../partials/results', { figures, asOf, rateNote }) %>
-        <a class="arrow" href="/success-stories#<%= pillar.slug %>">Read success stories</a>
+        <%- include('../partials/results', { figures, asOf, rateNote, sample }) %>
+        <% if (hasStories) { %><a class="arrow" href="/success-stories#<%= pillar.slug %>">Read success stories</a><% } %>
       </div>
     </div>
     <div class="work__groups">

@@ -75,7 +75,18 @@ async function headline(pillarId) {
       .first()
   );
 
+  // Until SRCA staff approve a report on a real project, every figure comes
+  // from the labeled sample projects, and the page has to say so.
+  const real = await scope(
+    db('field_entries as e')
+      .join('projects as p', 'p.project_id', 'e.project_id')
+      .where({ 'e.review_status': 'approved', 'p.is_sample': false })
+      .count({ n: 'e.entry_id' })
+      .first()
+  );
+
   return {
+    sample: Number(real.n) === 0,
     peopleServed: Number(served.total || 0),
     peopleEmployed: Number(employed.total || 0),
     businesses: Number(employed.businesses || 0),
