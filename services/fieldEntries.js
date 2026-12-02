@@ -145,4 +145,22 @@ function cleanJpeg(buf) {
   return { bytes: Buffer.concat(parts), width, height };
 }
 
-module.exports = { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg };
+// Why: cleanJpeg only checks the file's outline. Decoding it and saving a
+// fresh JPEG proves it is a real picture and drops anything hidden in the
+// image data, as the page-editor uploads already do (services/cms/media.js).
+// Sharp writes no metadata unless asked, so nothing new is added.
+// Security card "Validate uploaded images", 2 Dec 2026.
+const MAX_PIXELS = 50e6;
+async function reencodeJpeg(jpeg) {
+  const sharp = require('sharp');
+  try {
+    const { data, info } = await sharp(jpeg.bytes, { limitInputPixels: MAX_PIXELS })
+      .jpeg({ quality: 82 })
+      .toBuffer({ resolveWithObject: true });
+    return { bytes: data, width: info.width, height: info.height };
+  } catch {
+    return null; // broken image data: refused like any unreadable photo
+  }
+}
+
+module.exports = { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg, reencodeJpeg };
