@@ -14,12 +14,7 @@ const NAV = [
     },
   },
   {
-    group: 'Work Queues', label: 'Review Queue', path: '/admin/review', role: 'viewer', count: 'pendingEntries', built: false,
-    plan: {
-      summary: 'Field entries wait here. Only approved entries reach the public numbers, pillar pages and the impact map.',
-      cards: ['Review before publishing: field entries land in admin for review'],
-      questions: ['Who may approve: editors and admins, or only admins?', 'Can an approved entry be taken back, and how does it leave the public numbers?', 'Is a reason required to reject, and does the field officer see it?'],
-    },
+    group: 'Work Queues', label: 'Review Queue', path: '/admin/review', role: 'viewer', count: 'pendingEntries', built: true,
   },
   {
     group: 'Work Queues', label: 'Pages and Consent', path: '/admin/pages', role: 'viewer', built: false,
@@ -41,6 +36,9 @@ const NAV = [
     group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
   },
   {
+    group: 'Records', label: 'Contacts', path: '/admin/contacts', role: 'viewer', built: true,
+  },
+  {
     group: 'Records', label: 'Emails', path: '/admin/emails', role: 'viewer', built: false,
     plan: {
       summary: 'The auto-reply and staff notice wording, and a list of what was sent and what failed.',
@@ -56,6 +54,8 @@ const NAV = [
       questions: ['Do viewers exist for a real reason, such as board members who only read?', 'Is MFA required for every role?'],
     },
   },
+  // Why: Decoy URL hits show how the site is probed, so only admins see them.
+  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
   {
     group: 'Admin', label: 'Audit Log', path: '/admin/audit', role: 'viewer', built: false,
     plan: {

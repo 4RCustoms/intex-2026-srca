@@ -23,11 +23,19 @@ app.set('views', path.join(__dirname, 'views'));
 // header. Trusting one proxy hop makes rate limiting count real visitors.
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+// Why: First, so pages, photos and static files all get the security headers.
+app.use(require('./services/securityHeaders'));
 
 // In production static files are cached for a week: on costly mobile data a
 // repeat visit should download almost nothing. In development nothing is
 // cached, so a style change shows on the next refresh.
 const staticMaxAge = process.env.NODE_ENV === 'production' ? '7d' : 0;
+// Compress text responses (HTML, CSS, JS, JSON) here rather than in nginx.
+// Beanstalk's own nginx config sets gzip in its server block, so our nginx
+// file either did nothing or, placed in the server block, stopped nginx
+// starting. Doing it in the app works the same on every host. Images are
+// already compressed, so the library skips them.
+app.use(require('compression')());
 app.use('/img/photos', require('./routes/public/photos')); // Why: Check permission before the general static server can serve an image directly.
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
@@ -100,6 +108,13 @@ app.use((req, res, next) => {
   next();
 });
 
+// Why: Check decoy URLs first, so a hit is recorded before any page handler
+// runs. Every request, decoy or not, then continues to the normal routes.
+app.use(require('./routes/public/decoys'));
+// Why: Refuse staff form posts that did not come from our own pages (see
+// services/csrf.js). Placed after the template values so its refusal page renders.
+app.use(require('./services/csrf'));
+app.use('/', require('./routes/field')); // Offline field app at /field/ and its API.
 app.use('/', require('./routes/admin')); // Register staff routes before public fallbacks so login and admin paths resolve.
 app.use('/', require('./routes/public'));
 

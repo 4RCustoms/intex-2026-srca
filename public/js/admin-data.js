@@ -94,7 +94,8 @@
     try {
       const res = await fetch('/admin/data/cell', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        // Why: The server refuses staff changes without the page's CSRF token (services/csrf.js).
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': grid.dataset.csrf },
         body: new URLSearchParams({ table: grid.dataset.table, key: td.closest('tr').dataset.key, column: td.dataset.column, value }),
       });
       // A refusal for the wrong role is a plain page, not JSON.

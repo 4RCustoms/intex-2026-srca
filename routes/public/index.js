@@ -7,6 +7,7 @@ const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
 const mediaConsent = require('../../services/mediaConsent'); // Why: Keep photos hidden unless staff recorded current permission.
+const publicChatbot = require('../../services/publicChatbot');
 
 const router = express.Router();
 
@@ -65,7 +66,54 @@ router.get('/', async (req, res) => {
     description:
       'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,
+    chatbotPage: true,
   });
+});
+
+// The public assistant only uses public site facts and approved headline
+// results; its separate limiter protects the free provider quota.
+const publicChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Please wait a little before asking another question.' },
+});
+
+router.post('/api/public-chat', publicChatLimiter, express.json({ limit: '8kb' }), async (req, res) => {
+  // The API key stays on the server; the homepage can still render if setup
+  // is unfinished, but the endpoint never pretends an offline reply is AI.
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(503).json({ error: 'The chat assistant is not set up yet. You can still explore the site or contact SRCA.' });
+  }
+
+  // Bound each request before forwarding it so a public visitor cannot use
+  // this endpoint to send an unbounded prompt to the free model.
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+  if (!question || question.length > 600) {
+    return res.status(400).json({ error: 'Please enter a question of 1 to 600 characters.' });
+  }
+
+  // Reject obvious contact details before they leave SRCA's server; the
+  // nearby notice also asks visitors not to enter personal information.
+  const history = publicChatbot.validateHistory(req.body?.history);
+  if (!history.valid) {
+    return res.status(400).json({ error: 'Please start a new question without personal contact details.' });
+  }
+  if (publicChatbot.containsContactDetails(question)) {
+    return res.status(400).json({ error: 'Please remove email addresses or phone numbers before asking.' });
+  }
+
+  try {
+    // Only the visitor's current question, short in-memory conversation, and
+    // public context are sent to Google's Gemini Developer API.
+    const answer = await publicChatbot.answer({ question, history: history.messages });
+    res.json({ answer, supportPath: publicChatbot.supportPathFor(question) });
+  } catch (error) {
+    // Log only the provider status, never the visitor's question or API key.
+    console.error('Public chatbot provider request failed:', error.statusCode || 'network error');
+    res.status(502).json({ error: 'The chat assistant is unavailable right now. Please try again later.' });
+  }
 });
 
 router.get('/about', (req, res) => {
@@ -284,12 +332,17 @@ router.post('/contact', inquiryLimit, async (req, res) => {
       state_region: values.state_region || null,
       newsletter_opt_in: values.newsletter_opt_in,
     };
-    // A repeat submitter is matched by email and updated, not duplicated.
-    const [contact] = await trx('contacts')
-      .insert({ email: values.email, ...contactFields })
-      .onConflict('email')
-      .merge(contactFields)
-      .returning('contact_id');
+    // A repeat submitter is matched by email, not duplicated. Why: anyone can
+    // type someone else's email, so an existing contact is never changed from
+    // the public form. Details that differ are kept on the inquiry for staff.
+    let contact = await trx('contacts').where({ email: values.email }).first();
+    let submittedDetails = null;
+    if (contact) {
+      const changed = Object.keys(contactFields).filter((key) => contactFields[key] !== contact[key]);
+      if (changed.length) submittedDetails = Object.fromEntries(changed.map((key) => [key, contactFields[key]]));
+    } else {
+      [contact] = await trx('contacts').insert({ email: values.email, ...contactFields }).returning('contact_id');
+    }
 
     const [inquiry] = await trx('inquiries')
       .insert({
@@ -300,6 +353,7 @@ router.post('/contact', inquiryLimit, async (req, res) => {
         message: values.message,
         consent_to_contact: values.consent_to_contact,
         source_page: values.source_page,
+        submitted_details: submittedDetails,
       })
       .returning('inquiry_id');
 
