@@ -153,6 +153,15 @@ router.post('/api/public-chat', publicChatLimiter, publicChatDailyCap, express.j
   }
 });
 
+// Why: Broken JSON or an oversized request failed in express.json() and fell
+// through to the site's 500 error page (found by tools/chatbot-stress-test.js).
+// Answer the chat box with a short message and the right status instead.
+router.use('/api/public-chat', (error, req, res, next) => {
+  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'That message is too long. Please ask a shorter question.' });
+  if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'That question could not be read. Please try again.' });
+  return next(error);
+});
+
 router.get('/about', (req, res) => {
   res.render('public/about', {
     crumbs: [{ name: 'Our mission', path: '/about' }],
