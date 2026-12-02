@@ -27,7 +27,7 @@ if (chatbot) {
 
     // Only fixed same-site links can appear, even if a model response is manipulated.
     const supportLinks = {
-      '/contact?type=donor': 'Talk with SRCA about giving',
+      '/contact?type=donor': 'Talk with SR&C about giving',
       '/get-involved': 'Explore ways to get involved',
     };
     if (supportLinks[supportPath]) {

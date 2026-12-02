@@ -47,7 +47,7 @@ Both are private. If you cannot open them, ask your person which Trello card you
 
 - Short, specific, plain English. Field staff read English as a second language.
 - Say a thing once. No filler openings, no summaries of what was just said, no marketing adjectives ("empowering", "transformative", "seamless", "robust").
-- Use "SRCA" as the short name (SRCA's own letterhead uses it). Describe Solomon Islanders as people doing things, never as "beneficiaries" in public copy.
+- Use "SR&C" as the short name in anything a visitor or staff member reads (Brook, 2 Dec 2026). Write `SR&amp;C` in literal HTML. Keep "srca" in code names, routes, env variables and table names. Describe Solomon Islanders as people doing things, never as "beneficiaries" in public copy.
 - Buttons are verbs that say what happens: "Send inquiry", "Approve entry".
 
 ## Design

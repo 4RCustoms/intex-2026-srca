@@ -15,4 +15,14 @@ async function activeKeys(targetType) { // Why: Centralize the fail-closed visib
   return new Set(events.filter((event) => event.event_type === 'consent').map((event) => event.target_key)); // Why: A withdrawal event removes its item from the active set.
 } // Why: Finish building the active media key set.
 
-module.exports = { activeKeys, latestEvents }; // Why: Expose only the shared consent lookups needed by route handlers.
+// SRCA supplied the catalog photos (services/photos.js) for this website, with
+// permission to use them, so they show unless staff withdraw one. Recorded
+// consent is still required for anything uploaded later through the admin or
+// field app, and for stories (activeKeys above). Decided by Jordan, 2026-12-01.
+async function visibleCatalogKeys() {
+  const { photos } = require('./photos');
+  const withdrawn = new Set((await latestEvents('photo')).filter((event) => event.event_type === 'withdrawal').map((event) => event.target_key));
+  return new Set(Object.keys(photos).filter((key) => !withdrawn.has(key)));
+}
+
+module.exports = { activeKeys, latestEvents, visibleCatalogKeys }; // Why: Expose only the shared consent lookups needed by route handlers.

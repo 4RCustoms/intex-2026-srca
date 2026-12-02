@@ -1,0 +1,40 @@
+/* Loaded only inside the page builder's frame (views/partials/top.ejs when
+   `canvas` is set). Outlines, placeholders and the drop line around the real
+   page. None of this reaches the public site. */
+
+.pb-block { position: relative; min-height: 32px; cursor: pointer; }
+/* The outline is drawn on top of the element, so the page layout never shifts. */
+.pb-block::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; pointer-events: none; z-index: 20; }
+.pb-block:hover::after { border: 2px dashed #2FB5A6; }
+.pb-block.is-selected::after { border: 2px solid #177A70; box-shadow: 0 0 0 9999px rgba(18, 60, 70, 0.04) inset; }
+.pb-block.has-error::after { border: 2px solid #A1281F; }
+
+.pb-tools { position: absolute; top: 0; left: 0; transform: translateY(-100%); z-index: 21; display: flex; align-items: stretch; background: #177A70; border-radius: 8px 8px 0 0; overflow: hidden; font: 600 13px/1 system-ui, sans-serif; color: #fff; }
+.pb-tools__label { padding: 8px 10px; cursor: grab; display: flex; align-items: center; gap: 6px; }
+.pb-tools__label::before { content: "⠿"; opacity: 0.8; }
+.pb-tools button { all: unset; cursor: pointer; padding: 8px 9px; color: #fff; font: 600 14px/1 system-ui, sans-serif; border-left: 1px solid rgba(255, 255, 255, 0.25); }
+.pb-tools button:hover, .pb-tools button:focus-visible { background: #123C46; }
+.pb-tools button:disabled { opacity: 0.4; cursor: default; }
+.pb-tools--inside { transform: none; border-radius: 0 0 8px 0; }
+
+.pb-placeholder { margin: 12px auto; max-width: 1160px; padding: 22px 20px; display: grid; gap: 4px; text-align: center; border: 2px dashed #9FB7B3; border-radius: 12px; background: #F3F8F7; color: #123C46; font: 400 15px/1.4 system-ui, sans-serif; }
+.pb-placeholder strong { font-size: 16px; }
+.pb-placeholder span { color: #4E5F64; }
+
+.pb-end { margin: 16px auto 0; max-width: 1160px; padding: 18px 20px; text-align: center; border: 2px dashed #C9D6D3; border-radius: 12px; color: #4E5F64; font: 400 15px/1.4 system-ui, sans-serif; }
+.pb-end p { margin: 0; max-width: none; }
+.pb-end--empty { padding: 72px 20px; background: #F3F8F7; border-color: #9FB7B3; font-size: 17px; color: #123C46; }
+/* The end zone is the last thing in <main>; it must not get the footer padding. */
+main > .pb-end:last-child { padding-bottom: 18px; margin-bottom: calc(var(--s8) + var(--wave)); }
+main > .pb-end--empty:last-child { padding-bottom: 72px; }
+
+.pb-drop-line { position: absolute; left: 0; right: 0; height: 4px; background: #EBAA3A; z-index: 60; pointer-events: none; box-shadow: 0 0 0 1px #fff; }
+.pb-drop-line::before { content: "Drop here"; position: absolute; left: 50%; top: -11px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: #EBAA3A; color: #123C46; font: 600 13px/1.2 system-ui, sans-serif; }
+body.pb-dragging .pb-block::after { border-color: rgba(47, 181, 166, 0.35); border-style: dashed; }
+
+/* Preview: the page exactly as visitors see it. */
+body.pb-preview .pb-block { cursor: default; min-height: 0; }
+body.pb-preview .pb-block::after, body.pb-preview .pb-end, body.pb-preview .pb-placeholder { display: none; }
+
+/* The site header would cover the top of a frame this short; let it scroll away. */
+.site-header { position: absolute; }
