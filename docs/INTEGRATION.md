@@ -14,6 +14,7 @@ The public site is the foundation. Admin, the CRM, the field app, email and AI a
 | Form rules | `services/inquiryForm.js` | Inquiry types, support types and server-side validation |
 | Staff authentication | `routes/admin/index.js`, `services/staffAuth.js` | Password plus TOTP sign-in, server-side role checks, session logout and staff overview |
 | Staff pages | `views/admin`, `public/css/admin.css` | Phone-first sign-in and admin overview using live queue counts |
+| Public chatbot | `services/publicChatbot.js`, `routes/public/index.js`, `public/js/chatbot.js` | Homepage answers from organization facts, pillars and sample public results through Gemini |
 | Database | `db/migrations`, `db/seeds` | Tables below, with labeled sample data |
 
 ## Run it
@@ -88,6 +89,16 @@ The staff account and session tables enable PostgreSQL row level security withou
 3. **Every render passes `title` and `description`.** Staff and field pages also pass `noindex: true`.
 4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.split`, `.button`, `.badge`, `.lead`, `.statement`, `.shot`, `.field`, `.cards`, `.card`, `.tiles`, `.rows`, `.facts`, `.values`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
 5. **Shared files** (`app.js`, `top.ejs`, `bottom.ejs`, `site.css`, migrations): keep changes to a few lines and call them out in the PR.
+
+## Public homepage chatbot
+
+- The homepage widget posts to `POST /api/public-chat`; it does not use admin routes, inquiry tables, staff records, photos or field-entry details.
+- `services/publicChatbot.js` builds context from `services/org.js`, `services/programs.js`, public pillar names and summaries, and `services/results.js` headline figures. The figures are marked Sample because the public site currently labels them that way.
+- The server calls the Gemini Developer API with Node's built-in `fetch`. No browser key or extra package is needed. Set `GEMINI_API_KEY` in the server environment and optionally `GEMINI_MODEL` (default: `gemini-3.8-flash`); never put the key in a view or public JavaScript file.
+- The starter integration uses Google's free tier, subject to current rate limits and terms. Free-tier content may be used by Google to improve its products. The widget says this before visitors submit a question, and the privacy page repeats it.
+- SRCA does not save chat messages. The browser keeps at most six turns in memory for the current page only. The server limits requests to ten per 15 minutes and rejects obvious email addresses and phone numbers; the notice tells visitors not to enter personal information.
+- Giving remains person to person through the inquiry form. When a visitor asks about donations or giving, the guide may gently point to `/contact?type=donor`; it must not claim online checkout, tax treatment, or an unverified donation method.
+- If Gemini is unavailable or unconfigured, the page remains usable and the widget shows a plain retry/contact message. No extra database table or migration is required.
 
 ## Where each feature connects
 
