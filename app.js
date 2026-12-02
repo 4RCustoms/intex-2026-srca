@@ -23,6 +23,8 @@ app.set('views', path.join(__dirname, 'views'));
 // header. Trusting one proxy hop makes rate limiting count real visitors.
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+// Why: First, so pages, photos and static files all get the security headers.
+app.use(require('./services/securityHeaders'));
 
 // In production static files are cached for a week: on costly mobile data a
 // repeat visit should download almost nothing. In development nothing is
@@ -106,6 +108,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// Why: Check decoy URLs first, so a hit is recorded before any page handler
+// runs. Every request, decoy or not, then continues to the normal routes.
+app.use(require('./routes/public/decoys'));
 // Why: Refuse staff form posts that did not come from our own pages (see
 // services/csrf.js). Placed after the template values so its refusal page renders.
 app.use(require('./services/csrf'));
