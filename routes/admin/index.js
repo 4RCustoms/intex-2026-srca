@@ -129,12 +129,15 @@ router.use('/admin/field-photos', require('./review').photos); // Photos sent fr
 router.use('/admin/consent', require('./consent')); // Why: Keep media permission actions inside the private admin area.
 // Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
 router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
-// Why: Admins review what the decoy URLs caught (see services/decoys.js).
+// Why: The Security page has two tabs (Megan, 2 Dec 2026): what the decoy URLs
+// caught (services/decoys.js), and the Audit Log. The Audit Log is mounted
+// first so its paths win; old /admin/audit links redirect to it.
+router.use('/admin/security/audit', require('./audit'));
 router.use('/admin/security', require('./security'));
-// Staff Accounts, My account and the Audit Log (admins, except My account).
+router.use('/admin/audit', (req, res) => res.redirect(301, `/admin/security/audit${req.url === '/' ? '' : req.url.replace(/^\/\?/, '?')}`));
+// Staff Accounts and My account (admins, except My account).
 router.use('/admin/users', require('./users'));
 router.use('/admin/account', require('./account'));
-router.use('/admin/audit', require('./audit'));
 // Why: Not under /admin, because the person opening a setup link is not signed in yet.
 router.use(require('./accountSetup'));
 

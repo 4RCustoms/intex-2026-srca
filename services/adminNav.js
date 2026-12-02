@@ -50,8 +50,6 @@ const NAV = [
   { group: 'Admin', label: 'Staff Accounts', path: '/admin/users', role: 'admin', built: true },
   // Why: Decoy URL hits show how the site is probed, so only admins see them.
   { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
-  // Why: Shows every staff member's activity, so admins only (Megan, 1 Dec 2026).
-  { group: 'Admin', label: 'Audit Log', path: '/admin/audit', role: 'admin', built: true },
 ];
 
 const LEVEL = { viewer: 1, editor: 2, admin: 3 };

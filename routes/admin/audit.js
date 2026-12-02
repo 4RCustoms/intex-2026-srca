@@ -54,7 +54,7 @@ router.get('/', admin, async (req, res, next) => {
     const count = Number(total.n);
     const params = new URLSearchParams(Object.entries(filters.raw).filter(([, v]) => v));
     res.render('admin/audit', {
-      title: 'Audit Log | SR&C staff',
+      title: 'Audit log | Security | SR&C staff',
       description: 'Who changed or exported what, and when.',
       noindex: true,
       entries: rows.map((row) => auditLog.describe(row, names)),
