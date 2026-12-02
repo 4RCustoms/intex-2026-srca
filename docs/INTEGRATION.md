@@ -172,7 +172,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 ### Field app
 - Built. Full detail in `docs/FIELD_APP.md`.
 - Lives at `/field/` (`routes/field/index.js`). The service worker is served at `/field/sw.js` from `views/field/sw.js`, not `public/sw.js`, so it only controls the field app and never caches public pages.
-- `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body, stored in `field_photos`.
+- `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body (up to 4 MB). The server checks the JPEG structure (`cleanJpeg`), then decodes it and writes a fresh JPEG with sharp (`reencodeJpeg`, no metadata, 50-megapixel limit) before storing it in `field_photos`. Anything that fails either step gets "This photo could not be read."
 - New entries are always `review_status = 'pending'` and carry `recorded_by` and `recorded_at`.
 - Still to add: a version column and the conflict screen, once sent reports can be edited.
 
