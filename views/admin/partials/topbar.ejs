@@ -7,6 +7,6 @@
   <div class="admin-topbar__user">
     <span class="admin-avatar" aria-hidden="true"><%= user.fullName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() %></span>
     <span><%= user.fullName %> <span class="admin-role"><%= user.role[0].toUpperCase() + user.role.slice(1) %></span></span>
-    <form action="/logout" method="post"><button class="admin-signout" type="submit">Sign out</button></form>
+    <form action="/logout" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Sign out</button></form>
   </div>
 </header>

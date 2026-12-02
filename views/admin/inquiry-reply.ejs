@@ -8,7 +8,7 @@
   <h2>Their message</h2>
   <p class="admin-note"><%= inquiry.message %></p>
 </section>
-<form class="admin-form admin-form--wide" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post">
+<form class="admin-form admin-form--wide" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label for="reply-subject">Subject</label>
   <input id="reply-subject" name="subject" type="text" maxlength="150" value="<%= subject %>" required>
   <label for="reply-body">Your reply</label>
@@ -17,7 +17,7 @@
   <button class="button admin-submit" type="submit">Send reply</button>
 </form>
 <% if (aiReady) { %>
-<form action="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" method="post">
+<form action="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <button class="button" type="submit">Draft with AI</button>
   <p class="admin-help">Sends only their message, with email addresses and phone numbers removed, and their first name to Google Gemini. Replaces the text above.</p>
 </form>
