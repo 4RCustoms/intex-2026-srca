@@ -2,7 +2,7 @@
 
 One page on where the project stands today. Every agent reads it at the start of a session and updates it in the same pull request that changes any line below. The README keeps the long-term picture ("Status", "Decisions made"). This file keeps the day-to-day: what is live, what is waiting, who is on what, and what was decided this week.
 
-**Last updated:** 2 Dec 2026, 11:05 MST, by Jordan's agent.
+**Last updated:** 2 Dec 2026, 11:22 MST (18:22 UTC), by Jordan's agent.
 
 ## What we are building, and for whom
 
@@ -14,14 +14,15 @@ We are graded on finding the problem behind each client request, and on every te
 
 ## What is live, and what is merged but not live
 
-| | State on 2 Dec, 11:05 MST |
+| | State on 2 Dec, 11:22 MST |
 |---|---|
-| `main` | `11dc58d` (#113) |
-| Live on solomonrise.org | Build `v13-c2d4ec8` plus #95 (menus). Checked from outside: `/.well-known/security.txt` returns 404, so nothing after #95 is live |
-| Merged, waiting for a deploy | Security #59 to #77, #73, #74, Staff Accounts and Audit Log #99, media library #103, chatbot fixes #101 and #104, field photo re-encoding #105, SQL script #106, ERD #109 and #113, Security tabs #110, decoy alert email #111 |
-| New migrations in that deploy | `20261202_02`, `_03`, `_04`, `20261205_01`, `20261205_02`, `20261206_01` (the postdeploy hook runs them) |
-| Settings to add with that deploy | `MEDIA_BUCKET=srca-media-972907416778`. Not set as of this update |
-| Staff accounts on production | None as far as we know. The first one is made on the server with `node tools/create-staff-user.js`, by a person |
+| `main` | `a4e93b1` (#112) |
+| Live on solomonrise.org | Build `v13-c2d4ec8` plus #95 (commit `61b29a2`). Checked from outside: `/.well-known/security.txt` returns 404, so nothing newer is live |
+| Deploy of `main` | **Pending.** The request for `a4e93b1` is with Jordan's IS404 session and waits on his go-ahead. Checked first on a copy shaped like production: the migrations run, no new required setting, the app starts in production mode |
+| Merged, waiting for that deploy | Security #59 to #77, #73, #74, Staff Accounts and Audit Log #99, media library #103, chatbot fixes #101 and #104, field photo re-encoding #105, SQL script #106, ERD #109 and #113, Security tabs #110, decoy alert email #111, short name SR&C #102, photo style #112 |
+| New migrations in that deploy | Seven: `20261202_02`, `_03`, `_04`, `20261204_03`, `20261205_01`, `20261205_02`, `20261206_01` (the postdeploy hook runs them) |
+| Settings to add with that deploy | `MEDIA_BUCKET=srca-media-972907416778`. Not set yet. The bucket and server role policies it needs were applied on 2 Dec |
+| Staff accounts on production | None confirmed. Jordan makes the first admin on the server with `node tools/create-staff-user.js` after the deploy |
 
 **Whoever deploys updates this table the same hour.** Nothing behind a login has been tested on the live site yet.
 
@@ -29,12 +30,13 @@ We are graded on finding the problem behind each client request, and on every te
 
 | PR | Owner | What | State |
 |---|---|---|---|
-| #112 | Brook | Photo style on Get Involved, Businesses, Accountability, Our Mission | Draft, merges cleanly |
+| #115 | Megan | IS 402 SQL script rebuilt for the 28 migrations on `main` | Ready, merges cleanly |
+| #114 | Jordan | This page, the alignment prompt, the new AGENTS.md section | Draft, documents only |
 | #100 | Kyle | Data Tables: normalized tables and who recorded each entry | Draft, conflicts with `main` |
-| #42 | Jordan | Give page on Stripe Checkout, off by default | Conflicts with `main`. Stale. Needs a team yes or no (see decisions) |
+| #42 | Jordan | Give page on Stripe Checkout, off by default | Stale. Needs a team yes or no (see decisions) |
 | #107, #108 | Dependabot | GitHub Actions versions | Merge after the deploy is green |
 
-Order: deploy `main` first. Then #112 and #100 once their owners mark them ready. Nothing new stacks on an open pull request.
+Order: deploy `main` first, and hold code merges while it runs. Documents (#114, #115) can merge any time. Then #100 once Kyle marks it ready. Nothing new stacks on an open pull request.
 
 ## Decisions this week
 
@@ -67,8 +69,8 @@ From who built each part. Correct your own line if it is wrong.
 One line each. Change yours when you start something new.
 
 - **Megan:**
-- **Brook:** #112, photo style on four public pages
+- **Brook:**
 - **Kyle:** #100, Data Tables
-- **Jordan:** deploying `main`; then the field acceptance test on the live site
+- **Jordan:** deploying `main`, then the first admin account and the field acceptance test on the live site
 
 **Feature freeze:** not set. After it, only fixes and documents merge.
