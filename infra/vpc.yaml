@@ -1,341 +1,206 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Foundational two-AZ network for the SRCA Elastic Beanstalk application.
-  Creates the VPC, public and private subnets, internet and NAT gateways,
-  route tables, and least-privilege application security groups. Does not
-  create Elastic Beanstalk, a load balancer, or a database.
+  The SRCA production network, exactly as it runs today. This template was
+  written to match the live VPC so it could be imported into CloudFormation
+  without rebuilding anything. Every resource carries DeletionPolicy: Retain,
+  so deleting this stack leaves the running network alone.
+
+  Not managed by this stack, because CloudFormation cannot import them:
+  the internet gateway's attachment to the VPC, the routes inside the route
+  tables, and the subnet-to-route-table associations. They exist and work;
+  they are just outside the stack. See infra/README.md.
 
 Resources:
+
   SrcaVpc:
     Type: AWS::EC2::VPC
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       CidrBlock: 10.20.0.0/16
       EnableDnsSupport: true
       EnableDnsHostnames: true
+      InstanceTenancy: default
       Tags:
         - Key: Name
           Value: srca-vpc
-        - Key: Project
-          Value: INTeX-SRCA
 
   InternetGateway:
     Type: AWS::EC2::InternetGateway
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       Tags:
         - Key: Name
           Value: srca-igw
-        - Key: Project
-          Value: INTeX-SRCA
 
-  VpcGatewayAttachment:
-    Type: AWS::EC2::VPCGatewayAttachment
-    Properties:
-      VpcId: !Ref SrcaVpc
-      InternetGatewayId: !Ref InternetGateway
-
+  # Public subnets: the internet-facing load balancer lives here.
   PublicSubnetA:
     Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       VpcId: !Ref SrcaVpc
-      AvailabilityZone: !Select [0, !GetAZs '']
-      CidrBlock: 10.20.0.0/24
-      MapPublicIpOnLaunch: false
+      CidrBlock: 10.20.0.0/20
+      AvailabilityZone: us-east-2a
+      MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
           Value: srca-public-a
-        - Key: Project
-          Value: INTeX-SRCA
-        - Key: Tier
-          Value: public
 
   PublicSubnetB:
     Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       VpcId: !Ref SrcaVpc
-      AvailabilityZone: !Select [1, !GetAZs '']
-      CidrBlock: 10.20.1.0/24
-      MapPublicIpOnLaunch: false
+      CidrBlock: 10.20.16.0/20
+      AvailabilityZone: us-east-2b
+      MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
           Value: srca-public-b
-        - Key: Project
-          Value: INTeX-SRCA
-        - Key: Tier
-          Value: public
 
-  AppSubnetA:
+  # Private subnets: the PostgreSQL database lives here, across two AZs.
+  # They have no route to the internet, because there is no NAT gateway.
+  PrivateSubnetA:
     Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       VpcId: !Ref SrcaVpc
-      AvailabilityZone: !Select [0, !GetAZs '']
-      CidrBlock: 10.20.10.0/24
+      CidrBlock: 10.20.128.0/20
+      AvailabilityZone: us-east-2a
       MapPublicIpOnLaunch: false
       Tags:
         - Key: Name
-          Value: srca-app-private-a
-        - Key: Project
-          Value: INTeX-SRCA
-        - Key: Tier
-          Value: private-app
+          Value: srca-private-a
 
-  AppSubnetB:
+  PrivateSubnetB:
     Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       VpcId: !Ref SrcaVpc
-      AvailabilityZone: !Select [1, !GetAZs '']
-      CidrBlock: 10.20.11.0/24
+      CidrBlock: 10.20.144.0/20
+      AvailabilityZone: us-east-2b
       MapPublicIpOnLaunch: false
       Tags:
         - Key: Name
-          Value: srca-app-private-b
-        - Key: Project
-          Value: INTeX-SRCA
-        - Key: Tier
-          Value: private-app
+          Value: srca-private-b
 
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       VpcId: !Ref SrcaVpc
       Tags:
         - Key: Name
-          Value: srca-public-routes
-        - Key: Project
-          Value: INTeX-SRCA
+          Value: srca-rt-public
 
-  PublicDefaultRoute:
-    Type: AWS::EC2::Route
-    DependsOn: VpcGatewayAttachment
-    Properties:
-      RouteTableId: !Ref PublicRouteTable
-      DestinationCidrBlock: 0.0.0.0/0
-      GatewayId: !Ref InternetGateway
-
-  PublicSubnetARouteAssociation:
-    Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref PublicSubnetA
-      RouteTableId: !Ref PublicRouteTable
-
-  PublicSubnetBRouteAssociation:
-    Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref PublicSubnetB
-      RouteTableId: !Ref PublicRouteTable
-
-  NatGatewayAddress:
-    Type: AWS::EC2::EIP
-    DependsOn: VpcGatewayAttachment
-    Properties:
-      Domain: vpc
-      Tags:
-        - Key: Name
-          Value: srca-nat-eip
-        - Key: Project
-          Value: INTeX-SRCA
-
-  NatGateway:
-    Type: AWS::EC2::NatGateway
-    DependsOn: PublicDefaultRoute
-    Properties:
-      AllocationId: !GetAtt NatGatewayAddress.AllocationId
-      SubnetId: !Ref PublicSubnetA
-      ConnectivityType: public
-      Tags:
-        - Key: Name
-          Value: srca-nat-a
-        - Key: Project
-          Value: INTeX-SRCA
-
-  AppRouteTableA:
+  PrivateRouteTable:
     Type: AWS::EC2::RouteTable
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       VpcId: !Ref SrcaVpc
       Tags:
         - Key: Name
-          Value: srca-app-private-routes-a
-        - Key: Project
-          Value: INTeX-SRCA
+          Value: srca-rt-private
 
-  AppRouteTableB:
-    Type: AWS::EC2::RouteTable
-    Properties:
-      VpcId: !Ref SrcaVpc
-      Tags:
-        - Key: Name
-          Value: srca-app-private-routes-b
-        - Key: Project
-          Value: INTeX-SRCA
-
-  AppSubnetADefaultRoute:
-    Type: AWS::EC2::Route
-    Properties:
-      RouteTableId: !Ref AppRouteTableA
-      DestinationCidrBlock: 0.0.0.0/0
-      NatGatewayId: !Ref NatGateway
-
-  AppSubnetBDefaultRoute:
-    Type: AWS::EC2::Route
-    Properties:
-      RouteTableId: !Ref AppRouteTableB
-      DestinationCidrBlock: 0.0.0.0/0
-      NatGatewayId: !Ref NatGateway
-
-  AppSubnetARouteAssociation:
-    Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref AppSubnetA
-      RouteTableId: !Ref AppRouteTableA
-
-  AppSubnetBRouteAssociation:
-    Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref AppSubnetB
-      RouteTableId: !Ref AppRouteTableB
-
+  # Public entry point. Only the load balancer is reachable from the internet.
   LoadBalancerSecurityGroup:
     Type: AWS::EC2::SecurityGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
-      GroupDescription: Public HTTP and HTTPS entry for the Beanstalk load balancer
+      GroupName: srca-alb-sg
+      GroupDescription: Public HTTP/HTTPS to the load balancer
       VpcId: !Ref SrcaVpc
-      SecurityGroupEgress: []
-      Tags:
-        - Key: Name
-          Value: srca-load-balancer-sg
-        - Key: Project
-          Value: INTeX-SRCA
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
 
-  LoadBalancerHttpIngress:
-    Type: AWS::EC2::SecurityGroupIngress
-    Properties:
-      GroupId: !Ref LoadBalancerSecurityGroup
-      IpProtocol: tcp
-      FromPort: 80
-      ToPort: 80
-      CidrIp: 0.0.0.0/0
-      Description: HTTP entry; configure Beanstalk to redirect to HTTPS
-
-  LoadBalancerHttpsIngress:
-    Type: AWS::EC2::SecurityGroupIngress
-    Properties:
-      GroupId: !Ref LoadBalancerSecurityGroup
-      IpProtocol: tcp
-      FromPort: 443
-      ToPort: 443
-      CidrIp: 0.0.0.0/0
-      Description: HTTPS entry for the public site
-
+  # App servers accept traffic from the load balancer only, on port 80.
   AppSecurityGroup:
     Type: AWS::EC2::SecurityGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
-      GroupDescription: Beanstalk application instances; inbound only from the load balancer
+      GroupName: srca-app-sg
+      GroupDescription: App servers - port 80 from the ALB only
       VpcId: !Ref SrcaVpc
-      SecurityGroupIngress: []
-      SecurityGroupEgress: []
-      Tags:
-        - Key: Name
-          Value: srca-app-sg
-        - Key: Project
-          Value: INTeX-SRCA
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
 
-  AppIngressFromLoadBalancer:
-    Type: AWS::EC2::SecurityGroupIngress
-    Properties:
-      GroupId: !Ref AppSecurityGroup
-      IpProtocol: tcp
-      FromPort: 8080
-      ToPort: 8080
-      SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup
-      Description: Application traffic from the Beanstalk load balancer only
-
-  LoadBalancerEgressToApp:
-    Type: AWS::EC2::SecurityGroupEgress
-    Properties:
-      GroupId: !Ref LoadBalancerSecurityGroup
-      IpProtocol: tcp
-      FromPort: 8080
-      ToPort: 8080
-      DestinationSecurityGroupId: !Ref AppSecurityGroup
-      Description: Forward web traffic and health checks to app instances
-
+  # The database accepts PostgreSQL from the app servers only, and is not
+  # reachable from the internet.
   DatabaseSecurityGroup:
     Type: AWS::EC2::SecurityGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
-      GroupDescription: Attach to the separately created private PostgreSQL database
+      GroupName: srca-db-sg
+      GroupDescription: Postgres - port 5432 from the app servers only
       VpcId: !Ref SrcaVpc
-      SecurityGroupIngress: []
-      SecurityGroupEgress: []
-      Tags:
-        - Key: Name
-          Value: srca-database-sg
-        - Key: Project
-          Value: INTeX-SRCA
-
-  AppEgressHttp:
-    Type: AWS::EC2::SecurityGroupEgress
-    Properties:
-      GroupId: !Ref AppSecurityGroup
-      IpProtocol: tcp
-      FromPort: 80
-      ToPort: 80
-      CidrIp: 0.0.0.0/0
-      Description: Outbound HTTP for external endpoints that require it
-
-  AppEgressHttps:
-    Type: AWS::EC2::SecurityGroupEgress
-    Properties:
-      GroupId: !Ref AppSecurityGroup
-      IpProtocol: tcp
-      FromPort: 443
-      ToPort: 443
-      CidrIp: 0.0.0.0/0
-      Description: Outbound HTTPS for deployments and approved external APIs
-
-  AppEgressToDatabase:
-    Type: AWS::EC2::SecurityGroupEgress
-    Properties:
-      GroupId: !Ref AppSecurityGroup
-      IpProtocol: tcp
-      FromPort: 5432
-      ToPort: 5432
-      DestinationSecurityGroupId: !Ref DatabaseSecurityGroup
-      Description: PostgreSQL connections to the separately created database
-
-  DatabaseIngressFromApp:
-    Type: AWS::EC2::SecurityGroupIngress
-    Properties:
-      GroupId: !Ref DatabaseSecurityGroup
-      IpProtocol: tcp
-      FromPort: 5432
-      ToPort: 5432
-      SourceSecurityGroupId: !Ref AppSecurityGroup
-      Description: PostgreSQL connections from Beanstalk app instances only
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref AppSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
 
 Outputs:
   VpcId:
-    Description: VPC ID for the Elastic Beanstalk environment
+    Description: The SRCA VPC
     Value: !Ref SrcaVpc
+    Export:
+      Name: srca-vpc-id
 
   PublicSubnetIds:
-    Description: Comma-separated public subnets for the Beanstalk load balancer
+    Description: Public subnets, used by the Beanstalk load balancer
     Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]]
+    Export:
+      Name: srca-public-subnet-ids
 
-  PrivateAppSubnetIds:
-    Description: Comma-separated private subnets for Beanstalk EC2 instances
-    Value: !Join [',', [!Ref AppSubnetA, !Ref AppSubnetB]]
+  PrivateSubnetIds:
+    Description: Private subnets, used by the RDS subnet group
+    Value: !Join [',', [!Ref PrivateSubnetA, !Ref PrivateSubnetB]]
+    Export:
+      Name: srca-private-subnet-ids
 
   LoadBalancerSecurityGroupId:
-    Description: Assign to the Beanstalk application load balancer
+    Description: Attached to the Beanstalk application load balancer
     Value: !Ref LoadBalancerSecurityGroup
+    Export:
+      Name: srca-alb-sg-id
 
   AppSecurityGroupId:
-    Description: Assign to the Beanstalk EC2 instances
+    Description: Attached to the Beanstalk EC2 instances
     Value: !Ref AppSecurityGroup
+    Export:
+      Name: srca-app-sg-id
 
   DatabaseSecurityGroupId:
-    Description: Attach to the separately created RDS or Aurora database
+    Description: Attached to the srca-db PostgreSQL instance
     Value: !Ref DatabaseSecurityGroup
-
-  NatGatewayId:
-    Description: One NAT Gateway is shared by both private app subnets to reduce cost
-    Value: !Ref NatGateway
+    Export:
+      Name: srca-db-sg-id
