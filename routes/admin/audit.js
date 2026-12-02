@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const auditLog = require('../../services/auditLog');
+const reauth = require('../../services/reauth');
 
 const router = express.Router();
 const admin = staffAuth.requireRole('admin');
@@ -54,7 +55,7 @@ router.get('/', admin, async (req, res, next) => {
     const count = Number(total.n);
     const params = new URLSearchParams(Object.entries(filters.raw).filter(([, v]) => v));
     res.render('admin/audit', {
-      title: 'Audit Log | SR&C staff',
+      title: 'Audit log | Security | SR&C staff',
       description: 'Who changed or exported what, and when.',
       noindex: true,
       entries: rows.map((row) => auditLog.describe(row, names)),
@@ -71,7 +72,8 @@ router.get('/', admin, async (req, res, next) => {
   }
 });
 
-router.get('/export.csv', admin, async (req, res, next) => {
+// Why: Like the inquiries export, a download of staff activity asks for the password again after 10 minutes (#66).
+router.get('/export.csv', admin, reauth.requireRecentPassword, async (req, res, next) => {
   try {
     const filters = readFilters(req.query);
     const [rows, names] = await Promise.all([

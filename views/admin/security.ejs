@@ -1,7 +1,6 @@
 <%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
 <%- include('../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
-<h1>Security</h1>
+<%- include('partials/security-tabs', { tab: 'security' }) %>
 <%# Why: Staff need to know what a hit means before they react to one. %>
 <p class="admin-lead">These are addresses and staff sign-in names SR&amp;C's site never uses. Bots try them on every website to look for weak spots. A hit here means the site was probed, not that it was broken into. Visitors who try them see a normal "Page not found".</p>
 

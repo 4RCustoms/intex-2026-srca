@@ -1,9 +1,8 @@
 <%- include('../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
-<h1>Audit Log</h1>
+<%- include('partials/security-tabs', { tab: 'audit' }) %>
 <p class="admin-lead">Who changed, published, approved, deleted or exported what, and when. Entries cannot be edited or removed from this page.</p>
 
-<form class="dt-toolbar audit-filters" action="/admin/audit" method="get">
+<form class="dt-toolbar audit-filters" action="/admin/security/audit" method="get">
   <label for="a-who">Who</label>
   <select id="a-who" name="who"><option value="">Everyone</option><% staff.forEach((s) => { %><option value="<%= s.staff_user_id %>"<%= filters.who === String(s.staff_user_id) ? ' selected' : '' %>><%= s.full_name %></option><% }) %></select>
   <label for="a-what">What</label>
@@ -13,9 +12,9 @@
   <label for="a-to">To</label>
   <input id="a-to" name="to" type="date" value="<%= filters.to %>">
   <button class="admin-signout" type="submit">Show</button>
-  <% if (query) { %><a class="dt-clear" href="/admin/audit">Clear</a><% } %>
+  <% if (query) { %><a class="dt-clear" href="/admin/security/audit">Clear</a><% } %>
   <span class="dt-grow"></span>
-  <a class="button" href="/admin/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
+  <a class="button" href="/admin/security/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
 </form>
 <p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>. Times are UTC. Downloading the CSV is recorded here too.</p>
 
@@ -38,9 +37,9 @@
 </div>
 <% if (pages > 1) { %>
 <nav class="audit-pages" aria-label="Audit log pages">
-  <% if (page > 1) { %><a href="/admin/audit?<%= query ? query + '&' : '' %>page=<%= page - 1 %>">← Newer</a><% } %>
+  <% if (page > 1) { %><a href="/admin/security/audit?<%= query ? query + '&' : '' %>page=<%= page - 1 %>">← Newer</a><% } %>
   <span>Page <%= page %> of <%= pages %></span>
-  <% if (page < pages) { %><a href="/admin/audit?<%= query ? query + '&' : '' %>page=<%= page + 1 %>">Older →</a><% } %>
+  <% if (page < pages) { %><a href="/admin/security/audit?<%= query ? query + '&' : '' %>page=<%= page + 1 %>">Older →</a><% } %>
 </nav>
 <% } %>
 <% } else { %>
