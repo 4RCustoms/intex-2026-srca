@@ -445,6 +445,7 @@ router.get('/contact/thanks', (req, res) => {
     noindex: true,
     heading: 'Thank you. We have your message.',
     body: 'A member of SR&C staff will reply by email within five working days.',
+    photo: 'island-town', // Brook asked for a scenic photo here (2 Dec 2026).
   });
 });
 

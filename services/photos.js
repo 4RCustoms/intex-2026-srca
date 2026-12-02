@@ -37,6 +37,7 @@ const photos = {
   'beach-canoe': { w: 4288, h: 2848, widths: [800, 1200, 1600], alt: 'Children paddling a dugout canoe across a clear turquoise lagoon beside a beach and large shade tree' },
   'coast-aerial': { w: 3992, h: 2242, widths: [800, 1200, 1600], alt: 'Aerial view of green hills and forest above a sandy shore and calm turquoise water' },
   'stilt-houses': { w: 3936, h: 2624, widths: [800, 1200, 1600], alt: 'Wooden houses on stilts over a clear turquoise lagoon, joined to a white beach by a long jetty' },
+  'island-town': { w: 3892, h: 2186, widths: [800, 1200, 1600], alt: 'Aerial view of a small town on a forested island, with a harbour, reef and open sea' },
   'village-visit': { w: 1600, h: 1200, widths: [480, 960, 1200, 1600], alt: 'A group of villagers and visitors standing in front of a thatched house' },
 };
 

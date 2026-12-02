@@ -1,8 +1,16 @@
-<%- include('../partials/top') %>
+<%- include('../partials/top', { overHero: !!locals.photo }) %>
 
-<section class="section">
+<%# A page can pass a photo to show the message full screen over it, in the
+    same style as Our Work; without one it is a plain section. %>
+<% if (locals.photo) { %>
+<section class="hero hero--full hero--scenic" data-hero aria-labelledby="message-heading">
+  <%- include('../partials/img', { name: photo, sizes: '100vw', eager: true }) %>
+  <div class="hero__text">
+<% } else { %>
+<section class="section" aria-labelledby="message-heading">
   <div class="wrap">
-    <h1><%= titleCase(heading) %></h1>
+<% } %>
+    <h1 id="message-heading"><%= titleCase(heading) %></h1>
     <p class="lead"><%= body %></p>
     <div class="actions"><a class="button" href="/#vision">Go to the Home Page</a></div>
   </div>

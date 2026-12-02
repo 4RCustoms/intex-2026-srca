@@ -185,9 +185,10 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
    path), moves them down below it. */
 @media (max-width: 699px) { .intro__photo img { height: 135%; } }
 /* The headline sits top left, over the sky, so the people below stay clear;
-   the shade is darkest there and fades out toward them. */
+   the shade is darkest there and fades out toward them. It is a neutral dark,
+   not blue, so the photo keeps its own colours (Brook, 2 Dec 2026). */
 /* Why: 0.7 at the middle keeps the sun-colored "Caring Forever" above 3:1 (WCAG 1.4.3, large text). */
-.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8, 32, 38, 0.88), rgba(8, 32, 38, 0.7) 40%, rgba(8, 32, 38, 0) 75%); }
+.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.7) 40%, rgba(0, 0, 0, 0) 75%); }
 .intro__question, .intro__ring, .intro__hint { display: none; }
 .intro__answer { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: calc(var(--header) + var(--s4)) var(--s2) var(--s8); }
 .intro__answer h1 { font-size: 2.75rem; max-width: 12ch; }
@@ -952,6 +953,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .hero--full { display: block; min-height: 0; text-align: center; }
 .hero--full h1 { max-width: none; margin-bottom: var(--s1); }
 .hero--full .lead { margin-inline: auto; }
+.hero--full .actions { justify-content: center; }
 .hero__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sun); margin: 0 0 var(--s1); }
 .hero__statement { font-size: 1.25rem; line-height: 1.35; font-weight: 500; max-width: 62ch; margin: 0 auto; }
 .hero__aims { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); font-size: 0.9375rem; line-height: 1.4; }
@@ -986,13 +988,12 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .hero__aims { grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin-top: var(--s2); }
 }
 
-/* Home opening on a computer: the photo fills the right two thirds and
-   fades out on the left, so the headline can sit at mid-height without
-   covering a face, and the people sit higher in the picture. */
+/* Home opening on a computer: the photo fills the screen (no blue panel,
+   Brook, 2 Dec 2026), shifted right so the people sit clear of the headline,
+   and a neutral dark shade on the left carries the text. */
 @media (min-width: 1000px) {
-  .intro__photo { background: var(--ocean); }
-  .intro__photo img { width: 66%; margin-left: 34%; object-position: 50% 75%; -webkit-mask-image: linear-gradient(to right, transparent, #000 24%); mask-image: linear-gradient(to right, transparent, #000 24%); }
-  .intro__scrim { background: linear-gradient(to right, rgba(8, 32, 38, 0.8), rgba(8, 32, 38, 0.45) 35%, rgba(8, 32, 38, 0) 60%); }
+  .intro__photo img { object-position: 50% 75%; }
+  .intro__scrim { background: linear-gradient(to right, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.6) 35%, rgba(0, 0, 0, 0) 60%); }
   .intro__stage { align-items: center; }
   .intro__answer, .js .intro .intro__answer { padding-top: var(--header); padding-bottom: 0; }
   .js .intro .intro__answer { bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
