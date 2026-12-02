@@ -69,6 +69,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `pillars` | `pillar_id` | The three areas of work. `slug` is used in URLs. |
 | `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
 | `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`, `school_report`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. `school_report` entries carry `students_enrolled` (latest report per project counts) and `tuition_paid` in SBD (every report adds up); the Education page shows both, with tuition converted to US dollars at the fixed `SBD_PER_USD` rate in `services/results.js`. Approved `story` entries with a `story_title` appear on `/success-stories`, which only the pillar pages link to. |
+| `donations` | `donation_id` | Gifts received: `received_on`, `amount_usd`, `source_type` (`individual`, `foundation`, `business`, `government`, `other`) and an optional `pillar_id` (empty means general support). No name or contact column, on purpose: givers stay in the CRM. Admins add rows on the admin Data Tables page; the public Accountability dashboard shows totals only. |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
@@ -232,7 +233,9 @@ The staff account and session tables enable PostgreSQL row level security withou
 - `.platform/nginx/conf.d/upload_size.conf` raises nginx's 1 MB body limit so photo and video uploads reach the app. `services/securityHeaders.js` allows the `MEDIA_BUCKET` address for images and video.
 
 ### Accountability page
-- `GET /accountability`. Spending shares, the annual report and governance documents are placeholders marked "To come". When the page editor exists, staff should be able to upload the PDFs and enter the shares.
+- `GET /accountability`. Three parts: where the money goes (the money-flow graphic and a live dashboard), annual reports, and governance documents.
+- The dashboard (`services/accountability.js`) reads the database on every visit: gifts from `donations` and APPROVED `field_entries` only. Filters are GET parameters (`year`, `area` = pillar slug); values not on offer are ignored. It shows totals only, never a single gift with a giver. Page styles are in `public/css/accountability.css`, loaded through the `pageCss` render option in `top.ejs`.
+- The annual report, registration certificate and trust deed are placeholders marked "To come" until SR&C supplies them.
 
 ### Donor update, receipts
 - Not started. Each gets its own route and views by the rules above.

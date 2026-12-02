@@ -37,6 +37,8 @@
   <% if (locals.adminPage) { %><link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>"><% } %>
   <%# The chatbot is on every public page; admin pages do not load it. %>
   <% if (!locals.adminPage) { %><link rel="stylesheet" href="/css/chatbot.css?v=<%= assetVersion %>"><% } %>
+  <%# One page's own styles, e.g. the Accountability dashboard, so other pages do not download them. %>
+  <% if (locals.pageCss) { %><link rel="stylesheet" href="/css/<%= pageCss %>.css?v=<%= assetVersion %>"><% } %>
   <%# Inside the page builder: outlines, placeholders and the drop line. %>
   <% if (locals.canvas) { %><link rel="stylesheet" href="/css/admin-canvas.css?v=<%= assetVersion %>"><% } %>
   <%# Marks the page as script-enabled before it paints, so scroll animations

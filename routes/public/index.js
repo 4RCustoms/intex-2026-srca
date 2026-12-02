@@ -2,6 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const db = require('../../db/knex');
 const results = require('../../services/results');
+const accountability = require('../../services/accountability');
 const form = require('../../services/inquiryForm');
 const email = require('../../services/email');
 const map = require('../../services/map');
@@ -248,12 +249,20 @@ router.get('/impact-map', async (req, res) => {
   });
 });
 
+// The dashboard filters are plain GET parameters, so a filtered view works
+// without scripts and can be bookmarked or shared.
 router.get('/accountability', async (req, res) => {
+  const [pillars, years] = await Promise.all([getPillars(), accountability.years()]);
+  const filters = accountability.readFilters(req.query, years, pillars);
   res.render('public/accountability', {
     crumbs: [{ name: 'Accountability', path: '/accountability' }],
     title: 'Accountability | Solomon Rise & Care Association',
-    description: 'How SR&C is registered and funded, how it reports and approves spending, and who governs it.',
-    pillars: await getPillars(), // the last step of the money graphic
+    description: 'Where gifts to SR&C go and what they achieve, from live figures, with annual reports and governance documents.',
+    pillars, // the last step of the money graphic, and the area filter
+    years,
+    filters,
+    stats: await accountability.dashboard(filters, pillars),
+    pageCss: 'accountability',
   });
 });
 
