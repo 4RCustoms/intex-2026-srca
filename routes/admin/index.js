@@ -7,6 +7,7 @@ const staffAuth = require('../../services/staffAuth'); // Centralize password, T
 const decoys = require('../../services/decoys'); // Record sign-in attempts with a honey staff account.
 const signInAudit = require('../../services/signInAudit'); // Log failed and new-browser sign-ins for admins.
 const sessionTimeout = require('../../services/sessionTimeout'); // Start the idle and maximum session clocks at sign-in.
+const reauth = require('../../services/reauth'); // Signing in counts as confirming the password for 10 minutes.
 const lockout = require('../../services/loginLockout'); // Lock one account after repeated failures, from any address.
 
 // Limit repeated sign-in failures per network address while keeping successful users out of the lockout count.
@@ -67,6 +68,7 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
     sessionTimeout.start(req.session);
+    reauth.markConfirmed(req.session);
     req.session.browser = signInAudit.browserLabel(req.get('user-agent')); // Why: Lets admins tell one person's sessions apart.
     await lockout.recordSuccess(staffUser); // Why: A successful sign-in clears the failure count.
     await signInAudit.checkDevice(req, res, staffUser); // Why: Log a sign-in from a browser this account has not used before.
@@ -90,6 +92,7 @@ router.post('/logout', staffAuth.requireRole('viewer'), (req, res, next) => { //
 router.use(require('./workspaces'));
 router.use('/admin/data', require('./data'));
 router.use('/admin/contacts', require('./contacts')); // People who have written to SRCA, one row each.
+router.use('/admin/confirm-password', require('./confirmPassword')); // Why: Password check before sensitive actions.
 router.use('/admin/sessions', require('./sessions')); // Why: Admins see who is signed in and can sign a person out everywhere.
 router.use('/admin/sign-ins', require('./signins')); // Why: Admins review failed and new-browser sign-ins.
 

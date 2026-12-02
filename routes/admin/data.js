@@ -3,6 +3,7 @@
 // data_changes in the same transaction as the change itself, so there is never
 // a change without a log line or a log line without a change.
 const express = require('express');
+const reauth = require('../../services/reauth'); // Why: Ask for the password again before a delete.
 const crypto = require('node:crypto');
 const db = require('../../db/knex');
 const { requireRole } = require('../../services/staffAuth');
@@ -225,7 +226,7 @@ async function confirmPage(res, found, error = '') {
   });
 }
 
-router.get('/delete', requireRole('admin'), async (req, res, next) => {
+router.get('/delete', requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => {
   try {
     const found = await loadForDelete(req, res);
     if (found) await confirmPage(res, found);
@@ -234,7 +235,7 @@ router.get('/delete', requireRole('admin'), async (req, res, next) => {
   }
 });
 
-router.post('/delete', requireRole('admin'), async (req, res, next) => {
+router.post('/delete', requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => {
   let found;
   try {
     found = await loadForDelete(req, res);

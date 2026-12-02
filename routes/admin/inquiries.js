@@ -3,6 +3,7 @@ const express = require('express'); // Reuse the app's existing router and reque
 const db = require('../../db/knex'); // Read and write inquiry details through Knex parameters.
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
+const reauth = require('../../services/reauth'); // Why: Ask for the password again before the CSV export.
 const { sendOwnerNotice, deliver } = require('../../services/email');
 const replyDraft = require('../../services/replyDraft'); // Why: AI first drafts that staff edit before sending. // Why: Email a newly assigned owner.
 const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
@@ -63,7 +64,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
 }); // Finish registering the CRM list route.
 
 // Why: Export the current filtered CRM records only for administrators and record each export.
-router.get('/export.csv', requireRole('admin'), async (req, res, next) => { // Why: Restrict contact data export to the highest staff role.
+router.get('/export.csv', requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => { // Why: Restrict contact data export to the highest staff role.
   try { // Why: Build the file and audit event before sending a success response.
     const filters = validatedFilters(req.query); // Why: Apply only supported filter values to exported records.
     if (req.query.overdue === '1') filters.overdueIds = await overdueIds(); // Export exactly what the filtered list shows.

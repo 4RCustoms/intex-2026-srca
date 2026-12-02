@@ -6,6 +6,7 @@ const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const sessionTimeout = require('../../services/sessionTimeout');
+const reauth = require('../../services/reauth'); // Why: Ask for the password again before ending someone's sessions.
 
 const router = express.Router();
 
@@ -37,7 +38,7 @@ router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
   }
 });
 
-router.post('/:staffUserId/end', staffAuth.requireRole('admin'), async (req, res, next) => {
+router.post('/:staffUserId/end', staffAuth.requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => {
   const staffUserId = /^\d+$/.test(req.params.staffUserId) ? Number(req.params.staffUserId) : null;
   if (!staffUserId) return res.redirect('/admin/sessions');
   try {
