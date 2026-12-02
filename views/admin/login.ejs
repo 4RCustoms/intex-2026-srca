@@ -12,6 +12,7 @@
   <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
   <%# Why: Submit all factors to the same-origin POST route over HTTPS in production. %>
   <form class="admin-form" action="/login" method="post" autocomplete="on">
+    <% if (locals.loginNext) { %><input type="hidden" name="next" value="<%= loginNext %>"><% } %>
     <%# Why: Associate a visible label with the sign-in name for assistive technology. %>
     <label for="email">Staff email</label>
     <%# Why: Offer an email keyboard while leaving final validation on the server. %>

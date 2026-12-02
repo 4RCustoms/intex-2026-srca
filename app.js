@@ -114,6 +114,7 @@ app.use(require('./routes/public/decoys'));
 // Why: Refuse staff form posts that did not come from our own pages (see
 // services/csrf.js). Placed after the template values so its refusal page renders.
 app.use(require('./services/csrf'));
+app.use('/', require('./routes/field')); // Offline field app at /field/ and its API.
 app.use('/', require('./routes/admin')); // Register staff routes before public fallbacks so login and admin paths resolve.
 app.use('/', require('./routes/public'));
 

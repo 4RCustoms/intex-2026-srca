@@ -155,15 +155,15 @@ The staff account and session tables enable PostgreSQL row level security withou
 - If the AI service is down, the inquiry is saved as normal with no suggestion.
 
 ### Field app
-- Mount at `/field`. Service worker goes at `public/sw.js`.
-- Sync endpoint: `POST /field/api/entries`, JSON, inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`. That is what makes a retried sync safe.
-- New entries are always `review_status = 'pending'`.
-- Still to add by migration: photos table with consent fields, `recorded_by` user, and a version column for the conflict screen.
-- `app.js` limits form bodies to 20 kb. Photo uploads need their own route with a file-upload parser and a larger limit.
+- Built. Full detail in `docs/FIELD_APP.md`.
+- Lives at `/field/` (`routes/field/index.js`). The service worker is served at `/field/sw.js` from `views/field/sw.js`, not `public/sw.js`, so it only controls the field app and never caches public pages.
+- `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body, stored in `field_photos`.
+- New entries are always `review_status = 'pending'` and carry `recorded_by` and `recorded_at`.
+- Still to add: a version column and the conflict screen, once sent reports can be edited.
 
 ### Review queue
-- Lives in admin. Approving sets `field_entries.review_status = 'approved'`.
-- That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
+- Built at `/admin/review` (`routes/admin/review.js`). Viewers can look; editors and admins approve, reject or move back to review.
+- Approving sets `field_entries.review_status = 'approved'`. That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
 - **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
 
 ### Story and photo consent
