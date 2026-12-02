@@ -119,7 +119,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Admin shell (staff area layout)
 - Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
-- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. Admins see Staff Accounts; editors and viewers do not.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts and Media** (viewers read-only), plus My account and page previews; every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
 - `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
 - **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
 - Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
