@@ -348,6 +348,8 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .map svg[hidden] { display: none; }
 .map__marker { fill: var(--teal); stroke: var(--white); stroke-width: 3; }
 .map__hit { fill: transparent; }
+/* Markers shrink back as the map zooms in (site.js), around their own centre. */
+.map svg [data-place] { transform-box: fill-box; transform-origin: center; }
 .map__marker--business { fill: var(--ocean); }
 .map a:hover .map__marker, .map a:focus-visible .map__marker, .map a.is-selected .map__marker { stroke: var(--sun); stroke-width: 5; }
 .map a:focus-visible { outline: none; }

@@ -432,6 +432,86 @@ if (placePanel) {
   if (fromLink && fromLink.classList.contains('place-bio')) selectPlace(fromLink.id);
 }
 
+// ---------- Impact map: zoom to the chosen place ----------
+// Choosing a place, in the list or on the map, zooms the map in on it; closing
+// the place zooms back out (Brook, 2 Dec 2026). On a computer the cards float
+// over the map, so the place is centred in the open space between them.
+const mapFigure = document.querySelector('[data-impact] .map');
+const mapOpenCentre = () => {
+  const box = mapFigure.getBoundingClientRect();
+  let left = box.left;
+  let right = box.right;
+  let bottom = box.bottom;
+  if (!stackedMap.matches) {
+    const side = document.querySelector('.impact__side');
+    const panel = document.querySelector('.place-panel.has-place');
+    if (side) left = side.getBoundingClientRect().right;
+    if (panel) right = panel.getBoundingClientRect().left;
+    // The footer wave covers the bottom of the full-screen map.
+    bottom -= parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wave')) || 0;
+  }
+  return { x: (left + right) / 2, y: (box.top + bottom) / 2 };
+};
+// Same width as the CSS that stacks the map, list and details on phones.
+const stackedMap = window.matchMedia('(max-width: 959px)');
+
+const drawnMap = mapFigure && mapFigure.querySelector('svg');
+if (drawnMap) {
+  const ZOOM = 3.5;
+  const full = drawnMap.viewBox.baseVal;
+  const home = { x: full.x, y: full.y, w: full.width, h: full.height };
+  let view = { ...home };
+  let frame = 0;
+  const markers = [...drawnMap.querySelectorAll('[data-place]')];
+  const apply = (v) => {
+    view = v;
+    drawnMap.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+    // Markers keep their on-screen size as the map zooms, so they don't
+    // swell into big blobs over the islands.
+    const scale = v.w / home.w;
+    markers.forEach((a) => { a.style.transform = `scale(${scale})`; });
+  };
+  // The viewBox that puts map point (px, py) at the open centre, zoomed in.
+  const viewFor = (px, py) => {
+    const w = home.w / ZOOM;
+    const h = home.h / ZOOM;
+    const box = drawnMap.getBoundingClientRect();
+    const s = Math.min(box.width / w, box.height / h); // the drawing keeps its shape (meet)
+    const padX = (box.width - w * s) / 2;
+    const padY = (box.height - h * s) / 2;
+    const centre = mapOpenCentre();
+    return { x: px - (centre.x - box.left - padX) / s, y: py - (centre.y - box.top - padY) / s, w, h };
+  };
+  const animateTo = (target) => {
+    cancelAnimationFrame(frame);
+    if (!motionOK) { apply(target); return; }
+    const start = { ...view };
+    const began = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - began) / 700);
+      const e = 1 - Math.pow(1 - t, 3); // ease out
+      apply({
+        x: start.x + (target.x - start.x) * e,
+        y: start.y + (target.y - start.y) * e,
+        w: start.w + (target.w - start.w) * e,
+        h: start.h + (target.h - start.h) * e,
+      });
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
+  const zoomDrawn = (slug) => {
+    const hit = slug && drawnMap.querySelector(`[data-place="${slug}"] .map__hit`);
+    // A place off the drawing (such as Temotu) or no place at all: the whole map.
+    if (!hit) { animateTo(home); return; }
+    animateTo(viewFor(Number(hit.getAttribute('cx')), Number(hit.getAttribute('cy'))));
+  };
+  document.addEventListener('placeselect', (event) => zoomDrawn(event.detail));
+  // The open place may have been chosen from a shared link before this ran.
+  const open = document.querySelector('.place-bio.is-shown');
+  if (open) zoomDrawn(open.id);
+}
+
 // ---------- Impact map: key as a filter ----------
 // Pressing "Projects" or "Businesses" shows only that kind on the map and in
 // the list; pressing it again shows everything. A place that is open in the
@@ -521,9 +601,35 @@ if (gmapFigure && gmapData) {
       marker.setIcon({ ...icon, strokeColor: on ? '#EBAA3A' : '#FFFFFF', strokeWeight: on ? 4 : 2 });
       marker.setZIndex(on ? 10 : 1);
     });
-    document.addEventListener('placeselect', (event) => highlight(event.detail));
+    // Zoom in on the chosen place, one zoom level at a time so Google
+    // animates it, then nudge it into the open space between the cards.
+    // Closing the place zooms back out to show every place.
+    const PLACE_ZOOM = 11;
+    let zoomTimer = 0;
+    const zoomGoogle = (slug) => {
+      clearTimeout(zoomTimer);
+      const marker = slug && markers[slug];
+      if (!marker) { if (places.length > 1) gmap.fitBounds(bounds, 40); return; }
+      const centreOnPlace = () => {
+        gmap.panTo(marker.getPosition());
+        const box = holder.getBoundingClientRect();
+        const open = mapOpenCentre();
+        gmap.panBy(box.left + box.width / 2 - open.x, box.top + box.height / 2 - open.y);
+      };
+      if (!motionOK) { gmap.setZoom(PLACE_ZOOM); centreOnPlace(); return; }
+      centreOnPlace();
+      const stepZoom = () => {
+        const zoom = gmap.getZoom();
+        if (zoom === PLACE_ZOOM) { centreOnPlace(); return; }
+        gmap.setZoom(zoom + Math.sign(PLACE_ZOOM - zoom));
+        zoomTimer = setTimeout(stepZoom, 160);
+      };
+      zoomTimer = setTimeout(stepZoom, 300);
+    };
+    document.addEventListener('placeselect', (event) => { highlight(event.detail); zoomGoogle(event.detail); });
     highlight(document.querySelector('.place-bio.is-shown')?.id);
     if (places.length > 1) gmap.fitBounds(bounds, 40);
+    if (document.querySelector('.place-bio.is-shown')) zoomGoogle(document.querySelector('.place-bio.is-shown').id);
     // The key's filter hides markers too, and the map zooms to what is left.
     document.addEventListener('placefilter', (event) => {
       const shown = new google.maps.LatLngBounds();
