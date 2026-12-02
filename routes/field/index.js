@@ -84,7 +84,7 @@ router.post('/field/login', loginLimit, async (req, res, next) => {
   }
 });
 
-// Ends this phone's field sign-in. The page wipes its saved reports itself.
+// Ends this phone's field sign-in. Saved reports stay on the phone.
 router.post('/field/api/logout', async (req, res, next) => {
   try {
     await fieldSessions.revoke(req);
