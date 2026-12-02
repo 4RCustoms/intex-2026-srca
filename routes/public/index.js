@@ -13,6 +13,30 @@ const publicChatbot = require('../../services/publicChatbot');
 
 const router = express.Router();
 
+// When the public page templates and styles last changed, read once at start-up
+// from the deployed files' dates (used for the sitemap's lastmod).
+const TEMPLATES_CHANGED = (() => {
+  const fs = require('fs');
+  const path = require('path');
+  const root = path.join(__dirname, '..', '..');
+  let newest = 0;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else newest = Math.max(newest, fs.statSync(full).mtimeMs);
+    }
+  };
+  try {
+    ['views/public', 'views/partials'].forEach((d) => walk(path.join(root, d)));
+    walk(path.join(root, 'public/css'));
+  } catch (error) {
+    return null;
+  }
+  // Never later than today, in case a file carries a future date.
+  return newest ? new Date(Math.min(newest, Date.now())) : null;
+})();
+
 const getPillars = () => db('pillars').orderBy('sort_order');
 
 // Which headline figures each pillar page shows. Jobs and businesses mean
@@ -413,10 +437,13 @@ router.get('/sitemap.xml', async (req, res) => {
     '/privacy',
     '/blog',
   ];
-  // lastmod tells crawlers when to come back. Public numbers change whenever
-  // a field entry is approved, so the newest approval date is used.
+  // lastmod tells crawlers when to come back. A page changes when its
+  // numbers change (a field entry is approved) or when the site's templates
+  // or styles change in a deploy, so the later of the two is used. Before,
+  // only the approval date counted, and a redesign looked like "no change".
   const latest = await db('field_entries').where('review_status', 'approved').max({ d: 'entry_date' }).first();
-  const lastmod = latest.d ? new Date(latest.d).toISOString().slice(0, 10) : null;
+  const dates = [latest.d && new Date(latest.d), TEMPLATES_CHANGED].filter(Boolean);
+  const lastmod = dates.length ? new Date(Math.max(...dates)).toISOString().slice(0, 10) : null;
   const urls = paths
     .map((p) => `  <url><loc>${res.locals.siteUrl}${p}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`)
     // Pages and posts from the editor: published and not hidden from search.
