@@ -52,7 +52,7 @@ Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/202
 - **Stack is what IS 403 taught:** Node, Express, EJS, Knex, PostgreSQL. No React, Next.js or Tailwind, so every team member can explain every part.
 - **No WordPress.** The classes require PostgreSQL and our own code. Staff edit pages through a draft/publish editor in admin instead. WordPress stays in the build-vs-buy comparison for the presentation.
 - **Hosting:** AWS Elastic Beanstalk, load balanced across two Availability Zones, PostgreSQL on RDS, credentials from Secrets Manager, HTTPS with HTTP redirect, VPC outside 10.10.0.0/16.
-- **Short name is "SRCA".** The team first chose "SR&C"; SRCA's own company profile and letterhead use "SRCA", so the site follows the client. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
+- **Short name on the site is "SR&C"** (Brook, 2 Dec 2026). SRCA's company profile and letterhead use "SRCA", which stays in code names, routes and the repo; visitor- and staff-facing text says SR&C. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
 - **Public chatbot:** Gemini Developer API free tier for answers from public site facts; visitor questions go to Google, are not stored by SRCA, and may be used by Google to improve its products. Giving stays person to person through the inquiry form.
 - **Running cost target:** under $200 a month.
 - **Search goal:** the site shows up on Google for "Solomon Rise and Care Association" by Friday. Bing is the fallback.

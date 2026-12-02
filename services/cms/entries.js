@@ -34,7 +34,7 @@ async function slugProblem(type, slug, ignoreId = 0) {
   if (!slug) return 'Enter an address, using letters, numbers and hyphens.';
   if (!SLUG_PATTERN.test(slug)) return 'The address can only use lowercase letters, numbers and hyphens.';
   const reserved = type === 'page' ? RESERVED_PAGE_SLUGS : RESERVED_POST_SLUGS;
-  if (reserved.has(slug)) return `"${slug}" is already used by the SRCA site. Choose a different address.`;
+  if (reserved.has(slug)) return `"${slug}" is already used by the SR&C site. Choose a different address.`;
   const clash = await db('cms_entries').where({ type, slug }).whereNot({ entry_id: ignoreId }).first('entry_id');
   if (clash) return `Another ${type === 'page' ? 'page' : 'post'} already uses the address "${slug}". Choose a different one.`;
   // An address another entry is still showing publicly is taken too, even if its draft moved on.
@@ -164,7 +164,7 @@ async function saveDraft(id, fields, staffId) {
   const slug = rawSlug === null ? entry.slug : slugify(rawSlug);
   // Check the typed text too: "sitemap.xml" would otherwise be tidied into the harmless "sitemap-xml".
   const typedReserved = entry.type === 'page' && rawSlug !== null && RESERVED_PAGE_SLUGS.has(rawSlug);
-  const slugError = typedReserved ? `"${rawSlug}" is already used by the SRCA site. Choose a different address.`
+  const slugError = typedReserved ? `"${rawSlug}" is already used by the SR&C site. Choose a different address.`
     : slug === entry.slug && !RESERVED_PAGE_SLUGS.has(slug) ? null : await slugProblem(entry.type, slug, entry.entry_id);
   if (slugError) errors.push({ field: 'slug', message: slugError });
 

@@ -29,7 +29,7 @@ router.get('/login', (req, res) => { // Let logged-in staff return to the admin 
   res.set('Cache-Control', 'no-store'); // Keep the login response out of shared browser and proxy caches.
   // Why: A honey cookie that grants nothing; a changed value is recorded (services/decoys.js).
   res.cookie(decoys.HONEY_COOKIE.name, decoys.HONEY_COOKIE.value, { sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8 * 60 * 60 * 1000 });
-  res.render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: null, values: { email: '' } }); // Render only a generic, empty login form.
+  res.render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: null, values: { email: '' } }); // Render only a generic, empty login form.
 }); // Finish the no-store sign-in form route.
 
 // Verify email, password and authenticator code before generating a staff session.
@@ -47,10 +47,10 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     // usual message, without checking the password, and record it for admins.
     if (req.body.website) {
       await decoys.record(decoys.LOGIN_TRAP_EVENT, 'POST').catch(() => console.error('Decoy event could not be saved'));
-      return res.status(401).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } });
+      return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } });
     }
     if (decoys.isHoneyAccount(email)) await decoys.record(decoys.HONEY_ACCOUNT_EVENT, 'POST').catch(() => console.error('Decoy event could not be saved'));
-    if (email.length > 254 || password.length > 1024) return res.status(400).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Enter your staff email, password and authenticator code.', values: { email: email.slice(0, 254) } }); // Bound submitted input before database and crypto work.
+    if (email.length > 254 || password.length > 1024) return res.status(400).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Enter your staff email, password and authenticator code.', values: { email: email.slice(0, 254) } }); // Bound submitted input before database and crypto work.
     const staffUser = email ? await db('staff_users').where({ email }).first() : null; // Look up the staff identity without exposing whether it exists.
     const passwordMatches = staffUser ? await staffAuth.verifyPassword(password, staffUser.password_hash) : await staffAuth.hashPassword(randomBytes(32).toString('hex')).then(() => false); // Spend comparable password-hash work for unknown emails.
     let matchedCounter = null; // Default to denying MFA when a secret cannot be read.
@@ -61,9 +61,9 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
       matchedCounter = null; // Do not reveal whether the MFA secret could be decrypted.
     } // Finish handling decryption or malformed-code failures uniformly.
     const authenticated = Boolean(!decoys.isHoneyAccount(email) && staffUser && staffUser.is_active && staffUser.totp_enabled && passwordMatches && matchedCounter); // Require an active account, password and enrolled MFA factor.
-    if (!authenticated) return res.status(401).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Use one message for every failed factor.
+    if (!authenticated) return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Use one message for every failed factor.
     const consumedCodes = await db('staff_users').where({ staff_user_id: staffUser.staff_user_id, is_active: true, totp_enabled: true }).andWhere((query) => query.whereNull('last_totp_counter').orWhere('last_totp_counter', '<', matchedCounter)).update({ last_totp_counter: matchedCounter }); // Atomically reject authenticator codes already used for another login.
-    if (consumedCodes !== 1) return res.status(401).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Treat an already-used code like any other sign-in failure.
+    if (consumedCodes !== 1) return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Treat an already-used code like any other sign-in failure.
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
     await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve())); // Persist the authenticated session before redirecting.

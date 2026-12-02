@@ -3,7 +3,7 @@
   <p class="admin-eyebrow">Staff access</p>
   <% if (state === 'invalid') { %>
     <h1 id="setup-title">This link does not work</h1>
-    <p class="admin-lead">It may have been used already, be more than a day old, or have been replaced by a newer link. Ask an SRCA admin to send you a new one.</p>
+    <p class="admin-lead">It may have been used already, be more than a day old, or have been replaced by a newer link. Ask an SR&amp;C admin to send you a new one.</p>
     <p><a class="button" href="/login">Go to sign in</a></p>
   <% } else if (state === 'done') { %>
     <h1 id="setup-title">You're all set</h1>
@@ -13,10 +13,10 @@
     <h1 id="setup-title">Set up your account</h1>
     <p class="admin-lead">Hello <%= person.full_name %>. This sets the password and authenticator for <strong><%= person.email %></strong>.</p>
     <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
-    <h2>1. Add SRCA to an authenticator app</h2>
+    <h2>1. Add SR&amp;C to an authenticator app</h2>
     <p class="admin-help">Use Google Authenticator, Microsoft Authenticator or a password manager. Scan this code with the app. On the phone you are reading this on, tap the button instead. You can also type the setup key below.</p>
     <%# Why: The SVG is made by the qrcode package from our own otpauth address, not from anything the visitor sent. %>
-    <div class="staff-qr" role="img" aria-label="QR code for adding SRCA to an authenticator app"><%- qr %></div>
+    <div class="staff-qr" role="img" aria-label="QR code for adding SR&amp;C to an authenticator app"><%- qr %></div>
     <p><a class="button" href="<%= otpauth %>">Open in authenticator app</a></p>
     <p class="admin-help">Setup key (time-based):</p>
     <p class="staff-secret"><code><%= secret %></code></p>

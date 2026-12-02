@@ -27,7 +27,7 @@ const TYPE_WORD = { page: 'page', post: 'blog post' };
 async function renderLibrary(req, res, { status = 200, error = null, notice = null, values = {}, errorId = null } = {}) {
   res.set('Cache-Control', 'no-store');
   res.status(status).render('admin/media/index', {
-    title: 'Media library | SRCA staff',
+    title: 'Media library | SR&C staff',
     description: 'Photos for pages and blog posts.',
     noindex: true,
     photos: await media.listAll(),

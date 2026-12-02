@@ -1,9 +1,8 @@
 <%- include('../partials/top') %>
 <%
   // Line icons drawn here so the page needs no icon library (see .icon in
-  // site.css). seal matches the one on About.
+  // site.css).
   const icons = {
-    seal: '<circle cx="12" cy="9.5" r="6"/><path d="M9.6 9.6l1.7 1.7 3.2-3.3"/><path d="M8.5 14.4L7 21l5-2.5 5 2.5-1.5-6.6"/>',
     gift: '<path d="M4 11h16v10H4z"/><path d="M3 7h18v4H3z"/><path d="M12 7v14"/><path d="M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7zM12 7c1.5-3 5-3.5 5-1.5S14 7 12 7z"/>',
     report: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17v-3M12 17v-6M15 17v-4"/>',
     check: '<path d="M12 3l7.5 3v5.3c0 4.6-3.2 8.2-7.5 9.7-4.3-1.5-7.5-5.1-7.5-9.7V6z"/><path d="M8.7 12.2l2.3 2.3 4.4-4.6"/>',
@@ -11,24 +10,37 @@
   const icon = (key) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[key]}</svg>`;
 %>
 
-<%# The four facts SRCA has given about its money, as cards a reader can take
-    in at a glance, so the whole page fits about one laptop screen. %>
-<section class="section section--compact section--sky" aria-labelledby="acct-heading">
+<%# How money moves, in order: funders, SRCA, areas of work, then reports back.
+    Words only, no amounts or shares: SRCA has not published a breakdown. %>
+<section class="section section--compact section--sky acct-screen" aria-labelledby="acct-heading">
   <div class="wrap center">
     <p class="label">Accountability</p>
     <h1 id="acct-heading">Where the Money Goes</h1>
-    <p class="lead">SRCA is a non-profit. Every resource goes to humanitarian and educational support.</p>
-    <ul class="creds creds--rows">
-      <li><span class="creds__icon"><%- icon('seal') %></span><h2>Registered Charitable Trust</h2><p><%= org.registration %></p></li>
-      <li><span class="creds__icon"><%- icon('gift') %></span><h2>Funded by Orchard Charities</h2><p>The main funder to date. SRCA plans to add donors and earn its own revenue.</p></li>
-      <li><span class="creds__icon"><%- icon('report') %></span><h2>Monthly Reports</h2><p>Cash-based accounts, sent to donors and authorities each month</p></li>
-      <li><span class="creds__icon"><%- icon('check') %></span><h2>Spending Approved</h2><p>All spending is reviewed and approved</p></li>
-    </ul>
-    <%# The people behind the reports: every page has at least one photo. %>
-    <figure class="shot shot--wide shot--labelled acct__photo">
-      <%- include('../partials/img', { name: 'office-team', sizes: '(min-width: 1160px) 1080px, 100vw' }) %>
-      <figcaption>SRCA's team in Honiara</figcaption>
-    </figure>
+    <p class="lead">SR&amp;C is a non-profit. Every resource goes to humanitarian and educational support.</p>
+    <ol class="flow">
+      <li class="flow__step">
+        <span class="creds__icon"><%- icon('gift') %></span>
+        <h2>Funders Give</h2>
+        <p><strong>Orchard Charities</strong> is the main funder to date.</p>
+        <p class="flow__planned">Planned: more donors and SR&amp;C's own revenue</p>
+      </li>
+      <li class="flow__step flow__step--srca">
+        <span class="creds__icon"><%- icon('check') %></span>
+        <h2>SR&amp;C Reviews</h2>
+        <p>All spending is reviewed and approved.</p>
+        <p>Registered charitable trust, <%= org.registration %></p>
+      </li>
+      <li class="flow__step flow__step--work">
+        <h2>Work Gets Done</h2>
+        <ul>
+          <% pillars.forEach((pillar) => { %><li><a href="/our-work/<%= pillar.slug %>"><%= titleCase(pillar.name) %></a></li><% }) %>
+        </ul>
+      </li>
+      <li class="flow__back">
+        <span class="creds__icon"><%- icon('report') %></span>
+        <div><h2>Monthly Reports Go Back</h2><p>Cash-based accounts, sent to donors and authorities each month</p></div>
+      </li>
+    </ol>
   </div>
 </section>
 
@@ -38,11 +50,16 @@
       <h2>Businesses That Pay Their Own Way</h2>
       <p>Each business reports its revenue and costs monthly. Once it covers its costs, gifts go to new work.</p>
       <a class="arrow" href="/businesses">See each business's progress</a>
+      <%# The people behind the reports: every page has at least one photo. %>
+      <figure class="shot shot--wide shot--labelled acct__photo">
+        <%- include('../partials/img', { name: 'office-team', sizes: '(min-width: 768px) 50vw, 100vw' }) %>
+        <figcaption>SR&amp;C's team in Honiara</figcaption>
+      </figure>
     </div>
     <div>
       <h2>Governance</h2>
       <ul class="rows">
-        <li><h3><a href="/about#board">Board and Leadership</a></h3><p>Who governs SRCA and their roles</p></li>
+        <li><h3><a href="/about#board">Board and Leadership</a></h3><p>Who governs SR&amp;C and their roles</p></li>
         <li><h3><a href="/privacy">Privacy</a></h3><p>What this site collects and how it is used</p></li>
       </ul>
     </div>
@@ -51,7 +68,7 @@
 
 <section class="section section--compact section--ocean" aria-labelledby="ask-heading">
   <div class="wrap center">
-    <h2 id="ask-heading">Ask About SRCA's Finances</h2>
+    <h2 id="ask-heading">Ask About SR&amp;C's Finances</h2>
     <p class="lead">Funders can request accounts or other documents.</p>
     <div class="actions"><a class="button" href="/contact?type=funder">Send an Inquiry</a></div>
   </div>

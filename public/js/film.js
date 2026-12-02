@@ -20,12 +20,27 @@
     return !slow && big ? frame.dataset.large : frame.dataset.small;
   }
 
+  const controls = frame.parentElement.querySelector('.film-band__controls');
+  const pause = controls.querySelector('[data-film-pause]');
+  const mute = controls.querySelector('[data-film-mute]');
+
   button.addEventListener('click', () => {
     video.src = pickSource();
     video.hidden = false;
     video.controls = true;
     button.hidden = true;
+    controls.hidden = false;
     video.play().catch(() => {}); // the controls stay if a browser blocks autoplay
     video.focus();
   });
+
+  // The labels follow the video, so they stay right when someone uses the
+  // browser's own controls instead.
+  const label = () => {
+    pause.textContent = video.paused ? 'Play' : 'Pause';
+    mute.textContent = video.muted ? 'Unmute' : 'Mute';
+  };
+  ['play', 'pause', 'volumechange'].forEach((type) => video.addEventListener(type, label));
+  pause.addEventListener('click', () => (video.paused ? video.play().catch(() => {}) : video.pause()));
+  mute.addEventListener('click', () => { video.muted = !video.muted; });
 })();

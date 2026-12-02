@@ -101,6 +101,14 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Giving remains person to person through the inquiry form. When a visitor asks about donations or giving, the guide may gently point to `/contact?type=donor`; it must not claim online checkout, tax treatment, or an unverified donation method.
 - If Gemini is unavailable or unconfigured, the page remains usable and the widget shows a plain retry/contact message. No extra database table or migration is required.
 
+### Gemini key and data (checked 2 Dec)
+- **Where the key lives:** only in the server environment. On AWS it is a Beanstalk environment property (Configuration › Updates, monitoring and logging › Environment properties › `GEMINI_API_KEY`); locally it is in `.env`, which git ignores. It is read only by `services/publicChatbot.js` and `services/replyDraft.js` and sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`.
+- **Restrict the key in Google Cloud** (APIs & Services › Credentials › the key): API restrictions › "Generative Language API" only. Keep it on the free tier, or set a budget in Billing. If it ever leaks, delete it there, make a new one and update the Beanstalk property.
+- **What the homepage chat sends:** the visitor's question, up to six earlier turns of the same chat, and the public facts JSON (organization facts, pillar names and summaries, sample headline results). Questions with an email address or phone number are refused before anything is sent.
+- **What it never sends:** inquiries, contacts, notes, staff accounts, field entries or photos. Those tables are not read by `services/publicChatbot.js`.
+- **Checked by:** running the app with a fake key and a local stand-in for Gemini that records each request. The key appeared in no page, script, stylesheet or chat reply, only in the request header; the recorded request held the question and the public facts and none of the contact or staff emails in the database.
+- The AI draft reply on the inquiry page (`services/replyDraft.js`) uses the same key but sends different data: the visitor's message with emails and phone numbers removed, and their first name. Staff press "Draft with AI" for it; nothing is sent automatically.
+
 ## Where each feature connects
 
 ### Login, roles and MFA
@@ -261,6 +269,18 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
 | `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
 | `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |
+
+### Adding the Gemini key
+
+One key turns on both the homepage chatbot (`POST /api/public-chat`) and "Draft with AI" on inquiry pages. Megan hands the key over in person; it is never pasted into chat, an issue, a pull request or the repository.
+
+1. Keep it free: the key's Google project must have **no billing account** linked. Do not click "Set up billing" in AI Studio.
+2. In Secrets Manager (us-east-2), open `srca/app/secrets` and add the key `GEMINI_API_KEY` with the value. Leave `GEMINI_MODEL` unset; the code defaults to `gemini-3.8-flash`.
+3. In the Elastic Beanstalk console (us-east-2): Environments, the SRCA environment, Configuration, then Edit on the section with **Runtime environment variables**. Add `GEMINI_API_KEY` (Source: Plain text, same value) and Apply. The environment updates in a few minutes.
+4. Check: on the home page, open "Ask SRCA" and ask "How did SRCA begin?". A real answer means the key works. "The chat assistant is not set up yet" means the setting is missing; "unavailable right now" means Google rejected the key or the free limit was reached.
+5. Check as staff: open an inquiry and use "Draft with AI".
+
+Each teammate tests locally with their own free key in their own `.env`. Free-tier limits are per Google project, not per key.
 
 **Every pull request that reads a new setting says so** under a "Settings" line in its description, and says whether the app refuses to start without it.
 
