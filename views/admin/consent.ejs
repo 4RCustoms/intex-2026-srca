@@ -5,7 +5,7 @@
 <%# Why: Give permission records a clear page heading. %>
 <h1>Story and photo consent</h1>
 <%# Why: Explain that media stays hidden until permission is recorded. %>
-<p class="admin-lead">Only items with current consent appear on the public site. Withdrawing consent hides the item.</p>
+<p class="admin-lead">Photos SRCA supplied for the website are shown unless you withdraw them. Stories, and photos uploaded later, appear only once consent is recorded here.</p>
 <%# Why: Announce form results and validation feedback to assistive technology. %>
 <% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
 <%# Why: Separate the static image catalog from field stories. %>
@@ -14,7 +14,7 @@
 <h2 id="photo-consent-heading">Photos</h2>
 <%# Why: Keep each photo permission readable on a phone. %>
 <div class="consent-list">
-<% photos.forEach((photo) => { const active = photo.event && photo.event.event_type === 'consent'; %>
+<% photos.forEach((photo) => { const active = photo.event && photo.event.event_type === 'consent'; const shown = !photo.event || active; %>
 <%# Why: Associate each decision with a stable photo key and its catalog description. %>
 <article class="consent-card">
 <%# Why: Show the key staff can match to the image in the site catalog. %>
@@ -22,12 +22,12 @@
 <%# Why: Preserve the catalog's existing alt text as factual review context. %>
 <p><%= photo.alt %></p>
 <%# Why: Display the current state without relying on color alone. %>
-<p class="consent-status"><strong>Status:</strong> <%= active ? 'Consent recorded' : photo.event ? 'Withdrawn' : 'Not recorded; hidden from public pages' %></p>
-<% if (active) { %>
+<p class="consent-status"><strong>Status:</strong> <%= active ? 'Shown; consent recorded' : photo.event ? 'Withdrawn; hidden from public pages' : 'Shown; supplied by SRCA for the website' %></p>
+<% if (shown) { %>
 <%# Why: Allow editors to withdraw while viewers can still review the evidence. %>
 <% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
 <%# Why: Show who and when for the latest permission decision. %>
-<p>Permission from <%= photo.event.consent_given_by %>, recorded <%= formatDate(photo.event.consent_recorded_at) %><% if (photo.event.includes_children) { %>; guardian <%= photo.event.guardian_name %>, recorded <%= formatDate(photo.event.guardian_consent_recorded_at) %><% } %>.</p>
+<% if (active) { %><p>Permission from <%= photo.event.consent_given_by %>, recorded <%= formatDate(photo.event.consent_recorded_at) %><% if (photo.event.includes_children) { %>; guardian <%= photo.event.guardian_name %>, recorded <%= formatDate(photo.event.guardian_consent_recorded_at) %><% } %>.</p><% } %>
 <% } else if (user.role === 'editor' || user.role === 'admin') { %>
 <%# Why: Require documented consent before the catalog image appears publicly. %>
 <form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/consent"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
