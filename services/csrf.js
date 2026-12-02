@@ -15,13 +15,25 @@ function matches(expected, submitted) {
   return timingSafeEqual(Buffer.from(submitted), Buffer.from(expected));
 }
 
-module.exports = function csrf(req, res, next) {
+// A file upload arrives as multipart/form-data, which is not read until the
+// upload handler runs, so the token is not visible here yet. Those routes are
+// listed below and must call csrf.verify(req) themselves right after reading
+// the form.
+const CHECKED_BY_ROUTE = new Set(['/admin/media/upload']);
+
+function verify(req) {
+  const submitted = (req.body && req.body._csrf) || req.get('X-CSRF-Token');
+  return Boolean(req.session && req.session.csrfToken) && matches(req.session.csrfToken, submitted);
+}
+
+function csrf(req, res, next) {
   // Why: Visitors without a staff session get no token and no session cookie.
   if (!req.session || !req.session.staffUserId) return next();
   // Why: One token per sign-in. Login replaces the session, so a new token follows.
   if (!req.session.csrfToken) req.session.csrfToken = randomBytes(32).toString('hex');
   res.locals.csrfToken = req.session.csrfToken;
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || !isStaffPath(req.path)) return next();
+  if (CHECKED_BY_ROUTE.has(req.path) && req.is('multipart/form-data')) return next();
   // Why: Forms send the token as a hidden field; the Data Tables script sends it as a header.
   const submitted = (req.body && req.body._csrf) || req.get('X-CSRF-Token');
   if (matches(req.session.csrfToken, submitted)) return next();
@@ -32,4 +44,7 @@ module.exports = function csrf(req, res, next) {
     heading: 'Action not accepted',
     body: 'This form was out of date or came from another site. Go back, reload the page and try again.',
   });
-};
+}
+
+module.exports = csrf;
+module.exports.verify = verify;

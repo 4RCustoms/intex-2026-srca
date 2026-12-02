@@ -14,6 +14,9 @@ const MAPS = process.env.GOOGLE_MAPS_API_KEY
 
 const production = process.env.NODE_ENV === 'production';
 
+// Why: The home page film and its poster are hosted in S3 (services/film.js).
+const FILM = require('./film').ORIGIN;
+
 const CSP = [
   "default-src 'self'",
   `script-src 'self' ${INLINE_JS_HASH}${MAPS.script}`,
@@ -22,7 +25,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   // Why: blob: is used by the share buttons, which build an image in the browser.
-  `img-src 'self' data: blob:${MAPS.img}`,
+  `img-src 'self' data: blob: ${FILM}${MAPS.img}`,
+  `media-src 'self' ${FILM}`,
   `connect-src 'self'${MAPS.connect}`,
   "object-src 'none'",
   "base-uri 'self'",

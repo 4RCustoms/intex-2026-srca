@@ -1,0 +1,241 @@
+<!doctype html>
+<%# The page builder. Its own full-screen layout (not the staff sidebar), so
+    the page being built gets the room: elements on the left, the real page
+    in the middle, Preview and Publish in the top bar.
+    Script: public/js/admin-builder.js. Styles: public/css/admin-builder.css. %>
+<% const isPost = kind.type === 'post'; const base = `${kind.base}/${entry.entry_id}`; %>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Edit: <%= entry.title %> | SR&amp;C staff</title>
+  <link rel="icon" href="/img/brand/icon-64.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap">
+  <link rel="stylesheet" href="/css/admin-builder.css?v=<%= assetVersion %>">
+</head>
+<body class="pb<%= readOnly ? ' pb--readonly' : '' %>">
+<%# Everything the script needs, as data. "<" is escaped so text from the database cannot close the tag. %>
+<script type="application/json" id="pb-data"><%- JSON.stringify({
+  blockTypes,
+  blocks: entry.draft_blocks,
+  readOnly,
+  isPost,
+  status: entry.status,
+  hadPublished: Boolean(entry.published_at),
+  unpublishedChanges: Boolean(entry.unpublished_changes),
+  saveUrl: `${base}/save`,
+  canvasUrl: `${base}/canvas`,
+  previewUrl: `/admin/preview/${entry.entry_id}`,
+  csrf: csrfToken,
+  siteName: 'Solomon Rise & Care Association',
+  livePrefix: isPost ? '/blog/' : '/',
+  notice,
+}).replace(/</g, '\\u003c') %></script>
+
+<header class="pb-top">
+  <div class="pb-top__left">
+    <a class="pb-back" href="<%= kind.base %>" title="Back to all <%= kind.Many.toLowerCase() %>"><span aria-hidden="true">&larr;</span> <%= kind.Many %></a>
+    <span class="pb-name" id="pb-name"><%= entry.title %></span>
+    <span class="pb-badge pb-badge--<%= entry.status %>" id="pb-status"><%= entry.status === 'published' ? 'Published' : 'Draft' %></span>
+    <span class="pb-badge pb-badge--changes" id="pb-changes"<% if (!entry.unpublished_changes) { %> hidden<% } %>>Changes not published</span>
+  </div>
+
+  <div class="pb-top__mid">
+    <div class="pb-seg" role="group" aria-label="Design or preview">
+      <button type="button" id="pb-mode-design" aria-pressed="true">Design</button>
+      <button type="button" id="pb-mode-preview" aria-pressed="false">Preview</button>
+    </div>
+    <div class="pb-seg" role="group" aria-label="Screen size">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="Desktop" title="Desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="Tablet" title="Tablet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
+      <button type="button" data-device="phone" aria-pressed="false" aria-label="Phone" title="Phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
+    </div>
+  </div>
+
+  <div class="pb-top__right">
+    <span class="pb-saved" id="pb-saved" role="status" aria-live="polite"></span>
+    <% if (!readOnly) { %>
+    <button type="button" class="pb-icon" id="pb-undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    <button type="button" class="pb-icon" id="pb-redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+    <button type="button" class="pb-btn" id="pb-save">Save</button>
+    <button type="button" class="pb-btn pb-btn--primary" id="pb-publish"><%= entry.status === 'published' ? 'Publish changes' : 'Publish' %></button>
+    <% } %>
+    <div class="pb-more">
+      <button type="button" class="pb-icon" id="pb-more-btn" aria-label="More actions" aria-expanded="false" aria-controls="pb-more-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+      <div class="pb-more__menu" id="pb-more-menu" hidden>
+        <button type="button" id="pb-open-preview">Open preview in a new tab</button>
+        <% if (entry.status === 'published') { %><a href="<%= kind.live(entry.slug) %>" target="_blank" rel="noopener">View the live <%= kind.one %></a><% } %>
+        <a href="<%= base %>/classic">Use the classic editor</a>
+        <% if (!readOnly && entry.status === 'published') { %>
+        <form method="post" action="<%= base %>/unpublish" data-confirm="Unpublish this <%= kind.one %>? Visitors will no longer see it. Your draft is kept."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit">Unpublish</button></form>
+        <% } %>
+        <% if (!readOnly) { %><a class="pb-danger" href="<%= base %>/delete">Delete this <%= kind.one %></a><% } %>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="pb-body">
+  <aside class="pb-side" id="pb-side" aria-label="Page builder panel">
+    <%# View 1: tabs. %>
+    <div class="pb-panel" id="pb-panel-main">
+      <div class="pb-tabs" role="tablist" aria-label="Builder panels">
+        <button type="button" role="tab" id="tab-elements" aria-controls="pane-elements" aria-selected="true">Elements</button>
+        <button type="button" role="tab" id="tab-layers" aria-controls="pane-layers" aria-selected="false" tabindex="-1">Layers</button>
+        <button type="button" role="tab" id="tab-page" aria-controls="pane-page" aria-selected="false" tabindex="-1">Page</button>
+      </div>
+
+      <div class="pb-pane" id="pane-elements" role="tabpanel" aria-labelledby="tab-elements">
+        <% if (readOnly) { %>
+          <p class="pb-help">You can look at this <%= kind.one %> but not change it. Ask an editor if something needs to change.</p>
+        <% } else { %>
+          <p class="pb-help">Drag an element onto the page, or click it to add it below the selected one.</p>
+          <label class="pb-sr" for="pb-search">Search elements</label>
+          <input class="pb-search" id="pb-search" type="search" placeholder="Search elements" autocomplete="off">
+          <div id="pb-palette"></div>
+        <% } %>
+      </div>
+
+      <div class="pb-pane" id="pane-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
+        <p class="pb-help">Everything on the page, top to bottom. Select one to change it, or use the arrows to move it.</p>
+        <ol class="pb-layers" id="pb-layers"></ol>
+      </div>
+
+      <div class="pb-pane" id="pane-page" role="tabpanel" aria-labelledby="tab-page" hidden>
+        <form id="pb-page-form" novalidate>
+          <div class="pb-field">
+            <label for="f-title">Title</label>
+            <input id="f-title" name="title" maxlength="160" required value="<%= entry.title %>"<% if (readOnly) { %> disabled<% } %>>
+            <p class="pb-field-error" data-error-for="title" hidden></p>
+          </div>
+          <div class="pb-field">
+            <label for="f-slug">Address</label>
+            <div class="pb-slug"><span><%= isPost ? '/blog/' : '/' %></span><input id="f-slug" name="slug" maxlength="120" value="<%= entry.slug %>" autocomplete="off"<% if (readOnly) { %> disabled<% } %>></div>
+            <p class="pb-help">Lowercase letters, numbers and hyphens.</p>
+            <p class="pb-field-error" data-error-for="slug" hidden></p>
+          </div>
+
+          <h3 class="pb-h3">Search and sharing</h3>
+          <div class="pb-field">
+            <label for="f-seo-title">Title tag</label>
+            <input id="f-seo-title" name="seo_title" maxlength="70" value="<%= entry.seo_title || '' %>"<% if (readOnly) { %> disabled<% } %>>
+            <p class="pb-count" data-count-for="f-seo-title" data-limit="60"></p>
+            <p class="pb-help">The blue headline in Google. Leave empty to use the title.</p>
+            <p class="pb-field-error" data-error-for="seo_title" hidden></p>
+          </div>
+          <div class="pb-field">
+            <label for="f-meta">Meta description</label>
+            <textarea id="f-meta" name="meta_description" rows="3" maxlength="170"<% if (readOnly) { %> disabled<% } %>><%= entry.meta_description || '' %></textarea>
+            <p class="pb-count" data-count-for="f-meta" data-limit="160"></p>
+            <p class="pb-field-error" data-error-for="meta_description" hidden></p>
+          </div>
+          <div class="pb-google" aria-label="How this may look in Google">
+            <p class="pb-google__url" id="g-url"></p>
+            <p class="pb-google__title" id="g-title"></p>
+            <p class="pb-google__desc" id="g-desc"></p>
+          </div>
+          <div class="pb-field">
+            <span class="pb-label">Social image</span>
+            <div data-media-mount="social_media_id" data-value="<%= entry.social_media_id || '' %>" data-label="Photo shown when this is shared"></div>
+          </div>
+          <div class="pb-field pb-check">
+            <input type="checkbox" id="f-noindex" name="noindex"<% if (entry.noindex) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
+            <label for="f-noindex">Hide from search engines</label>
+          </div>
+
+          <% if (!isPost) { %>
+          <h3 class="pb-h3">Menus</h3>
+          <div class="pb-field pb-check">
+            <input type="checkbox" id="f-menu-header" data-flag="show_in_header"<% if (entry.show_in_header) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
+            <label for="f-menu-header">Show in the header menu (under "More")</label>
+          </div>
+          <div class="pb-field pb-check">
+            <input type="checkbox" id="f-menu-footer" data-flag="show_in_footer"<% if (entry.show_in_footer) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
+            <label for="f-menu-footer">Show in the footer links</label>
+          </div>
+          <p class="pb-help">The link uses the page title. It appears, or goes away, the next time you press Publish.</p>
+          <% } %>
+
+          <% if (isPost) { %>
+          <h3 class="pb-h3">Blog post</h3>
+          <div class="pb-field">
+            <label for="f-excerpt">Excerpt</label>
+            <textarea id="f-excerpt" name="excerpt" rows="3" maxlength="300"<% if (readOnly) { %> disabled<% } %>><%= entry.excerpt || '' %></textarea>
+            <p class="pb-help">A short summary shown in the blog list.</p>
+            <p class="pb-field-error" data-error-for="excerpt" hidden></p>
+          </div>
+          <div class="pb-field">
+            <span class="pb-label">Featured image</span>
+            <div data-media-mount="featured_media_id" data-value="<%= entry.featured_media_id || '' %>" data-label="Featured image"></div>
+          </div>
+          <fieldset class="pb-field pb-cats">
+            <legend>Categories</legend>
+            <% categories.forEach((c) => { %>
+              <label class="pb-check-row"><input type="checkbox" name="category_ids" value="<%= c.category_id %>"<% if (entry.category_ids.includes(c.category_id)) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>> <%= c.name %></label>
+            <% }) %>
+            <% if (!readOnly) { %>
+              <label for="f-new-cat">Add a new category</label>
+              <input id="f-new-cat" name="new_category" maxlength="80">
+            <% } %>
+          </fieldset>
+          <% } %>
+        </form>
+
+        <h3 class="pb-h3">Version history</h3>
+        <% if (!revisions.length) { %>
+          <p class="pb-help">No versions yet. One is saved each time you publish.</p>
+        <% } else { %>
+          <ul class="pb-versions">
+            <% revisions.slice().reverse().forEach((r) => { %>
+            <li>
+              <span><strong>Version <%= r.version %></strong> · <%= r.note || 'Saved' %><br><small><%= new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %><% if (r.author_name) { %> · <%= r.author_name %><% } %></small></span>
+              <% if (!readOnly) { %>
+              <form method="post" action="<%= base %>/restore/<%= r.revision_id %>" data-confirm="Restore version <%= r.version %>? It replaces your current draft. Anything you have not published is lost."><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="pb-btn pb-btn--small">Restore<span class="pb-sr"> version <%= r.version %></span></button>
+              </form>
+              <% } %>
+            </li>
+            <% }) %>
+          </ul>
+        <% } %>
+      </div>
+    </div>
+
+    <%# View 2: the selected element's settings (filled in by the script). %>
+    <div class="pb-panel" id="pb-panel-block" hidden>
+      <div class="pb-block-head">
+        <button type="button" class="pb-backlink" id="pb-block-back"><span aria-hidden="true">&larr;</span> Elements</button>
+        <h2 id="pb-block-title" tabindex="-1"></h2>
+        <p class="pb-help" id="pb-block-hint"></p>
+      </div>
+      <ul class="pb-block-errors" id="pb-block-errors" role="alert"></ul>
+      <div id="pb-block-fields"></div>
+      <div class="pb-block-actions" id="pb-block-actions"></div>
+    </div>
+  </aside>
+
+  <main class="pb-stage" id="pb-stage">
+    <div class="pb-errors" id="pb-errors" role="alert" tabindex="-1" hidden></div>
+    <div class="pb-frame" id="pb-frame" data-device="desktop">
+      <iframe id="pb-canvas" title="The page you are building" src="<%= base %>/canvas"></iframe>
+    </div>
+  </main>
+</div>
+
+<p class="pb-sr" id="pb-live" aria-live="polite"></p>
+<div class="pb-toast" id="pb-toast" role="status" hidden></div>
+
+<%# The photo picker. A native dialog gives focus handling and Esc for free. %>
+<dialog id="picker" class="pb-picker" aria-labelledby="picker-h">
+  <h2 id="picker-h">Choose a photo</h2>
+  <p id="picker-msg" class="pb-help">Loading photos...</p>
+  <div id="picker-grid" class="pb-picker__grid"></div>
+  <p class="pb-picker__foot"><a href="/admin/media" target="_blank" rel="noopener">Add photos in the media library (new tab)</a> <button type="button" class="pb-btn" id="picker-close">Close</button></p>
+</dialog>
+
+<script src="/js/admin-builder.js?v=<%= assetVersion %>" defer></script>
+</body>
+</html>

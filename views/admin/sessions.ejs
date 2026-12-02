@@ -1,0 +1,27 @@
+<%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
+<%- include('../partials/top') %>
+<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<h1>Active sessions</h1>
+<%# Why: Say when to use the button before anyone presses it. %>
+<p class="admin-lead">Staff who are signed in now. If a laptop or phone is lost, or a password may have leaked, sign that person out everywhere. They can sign in again with their password and authenticator code.</p>
+<% if (ended) { %><p class="admin-note" role="status">Those sessions have ended.</p><% } %>
+<% if (!people.length) { %><p>No one is signed in.</p><% } %>
+<% people.forEach((p) => { %>
+<section class="admin-panel admin-panel--plain">
+  <h2><%= p.full_name %> <span class="dt-muted">(<%= p.email %> · <%= p.role %>)</span></h2>
+  <div class="dt-wrap">
+  <table class="dt-grid">
+    <thead><tr><th scope="col">Browser</th><th scope="col">Signed in (UTC)</th><th scope="col">Last active (UTC)</th></tr></thead>
+    <tbody>
+    <% p.sessions.forEach((s) => { %>
+      <tr><td><%= s.browser || 'Unknown browser' %><%= s.current ? ' (this session)' : '' %></td><td><%= new Date(s.signedInAt).toISOString().slice(0, 16).replace('T', ' ') %></td><td><%= new Date(s.lastSeenAt).toISOString().slice(0, 16).replace('T', ' ') %></td></tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="/admin/sessions/<%= p.staff_user_id %>/end"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="button admin-submit" type="submit">Sign <%= p.staff_user_id === user.staffUserId ? 'me' : p.full_name.split(' ')[0] %> out everywhere</button>
+  </form>
+</section>
+<% }) %>
+<%- include('../partials/bottom') %>

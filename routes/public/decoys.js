@@ -17,7 +17,9 @@ const recordLimit = rateLimit({
 });
 
 module.exports = async function decoyWatch(req, res, next) {
-  const decoyPath = decoys.decoyFor(req.path);
+  // Why: The honey cookie (see services/decoys.js) only comes back changed if
+  // someone edited it by hand to try to raise their access.
+  const decoyPath = decoys.decoyFor(req.path) || (decoys.honeyCookieChanged(req.headers.cookie) ? decoys.HONEY_COOKIE.event : null);
   if (!decoyPath) return next();
   recordLimit(req, res, async () => {
     // Why: The limiter calls this same callback when it is over the limit, so

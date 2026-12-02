@@ -10,7 +10,7 @@ router.get('/:filename', async (req, res, next) => { // Why: Resolve only one sa
   try { // Why: Fail closed if consent cannot be checked.
     const match = /^(.+)-(\d+)\.webp$/.exec(req.params.filename); // Why: Accept only generated WebP filenames with an explicit width.
     if (!match || !Object.prototype.hasOwnProperty.call(photos, match[1]) || !photos[match[1]].widths.includes(Number(match[2]))) return res.status(404).type('text/plain').send('Not found'); // Why: Refuse paths that are not in the maintained photo catalog.
-    const activePhotoKeys = await mediaConsent.activeKeys('photo'); // Why: Resolve consent for the requested catalog item at request time.
+    const activePhotoKeys = await mediaConsent.visibleCatalogKeys(); // Supplied photos are served unless staff withdrew them.
     if (!activePhotoKeys.has(match[1])) return res.status(404).type('text/plain').send('Not found'); // Why: Make missing or withdrawn permissions unavailable by direct URL.
     res.set('Cache-Control', 'no-store'); // Why: Prevent browsers and shared caches from retaining an image after withdrawal.
     res.sendFile(path.join(__dirname, '../../public/img/photos', req.params.filename), (error) => { if (error) next(error); }); // Why: Serve only the validated file through a consent-checked route.
