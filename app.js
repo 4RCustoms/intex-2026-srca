@@ -101,7 +101,7 @@ app.use((req, res, next) => {
   res.locals.bingVerification = process.env.BING_SITE_VERIFICATION;
   res.locals.siteUrl = SITE_URL;
   res.locals.currentPath = req.path;
-  res.locals.adminPage = req.path === '/login' || req.path === '/admin' || req.path.startsWith('/admin/'); // Let the shared layout use a plain shell on private staff routes.
+  res.locals.adminPage = req.path === '/login' || req.path.startsWith('/account-setup/') || req.path === '/admin' || req.path.startsWith('/admin/'); // Let the shared layout use a plain shell on private staff routes.
   res.locals.canonical = SITE_URL + (req.path === '/' ? '/' : req.path.replace(/\/$/, ''));
   res.locals.formatDate = (d) =>
     new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -120,7 +120,7 @@ app.use(require('./services/csrf'));
 // and the Blog link once a post is published). Staff and field pages have
 // their own layouts and skip the lookup.
 app.use(async (req, res, next) => {
-  const own = req.path === '/login' || req.path.startsWith('/admin') || req.path.startsWith('/field') || req.path === '/health';
+  const own = req.path === '/login' || req.path.startsWith('/account-setup/') || req.path.startsWith('/admin') || req.path.startsWith('/field') || req.path === '/health';
   res.locals.siteMenu = own ? require('./services/cms/menu').EMPTY : await require('./services/cms/menu').get();
   next();
 });

@@ -100,6 +100,13 @@ The staff account and session tables enable PostgreSQL row level security withou
 - SRCA does not save chat messages. The browser keeps at most six turns in memory for the current page only. The server limits requests to ten per 15 minutes and rejects obvious email addresses and phone numbers; the notice tells visitors not to enter personal information.
 - Giving remains person to person through the inquiry form. When a visitor asks about donations or giving, the guide may gently point to `/contact?type=donor`; it must not claim online checkout, tax treatment, or an unverified donation method.
 - If Gemini is unavailable or unconfigured, the page remains usable and the widget shows a plain retry/contact message. No extra database table or migration is required.
+- **Stress test:** `DATABASE_URL=postgres://postgres@localhost:5432/<local db> node tools/chatbot-stress-test.js`. It starts the site on a spare port with Gemini replaced by a local stand-in, so nothing goes to Google, and runs 48 checks:
+  - tricky questions (jailbreaks, contact details, bad input);
+  - privacy (what is sent to Gemini);
+  - cleaning of what the model says;
+  - Gemini being slow, busy, down or hanging;
+  - load (one visitor asking too often, 100 at once, the 300-a-day cap).
+  It refuses to run against a database that isn't on your computer. What the real Gemini says to a jailbreak can't be tested this way.
 
 ### Gemini key and data (checked 2 Dec)
 - **Where the key lives:** only in the server environment. On AWS it is a Beanstalk environment property (Configuration › Updates, monitoring and logging › Environment properties › `GEMINI_API_KEY`); locally it is in `.env`, which git ignores. It is read only by `services/publicChatbot.js` and `services/replyDraft.js` and sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`.
@@ -119,7 +126,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Admin shell (staff area layout)
 - Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
-- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. Admins see Staff Accounts; editors and viewers do not.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts and Media** (viewers read-only), plus My account and page previews; every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
 - `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
 - **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
 - Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
@@ -165,7 +172,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 ### Field app
 - Built. Full detail in `docs/FIELD_APP.md`.
 - Lives at `/field/` (`routes/field/index.js`). The service worker is served at `/field/sw.js` from `views/field/sw.js`, not `public/sw.js`, so it only controls the field app and never caches public pages.
-- `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body, stored in `field_photos`.
+- `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body (up to 4 MB). The server checks the JPEG structure (`cleanJpeg`), then decodes it and writes a fresh JPEG with sharp (`reencodeJpeg`, no metadata, 50-megapixel limit) before storing it in `field_photos`. Anything that fails either step gets "This photo could not be read."
 - New entries are always `review_status = 'pending'` and carry `recorded_by` and `recorded_at`.
 - Still to add: a version column and the conflict screen, once sent reports can be edited.
 

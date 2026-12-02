@@ -1,0 +1,75 @@
+<%- include('../partials/top') %>
+<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<h1>Staff Accounts</h1>
+<p class="admin-lead">Who can sign in, and what they can do. Every change here is saved in the Audit Log.</p>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+
+<div class="dt-wrap staff-table">
+<table class="dt-grid">
+  <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Password set</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  <% staff.forEach((s) => { %>
+    <tr<% if (!s.is_active) { %> class="staff-row--off"<% } %>>
+      <td><%= s.full_name %><% if (s.isSelf) { %> <span class="dt-count">(you)</span><% } %></td>
+      <td><%= s.email %></td>
+      <td>
+        <% if (s.isSelf || !s.is_active) { %><%= roleLabels[s.role] %><% } else { %>
+        <form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/role" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="sr-only" for="role-<%= s.staff_user_id %>">Role for <%= s.full_name %></label>
+          <select id="role-<%= s.staff_user_id %>" name="role"><% roles.forEach((r) => { %><option value="<%= r %>"<%= s.role === r ? ' selected' : '' %>><%= roleLabels[r] %></option><% }) %></select>
+          <button class="admin-signout" type="submit">Save</button>
+        </form>
+        <% } %>
+      </td>
+      <td><%= s.status %></td>
+      <td><%= s.password_changed_at ? formatDate(s.password_changed_at) : (s.totp_enabled ? 'Before this page' : 'Not set yet') %></td>
+      <td class="staff-actions">
+        <% if (s.is_active) { %>
+          <form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/setup-link" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit"><%= s.totp_enabled ? 'Reset link' : 'New setup link' %></button></form>
+          <% if (!s.isSelf) { %><form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/deactivate" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Deactivate</button></form><% } %>
+        <% } else { %>
+          <form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/reactivate" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Turn back on</button></form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+
+<div class="staff-columns">
+<section class="admin-panel crm-panel" aria-labelledby="new-staff">
+  <h2 id="new-staff">Add someone</h2>
+  <p class="admin-help">You get a one-time link to send them. They choose their own password and set up their authenticator app. The link works once, for <%= setupHours %> hours.</p>
+  <form class="admin-form crm-form" action="/admin/users" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="new-name">Name</label>
+    <input id="new-name" name="full_name" maxlength="120" required value="<%= values.full_name || '' %>">
+    <label for="new-email">Email</label>
+    <input id="new-email" name="email" type="email" maxlength="254" required value="<%= values.email || '' %>">
+    <label for="new-role">Role</label>
+    <select id="new-role" name="role"><% roles.forEach((r) => { %><option value="<%= r %>"<%= (values.role || 'viewer') === r ? ' selected' : '' %>><%= roleLabels[r] %></option><% }) %></select>
+    <button class="button admin-submit" type="submit">Create account and get link</button>
+  </form>
+</section>
+
+<section class="admin-panel crm-panel" aria-labelledby="roles-title">
+  <h2 id="roles-title">What each role can do</h2>
+  <div class="dt-wrap staff-roles">
+  <table class="dt-grid">
+    <thead><tr><th scope="col"></th><th scope="col">Admin</th><th scope="col">Editor</th><th scope="col">Viewer</th></tr></thead>
+    <tbody>
+      <tr><td>Open Pages, Blog posts and Media</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Edit and publish pages and posts, upload photos</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+      <tr><td>Inquiries, contacts, Data Tables, Review Queue, consent</td><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><td>Export CSV, delete rows</td><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><td>Manage staff, see Security and Audit Log</td><td>Yes</td><td>No</td><td>No</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="admin-help">A role change, deactivation or reset applies at once: the person is signed out everywhere. To change your own password, use <a href="/admin/account">My account</a>.</p>
+</section>
+</div>
+<%- include('../partials/bottom') %>

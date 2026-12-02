@@ -15,6 +15,23 @@ async function knownTarget(targetType, targetKey) { // Why: Prevent consent reco
   return Boolean(await db('field_entries as e').join('projects as p', 'p.project_id', 'e.project_id').where({ 'e.entry_id': targetKey, 'e.entry_type': 'story', 'p.is_sample': false }).first()); // Why: A story must be real project content rather than labeled sample data.
 } // Why: Finish target validation before any consent action.
 
+// Search: every word typed must appear somewhere in the item's text (any case).
+function matches(q, ...fields) {
+  if (!q) return true;
+  const text = fields.filter(Boolean).join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).every((word) => text.includes(word));
+}
+
+// Who gave consent is searchable too.
+function eventText(event) {
+  return event ? [event.consent_given_by, event.guardian_name] : [];
+}
+
+// After saving, go back to the tab the item is on.
+function backTo(targetType, notice) {
+  return `/admin/consent?notice=${notice}${targetType === 'story' ? '&tab=stories' : ''}`;
+}
+
 // Why: Give authenticated staff one place to review photos and field stories.
 router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => { // Why: Let every staff role read current consent state.
   try { // Why: Pass database errors through the application's normal error page.
@@ -27,7 +44,17 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => { // 
     const uploads = (await require('../../services/cms/media').listAll()).filter((m) => m.shows_people).map((m) => ({ key: `media:${m.media_id}`, media_id: m.media_id, alt: m.alt_text, thumb: m.thumb, event: photoEvents.get(`media:${m.media_id}`) || null })); // Why: Uploaded photos that show people need the same consent record before they appear publicly.
     const storyEventMap = new Map(storyEvents.map((event) => [event.target_key, event])); // Why: Pair each story row with its current consent state.
     res.set('Cache-Control', 'no-store'); // Why: Keep consent evidence out of shared browser and proxy caches.
-    res.render('admin/consent', { title: 'Story and photo consent | SR&C', description: 'Record and review permission for public stories and photos.', noindex: true, photos: Object.entries(photos).map(([key, photo]) => ({ key, ...photo, event: photoEvents.get(key) || null })), uploads, stories: storyRows.map((story) => ({ ...story, event: storyEventMap.get(story.entry_id) || null })), notice: req.query.notice === 'saved' ? 'Consent was recorded.' : req.query.notice === 'withdrawn' ? 'The item was withdrawn from public display.' : req.query.notice === 'invalid' ? 'Complete the permission details before saving.' : null }); // Why: Render catalog and story state without exposing unrelated records.
+    // Why: Photos and stories are separate tabs, each with its own search, so staff do not scroll past one to reach the other.
+    const tab = req.query.tab === 'stories' ? 'stories' : 'photos';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+    const catalog = Object.entries(photos).map(([key, photo]) => ({ key, ...photo, event: photoEvents.get(key) || null }));
+    const stories = storyRows.map((story) => ({ ...story, event: storyEventMap.get(story.entry_id) || null }));
+    const shown = {
+      photos: catalog.filter((p) => matches(q, p.key, p.alt, ...eventText(p.event))),
+      uploads: uploads.filter((p) => matches(q, `uploaded photo ${p.media_id}`, p.alt, ...eventText(p.event))),
+      stories: stories.filter((s) => matches(q, s.project_name, s.note, s.entry_date && new Date(s.entry_date).toISOString().slice(0, 10), ...eventText(s.event))),
+    };
+    res.render('admin/consent', { title: 'Story and photo consent | SR&C', description: 'Record and review permission for public stories and photos.', noindex: true, tab, q, totals: { photos: catalog.length + uploads.length, stories: stories.length }, photos: shown.photos, uploads: shown.uploads, stories: shown.stories, notice: req.query.notice === 'saved' ? 'Consent was recorded.' : req.query.notice === 'withdrawn' ? 'The item was withdrawn from public display.' : req.query.notice === 'invalid' ? 'Complete the permission details before saving.' : null }); // Why: Render catalog and story state without exposing unrelated records.
   } catch (error) { // Why: Avoid hiding failures that could otherwise make media appear to have valid consent.
     next(error); // Why: Let the shared handler fail closed when the consent database is unavailable.
   } // Why: Finish the staff list request.
@@ -47,9 +74,9 @@ router.post('/:targetType/:targetKey/consent', staffAuth.requireRole('editor'), 
     const isRealDate = (value) => { const date = new Date(`${value}T00:00:00Z`); return DATE_PATTERN.test(value) && !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value; }; // Why: Reject impossible dates that JavaScript would otherwise normalize.
     const consentIsValid = consentGivenBy.length > 0 && consentGivenBy.length <= 120 && isRealDate(consentDate) && ['yes', 'no'].includes(childChoice); // Why: Require a named permission source, real date and explicit child review.
     const guardianIsValid = !includesChildren || (guardianName.length > 0 && guardianName.length <= 120 && isRealDate(guardianDate)); // Why: A child's media cannot be published without documented guardian permission.
-    if (!consentIsValid || !guardianIsValid) return res.redirect('/admin/consent?notice=invalid'); // Why: Leave the item hidden if any required evidence is missing.
+    if (!consentIsValid || !guardianIsValid) return res.redirect(backTo(targetType, 'invalid')); // Why: Leave the item hidden if any required evidence is missing.
     await db('media_consent_events').insert({ target_type: targetType, target_key: targetKey, event_type: 'consent', consent_given_by: consentGivenBy, consent_recorded_at: consentDate, includes_children: includesChildren, guardian_name: includesChildren ? guardianName : null, guardian_consent_recorded_at: includesChildren ? guardianDate : null, changed_by: req.staffUser.staff_user_id }); // Why: Preserve the consent record and its staff author in the event history.
-    res.redirect('/admin/consent?notice=saved'); // Why: Return staff to the updated permission list after saving.
+    res.redirect(backTo(targetType, 'saved')); // Why: Return staff to the updated permission list after saving.
   } catch (error) { // Why: Keep unexpected storage or validation errors in the shared error path.
     next(error); // Why: Never assume consent was recorded when the database write failed.
   } // Why: Finish the permission submission.
@@ -61,7 +88,7 @@ router.post('/:targetType/:targetKey/withdraw', staffAuth.requireRole('editor'),
     const { targetType, targetKey } = req.params; // Why: Keep the withdrawal tied to the item selected in the staff list.
     if (!await knownTarget(targetType, targetKey)) return res.status(404).render('public/message', { title: 'Item not found', description: 'The selected media item does not exist.', noindex: true, heading: 'Item not found', body: 'Return to the consent workspace and choose a listed item.' }); // Why: Do not create a withdrawal event for an unknown item.
     await db('media_consent_events').insert({ target_type: targetType, target_key: targetKey, event_type: 'withdrawal', includes_children: false, changed_by: req.staffUser.staff_user_id }); // Why: Preserve who withdrew the item and let this newest event revoke display permission.
-    res.redirect('/admin/consent?notice=withdrawn'); // Why: Confirm the action in the refreshed staff list.
+    res.redirect(backTo(targetType, 'withdrawn')); // Why: Confirm the action in the refreshed staff list.
   } catch (error) { // Why: Keep storage failures from being mistaken for successful withdrawal.
     next(error); // Why: Preserve the shared error handling and fail closed.
   } // Why: Finish recording the withdrawal.

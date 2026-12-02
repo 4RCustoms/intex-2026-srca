@@ -5,10 +5,21 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
-const { NAV, navFor } = require('../../services/adminNav');
+const { NAV, LEVEL, navFor, roleFor, homeFor } = require('../../services/adminNav');
 const { overdueIds } = require('../../services/responseDeadline');
 
 const router = express.Router();
+
+// Why: One access check for every /admin address, before any area's own
+// route runs. The areas' own role checks still apply on top of this.
+router.use('/admin', (req, res, next) => {
+  if (!req.staffUser) return next();
+  const path = (req.baseUrl + req.path).replace(/\/+$/, '') || '/admin';
+  const role = req.staffUser.role;
+  if (path === '/admin' && LEVEL[role] < LEVEL.admin) return res.redirect(homeFor(role));
+  if (path === '/admin') return next();
+  return staffAuth.requireRole(roleFor(path))(req, res, next);
+});
 
 // Everything under /admin shares the sidebar, so load its links and counts
 // once here. Skipped when nobody is signed in: the role check below sends

@@ -1,0 +1,42 @@
+<%- include('../partials/top') %>
+<section class="admin-panel" aria-labelledby="setup-title">
+  <p class="admin-eyebrow">Staff access</p>
+  <% if (state === 'invalid') { %>
+    <h1 id="setup-title">This link does not work</h1>
+    <p class="admin-lead">It may have been used already, be more than a day old, or have been replaced by a newer link. Ask an SR&amp;C admin to send you a new one.</p>
+    <p><a class="button" href="/login">Go to sign in</a></p>
+  <% } else if (state === 'done') { %>
+    <h1 id="setup-title">You're all set</h1>
+    <p class="admin-lead">Your password and authenticator are saved. Sign in with your email, your new password and a code from the authenticator app.</p>
+    <% if (typeof codes !== 'undefined' && codes.length) { %>
+    <h2>Save your recovery codes</h2>
+    <p>If you lose your phone, type one of these in the authenticator box instead. Each works once. Keep them somewhere private, such as a password manager or a printed copy. They will not be shown again.</p>
+    <ol class="recovery-codes"><% codes.forEach((c) => { %><li><code><%= c %></code></li><% }); %></ol>
+    <% } %>
+    <p><a class="button admin-submit" href="/login">Sign in</a></p>
+  <% } else { %>
+    <h1 id="setup-title">Set up your account</h1>
+    <p class="admin-lead">Hello <%= person.full_name %>. This sets the password and authenticator for <strong><%= person.email %></strong>.</p>
+    <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+    <h2>1. Add SR&amp;C to an authenticator app</h2>
+    <p class="admin-help">Use Google Authenticator, Microsoft Authenticator or a password manager. Scan this code with the app. On the phone you are reading this on, tap the button instead. You can also type the setup key below.</p>
+    <%# Why: The SVG is made by the qrcode package from our own otpauth address, not from anything the visitor sent. %>
+    <div class="staff-qr" role="img" aria-label="QR code for adding SR&amp;C to an authenticator app"><%- qr %></div>
+    <p><a class="button" href="<%= otpauth %>">Open in authenticator app</a></p>
+    <p class="admin-help">Setup key (time-based):</p>
+    <p class="staff-secret"><code><%= secret %></code></p>
+    <h2>2. Choose a password and enter a code</h2>
+    <form class="admin-form" method="post" autocomplete="off">
+      <input type="text" name="username" value="<%= person.email %>" autocomplete="username" hidden>
+      <label for="password">New password</label>
+      <input id="password" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" aria-describedby="pw-help" required>
+      <p class="admin-help" id="pw-help">At least 12 characters. A short sentence is easy to remember and hard to guess. Don't use your name or email.</p>
+      <label for="password-confirm">Type it again</label>
+      <input id="password-confirm" name="password_confirm" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
+      <label for="totp-code">Code from the authenticator app</label>
+      <input id="totp-code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+      <button class="button admin-submit" type="submit">Save and finish</button>
+    </form>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

@@ -131,6 +131,12 @@ router.use('/admin/consent', require('./consent')); // Why: Keep media permissio
 router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
 // Why: Admins review what the decoy URLs caught (see services/decoys.js).
 router.use('/admin/security', require('./security'));
+// Staff Accounts, My account and the Audit Log (admins, except My account).
+router.use('/admin/users', require('./users'));
+router.use('/admin/account', require('./account'));
+router.use('/admin/audit', require('./audit'));
+// Why: Not under /admin, because the person opening a setup link is not signed in yet.
+router.use(require('./accountSetup'));
 
 router.use('/admin/media', require('./media')); // Photo library and uploads for pages and posts.
 // Pages, blog posts and their editor.
