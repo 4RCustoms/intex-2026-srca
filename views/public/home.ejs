@@ -73,6 +73,8 @@
   <%- include('../partials/img', { name: 'girl-baby-cutout', sizes: '270px', cls: 'rise__people' }) %>
 </section>
 
+<%- include('../partials/film', { film }) %>
+
 <section class="section section--tight" aria-labelledby="work-heading">
   <div class="wrap">
     <h2 id="work-heading">What We Work On</h2>
@@ -140,4 +142,5 @@
   </div>
 </section>
 
+<script src="/js/film.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/bottom') %>
