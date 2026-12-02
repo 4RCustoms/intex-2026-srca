@@ -327,12 +327,17 @@ router.post('/contact', inquiryLimit, async (req, res) => {
       state_region: values.state_region || null,
       newsletter_opt_in: values.newsletter_opt_in,
     };
-    // A repeat submitter is matched by email and updated, not duplicated.
-    const [contact] = await trx('contacts')
-      .insert({ email: values.email, ...contactFields })
-      .onConflict('email')
-      .merge(contactFields)
-      .returning('contact_id');
+    // A repeat submitter is matched by email, not duplicated. Why: anyone can
+    // type someone else's email, so an existing contact is never changed from
+    // the public form. Details that differ are kept on the inquiry for staff.
+    let contact = await trx('contacts').where({ email: values.email }).first();
+    let submittedDetails = null;
+    if (contact) {
+      const changed = Object.keys(contactFields).filter((key) => contactFields[key] !== contact[key]);
+      if (changed.length) submittedDetails = Object.fromEntries(changed.map((key) => [key, contactFields[key]]));
+    } else {
+      [contact] = await trx('contacts').insert({ email: values.email, ...contactFields }).returning('contact_id');
+    }
 
     const [inquiry] = await trx('inquiries')
       .insert({
@@ -343,6 +348,7 @@ router.post('/contact', inquiryLimit, async (req, res) => {
         message: values.message,
         consent_to_contact: values.consent_to_contact,
         source_page: values.source_page,
+        submitted_details: submittedDetails,
       })
       .returning('inquiry_id');
 
