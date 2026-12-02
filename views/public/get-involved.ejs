@@ -1,9 +1,11 @@
-<%- include('../partials/top') %>
+<%- include('../partials/top', { overHero: true }) %>
 
-<section class="section section--sky">
-  <div class="wrap">
+<%# One full screen, like Our Work: a beach photo behind the three paths (Brook, 2 Dec 2026). %>
+<section class="hero hero--full hero--scenic" data-hero aria-labelledby="involved-heading">
+  <%- include('../partials/img', { name: 'community-beach', sizes: '100vw', eager: true }) %>
+  <div class="hero__text">
     <p class="badge">Get involved</p>
-    <h1>Three Ways to Work with SR&amp;C</h1>
+    <h1 id="involved-heading">Three Ways to Work with SR&amp;C</h1>
     <p class="lead">Pick a path and fill in one short form.</p>
 
     <%# One line, one link and one button per card (Jordan asked for fewer words). %>

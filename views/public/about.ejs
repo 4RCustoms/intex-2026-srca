@@ -51,7 +51,10 @@
   </div>
 </section>
 
-<section class="section section--compact" aria-labelledby="values-heading">
+<%# The team photo stays at the top, so the scenic photo sits behind the
+    values instead, in the Our Work style (Brook, 2 Dec 2026). %>
+<section class="section scenic" aria-labelledby="values-heading">
+  <%- include('../partials/img', { name: 'community-beach', sizes: '100vw' }) %>
   <div class="wrap center">
     <h2 id="values-heading">Core Values</h2>
     <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
