@@ -13,18 +13,20 @@
       <p><%= org.address.street %><br><%= org.address.locality %>, <%= org.country %><br><%= org.address.postal %></p>
       <p><% org.phones.forEach((phone, i) => { %><% if (i) { %> · <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %><br>
         <a href="mailto:<%= org.email %>"><%= org.email %></a></p>
-      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SRCA on Facebook</a></p><% } %>
+      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SR&amp;C on Facebook</a></p><% } %>
     </address>
     <div class="site-footer__side">
     <%# A small share card on every page, Get involved included: that page's
         large share section was moved here at Brook's request. %>
-    <%- include('share', { url: siteUrl + '/', compact: true }) %>
+    <%# heading is passed empty on purpose: otherwise the page's own heading
+        ("Blog", "Page Not Found") leaks in and replaces the card's title. %>
+    <%- include('share', { url: siteUrl + '/', compact: true, heading: '' }) %>
     </div>
   </div>
   <%# All the links on one line across the footer on wide screens (Brook's
       request); they wrap on phones, where one line cannot fit. %>
   <div class="wrap">
-    <nav class="site-footer__links" aria-label="Footer">
+    <nav class="site-footer__links<%= (locals.siteMenu && (locals.siteMenu.blog || locals.siteMenu.footer.length)) ? ' site-footer__links--more' : '' %>" aria-label="Footer">
       <a href="/our-work">Our Work</a>
       <a href="/impact-map">Impact Map</a>
       <a href="/businesses">Businesses</a>
@@ -32,16 +34,30 @@
       <a href="/accountability">Accountability</a>
       <a href="/get-involved">Get Involved</a>
       <a href="/university-projects">University Projects</a>
+      <%# Added from the page builder: Blog once a post is published, and pages ticked "Show in the footer". %>
+      <% const footerMenu = locals.siteMenu || { footer: [], blog: false }; %>
+      <% if (footerMenu.blog) { %><a href="/blog">Blog</a><% } %>
+      <% footerMenu.footer.forEach((link) => { %><a href="<%= link.href %>"><%= link.label %></a><% }) %>
       <a href="/contact">Contact</a>
       <a href="/privacy">Privacy</a>
     </nav>
-    <p class="site-footer__note">Registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype for INTEX 2026: map projects, businesses, stories, and area results are sample data.</p>
+    <%# The full name with "and" once in visible text: people search for it that way. %>
+    <p class="site-footer__note">Solomon Rise and Care Association (SR&amp;C) is a registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype for INTEX 2026: map projects, businesses, stories, and area results are sample data.</p>
   </div>
   </div>
 </footer>
+<%# The page builder shows this page in a frame and drives it itself, so the
+    site's own scripts and the chat stay out of it. %>
+<% if (!locals.canvas) { %>
+<%- include('chatbot') %>
 <script src="/js/site.js?v=<%= assetVersion %>" defer></script>
-<%# Load the assistant only where the public conversation is available. %>
-<% if (locals.chatbotPage) { %><script src="/js/chatbot.js?v=<%= assetVersion %>" defer></script><% } %>
+<script src="/js/chatbot.js?v=<%= assetVersion %>" defer></script>
+<% } %>
+<%# Page scripts load here, after </main>: a script inside main would become its
+    last child and take the bottom padding that keeps content clear of the
+    footer's water (that is what hid the home page's Send an Inquiry button). %>
+<% if (locals.film) { %><script src="/js/film.js?v=<%= assetVersion %>" defer></script><% } %>
+<% if (locals.pageJs) { %><script src="/js/<%= pageJs %>.js?v=<%= assetVersion %>" defer></script><% } %>
 <%# Why: Stop rendering public footer elements once the admin-only branch ends. %>
 <% } %>
 </body>

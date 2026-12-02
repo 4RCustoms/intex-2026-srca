@@ -59,7 +59,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
       db('staff_users').select('staff_user_id', 'full_name').orderBy('full_name'), // Why: Let staff filter records by their current or previous owner.
     ]); // Why: Finish the independent CRM list queries.
     inquiries.forEach((row) => { row.overdue = !filters.archived && isOverdue(row); }); // Flag unanswered inquiries past their reply date.
-    res.render('admin/inquiries', { title: 'Inquiries | SRCA', description: 'Staff inquiry records.', noindex: true, inquiries: maskContact.rows(req.staffUser.role, inquiries, { email: 'email' }), statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
+    res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries: maskContact.rows(req.staffUser.role, inquiries, { email: 'email' }), statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
   } catch (error) { // Preserve database diagnostics for the server log.
     next(error); // Keep internal query details out of the staff page.
   } // Finish loading the recent inquiry list.
@@ -115,7 +115,7 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
     // Why: Masked copies only for display; the IDs used above are unchanged.
     const [shownInquiry] = maskContact.rows(req.staffUser.role, [inquiry], { contact_email: 'email', contact_phone: 'phone' });
     const shownContacts = maskContact.rows(req.staffUser.role, additionalContacts, { email: 'email', phone: 'phone' });
-    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SRCA`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
+    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
   } // Finish loading the requested inquiry record.
@@ -163,7 +163,7 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
 
 // Reply to the person who wrote. Staff always read and send the text themselves.
 const loadForReply = (inquiryId) => db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').where('i.inquiry_id', inquiryId).whereNull('i.archived_at').select('i.inquiry_id', 'i.inquiry_type', 'i.message', 'c.full_name as contact_name', 'c.email as contact_email').first();
-const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SRCA`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SRCA', body: '', note: '', error: '', ...extra });
+const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SR&C`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SR&C', body: '', note: '', error: '', ...extra });
 router.get('/:id/reply', requireRole('editor'), async (req, res, next) => {
   try {
     const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));

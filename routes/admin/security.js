@@ -15,7 +15,7 @@ router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
       db('security_decoy_events').select('decoy_path', 'http_method', 'created_at').orderBy('created_at', 'desc').limit(50),
     ]);
     res.render('admin/security', {
-      title: 'Security | SRCA staff',
+      title: 'Security | SR&C staff',
       description: 'Requests caught by the decoy URLs.',
       noindex: true,
       byPath: byPath.map((row) => ({ ...row, hits: Number(row.hits) })),
