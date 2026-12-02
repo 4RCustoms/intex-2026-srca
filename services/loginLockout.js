@@ -32,11 +32,11 @@ async function recordFailure(staffUser) {
   // not them. A failed email must not stop the lock.
   await email.deliver({
     to: staffUser.email,
-    subject: 'Your SRCA staff sign-in is locked for 15 minutes',
+    subject: 'Your SR&C staff sign-in is locked for 15 minutes',
     text:
       `Hello ${staffUser.full_name},\n\n` +
-      `There were ${MAX_FAILURES} failed sign-ins to your SRCA staff account in ${WINDOW_MINUTES} minutes, so it is locked for ${LOCK_MINUTES} minutes.\n\n` +
-      'If this was you, wait and try again. If it was not you, tell an SRCA admin, because someone may be guessing your password.\n\n' +
+      `There were ${MAX_FAILURES} failed sign-ins to your SR&C staff account in ${WINDOW_MINUTES} minutes, so it is locked for ${LOCK_MINUTES} minutes.\n\n` +
+      'If this was you, wait and try again. If it was not you, tell an SR&C admin, because someone may be guessing your password.\n\n' +
       'Solomon Rise & Care Association',
   }).catch(() => console.error('Lockout email could not be sent'));
   return true;

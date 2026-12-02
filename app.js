@@ -116,8 +116,19 @@ app.use(require('./routes/public/decoys'));
 // Why: Refuse staff form posts that did not come from our own pages (see
 // services/csrf.js). Placed after the template values so its refusal page renders.
 app.use(require('./services/csrf'));
+// Menu links made in the page builder (pages ticked for the header or footer,
+// and the Blog link once a post is published). Staff and field pages have
+// their own layouts and skip the lookup.
+app.use(async (req, res, next) => {
+  const own = req.path === '/login' || req.path.startsWith('/admin') || req.path.startsWith('/field') || req.path === '/health';
+  res.locals.siteMenu = own ? require('./services/cms/menu').EMPTY : await require('./services/cms/menu').get();
+  next();
+});
+
+app.use('/', require('./routes/field')); // Offline field app at /field/ and its API.
 app.use('/', require('./routes/admin')); // Register staff routes before public fallbacks so login and admin paths resolve.
 app.use('/', require('./routes/public'));
+app.use('/', require('./routes/public/cms')); // Why: Editor-made pages come after every built-in page, so a built-in address always wins.
 
 app.use((req, res) => {
   res.status(404).render('public/message', {
@@ -143,4 +154,7 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`SRCA site running on port ${port}`));
+app.listen(port, () => console.log(`SR&C site running on port ${port}`));
+// Why: Delete data past its retention period once a day (services/retention.js). Production only,
+// so a developer's local sample data is never removed by surprise.
+if (process.env.NODE_ENV === 'production') require('./services/retention').schedule();

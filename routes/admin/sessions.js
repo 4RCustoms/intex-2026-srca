@@ -6,6 +6,7 @@ const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const sessionTimeout = require('../../services/sessionTimeout');
+const reauth = require('../../services/reauth'); // Why: Ask for the password again before ending someone's sessions.
 
 const router = express.Router();
 
@@ -31,13 +32,13 @@ router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
       if (!person) people.push(person = { staff_user_id: s.staff_user_id, full_name: s.full_name, email: s.email, role: s.role, sessions: [] });
       person.sessions.push(s);
     }
-    res.render('admin/sessions', { title: 'Active sessions | SRCA staff', description: 'Staff who are signed in now.', noindex: true, people, ended: req.query.ended === '1' });
+    res.render('admin/sessions', { title: 'Active sessions | SR&C staff', description: 'Staff who are signed in now.', noindex: true, people, ended: req.query.ended === '1' });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/:staffUserId/end', staffAuth.requireRole('admin'), async (req, res, next) => {
+router.post('/:staffUserId/end', staffAuth.requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => {
   const staffUserId = /^\d+$/.test(req.params.staffUserId) ? Number(req.params.staffUserId) : null;
   if (!staffUserId) return res.redirect('/admin/sessions');
   try {

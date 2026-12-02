@@ -28,4 +28,11 @@
     <% }) %>
   </div>
 </section>
+<%# Why: Admins can see who opened this contact, in case its details leak. Other roles do not see this list. %>
+<% if (user.role === 'admin') { %><section class="admin-panel admin-panel--plain" aria-labelledby="views-heading">
+  <h2 id="views-heading">Who opened this contact</h2>
+  <% if (!recentViews.length) { %><p class="admin-note">No views recorded yet.</p><% } %>
+  <ol class="crm-history"><% recentViews.forEach((v) => { %><li><strong><%= v.staff_name %></strong> (<%= v.role %>) <time datetime="<%= new Date(v.created_at).toISOString() %>"><%= new Date(v.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></li><% }) %></ol>
+  <p class="admin-help">Latest 20. A refresh within 10 minutes counts as the same visit.</p>
+</section><% } %>
 <%- include('../partials/bottom') %>
