@@ -1,6 +1,6 @@
 <%# Photo header, same look as partials/page-hero.ejs but with an editor photo. %>
 <% const m = media[d.media_id] && media[d.media_id].kind !== 'video' ? media[d.media_id] : null; %>
-<section class="hero<%= isHero ? '' : ' hero--inline' %>"<% if (isHero) { %> data-hero<% } %>>
+<section class="hero<%= isHero ? '' : ' hero--inline' %>">
   <% if (m) { %><%- include('./_img', { m, sizes: '100vw' }) %><% } %>
   <div class="hero__text">
     <% if (isHero) { %><%- include('../partials/breadcrumbs', { tone: 'photo' }) %><% } %>
