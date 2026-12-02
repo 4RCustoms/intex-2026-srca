@@ -1,7 +1,7 @@
 // Figures for the public Accountability dashboard, read from the database on
-// every page view, so a gift staff enter or a field report they approve shows
+// every page view, so a donation staff enter or a field report they approve shows
 // up on the next visit. Like services/results.js, only APPROVED field entries
-// count, and gifts come out only as totals: the donations table holds no
+// count, and donations come out only as totals: the donations table holds no
 // names, so nothing here can show who gave.
 const db = require('../db/knex');
 const { SBD_PER_USD } = require('./results');
@@ -15,7 +15,7 @@ const SOURCE_LABELS = {
   other: 'Other',
 };
 
-// The years a visitor can pick: any year with a gift or an approved report.
+// The years a visitor can pick: any year with a donation or an approved report.
 async function years() {
   const rows = await db.raw(`
     SELECT DISTINCT extract(year FROM received_on)::int AS year FROM donations
@@ -38,7 +38,7 @@ function readFilters(query, yearList, pillars) {
   };
 }
 
-function giftsQuery({ year, pillarId }) {
+function donationsQuery({ year, pillarId }) {
   const q = db('donations as d');
   if (year) q.whereRaw('extract(year FROM d.received_on) = ?', [year]);
   if (pillarId) q.where('d.pillar_id', pillarId);
@@ -72,16 +72,16 @@ function latestPerProject(filters, entryType, column) {
 }
 
 async function dashboard(filters, pillars) {
-  const [gifts, giftsByPeriod, giftsByArea, giftsBySource, results, enrolled, employed, resultsByArea, latestGift] = await Promise.all([
-    giftsQuery(filters).sum({ total: 'd.amount_usd' }).count({ n: 'd.donation_id' })
+  const [donations, donationsByPeriod, donationsByArea, donationsBySource, results, enrolled, employed, resultsByArea, latestDonation] = await Promise.all([
+    donationsQuery(filters).sum({ total: 'd.amount_usd' }).count({ n: 'd.donation_id' })
       .select(db.raw('coalesce(bool_or(d.is_sample), false) as sample')).first(),
     // One bar per month for a chosen year, otherwise one bar per year.
-    giftsQuery(filters)
+    donationsQuery(filters)
       .select(db.raw(`extract(${filters.year ? 'month' : 'year'} FROM d.received_on)::int as period`))
       .sum({ total: 'd.amount_usd' })
       .groupBy('period').orderBy('period'),
-    giftsQuery(filters).select('d.pillar_id').sum({ total: 'd.amount_usd' }).groupBy('d.pillar_id'),
-    giftsQuery(filters).select('d.source_type').sum({ total: 'd.amount_usd' }).groupBy('d.source_type'),
+    donationsQuery(filters).select('d.pillar_id').sum({ total: 'd.amount_usd' }).groupBy('d.pillar_id'),
+    donationsQuery(filters).select('d.source_type').sum({ total: 'd.amount_usd' }).groupBy('d.source_type'),
     entriesQuery(filters)
       .count({ reports: 'e.entry_id' })
       .sum({ served: 'e.people_served', tuition: 'e.tuition_paid' })
@@ -91,50 +91,50 @@ async function dashboard(filters, pillars) {
     latestPerProject(filters, 'school_report', 'students_enrolled'),
     latestPerProject(filters, 'business_metrics', 'employees'),
     entriesQuery(filters).select('p.pillar_id').count({ reports: 'e.entry_id' }).sum({ served: 'e.people_served' }).groupBy('p.pillar_id'),
-    giftsQuery(filters).max({ date: 'd.received_on' }).first(),
+    donationsQuery(filters).max({ date: 'd.received_on' }).first(),
   ]);
 
   const money = (n) => Math.round(Number(n || 0));
 
   let periods;
   if (filters.year) {
-    // Every month is listed, so a month with no gifts reads as $0, not missing.
-    const byMonth = Object.fromEntries(giftsByPeriod.map((r) => [r.period, money(r.total)]));
+    // Every month is listed, so a month with no donations reads as $0, not missing.
+    const byMonth = Object.fromEntries(donationsByPeriod.map((r) => [r.period, money(r.total)]));
     periods = MONTHS.map((label, i) => ({ label, value: byMonth[i + 1] || 0 }));
   } else {
-    periods = giftsByPeriod.map((r) => ({ label: String(r.period), value: money(r.total) }));
+    periods = donationsByPeriod.map((r) => ({ label: String(r.period), value: money(r.total) }));
   }
 
-  const areaTotals = Object.fromEntries(giftsByArea.map((r) => [r.pillar_id ?? 'general', money(r.total)]));
+  const areaTotals = Object.fromEntries(donationsByArea.map((r) => [r.pillar_id ?? 'general', money(r.total)]));
   const resultTotals = Object.fromEntries(resultsByArea.map((r) => [r.pillar_id, r]));
   const shownPillars = filters.pillarId ? pillars.filter((p) => p.pillar_id === filters.pillarId) : pillars;
   const areas = shownPillars.map((p) => ({
     name: p.name,
     slug: p.slug,
-    gifts: areaTotals[p.pillar_id] || 0,
+    donations: areaTotals[p.pillar_id] || 0,
     served: Number(resultTotals[p.pillar_id]?.served || 0),
     reports: Number(resultTotals[p.pillar_id]?.reports || 0),
   }));
-  // Gifts with no chosen area only belong in the view of every area.
-  if (!filters.pillarId) areas.push({ name: 'General support', gifts: areaTotals.general || 0, served: null, reports: null });
+  // Donations with no chosen area only belong in the view of every area.
+  if (!filters.pillarId) areas.push({ name: 'General support', donations: areaTotals.general || 0, served: null, reports: null });
 
-  const asOf = [results.asOf, latestGift.date].filter(Boolean).sort((a, b) => b - a)[0] || null;
+  const asOf = [results.asOf, latestDonation.date].filter(Boolean).sort((a, b) => b - a)[0] || null;
 
   return {
-    giftsTotal: money(gifts.total),
-    giftCount: Number(gifts.n),
+    donationsTotal: money(donations.total),
+    donationCount: Number(donations.n),
     periods,
     areas,
     sources: Object.entries(SOURCE_LABELS).map(([key, label]) => ({
       label,
-      value: money(giftsBySource.find((r) => r.source_type === key)?.total),
+      value: money(donationsBySource.find((r) => r.source_type === key)?.total),
     })).filter((s) => s.value > 0),
     peopleServed: Number(results.served || 0),
     studentsEnrolled: Number(enrolled.total || 0),
     peopleEmployed: Number(employed.total || 0),
     tuitionPaidUsd: Math.round(Number(results.tuition || 0) / SBD_PER_USD),
     reportsApproved: Number(results.reports),
-    sample: gifts.sample || results.sample,
+    sample: donations.sample || results.sample,
     asOf,
   };
 }

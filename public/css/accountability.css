@@ -1,49 +1,70 @@
 /* The Accountability dashboard. Loaded only on /accountability (pageCss).
-   Colors, spacing and corners come from the variables in site.css. One data
-   series per chart, so every bar is teal and needs no legend; the amount is
-   printed beside each bar so color never carries the number. */
+   Colors, spacing and corners come from the variables in site.css.
+   It sits over a scenic photo under the same shade as the scenic heroes
+   (rgba(8, 32, 38, 0.66)), and the figures sit on darker ocean panels on top,
+   so white text stays above 4.5:1 even over the brightest part of the photo.
+   One data series per chart, so every bar is sun (the brand's color for
+   numbers on dark) and needs no legend; the amount is printed beside each bar
+   so color never carries the number. */
 
-.dash__filters { display: grid; gap: 0 var(--s2); margin: var(--s4) 0 var(--s2); align-items: end; }
+.dash-scenic { position: relative; isolation: isolate; overflow: hidden; color: var(--white); background: var(--ocean); padding: var(--s6) 0; }
+.dash-scenic__bg { position: absolute; inset: 0; z-index: -1; }
+.dash-scenic__bg img { width: 100%; height: 100%; object-fit: cover; }
+.dash-scenic::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(8, 32, 38, 0.66); }
+.dash-scenic .label, .dash-scenic .accent { color: var(--white); }
+.dash-scenic .lead { color: #D5E8E4; margin-bottom: 0; }
+.dash-scenic a:not(.button) { color: var(--white); }
+.dash-scenic h2 { margin-bottom: var(--s1); }
+
+.dash__filters { display: grid; gap: 0 var(--s2); margin: var(--s3) 0 var(--s1); align-items: end; }
 .dash__filters .field { margin-bottom: var(--s2); }
-.dash__filters .button { margin-bottom: var(--s2); justify-self: start; }
+.dash__filters .field label { color: var(--white); }
+.dash__filters .field select { padding: 10px 12px; }
+.dash__filters .button { margin-bottom: var(--s2); justify-self: start; padding: 12px 22px; }
 @media (min-width: 700px) {
   .dash__filters { grid-template-columns: 1fr 1fr auto; }
 }
 
-.dash__note { font-size: 0.9375rem; color: var(--slate); margin-top: var(--s3); }
-.dash__scope, .dash__sample, .dash__empty { color: var(--slate); margin-bottom: var(--s2); }
+.dash__scope, .dash__sample, .dash__empty { color: #D5E8E4; margin-bottom: var(--s1); font-size: 0.9375rem; }
 .dash__sample .tag { margin-right: 6px; }
+.dash__note { font-size: 0.875rem; color: #D5E8E4; margin: var(--s2) 0 0; max-width: none; }
 
-/* Headline numbers: a sky tile each, two across on phones. */
-.dash__kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s2); margin: var(--s3) 0 var(--s4); }
-.dash__kpis div { background: var(--sky); border-radius: var(--radius); padding: var(--s2); display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; }
-.dash__kpis dt { font-size: 0.9375rem; color: var(--slate); }
-.dash__kpis dd { margin: 0; font-size: 1.875rem; font-weight: 500; line-height: 1.1; color: var(--ocean); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* The panels every figure sits on. */
+.dash__kpis div, .dash__chart { background: rgba(18, 60, 70, 0.88); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius); }
+
+/* Headline numbers: two across on phones, all six in a row on wide screens. */
+.dash__kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s1); margin: var(--s2) 0; }
+.dash__kpis div { padding: 12px var(--s2); display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; }
+.dash__kpis dt { font-size: 0.875rem; line-height: 1.3; color: #D5E8E4; }
+.dash__kpis dd { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.1; color: var(--sun); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @media (min-width: 768px) { .dash__kpis { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1100px) { .dash__kpis { grid-template-columns: repeat(6, 1fr); } }
 
-.dash__grid { display: grid; gap: var(--s3); }
-@media (min-width: 900px) { .dash__grid { grid-template-columns: 1fr 1fr; } }
-.dash__chart { margin: 0; border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--s3); min-width: 0; }
-.dash__chart h3 { font-size: 1.25rem; margin-bottom: var(--s2); }
-.dash__chart .arrow { display: inline-block; margin-top: var(--s2); }
+/* Three donation charts side by side on wide screens, the results table below. */
+.dash__grid { display: grid; gap: var(--s1); align-items: start; }
+@media (min-width: 768px) { .dash__grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) { .dash__grid { grid-template-columns: repeat(3, 1fr); } }
+.dash__chart { margin: 0; padding: var(--s2); min-width: 0; }
+.dash__chart--wide { grid-column: 1 / -1; }
+.dash__chart h3 { font-size: 1.0625rem; margin-bottom: var(--s1); }
+.dash__chart .arrow { display: inline-block; margin-top: var(--s1); font-size: 0.9375rem; }
 
 /* A bar chart that is really a table: label, then the bar and its amount. */
-.bars { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.bars th { text-align: left; font-weight: 400; color: var(--slate); padding: 4px var(--s2) 4px 0; width: 1%; min-width: 4.5em; line-height: 1.3; }
+.bars { width: 100%; border-collapse: collapse; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.bars th { text-align: left; font-weight: 400; color: #D5E8E4; padding: 3px var(--s2) 3px 0; width: 1%; min-width: 4.5em; line-height: 1.3; }
 /* Long area names wrap on a phone so the bars keep most of the width. */
 @media (min-width: 480px) { .bars th { white-space: nowrap; } }
 /* The flex box sits inside the cell: a flex cell can lose its table meaning in some screen readers. */
-.bars td { padding: 4px 0; }
+.bars td { padding: 3px 0; }
 .bars__cell { display: flex; align-items: center; gap: var(--s1); }
 .bars__track { flex: 1; min-width: 0; }
-.bars__bar { display: block; height: 16px; background: var(--teal); border-radius: 0 4px 4px 0; }
-.bars__value { font-size: 0.9375rem; font-weight: 500; white-space: nowrap; min-width: 4.5em; text-align: right; }
+.bars__bar { display: block; height: 12px; background: var(--sun); border-radius: 0 4px 4px 0; }
+.bars__value { font-weight: 500; white-space: nowrap; min-width: 4.5em; text-align: right; }
 
-/* The results table scrolls inside its card on a narrow phone, never the page. */
+/* The results table scrolls inside its panel on a narrow phone, never the page. */
 .dash__table { overflow-x: auto; }
 .dash__table table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
-.dash__table th, .dash__table td { text-align: right; padding: var(--s1); border-bottom: 1px solid var(--rule); }
+.dash__table th, .dash__table td { text-align: right; padding: 6px var(--s1); border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
 .dash__table th:first-child { text-align: left; padding-left: 0; }
-.dash__table thead th { color: var(--slate); font-weight: 500; }
+.dash__table thead th { color: #D5E8E4; font-weight: 500; }
 .dash__table tbody th { font-weight: 500; }
