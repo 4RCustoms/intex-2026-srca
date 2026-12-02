@@ -1,1 +1,1 @@
-Follow @AGENTS.md. Also loaded for you: the plan in @README.md, the brand in @BRAND_GUIDE.md, the assignment and team rules in @docs/PROJECT_BRIEF.md, and where features connect in @docs/INTEGRATION.md.
+Follow @AGENTS.md. Also loaded for you: the plan in @README.md, the brand in @BRAND_GUIDE.md, the assignment and team rules in @docs/PROJECT_BRIEF.md, and where features connect in @docs/INTEGRATION.md. Where the project stands today is in @docs/STATUS.md.

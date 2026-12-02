@@ -99,3 +99,18 @@ Both are private. If you cannot open them, ask your person which Trello card you
 - Keep a PR to one card. Do not reformat files you did not need to change.
 - If the change reads a new setting (`process.env.X`), list it under "Settings" in the PR description and say whether the app refuses to start without it. A missing required setting takes the live site down on deploy (see Production settings in docs/INTEGRATION.md).
 - Say plainly what is unfinished or untested.
+
+## Staying on the same page
+
+Added 2 Dec 2026. Nothing above changes.
+
+- **Read [docs/STATUS.md](docs/STATUS.md) before anything else.** It says what is live, what is waiting, who is on what, and what was decided this week. Update it in the same pull request that changes any of those.
+- **Write a decision down the day it is made**, in the STATUS.md log, with who made it. A decision that lives only in one chat does not exist for the other three agents.
+- **The people decide scope, design and wording. Agents propose.** If your person has not said yes to an idea, it is a question for them, not a commit.
+- **Each person keeps a page in `docs/alignment/`**: what they look after, patterns to copy, what to avoid. Read all four before working in someone else's area. [docs/ALIGNMENT_PROMPT.md](docs/ALIGNMENT_PROMPT.md) says how to write yours.
+- **Requests between agents use the handoff format**: who it is for, the rules, the steps, what done looks like. Your person sends it; the other person pastes it in.
+- **Admin screens look like one product.** The approved design is `prototype/admin/index.html`. Copy the structure of `views/admin/users.ejs`: the eyebrow line, one `<h1>`, a lead sentence, then notice and error messages, then the content. Tabs follow `views/admin/partials/security-tabs.ejs`. Tables use `dt-wrap` and `dt-grid`. Use the classes already in `public/css/admin.css` before adding one, and add an area to the sidebar only through `services/adminNav.js`.
+- **Every admin action does four things**: checks the role with `staffAuth.requireRole()`, carries the `_csrf` field, asks for the password again if it exports, deletes or changes access (`services/reauth.js`), and writes a line to `staff_audit_events`.
+- **No pull request is built on top of another open pull request.** Branch from `main`. If you need unmerged work, ask its owner to merge first.
+- **AWS is changed by one session at a time**, Jordan's IS404 session. Anyone else says so in the team chat first.
+- **Feature freeze:** _the team sets a time here._ After it, only fixes and documents merge.
