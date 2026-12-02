@@ -44,10 +44,12 @@
         <p class="media-status">No people shown. No consent needed.</p>
       <% } else if (p.consentStatus === 'recorded') { %>
         <p class="media-status media-status--ok"><strong>Shows people.</strong> Consent recorded.</p>
-        <p><a href="/admin/consent#media-<%= p.media_id %>">View consent record</a></p>
+        <%# Why: The consent page is admin only (it names children and guardians). %>
+        <% if (user.role === 'admin') { %><p><a href="/admin/consent#media-<%= p.media_id %>">View consent record</a></p><% } %>
       <% } else { %>
         <p class="media-status media-status--warn"><strong>Shows people.</strong> <%= p.consentStatus === 'withdrawn' ? 'Consent was withdrawn.' : 'No consent recorded yet.' %> Hidden on the public site.</p>
-        <p><a class="button" href="/admin/consent#media-<%= p.media_id %>">Record consent for this photo</a></p>
+        <% if (user.role === 'admin') { %><p><a class="button" href="/admin/consent#media-<%= p.media_id %>">Record consent for this photo</a></p>
+        <% } else { %><p class="admin-help">An admin records consent before this photo can show on the public site.</p><% } %>
       <% } %>
       <% if (canEdit) { %>
       <details<%= here ? ' open' : '' %>>
