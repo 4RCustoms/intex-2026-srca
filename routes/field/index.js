@@ -11,6 +11,7 @@ const db = require('../../db/knex');
 const { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg } = require('../../services/fieldEntries');
 
 const router = express.Router();
+const MAX_PHOTOS_PER_ENTRY = 10;
 
 // The service worker keeps the app's files on the phone. Its cache is named
 // after a hash of those files, so it only re-downloads them when one of them
@@ -131,6 +132,10 @@ router.put('/field/api/photos/:photoId', requireStaff, express.raw({ type: 'imag
     const entry = await db('field_entries').where({ entry_id: entryId.toLowerCase() }).first('entry_id', 'entry_date');
     // The phone sends the report again, then this photo.
     if (!entry) return res.status(404).json({ errors: ['Send the report first.'] });
+
+    // A stuck retry loop on a phone must not fill the database.
+    const already = Number((await db('field_photos').where({ entry_id: entry.entry_id }).count('* as n').first()).n);
+    if (already >= MAX_PHOTOS_PER_ENTRY && !(await db('field_photos').where({ photo_id: photoId.toLowerCase() }).first('photo_id'))) return res.status(400).json({ errors: [`A report can have up to ${MAX_PHOTOS_PER_ENTRY} photos.`] });
 
     const entryDate = new Date(entry.entry_date).toISOString().slice(0, 10);
     const { showsPeople, event } = checkPhotoConsent(req.query, entryDate);

@@ -43,13 +43,13 @@
     <% if (canDecide) { %>
       <div class="review-actions">
         <% if (e.review_status !== 'approved') { %>
-          <form method="post" action="/admin/review/<%= e.entry_id %>/approve"><button class="button admin-submit" type="submit">Approve</button></form>
+          <form method="post" action="/admin/review/<%= e.entry_id %>/approve"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button admin-submit" type="submit">Approve</button></form>
         <% } %>
         <% if (e.review_status !== 'rejected') { %>
-          <form method="post" action="/admin/review/<%= e.entry_id %>/reject"><button class="admin-signout" type="submit">Reject</button></form>
+          <form method="post" action="/admin/review/<%= e.entry_id %>/reject"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Reject</button></form>
         <% } %>
         <% if (e.review_status !== 'pending') { %>
-          <form method="post" action="/admin/review/<%= e.entry_id %>/reopen"><button class="admin-signout" type="submit">Move back to review</button></form>
+          <form method="post" action="/admin/review/<%= e.entry_id %>/reopen"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Move back to review</button></form>
         <% } %>
       </div>
     <% } %>

@@ -49,7 +49,12 @@ router.post('/:entryId/:decision', staffAuth.requireRole('editor'), async (req, 
     const { entryId, decision } = req.params;
     const newStatus = { approve: 'approved', reject: 'rejected', reopen: 'pending' }[decision];
     if (!newStatus || !UUID.test(entryId)) return res.status(404).render('public/message', { title: 'Not found', description: 'That report does not exist.', noindex: true, heading: 'Report not found', body: 'Go back to the Review Queue and choose a listed report.' });
-    await db('field_entries').where({ entry_id: entryId.toLowerCase() }).update({ review_status: newStatus });
+    // The decision and its change-log entry are saved together, so every
+    // approval that changes public numbers shows who made it.
+    await db.transaction(async (trx) => {
+      const changed = await trx('field_entries').where({ entry_id: entryId.toLowerCase() }).update({ review_status: newStatus });
+      if (changed) await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: `field_entry_${decision}`, target_type: 'field_entry', target_key: entryId.toLowerCase(), details: {} });
+    });
     res.redirect(`/admin/review?notice=${newStatus === 'pending' ? '' : newStatus}`);
   } catch (error) {
     next(error);
