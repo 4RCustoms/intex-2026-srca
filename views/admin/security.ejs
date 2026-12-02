@@ -35,6 +35,16 @@
 <% } else { %>
 <p>Nothing caught yet.</p>
 <% } %>
+<h2>Canary contact</h2>
+<%# Why: Staff must know which contact is the trap so nobody writes to it or deletes it. %>
+<% if (canary.contactId) { %>
+<p><a href="/admin/contacts/<%= canary.contactId %>">Contact #<%= canary.contactId %></a> (<code><%= canary.email %></code>) is a canary. No real person uses this address and SR&amp;C never writes to it. Do not email, edit or delete it. If <code>/login (canary contact email)</code> or <code>/contact (canary contact email)</code> appears in the tables above, someone has a copy of the contact list and tried it on this site: follow docs/INCIDENT_RESPONSE.md.</p>
+<% } else if (canary.email) { %>
+<p>The canary address is set, but no contact has it yet. A developer runs <code>node tools/add-canary-contact.js</code> on the server.</p>
+<% } else { %>
+<p>Not set up. A developer sets <code>CANARY_CONTACT_EMAIL</code> on the server, then runs <code>node tools/add-canary-contact.js</code>.</p>
+<% } %>
+
 <%# Why: Say plainly what is not stored, so staff can answer privacy questions. %>
 <p class="admin-lead">Stored for each hit: the decoy address, the request method and the time. Not stored: IP address, cookies, headers or anything the visitor sent. After 30 hits from one address in 15 minutes, further hits are not saved.</p>
 <%- include('../partials/bottom') %>

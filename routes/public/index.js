@@ -8,6 +8,7 @@ const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
 const decoys = require('../../services/decoys'); // Why: robots.txt lists the robots trap path.
+const canary = require('../../services/canary'); // Why: Notice the canary contact's address on the contact form.
 const mediaConsent = require('../../services/mediaConsent'); // Why: Keep photos hidden unless staff recorded current permission.
 const cms = require('../../services/cms/public');
 const publicChatbot = require('../../services/publicChatbot');
@@ -411,6 +412,10 @@ router.post('/contact', inquiryLimit, async (req, res) => {
     // Send the original time back with the form (see the time trap above).
     return renderContact(res, { ...values, opened_at: openedAt }, errors);
   }
+
+  // Why: Nobody real writes from the canary contact's address (services/canary.js),
+  // so this means the contact list was copied. The inquiry is still saved as usual.
+  await canary.recordIfCanary(values.email, 'contact');
 
   // One transaction: an inquiry is never saved without its contact or its
   // multi-select answers.

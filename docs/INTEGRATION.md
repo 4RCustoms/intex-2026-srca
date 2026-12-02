@@ -290,6 +290,7 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `GOOGLE_MAPS_API_KEY` | Optional | Impact map shows the built-in island drawing |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional | No AI draft replies or chatbot answers |
 | `EMAIL_PROVIDER=ses`, `AWS_REGION`, `EMAIL_FROM`, `STAFF_NOTIFY_EMAIL`, `PUBLIC_BASE_URL` | Optional | Emails are written to the log instead of sent |
+| `CANARY_CONTACT_EMAIL` | Optional | No canary contact; the Security page says "Not set up" (`services/canary.js`, `tools/add-canary-contact.js`) |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
 | `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
 | `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |

@@ -3,6 +3,7 @@
 // The periods are set here, in one place; change them here and on
 // views/public/privacy.ejs together.
 const db = require('../db/knex');
+const { CANARY_CONTACT_EMAIL } = require('./canary');
 
 const RETENTION = {
   decoyEventDays: 90, // Bot probes are only useful for spotting recent patterns.
@@ -24,11 +25,13 @@ async function run() {
     const inquiries = await trx('inquiries').where({ status: 'closed' }).where('created_at', '<', inquiryCutoff).del();
     // Why: A person with no inquiries left, who did not ask for the newsletter, has
     // nothing SRCA still needs their details for.
-    const contacts = await trx('contacts')
+    const oldContacts = trx('contacts')
       .where({ newsletter_opt_in: false })
       .whereNotExists(trx('inquiries').whereRaw('inquiries.contact_id = contacts.contact_id').select(trx.raw('1')))
-      .where('created_at', '<', inquiryCutoff)
-      .del();
+      .where('created_at', '<', inquiryCutoff);
+    // Why: The canary contact never has an inquiry on purpose; deleting it would switch the alarm off.
+    if (CANARY_CONTACT_EMAIL) oldContacts.whereNot('email', CANARY_CONTACT_EMAIL);
+    const contacts = await oldContacts.del();
     return { decoyEvents, sessions, inquiries, contacts };
   });
 }
