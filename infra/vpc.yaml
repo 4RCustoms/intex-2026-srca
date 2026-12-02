@@ -1,0 +1,341 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Foundational two-AZ network for the SRCA Elastic Beanstalk application.
+  Creates the VPC, public and private subnets, internet and NAT gateways,
+  route tables, and least-privilege application security groups. Does not
+  create Elastic Beanstalk, a load balancer, or a database.
+
+Resources:
+  SrcaVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: srca-vpc
+        - Key: Project
+          Value: INTeX-SRCA
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: srca-igw
+        - Key: Project
+          Value: INTeX-SRCA
+
+  VpcGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref SrcaVpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref SrcaVpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.20.0.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: srca-public-a
+        - Key: Project
+          Value: INTeX-SRCA
+        - Key: Tier
+          Value: public
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref SrcaVpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.20.1.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: srca-public-b
+        - Key: Project
+          Value: INTeX-SRCA
+        - Key: Tier
+          Value: public
+
+  AppSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref SrcaVpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.20.10.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: srca-app-private-a
+        - Key: Project
+          Value: INTeX-SRCA
+        - Key: Tier
+          Value: private-app
+
+  AppSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref SrcaVpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.20.11.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: srca-app-private-b
+        - Key: Project
+          Value: INTeX-SRCA
+        - Key: Tier
+          Value: private-app
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref SrcaVpc
+      Tags:
+        - Key: Name
+          Value: srca-public-routes
+        - Key: Project
+          Value: INTeX-SRCA
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetARouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnetBRouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetB
+      RouteTableId: !Ref PublicRouteTable
+
+  NatGatewayAddress:
+    Type: AWS::EC2::EIP
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: srca-nat-eip
+        - Key: Project
+          Value: INTeX-SRCA
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    DependsOn: PublicDefaultRoute
+    Properties:
+      AllocationId: !GetAtt NatGatewayAddress.AllocationId
+      SubnetId: !Ref PublicSubnetA
+      ConnectivityType: public
+      Tags:
+        - Key: Name
+          Value: srca-nat-a
+        - Key: Project
+          Value: INTeX-SRCA
+
+  AppRouteTableA:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref SrcaVpc
+      Tags:
+        - Key: Name
+          Value: srca-app-private-routes-a
+        - Key: Project
+          Value: INTeX-SRCA
+
+  AppRouteTableB:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref SrcaVpc
+      Tags:
+        - Key: Name
+          Value: srca-app-private-routes-b
+        - Key: Project
+          Value: INTeX-SRCA
+
+  AppSubnetADefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref AppRouteTableA
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  AppSubnetBDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref AppRouteTableB
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  AppSubnetARouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref AppSubnetA
+      RouteTableId: !Ref AppRouteTableA
+
+  AppSubnetBRouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref AppSubnetB
+      RouteTableId: !Ref AppRouteTableB
+
+  LoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public HTTP and HTTPS entry for the Beanstalk load balancer
+      VpcId: !Ref SrcaVpc
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: srca-load-balancer-sg
+        - Key: Project
+          Value: INTeX-SRCA
+
+  LoadBalancerHttpIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref LoadBalancerSecurityGroup
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      CidrIp: 0.0.0.0/0
+      Description: HTTP entry; configure Beanstalk to redirect to HTTPS
+
+  LoadBalancerHttpsIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref LoadBalancerSecurityGroup
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      CidrIp: 0.0.0.0/0
+      Description: HTTPS entry for the public site
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Beanstalk application instances; inbound only from the load balancer
+      VpcId: !Ref SrcaVpc
+      SecurityGroupIngress: []
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: srca-app-sg
+        - Key: Project
+          Value: INTeX-SRCA
+
+  AppIngressFromLoadBalancer:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref AppSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup
+      Description: Application traffic from the Beanstalk load balancer only
+
+  LoadBalancerEgressToApp:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref LoadBalancerSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      DestinationSecurityGroupId: !Ref AppSecurityGroup
+      Description: Forward web traffic and health checks to app instances
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Attach to the separately created private PostgreSQL database
+      VpcId: !Ref SrcaVpc
+      SecurityGroupIngress: []
+      SecurityGroupEgress: []
+      Tags:
+        - Key: Name
+          Value: srca-database-sg
+        - Key: Project
+          Value: INTeX-SRCA
+
+  AppEgressHttp:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref AppSecurityGroup
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      CidrIp: 0.0.0.0/0
+      Description: Outbound HTTP for external endpoints that require it
+
+  AppEgressHttps:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref AppSecurityGroup
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      CidrIp: 0.0.0.0/0
+      Description: Outbound HTTPS for deployments and approved external APIs
+
+  AppEgressToDatabase:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref AppSecurityGroup
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      DestinationSecurityGroupId: !Ref DatabaseSecurityGroup
+      Description: PostgreSQL connections to the separately created database
+
+  DatabaseIngressFromApp:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref DatabaseSecurityGroup
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      SourceSecurityGroupId: !Ref AppSecurityGroup
+      Description: PostgreSQL connections from Beanstalk app instances only
+
+Outputs:
+  VpcId:
+    Description: VPC ID for the Elastic Beanstalk environment
+    Value: !Ref SrcaVpc
+
+  PublicSubnetIds:
+    Description: Comma-separated public subnets for the Beanstalk load balancer
+    Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]]
+
+  PrivateAppSubnetIds:
+    Description: Comma-separated private subnets for Beanstalk EC2 instances
+    Value: !Join [',', [!Ref AppSubnetA, !Ref AppSubnetB]]
+
+  LoadBalancerSecurityGroupId:
+    Description: Assign to the Beanstalk application load balancer
+    Value: !Ref LoadBalancerSecurityGroup
+
+  AppSecurityGroupId:
+    Description: Assign to the Beanstalk EC2 instances
+    Value: !Ref AppSecurityGroup
+
+  DatabaseSecurityGroupId:
+    Description: Attach to the separately created RDS or Aurora database
+    Value: !Ref DatabaseSecurityGroup
+
+  NatGatewayId:
+    Description: One NAT Gateway is shared by both private app subnets to reduce cost
+    Value: !Ref NatGateway
