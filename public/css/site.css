@@ -580,6 +580,28 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .section--compact h2 { margin-top: 0; }
 .section--compact .contact-list { margin: var(--s2) 0 0; }
 
+/* Contact page over a landscape photo, like the home page. The neutral shade
+   is the same strength as the scenic pages, so white and pale text keep 4.5:1
+   over the brightest part of the photo. */
+.contact-scenic { position: relative; isolation: isolate; overflow: hidden; color: var(--white); background: var(--ocean); padding-top: calc(var(--header) + var(--s3)); }
+.contact-scenic__bg { position: absolute; inset: 0; z-index: -1; }
+.contact-scenic__bg img { width: 100%; height: 100%; object-fit: cover; }
+.contact-scenic::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.66); }
+.contact-scenic .badge, .contact-scenic .lead { color: var(--white); }
+.contact-scenic .contact-list li { border-top-color: rgba(255, 255, 255, 0.3); }
+.contact-scenic .contact-list span { color: #D5E8E4; }
+.contact-scenic .contact-list a { color: var(--white); }
+.contact-scenic .form { color: var(--ocean); }
+/* Phones: no cut-out, so the form comes straight after the details. */
+.contact-scenic__kids { display: none; }
+@media (min-width: 1000px) {
+  /* Form on the left, details on the right with the children at the bottom right. */
+  .contact-scenic .split { grid-template-columns: 7fr 5fr; }
+  .contact-scenic .form { align-self: start; }
+  .contact-scenic__info { order: 2; display: flex; flex-direction: column; }
+  .contact-scenic__kids { display: block; width: clamp(200px, 18vw, 260px); height: auto; margin: auto 0 calc((var(--s8) + var(--s6)) * -1) auto; padding-top: var(--s3); }
+}
+
 .photo-withheld { /* Why: Keep the photo layout stable until permission is documented. */
   display: grid; /* Why: Center the short unavailable label in the reserved image area. */
   place-items: center; /* Why: Avoid a blank media region when consent is missing. */
