@@ -6,6 +6,7 @@ const form = require('../../services/inquiryForm');
 const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
+const decoys = require('../../services/decoys'); // Why: robots.txt lists the robots trap path.
 const mediaConsent = require('../../services/mediaConsent'); // Why: Keep photos hidden unless staff recorded current permission.
 const cms = require('../../services/cms/public');
 const publicChatbot = require('../../services/publicChatbot');
@@ -385,7 +386,7 @@ router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(
     // Staff areas are kept out of search. Everything public stays open to all
     // crawlers, including AI search tools, so SRCA can be found there too.
-    ['User-agent: *', 'Disallow: /admin', 'Disallow: /field', 'Disallow: /login', 'Disallow: /contact/thanks', '', `Sitemap: ${res.locals.siteUrl}/sitemap.xml`].join('\n')
+    ['User-agent: *', 'Disallow: /admin', 'Disallow: /field', 'Disallow: /login', 'Disallow: /contact/thanks', `Disallow: ${decoys.ROBOTS_TRAP_PATH}`, '', `Sitemap: ${res.locals.siteUrl}/sitemap.xml`].join('\n')
   );
 });
 

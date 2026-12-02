@@ -23,6 +23,12 @@ const DECOY_PATHS = new Set([
   '/server-status',
 ]);
 
+// Robots trap: listed as "Disallow" in robots.txt and linked from nowhere.
+// Search engines obey robots.txt and never visit it; bots that read
+// robots.txt to find hidden areas go straight there.
+const ROBOTS_TRAP_PATH = '/staff-archive';
+DECOY_PATHS.add(ROBOTS_TRAP_PATH);
+
 // Honey staff accounts: sign-in names that look like an admin but belong to
 // no one. Password-guessing tools try exactly these, so any sign-in attempt
 // with one is a probe. tools/create-staff-user.js refuses to create them.
@@ -50,4 +56,4 @@ async function record(decoyPath, method) {
   await db('security_decoy_events').insert({ decoy_path: decoyPath, http_method: httpMethod });
 }
 
-module.exports = { DECOY_PATHS, decoyFor, record, HONEY_ACCOUNTS, HONEY_ACCOUNT_EVENT, isHoneyAccount, LOGIN_TRAP_EVENT };
+module.exports = { DECOY_PATHS, ROBOTS_TRAP_PATH, decoyFor, record, HONEY_ACCOUNTS, HONEY_ACCOUNT_EVENT, isHoneyAccount, LOGIN_TRAP_EVENT };
