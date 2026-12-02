@@ -34,10 +34,11 @@
     { role: 'Founders', name: org.founders, photo: 'founders-portrait' },
   ];
 %>
-<%# One full screen: the whole team (nobody cropped) with the vision and the
-    four aims centred in the same picture, below the faces. %>
-<section class="hero hero--full hero--team" data-hero aria-labelledby="mission-heading">
-  <%- include('../partials/img', { name: 'office-team', sizes: '(min-width: 1000px) 140vh, 100vw', eager: true }) %>
+<%# One full screen, like Our Work: the vision and four aims over a scenic
+    photo (Brook, 2 Dec 2026). The team photo is on Accountability, so it is not
+    repeated here. %>
+<section class="hero hero--full hero--scenic" data-hero aria-labelledby="mission-heading">
+  <%- include('../partials/img', { name: 'island-reef', sizes: '100vw', eager: true }) %>
   <div class="hero__text">
     <h1 id="mission-heading">Our Mission</h1>
     <h2 class="hero__label">Vision and Mission</h2>
@@ -51,10 +52,7 @@
   </div>
 </section>
 
-<%# The team photo stays at the top, so the scenic photo sits behind the
-    values instead, in the Our Work style (Brook, 2 Dec 2026). %>
-<section class="section scenic" aria-labelledby="values-heading">
-  <%- include('../partials/img', { name: 'community-beach', sizes: '100vw' }) %>
+<section class="section section--compact" aria-labelledby="values-heading">
   <div class="wrap center">
     <h2 id="values-heading">Core Values</h2>
     <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
