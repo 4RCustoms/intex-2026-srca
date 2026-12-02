@@ -1,0 +1,131 @@
+// One readable list built from the two places staff actions are recorded:
+// staff_audit_events (CRM, exports, pages, photos, field entries, staff
+// accounts) and data_changes (every Data Tables edit with old and new value).
+const db = require('../db/knex');
+
+// Why: A plain sentence for each recorded action. Anything not listed (for
+// example an action added later) still shows, with its code made readable.
+const LABELS = {
+  crm_csv_export: 'Exported inquiries to CSV',
+  audit_log_export: 'Downloaded the audit log',
+  crm_inquiry_updated: 'Edited an inquiry',
+  crm_inquiry_archived: 'Archived an inquiry',
+  crm_inquiry_restored: 'Restored an inquiry',
+  crm_contact_updated: 'Edited a contact',
+  crm_contact_added: 'Added a contact to an inquiry',
+  crm_note_added: 'Added a note',
+  crm_note_updated: 'Edited a note',
+  crm_note_archived: 'Archived a note',
+  crm_note_restored: 'Restored a note',
+  crm_additional_contact_updated: 'Edited an additional contact',
+  crm_additional_contact_archived: 'Archived an additional contact',
+  crm_additional_contact_restored: 'Restored an additional contact',
+  crm_reply_sent: 'Sent an email reply',
+  cms_published: 'Published a page or post',
+  cms_unpublished: 'Unpublished a page or post',
+  cms_deleted: 'Deleted a page or post',
+  cms_restored: 'Restored a page or post',
+  media_uploaded: 'Uploaded a photo',
+  media_edited: 'Edited a photo',
+  media_deleted: 'Deleted a photo',
+  field_entry_approved: 'Approved a field entry',
+  field_entry_rejected: 'Rejected a field entry',
+  staff_created: 'Created a staff account',
+  staff_role_changed: 'Changed a staff role',
+  staff_deactivated: 'Deactivated a staff account',
+  staff_reactivated: 'Turned a staff account back on',
+  staff_setup_link_issued: 'Made a setup or reset link',
+  staff_setup_completed: 'Finished account setup',
+  staff_password_changed: 'Changed their own password',
+  sessions_ended: 'Signed out everywhere',
+  // Why: Written by the sign-in and CRM view audit PRs (#60, #68, #70), so they read well once merged.
+  sign_in_failed: 'Failed sign-in',
+  sign_in_new_device: 'Signed in from a new browser',
+  recovery_code_used: 'Signed in with a recovery code',
+  access_reset: 'Access reset with the reset tool',
+  crm_inquiry_viewed: 'Opened an inquiry',
+  crm_contact_viewed: 'Opened a contact',
+  data_insert: 'Added a Data Tables row',
+  data_update: 'Edited a Data Tables value',
+  data_delete: 'Deleted a Data Tables row',
+};
+
+// The "What" filter. Each is a test on the action code.
+const CATEGORIES = {
+  exports: { label: 'Exports and downloads', where: (q) => q.where('action', 'like', '%export%') },
+  crm: { label: 'Inquiries and contacts', where: (q) => q.where('action', 'like', 'crm\\_%') },
+  data: { label: 'Data Tables', where: (q) => q.where('action', 'like', 'data\\_%') },
+  site: { label: 'Pages, posts and photos', where: (q) => q.where((w) => w.where('action', 'like', 'cms\\_%').orWhere('action', 'like', 'media\\_%')) },
+  field: { label: 'Field entries', where: (q) => q.where('action', 'like', 'field\\_entry\\_%') },
+  views: { label: 'Records opened', where: (q) => q.where('action', 'like', '%\\_viewed') },
+  signins: { label: 'Sign-ins', where: (q) => q.where((w) => w.where('action', 'like', 'sign\\_in\\_%').orWhereIn('action', ['recovery_code_used', 'access_reset'])) },
+  staff: { label: 'Staff accounts', where: (q) => q.where((w) => w.where('action', 'like', 'staff\\_%').orWhere('action', 'sessions_ended')) },
+};
+
+function label(action) {
+  return LABELS[action] || String(action).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
+
+function short(value, max = 80) {
+  if (value === null || value === undefined || value === '') return '(empty)';
+  const text = String(value).replace(/\s+/g, ' ');
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+// Both tables as one, newest first. Filters run on the combined rows.
+function baseQuery({ staffId, category, from, to }) {
+  const events = db('staff_audit_events').select(
+    db.raw("'event' AS source"), 'staff_audit_event_id AS id', 'created_at AS at', 'staff_user_id', 'action', 'target_type', 'target_key',
+    db.raw('details::text AS details'), db.raw('NULL::text AS column_name'), db.raw('NULL::text AS old_value'), db.raw('NULL::text AS new_value'),
+  );
+  const changes = db('data_changes').select(
+    db.raw("'data' AS source"), 'change_id AS id', 'changed_at AS at', 'staff_user_id', db.raw("'data_' || action AS action"), 'table_name AS target_type', 'row_key AS target_key',
+    db.raw('NULL::text AS details'), 'column_name', 'old_value', 'new_value',
+  );
+  const q = db.from(events.unionAll(changes).as('log'));
+  if (staffId) q.where('staff_user_id', staffId);
+  if (category && CATEGORIES[category]) CATEGORIES[category].where(q);
+  if (from) q.where('at', '>=', from);
+  // Why: "To" includes the whole of that day.
+  if (to) q.where('at', '<', new Date(to.getTime() + 24 * 60 * 60 * 1000));
+  return q;
+}
+
+// Turn a stored row into what the page and CSV show.
+function describe(row, names) {
+  let details = {};
+  try {
+    details = row.details ? JSON.parse(row.details) : {};
+  } catch {
+    details = {};
+  }
+  const who = names.get(row.staff_user_id) || `Staff #${row.staff_user_id}`;
+  let record = row.target_key ? `${row.target_type.replace(/_/g, ' ')} ${row.target_key}` : row.target_type.replace(/_/g, ' ');
+  if (row.target_type === 'staff_user' && names.has(Number(row.target_key))) record = names.get(Number(row.target_key));
+  let more = '';
+  if (row.source === 'data') {
+    record = `${row.target_type} row ${row.target_key}`;
+    if (row.action === 'data_update') more = `${row.column_name}: ${short(row.old_value)} → ${short(row.new_value)}`;
+    else if (row.action === 'data_delete') more = `Deleted record: ${short(row.old_value, 120)}`;
+    else more = `New record: ${short(row.new_value, 120)}`;
+  } else if (details.from && details.to) more = `${details.from} → ${details.to}`;
+  else if (details.role) more = `Role: ${details.role}`;
+  else if (details.row_count !== undefined) more = `${details.row_count} rows`;
+  else if (details.filters) more = `Filters: ${details.filters}`;
+  return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
+}
+
+// Why: Jump straight to the record when it has a staff page of its own.
+function linkFor(row) {
+  if (!row.target_key) return null;
+  if (row.target_type === 'inquiry') return `/admin/inquiries/${encodeURIComponent(row.target_key)}`;
+  if (row.target_type === 'staff_user') return '/admin/users';
+  return null;
+}
+
+async function staffNames() {
+  const rows = await db('staff_users').select('staff_user_id', 'full_name');
+  return new Map(rows.map((r) => [r.staff_user_id, r.full_name]));
+}
+
+module.exports = { LABELS, CATEGORIES, label, baseQuery, describe, staffNames };

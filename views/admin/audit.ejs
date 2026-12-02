@@ -1,0 +1,49 @@
+<%- include('../partials/top') %>
+<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<h1>Audit Log</h1>
+<p class="admin-lead">Who changed, published, approved, deleted or exported what, and when. Entries cannot be edited or removed from this page.</p>
+
+<form class="dt-toolbar audit-filters" action="/admin/audit" method="get">
+  <label for="a-who">Who</label>
+  <select id="a-who" name="who"><option value="">Everyone</option><% staff.forEach((s) => { %><option value="<%= s.staff_user_id %>"<%= filters.who === String(s.staff_user_id) ? ' selected' : '' %>><%= s.full_name %></option><% }) %></select>
+  <label for="a-what">What</label>
+  <select id="a-what" name="what"><option value="">Everything</option><% Object.entries(categories).forEach(([key, c]) => { %><option value="<%= key %>"<%= filters.what === key ? ' selected' : '' %>><%= c.label %></option><% }) %></select>
+  <label for="a-from">From</label>
+  <input id="a-from" name="from" type="date" value="<%= filters.from %>">
+  <label for="a-to">To</label>
+  <input id="a-to" name="to" type="date" value="<%= filters.to %>">
+  <button class="admin-signout" type="submit">Show</button>
+  <% if (query) { %><a class="dt-clear" href="/admin/audit">Clear</a><% } %>
+  <span class="dt-grow"></span>
+  <a class="button" href="/admin/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
+</form>
+<p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>. Times are UTC. Downloading the CSV is recorded here too.</p>
+
+<% if (entries.length) { %>
+<div class="dt-wrap">
+<table class="dt-grid audit-grid">
+  <thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Record</th><th scope="col">Details</th></tr></thead>
+  <tbody>
+  <% entries.forEach((e) => { %>
+    <tr>
+      <td><time datetime="<%= new Date(e.at).toISOString() %>"><%= new Date(e.at).toISOString().slice(0, 16).replace('T', ' ') %></time></td>
+      <td><%= e.who %></td>
+      <td><%= e.what %></td>
+      <td><% if (e.link) { %><a href="<%= e.link %>"><%= e.record %></a><% } else { %><%= e.record %><% } %></td>
+      <td title="<%= e.more %>"><%= e.more %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% if (pages > 1) { %>
+<nav class="audit-pages" aria-label="Audit log pages">
+  <% if (page > 1) { %><a href="/admin/audit?<%= query ? query + '&' : '' %>page=<%= page - 1 %>">← Newer</a><% } %>
+  <span>Page <%= page %> of <%= pages %></span>
+  <% if (page < pages) { %><a href="/admin/audit?<%= query ? query + '&' : '' %>page=<%= page + 1 %>">Older →</a><% } %>
+</nav>
+<% } %>
+<% } else { %>
+<p>Nothing matches these filters.</p>
+<% } %>
+<%- include('../partials/bottom') %>
