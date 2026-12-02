@@ -32,7 +32,7 @@
 
 <% const ARROW = dir === 'desc' ? '▼' : '▲'; %>
 <div class="dt-wrap">
-  <table class="dt-grid" data-grid data-table="<%= table.name %>" data-can-edit="<%= canEdit %>">
+  <table class="dt-grid" data-grid data-table="<%= table.name %>" data-can-edit="<%= canEdit %>" data-csrf="<%= csrfToken %>">
     <thead>
       <tr>
         <th class="dt-rn"><span class="sr-only">Row</span></th>

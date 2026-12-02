@@ -7,7 +7,7 @@
     <ul><% Object.entries(errors).forEach(([name, message]) => { %><li><a href="#f-<%= name %>"><%= message %></a></li><% }) %></ul>
   </div>
 <% } %>
-<form class="admin-form admin-form--wide" action="/admin/data/new" method="post">
+<form class="admin-form admin-form--wide" action="/admin/data/new" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="table" value="<%= table.name %>">
   <% fields.forEach((col) => { %>
     <% const label = col.name.replace(/_/g, ' '); const v = values[col.name] === undefined || values[col.name] === null ? '' : String(values[col.name]); %>

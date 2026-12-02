@@ -97,4 +97,5 @@ Both are private. If you cannot open them, ask your person which Trello card you
 
 - Use the headings in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md#every-pull-request-description-has-these-headings). Open the PR as a draft with your first commit.
 - Keep a PR to one card. Do not reformat files you did not need to change.
+- If the change reads a new setting (`process.env.X`), list it under "Settings" in the PR description and say whether the app refuses to start without it. A missing required setting takes the live site down on deploy (see Production settings in docs/INTEGRATION.md).
 - Say plainly what is unfinished or untested.
