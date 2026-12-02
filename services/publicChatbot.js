@@ -134,13 +134,7 @@ async function answer({ question, history }) {
 
   // Return a controlled failure instead of displaying an empty or malformed
   // model result as if it were a useful answer.
-  if (!text || text.length > 2000) {
-    // Why: Name the reason (for example MAX_TOKENS or SAFETY) in the server
-    // log; before, an empty answer was logged as a "network error".
-    const error = new Error('Gemini returned no usable answer.');
-    error.reason = `no usable text (${payload.candidates?.[0]?.finishReason || 'no candidate'})`;
-    throw error;
-  }
+  if (!text || text.length > 2000) throw new Error('Gemini returned no usable answer.');
   return text;
 }
 
