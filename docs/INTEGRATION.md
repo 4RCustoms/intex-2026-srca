@@ -174,7 +174,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 - No supplied photo or sample story is treated as consent evidence. Staff must record real permission before an item becomes public.
 
 ### Decoy URLs (honeypot)
-- `services/decoys.js` lists fixed addresses the site never uses but scanners try (`/wp-login.php`, `/.env`, `/phpmyadmin` and others). `routes/public/decoys.js`, mounted in `app.js` before every other router, saves a hit to `security_decoy_events`, then lets the request fall through to the normal "Page not found".
+- `services/decoys.js` lists fixed addresses the site never uses but scanners try (`/wp-login.php`, `/.env`, `/phpmyadmin`, backup files such as `/backup.zip` and `/db.sql`, and others). `routes/public/decoys.js`, mounted in `app.js` before every other router, saves a hit to `security_decoy_events`, then lets the request fall through to the normal "Page not found".
 - After 30 hits from one address in 15 minutes, further hits are not saved, so a scanner cannot flood the table. The limit is per app instance.
 - Admins see the last 7 days and the latest 50 hits at `GET /admin/security`.
 - Do not link to the decoy paths or add them to the sitemap. The one exception is `ROBOTS_TRAP_PATH` (`/staff-archive`), listed as `Disallow` in `robots.txt` on purpose: search engines obey it and never visit, so a hit means a bot mined robots.txt. Never add a real route at any decoy path.
