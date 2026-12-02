@@ -120,7 +120,12 @@ async function answer({ question, history }) {
   const payload = await require('./gemini').generate({
     systemInstruction: { parts: [{ text: systemInstruction(context) }] },
     contents,
-    generationConfig: { temperature: 0.3, maxOutputTokens: 240 },
+    // Why: On Gemini 3 models this cap also covers the model's hidden
+    // "thinking". At 240, thinking used up the whole cap, Google returned no
+    // text, and the chat said "unavailable". 4096 leaves room for thinking plus
+    // the short (under 100 words) answer the instructions ask for, on every
+    // fallback model in services/gemini.js. Free-tier tokens cost nothing.
+    generationConfig: { temperature: 0.3, maxOutputTokens: 4096 },
   });
   const text = payload.candidates?.[0]?.content?.parts
     ?.map((part) => (typeof part.text === 'string' ? part.text : ''))
@@ -129,7 +134,13 @@ async function answer({ question, history }) {
 
   // Return a controlled failure instead of displaying an empty or malformed
   // model result as if it were a useful answer.
-  if (!text || text.length > 2000) throw new Error('Gemini returned no usable answer.');
+  if (!text || text.length > 2000) {
+    // Why: Name the reason (for example MAX_TOKENS or SAFETY) in the server
+    // log; before, an empty answer was logged as a "network error".
+    const error = new Error('Gemini returned no usable answer.');
+    error.reason = `no usable text (${payload.candidates?.[0]?.finishReason || 'no candidate'})`;
+    throw error;
+  }
   return text;
 }
 

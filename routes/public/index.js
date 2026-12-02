@@ -133,8 +133,8 @@ router.post('/api/public-chat', publicChatLimiter, express.json({ limit: '8kb' }
     const answer = await publicChatbot.answer({ question, history: history.messages });
     res.json({ answer, supportPath: publicChatbot.supportPathFor(question) });
   } catch (error) {
-    // Log only the provider status, never the visitor's question or API key.
-    console.error('Public chatbot provider request failed:', error.statusCode || 'network error');
+    // Log only the provider status or empty-answer reason, never the visitor's question or API key.
+    console.error('Public chatbot provider request failed:', error.statusCode || error.reason || 'network error');
     res.status(502).json({ error: 'The chat assistant is unavailable right now. Please try again later.' });
   }
 });
