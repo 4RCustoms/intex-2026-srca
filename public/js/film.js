@@ -13,6 +13,8 @@
   video.hidden = true;
   button.hidden = false;
 
+  // Picks the 720p or 1080p copy of the film (both hosted in S3, services/film.js) by
+  // screen size and connection, so a phone on mobile data downloads the small one.
   function pickSource() {
     const c = navigator.connection || {};
     const slow = c.saveData || /(^|-)?(2g|3g)$/.test(c.effectiveType || '');

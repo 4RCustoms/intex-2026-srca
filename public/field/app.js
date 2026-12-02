@@ -4,6 +4,8 @@
 
 (function () {
   const S = window.FieldStore;
+  // Small helpers. $ finds an element by id; el builds one with a class and text;
+  // today/shortDate work with the phone's local date, which is the date staff mean.
   const $ = (id) => document.getElementById(id);
   const form = $('entry-form');
   const MAX_PHOTOS = 6;
@@ -50,6 +52,8 @@
     return { total: entries.length, waiting, fix };
   }
 
+  // Updates the status strip under the header with what is waiting, what needs a fix,
+  // and whether sign-in is needed. Called after every save and every send attempt.
   async function showStrip(note) {
     const c = await counts();
     const strip = $('strip');
@@ -94,6 +98,8 @@
     } catch (e) { /* not supported */ }
   }
 
+  // Asks GET /field/api/me whether this phone's field session is still valid (72 hours
+  // from sign-in). Offline we can't know, so signedIn stays null and nothing is blocked.
   async function checkSignIn() {
     if (!navigator.onLine) { signedIn = null; showSignOut(); return; }
     await finishSignOut();
@@ -118,6 +124,7 @@
     } catch (e) { return false; }
   }
 
+  // The Sign out button only shows while we know the phone is signed in.
   function showSignOut() {
     $('signout').hidden = signedIn !== true;
   }
@@ -145,6 +152,9 @@
     location.replace('/field/');
   }
 
+  // The list of projects and businesses for the form's dropdown. The last copy is kept
+  // on the phone (meta store), so a new report can be written with no signal; with
+  // signal it is refreshed from GET /field/api/projects.
   async function loadProjects() {
     projects = (await S.getMeta('projects')) || [];
     if (navigator.onLine) {
@@ -224,12 +234,15 @@
     $('project-hint').hidden = projects.length > 0;
   }
 
+  // Shows only the fields for the chosen entry type (visit, people served, business
+  // metrics, story), as the brief's field-entry table describes.
   function showType(type) {
     document.querySelectorAll('.group').forEach((g) => { g.hidden = g.dataset.type !== type; });
     $('note-label').textContent = type === 'story' ? 'The story' : type === 'visit' ? 'What happened on this visit?' : 'Note (optional)';
     fillProjects(type);
   }
 
+  // Shows the GPS position (and its accuracy) if staff added one.
   function showPlace() {
     const { latitude, longitude, accuracy } = editing.entry.data;
     const has = latitude != null;
@@ -238,6 +251,8 @@
     $('place-clear').hidden = !has;
   }
 
+  // One row per photo in the form: the preview, 'shows people', and the consent details
+  // (who agreed; a guardian if children are shown), which the server requires.
   function addPhotoRow(photo) {
     const node = $('photo-template').content.firstElementChild.cloneNode(true);
     const id = photo.photo_id;
@@ -266,6 +281,8 @@
     $('photo-input').disabled = editing.photos.length >= MAX_PHOTOS;
   }
 
+  // Opens the form for a new report (no id) or a saved one (from the phone's database).
+  // A report already sent can still be opened but not changed.
   async function openForm(entryId) {
     let entry;
     let photos = [];
@@ -295,6 +312,8 @@
     if (entry.error) showErrors(entry.error.split(/(?<=\.)\s+/));
   }
 
+  // Lists problems at the top of the form and moves focus there, so the person (and a
+  // screen reader) knows what to fix.
   function showErrors(messages) {
     const box = $('errors');
     box.replaceChildren(el('p', '', 'Please fix this before saving:'));
@@ -335,6 +354,7 @@
     return { data, errors };
   }
 
+  // Collects each photo's consent answers and checks them before the report is saved.
   function readPhotos() {
     const errors = [];
     const photos = editing.photos.map((p) => {
@@ -439,6 +459,8 @@
     window.scrollTo(0, 0);
   }
 
+  // A tiny router on the address's #part: #/new opens a blank form, #/edit/<id> opens a
+  // saved report, anything else shows the list. It works offline because nothing loads.
   async function route() {
     const hash = location.hash;
     if (hash === '#/new') return openForm(null);

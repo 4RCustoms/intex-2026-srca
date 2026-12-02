@@ -46,12 +46,14 @@
     return node;
   }
 
+  // Reads a message aloud to screen-reader users through the hidden aria-live line.
   function announce(message) {
     live.textContent = '';
     // A short pause makes screen readers say the same sentence twice in a row.
     setTimeout(function () { live.textContent = message; }, 30);
   }
 
+  // Shows 'Saved', 'Published' or a problem in the one notice area at the top.
   function flash(message, isError) {
     notice.hidden = false;
     notice.textContent = message;
@@ -59,6 +61,7 @@
     notice.setAttribute('role', isError ? 'alert' : 'status');
   }
 
+  // A unique id for a new block, so the server and revisions can track it.
   function uid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'b' + Math.random().toString(36).slice(2, 12);
@@ -70,10 +73,12 @@
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120).replace(/-+$/g, '');
   }
 
+  // Keeps the hidden blocks_json input in step with `blocks`, so the form always holds the page.
   function syncHidden() {
     hidden.value = JSON.stringify(blocks);
   }
 
+  // Remembers there are unsaved changes, so leaving the page asks first.
   function markDirty() {
     dirty = true;
     syncHidden();
@@ -457,6 +462,8 @@
     return list.querySelector('[data-id="' + blockId + '"]');
   }
 
+  // Draws one block as an editable card: its fields (built from BLOCK_TYPES), plus
+  // Move up, Move down and Delete buttons that work without a mouse.
   function buildCard(block) {
     var type = types[block.type];
     var card = el('li', { class: 'ed-block', 'data-id': block.id });
@@ -513,6 +520,7 @@
     refresh();
   }
 
+  // Moves a block up or down one place and keeps focus on the button that was pressed.
   function move(card, step, button) {
     var other = step < 0 ? card.previousElementSibling : card.nextElementSibling;
     if (!other) return;
@@ -553,6 +561,7 @@
     });
   }
 
+  // Adds an empty block of the chosen type at the end and opens it for editing.
   function addBlock(typeKey) {
     var type = types[typeKey];
     var block = { id: uid(), type: typeKey, data: {} };
@@ -612,6 +621,7 @@
     Array.prototype.forEach.call(form.querySelectorAll('[aria-invalid]'), function (n) { n.removeAttribute('aria-invalid'); });
   }
 
+  // Shows the server's validation messages beside the blocks they belong to, and a list at the top.
   function showErrors(errors) {
     clearErrors();
     var items = [];
@@ -662,6 +672,8 @@
 
   var saving = false;
 
+  // Collects the form (title, SEO fields, categories) and the blocks into one JSON body.
+  // JSON, not a normal form post, because a long page is bigger than the 20 KB form limit (app.js).
   function payloadFor(action) {
     var payload = {};
     new FormData(form).forEach(function (value, key) {
@@ -720,6 +732,7 @@
     });
   }
 
+  // Disables the save buttons while a save is on its way, so it can't be sent twice.
   function setBusy(busy) {
     Array.prototype.forEach.call(form.querySelectorAll('.ed-bar button'), function (b) { b.disabled = busy; });
   }

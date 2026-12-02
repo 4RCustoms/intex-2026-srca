@@ -10,6 +10,8 @@
   const DB_NAME = 'srca-field';
   let dbPromise = null;
 
+  // Opens the phone's database (IndexedDB 'srca-field') once and reuses it. Three stores:
+  // entries (reports), photos (with an entry_id index) and meta (project list, last sync).
   function open() {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
@@ -39,6 +41,7 @@
     });
   }
 
+  // Turns an IndexedDB request into a promise, so the code above can use await.
   const req = (r) => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 
   const store = {
@@ -67,10 +70,14 @@
     },
   };
 
+  // Saves one record (a report or a photo) in its own transaction.
   async function put(name, value) {
     return tx(name, 'readwrite', (s) => { s.put(value); });
   }
 
+  // Sends one report's figures to POST /field/api/entries (routes/field/index.js). The
+  // field-session cookie goes along (credentials: same-origin); the server sets
+  // recorded_by from it and marks the report 'pending' for the Review Queue.
   async function sendEntry(entry) {
     return fetch('/field/api/entries', {
       method: 'POST',
@@ -80,6 +87,8 @@
     });
   }
 
+  // Sends one photo as the raw JPEG body to PUT /field/api/photos/:id, with its consent
+  // details in the address. The server checks and re-encodes it before storing it.
   async function sendPhoto(photo) {
     const q = new URLSearchParams({
       entry_id: photo.entry_id,
@@ -96,6 +105,7 @@
     });
   }
 
+  // The server answers a refused report with { errors: [...] } in plain words; show those.
   const errorText = async (res) => {
     try { return ((await res.json()).errors || []).join(' '); } catch (e) { return 'The server could not save this.'; }
   };

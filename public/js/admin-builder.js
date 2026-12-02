@@ -48,6 +48,7 @@
   const indexOfId = (id) => blocks.findIndex((b) => b.id === id);
   const blockById = (id) => blocks[indexOfId(id)] || null;
 
+  // Reads a short message aloud to screen-reader users (the hidden aria-live line), e.g. 'Block moved'.
   function announce(message) {
     const live = $('pb-live');
     live.textContent = '';
@@ -55,6 +56,7 @@
   }
 
   let toastTimer = null;
+  // A brief visible message in the corner, for people who can see the screen.
   function toast(message, isError) {
     const box = $('pb-toast');
     box.textContent = message;
@@ -109,6 +111,8 @@
     faq: { items: [{ question: 'Add a question', answer: 'Add the answer.' }] },
   };
 
+  // A new, empty block of one type, with each field set to its default from BLOCK_TYPES
+  // (services/cms/blocks.js, sent to the page as data), so the server and the builder agree.
   function newBlock(typeKey) {
     const block = { id: uid(), type: typeKey, data: {} };
     Object.entries(types[typeKey].fields).forEach(([key, def]) => {
@@ -126,6 +130,7 @@
   let historyAt = 0;
   let historyTimer = null;
 
+  // Undo history: a snapshot of the blocks after each change, up to 60, kept in memory only.
   function pushHistory() {
     clearTimeout(historyTimer);
     const snapshot = JSON.stringify(blocks);
@@ -137,12 +142,14 @@
     paintUndo();
   }
 
+  // Turns the Undo and Redo buttons on or off to match the history.
   function paintUndo() {
     if (readOnly) return;
     $('pb-undo').disabled = historyAt === 0;
     $('pb-redo').disabled = historyAt >= history.length - 1;
   }
 
+  // Undo (step -1) or Redo (step +1): restores a snapshot and redraws the canvas.
   function travel(step) {
     clearTimeout(historyTimer);
     pushHistory();
@@ -187,6 +194,7 @@
 
   const pageTitle = () => $('f-title').value;
 
+  // What the canvas needs to draw the page: the blocks, the title and the featured photo.
   function canvasPayload() {
     const payload = { blocks, title: pageTitle() };
     const featured = document.querySelector('input[name="featured_media_id"]');
@@ -194,11 +202,15 @@
     return payload;
   }
 
+  // Redraws the canvas after a short pause (350 ms), so typing doesn't send a request per key.
   function refreshCanvas(now) {
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(doRefresh, now ? 0 : 350);
   }
 
+  // Posts the blocks to .../canvas; the server draws them with the real public templates
+  // and this swaps the new HTML into the iframe. Nothing is saved by this. The CSRF token
+  // goes in a header because the body is JSON. refreshSeq drops answers that arrive late.
   async function doRefresh() {
     if (!doc) return;
     const seq = ++refreshSeq;
@@ -291,6 +303,7 @@
   let dropIndex = null;
   let dropLine = null;
 
+  // Drag and drop: `what` is a new element from the palette or an existing block being moved.
   function startDrag(e, what) {
     drag = what;
     e.dataTransfer.effectAllowed = 'copyMove';
@@ -300,6 +313,7 @@
     if (doc) doc.body.classList.add('pb-dragging');
   }
 
+  // Clears the drag state and the drop line, however the drag ended.
   function endDrag() {
     drag = null;
     dropIndex = null;
@@ -320,6 +334,7 @@
     return nodes.length;
   }
 
+  // Draws the line on the canvas that shows where the element will land.
   function showDropLine(index) {
     const nodes = blockNodes();
     if (!dropLine) {
@@ -337,6 +352,7 @@
     dropLine.style.top = `${Math.round(y) - 2}px`;
   }
 
+  // While dragging over the canvas, works out the drop position from the pointer.
   function onCanvasDragOver(e) {
     if (!drag) return;
     e.preventDefault();
@@ -349,6 +365,7 @@
     else if (e.clientY > h - 70) doc.scrollingElement.scrollTop += 18;
   }
 
+  // Drop: insert the new element, or move the dragged block, at the shown position.
   function onCanvasDrop(e) {
     if (!drag) return;
     e.preventDefault();
@@ -382,6 +399,8 @@
     setTimeout(() => reveal(block.id), 450);
   }
 
+  // Keyboard alternative to dragging: move a block up or down one place (WCAG 2.2 asks for
+  // a way to do every drag without dragging).
   function moveBlock(id, step) {
     const from = indexOfId(id);
     const to = from + step;
@@ -417,6 +436,8 @@
     announce(`${label} deleted.`);
   }
 
+  // Selects a block: outlines it on the canvas, highlights it in Layers and opens its
+  // settings in the left panel.
   function select(id, focusPanel) {
     selectedId = id;
     decorate();
@@ -465,6 +486,7 @@
 
   // Tabs
   const tabs = [...document.querySelectorAll('.pb-tabs [role=tab]')];
+  // Switches the left panel between Elements, Layers and Page (a proper ARIA tab list).
   function openTab(tab) {
     tabs.forEach((t) => {
       const on = t === tab;
@@ -519,6 +541,8 @@
     return String(text).replace(/\s+/g, ' ').trim().slice(0, 40);
   }
 
+  // The Layers list: every block in order, so blocks can be found, selected and moved
+  // without the mouse.
   function paintLayers() {
     const list = $('pb-layers');
     list.textContent = '';
@@ -547,6 +571,7 @@
     });
   }
 
+  // Keeps keyboard focus on the moved block's row after it moves in the Layers list.
   function focusLayer(id, dir) {
     const li = $('pb-layers').querySelector(`[data-id="${CSS.escape(id)}"]`);
     if (!li) return;
@@ -680,6 +705,7 @@
 
   try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { /* the server turns <div> into <p> */ }
 
+  // Tidies rich text before it is stored. The server cleans it again with sanitize-html.
   function cleanRich(html, node) {
     if (!node.textContent.trim() && !node.querySelector('li')) return '';
     return /^\s*<(p|ul|ol|h3)[\s>]/i.test(html) ? html : '<p>' + html + '</p>';
@@ -821,6 +847,7 @@
   const metaField = $('f-meta');
   let slugFollowsTitle = !data.hadPublished && slugField.value === slugify(titleInput.value);
 
+  // Live character counts under the SEO fields (e.g. 70 for the title).
   function updateCounts() {
     document.querySelectorAll('[data-count-for]').forEach((p) => {
       const n = $(p.getAttribute('data-count-for')).value.length;
@@ -830,6 +857,7 @@
     });
   }
 
+  // Redraws the Google-result preview from the title, address and description fields.
   function updateGoogle() {
     $('g-title').textContent = seoTitle.value.trim() || `${titleInput.value.trim()} | ${data.siteName}`;
     $('g-url').textContent = window.location.host + data.livePrefix + slugField.value;
@@ -870,6 +898,7 @@
     return payload;
   }
 
+  // Removes the error messages from the last failed save.
   function clearErrors() {
     blockErrors = {};
     $('pb-errors').hidden = true;
@@ -911,10 +940,14 @@
     showPanel();
   }
 
+  // Disables Save and Publish while a save is on its way, so it can't be sent twice.
   function setBusy(busy) {
     ['pb-save', 'pb-publish'].forEach((id) => { if ($(id)) $(id).disabled = busy; });
   }
 
+  // Save (draft) or Publish: posts the whole page as JSON to .../save (routes/admin/cms.js).
+  // The server checks every block again; if it refuses, its messages are shown on the
+  // blocks they belong to. Publishing also saves a numbered version.
   async function save(action) {
     if (saving || readOnly) return false;
     saving = true;
@@ -1006,6 +1039,8 @@
     });
   });
 
+  // Keyboard shortcuts: Ctrl/Cmd+S saves, Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes.
+  // Ignored while typing in a field, so normal text editing isn't hijacked.
   function onKey(e) {
     const mod = e.ctrlKey || e.metaKey;
     const typing = e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable=true]');
