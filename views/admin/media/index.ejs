@@ -1,79 +1,167 @@
-<%# The media library. Plain words for beginners; viewers see the grid, editors also get the upload box and the edit and delete controls. %>
+<%# The media library as one Finder-style list. Each row has an on/off switch on the left; double-click a row (or press its ⓘ) for all the details. Works without JavaScript: the ⓘ link opens the same panel with ?info=. %>
 <%- include('../../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
-<h1>Media library</h1>
-<p class="admin-lead">Photos you can add to pages and blog posts. Each photo is made smaller automatically, and the place it was taken is removed.</p>
+<%
+  const sizeText = (b) => b === null || b === undefined ? '--' : b < 1024 ? `${b} bytes` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`;
+  const lengthText = (s) => { if (s === null || s === undefined) return ''; const m = Math.floor(s / 60); return `${m}:${String(Math.round(s % 60)).padStart(2, '0')}`; };
+  const kindText = (i) => i.kind === 'video' ? 'MP4 video' : i.source === 'site' ? 'Photo (sent by SR&C)' : 'Photo';
+  const consentText = { 'not-needed': 'Not needed', recorded: 'Consent recorded', withdrawn: 'Consent withdrawn', missing: 'Needs consent', supplied: 'Supplied by SR&C' };
+  const back = queryString ? `?${queryString}` : '';
+  const withQs = (extra) => `/admin/media?${[queryString, extra].filter(Boolean).join('&')}`;
+  const sortLink = (key) => { const p = new URLSearchParams(queryString); const same = filters.sort === key; p.set('sort', key); if (same) p.set('dir', (filters.dir || (key === 'date' || key === 'size' ? 'desc' : 'asc')) === 'asc' ? 'desc' : 'asc'); else p.delete('dir'); p.delete('info'); return `/admin/media?${p}`; };
+  const sortMark = (key) => filters.sort !== key ? '' : ((filters.dir || (key === 'date' || key === 'size' ? 'desc' : 'asc')) === 'asc' ? ' ▲' : ' ▼');
+  const ariaSort = (key) => filters.sort !== key ? 'none' : ((filters.dir || (key === 'date' || key === 'size' ? 'desc' : 'asc')) === 'asc' ? 'ascending' : 'descending');
+  const useAction = (i) => i.source === 'site' ? `/admin/media/site/${encodeURIComponent(i.key)}/use` : `/admin/media/${i.media_id}/use`;
+  const entryLink = (u) => u.entry_id ? `/admin/${u.type === 'post' ? 'posts' : 'pages'}/${u.entry_id}` : null;
+%>
+<div class="media-top">
+  <div>
+    <p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+    <h1>Media library</h1>
+  </div>
+  <% if (canEdit) { %>
+  <details class="media-upload-box"<%= values.open ? ' open' : '' %>>
+    <summary class="button">Upload photo or video</summary>
+    <form class="media-upload" method="post" action="/admin/media/upload" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="media-file">Photo or video</label>
+      <input id="media-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp,video/mp4" required aria-describedby="media-file-help">
+      <p id="media-file-help" class="media-help">Photos: JPEG, PNG or WebP, up to <%= maxMb %> MB. They are made smaller and the place they were taken is removed. Videos: MP4 (H.264), up to <%= maxVideoMb %> MB, with location turned off.</p>
+      <label for="media-alt">Describe it for people who can't see it</label>
+      <input id="media-alt" name="alt_text" maxlength="200" required value="<%= values.alt_text || '' %>">
+      <label class="media-check" for="media-people">
+        <input id="media-people" type="checkbox" name="shows_people" value="yes"<%= values.shows_people ? ' checked' : '' %>>
+        <span>This shows people</span>
+      </label>
+      <p class="media-help">Something that shows people stays switched off until an admin records their consent.</p>
+      <button class="button admin-submit" type="submit">Upload</button>
+    </form>
+  </details>
+  <% } %>
+</div>
 
 <% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
 <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+<% if (!canEdit) { %><p class="admin-note">You can look at the library. Ask an editor or admin to upload or change things.</p><% } %>
 
-<% if (canEdit) { %>
-<form class="media-upload" method="post" action="/admin/media/upload" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <h2>Upload a photo</h2>
-  <label class="media-drop" for="media-file">
-    <span class="media-drop__big">Choose a photo</span>
-    <span class="media-drop__small">JPEG, PNG or WebP, up to <%= maxMb %> MB</span>
-    <input id="media-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
-  </label>
-  <label for="media-alt">Describe the photo for people who can't see it</label>
-  <input id="media-alt" name="alt_text" maxlength="200" required value="<%= values.alt_text || '' %>" aria-describedby="media-alt-help">
-  <p id="media-alt-help" class="media-help">One short sentence, for example "Two women filling a water tank beside a house." Screen readers read this aloud.</p>
-  <label class="media-check" for="media-people">
-    <input id="media-people" type="checkbox" name="shows_people" value="yes"<%= values.shows_people ? ' checked' : '' %>>
-    <span>This photo shows people</span>
-  </label>
-  <p class="media-help">If people can be recognised, the photo stays hidden on the public site until you record their consent. After uploading, use "Record consent" on the photo.</p>
-  <button class="button admin-submit" type="submit">Upload photo</button>
+<form class="dt-toolbar media-filters" action="/admin/media" method="get" role="search">
+  <label class="sr-only" for="media-q">Search</label>
+  <input id="media-q" type="search" name="q" maxlength="100" value="<%= filters.q %>" placeholder="Search names and descriptions">
+  <% Object.entries(filterOptions).forEach(([key, options]) => { const label = { kind: 'Kind', people: 'People', use: 'Switch', source: 'From' }[key]; %>
+    <label class="sr-only" for="media-<%= key %>"><%= label %></label>
+    <select id="media-<%= key %>" name="<%= key %>"><option value=""><%= { kind: 'All kinds', people: 'People: any', use: 'On and off', source: 'Everywhere' }[key] %></option><% Object.entries(options).forEach(([value, text]) => { %><option value="<%= value %>"<%= filters[key] === value ? ' selected' : '' %>><%= text %></option><% }) %></select>
+  <% }) %>
+  <% if (filters.sort !== 'date') { %><input type="hidden" name="sort" value="<%= filters.sort %>"><% } %>
+  <% if (filters.dir) { %><input type="hidden" name="dir" value="<%= filters.dir %>"><% } %>
+  <button class="admin-signout" type="submit">Search</button>
+  <% if (filters.q || filters.kind || filters.people || filters.use || filters.source) { %><a class="dt-clear" href="/admin/media">Clear</a><% } %>
 </form>
-<% } else { %>
-<p class="admin-note">You can look at the library. Ask an editor or admin to upload or change photos.</p>
-<% } %>
+<p class="admin-help" role="status"><%= items.length === total ? `${total} items` : `${items.length} of ${total} items` %>. Double-click a row, or press ⓘ, for details.</p>
 
-<h2 class="media-heading">All photos (<%= photos.length %>)</h2>
-<% if (!photos.length) { %>
-<p>No photos yet.<% if (canEdit) { %> Use the box above to upload the first one.<% } %></p>
+<% if (!items.length) { %>
+<p><%= total ? 'Nothing matches that search.' : 'Nothing here yet.' %></p>
 <% } else { %>
-<div class="media-grid">
-<% photos.forEach((p) => { const here = p.media_id === errorId; %>
-  <article class="media-card" id="media-<%= p.media_id %>">
-    <img src="<%= p.thumb %>" alt="<%= p.alt_text %>" width="480" height="<%= Math.round(480 * p.height / p.width) %>" loading="lazy" decoding="async">
-    <div class="media-card__body">
-      <p class="media-card__alt"><%= p.alt_text %></p>
-      <p class="media-meta"><%= p.width %> × <%= p.height %> px · added <%= formatDate(p.created_at) %></p>
-      <% if (p.consentStatus === 'not-needed') { %>
-        <p class="media-status">No people shown. No consent needed.</p>
-      <% } else if (p.consentStatus === 'recorded') { %>
-        <p class="media-status media-status--ok"><strong>Shows people.</strong> Consent recorded.</p>
-        <%# Why: The consent page is admin only (it names children and guardians). %>
-        <% if (user.role === 'admin') { %><p><a href="/admin/consent#media-<%= p.media_id %>">View consent record</a></p><% } %>
-      <% } else { %>
-        <p class="media-status media-status--warn"><strong>Shows people.</strong> <%= p.consentStatus === 'withdrawn' ? 'Consent was withdrawn.' : 'No consent recorded yet.' %> Hidden on the public site.</p>
-        <% if (user.role === 'admin') { %><p><a class="button" href="/admin/consent#media-<%= p.media_id %>">Record consent for this photo</a></p>
-        <% } else { %><p class="admin-help">An admin records consent before this photo can show on the public site.</p><% } %>
-      <% } %>
-      <% if (canEdit) { %>
-      <details<%= here ? ' open' : '' %>>
-        <summary>Edit description</summary>
-        <form class="consent-form" method="post" action="/admin/media/<%= p.media_id %>/edit"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <label for="alt-<%= p.media_id %>">Describe the photo for people who can't see it</label>
-          <input id="alt-<%= p.media_id %>" name="alt_text" maxlength="200" required value="<%= p.alt_text %>">
-          <label class="media-check" for="people-<%= p.media_id %>">
-            <input id="people-<%= p.media_id %>" type="checkbox" name="shows_people" value="yes"<%= p.shows_people ? ' checked' : '' %>>
-            <span>This photo shows people</span>
-          </label>
-          <button class="button admin-submit" type="submit">Save changes</button>
+<div class="media-list-wrap">
+<table class="media-list">
+  <thead>
+    <tr>
+      <th scope="col" class="media-col-use">On</th>
+      <th scope="col" aria-sort="<%= ariaSort('name') %>"><a href="<%= sortLink('name') %>">Name<%= sortMark('name') %></a></th>
+      <th scope="col" aria-sort="<%= ariaSort('size') %>" class="media-col-size"><a href="<%= sortLink('size') %>">Size<%= sortMark('size') %></a></th>
+      <th scope="col" aria-sort="<%= ariaSort('kind') %>" class="media-col-kind"><a href="<%= sortLink('kind') %>">Kind<%= sortMark('kind') %></a></th>
+      <th scope="col" class="media-col-people">People</th>
+      <th scope="col" aria-sort="<%= ariaSort('date') %>" class="media-col-date"><a href="<%= sortLink('date') %>">Date added<%= sortMark('date') %></a></th>
+      <th scope="col"><span class="sr-only">Details</span></th>
+    </tr>
+  </thead>
+  <tbody>
+  <% items.forEach((i) => { %>
+    <tr class="media-row<%= i.in_use ? '' : ' media-row--off' %>" data-info="<%= i.id %>" id="row-<%= i.id %>">
+      <td class="media-col-use">
+        <% if (canEdit) { %>
+        <form method="post" action="<%= useAction(i) %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="use" value="<%= i.in_use ? 'off' : 'on' %>">
+          <button class="media-switch" type="submit" role="switch" aria-checked="<%= i.in_use %>" aria-label="Use <%= i.name %>"<% if (!i.in_use && !i.canSwitchOn) { %> disabled aria-describedby="why-<%= i.id %>"<% } %>><span></span></button>
+          <% if (!i.in_use && !i.canSwitchOn) { %><span class="sr-only" id="why-<%= i.id %>">Needs consent before it can be switched on.</span><% } %>
         </form>
-      </details>
-      <details<%= here ? ' open' : '' %>>
-        <summary>Delete this photo</summary>
-        <p class="media-help">A photo that is still used on a page or post cannot be deleted. This cannot be undone.</p>
-        <form method="post" action="/admin/media/<%= p.media_id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Yes, delete this photo</button></form>
-      </details>
-      <% } %>
-    </div>
-  </article>
-<% }); %>
+        <% } else { %>
+        <span class="media-switch media-switch--static" role="img" aria-label="<%= i.in_use ? 'On' : 'Off' %>" data-on="<%= i.in_use %>"><span></span></span>
+        <% } %>
+      </td>
+      <td class="media-col-name">
+        <span class="media-icon" aria-hidden="true"><% if (i.thumb) { %><img src="<%= i.thumb %>" alt="" width="32" height="24" loading="lazy" decoding="async"><% } else { %><%= i.kind === 'video' ? '▶' : '▢' %><% } %></span>
+        <span class="media-name"><%= i.name %></span>
+        <% if (!i.canSwitchOn) { %><span class="media-flag">Needs consent</span><% } %>
+      </td>
+      <td class="media-col-size"><%= sizeText(i.bytes) %></td>
+      <td class="media-col-kind"><%= kindText(i) %></td>
+      <td class="media-col-people"><%= i.shows_people ? 'Yes' : 'No' %></td>
+      <td class="media-col-date"><%= i.created_at ? formatDate(i.created_at) : 'Sent by SR&C' %></td>
+      <td class="media-col-info"><a class="media-info-btn" href="<%= withQs(`info=${encodeURIComponent(i.id)}`) %>#info-<%= i.id %>" aria-label="Details for <%= i.name %>">ⓘ</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
 </div>
+
+<% items.forEach((i) => { const isOpen = openId === i.id; %>
+<dialog class="media-info" id="info-<%= i.id %>" aria-labelledby="info-title-<%= i.id %>"<%= isOpen ? ' open data-open-on-load' : '' %>>
+  <div class="media-info__head">
+    <h2 id="info-title-<%= i.id %>"><%= i.name %></h2>
+    <form method="dialog"><a class="media-info__close" href="<%= `/admin/media${back}` %>" data-close aria-label="Close">✕</a></form>
+  </div>
+  <div class="media-info__preview">
+    <% if (i.kind === 'video' && i.url) { %><video controls preload="none" playsinline src="<%= i.url %>" width="<%= i.width || 640 %>" height="<%= i.height || 360 %>"></video>
+    <% } else if (i.url) { %><img src="<%= i.url %>" alt="<%= i.alt %>" width="<%= i.width %>" height="<%= i.height %>" loading="lazy" decoding="async">
+    <% } else { %><p class="admin-help">No preview: consent was withdrawn, so it is not served.</p><% } %>
+  </div>
+
+  <div class="media-info__switches">
+    <% if (canEdit) { %>
+    <form method="post" action="<%= useAction(i) %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="use" value="<%= i.in_use ? 'off' : 'on' %>">
+      <button class="media-switch" type="submit" role="switch" aria-checked="<%= i.in_use %>" id="use-<%= i.id %>"<% if (!i.in_use && !i.canSwitchOn) { %> disabled<% } %>><span></span></button>
+      <label for="use-<%= i.id %>">Can be used on the website</label>
+    </form>
+    <% const peopleAction = i.source === 'site' ? `/admin/media/site/${encodeURIComponent(i.key)}/people` : `/admin/media/${i.media_id}/edit`; const lockPeople = i.shows_people && !isAdmin; %>
+    <form method="post" action="<%= peopleAction %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
+      <% if (i.source !== 'site') { %><input type="hidden" name="alt_text" value="<%= i.alt %>"><% } %>
+      <% if (!i.shows_people) { %><input type="hidden" name="shows_people" value="yes"><% } %>
+      <button class="media-switch" type="submit" role="switch" aria-checked="<%= i.shows_people %>" id="people-<%= i.id %>"<% if (lockPeople) { %> disabled aria-describedby="people-help-<%= i.id %>"<% } %>><span></span></button>
+      <label for="people-<%= i.id %>">Shows people</label>
+    </form>
+    <% if (lockPeople) { %><p class="media-help" id="people-help-<%= i.id %>">Only an admin can mark this as not showing people.</p><% } %>
+    <% } else { %>
+    <p><strong>Can be used on the website:</strong> <%= i.in_use ? 'Yes' : 'No' %> · <strong>Shows people:</strong> <%= i.shows_people ? 'Yes' : 'No' %></p>
+    <% } %>
+    <p class="media-help"><%= i.keep_where_used ? 'Switching this off only stops it being added to new pages. Pages that use it now keep showing it.' : 'Switching this off hides it everywhere on the public site and in the page builder.' %><% if (i.source === 'upload' && i.shows_people) { %> Because it shows people, the public site only shows it once consent is recorded.<% } %></p>
+  </div>
+
+  <dl class="media-info__facts">
+    <dt>Kind</dt><dd><%= kindText(i) %></dd>
+    <dt>Size</dt><dd><%= sizeText(i.bytes) %></dd>
+    <% if (i.width) { %><dt>Dimensions</dt><dd><%= i.width %> × <%= i.height %></dd><% } %>
+    <% if (i.duration) { %><dt>Length</dt><dd><%= lengthText(i.duration) %></dd><% } %>
+    <dt>Added</dt><dd><%= i.created_at ? formatDate(i.created_at) : 'Sent by SR&C for the website' %><%= i.uploaded_by ? ` by ${i.uploaded_by}` : '' %></dd>
+    <dt>Description</dt><dd><%= i.alt %></dd>
+    <dt>Consent</dt><dd><%= consentText[i.consentStatus] || i.consentStatus %><% if (isAdmin && i.shows_people) { %> · <a href="/admin/consent<%= i.source === 'upload' ? `#media-${i.media_id}` : '' %>"><%= i.consentStatus === 'missing' ? 'Record consent' : 'View consent record' %></a><% } %></dd>
+    <dt>Used on</dt><dd><% if (!i.usage.length) { %>Not used on any page yet<% } else { %><ul><% i.usage.forEach((u) => { const href = entryLink(u); %><li><% if (href) { %><a href="<%= href %>"><%= u.title %></a><% } else { %><%= u.title %><% } %></li><% }) %></ul><% } %></dd>
+  </dl>
+
+  <% if (canEdit && i.source === 'upload') { %>
+  <details>
+    <summary>Edit description</summary>
+    <form class="consent-form" method="post" action="/admin/media/<%= i.media_id %>/edit"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
+      <% if (i.shows_people) { %><input type="hidden" name="shows_people" value="yes"><% } %>
+      <label for="alt-<%= i.id %>">Describe it for people who can't see it</label>
+      <input id="alt-<%= i.id %>" name="alt_text" maxlength="200" required value="<%= i.alt %>">
+      <button class="button admin-submit" type="submit">Save description</button>
+    </form>
+  </details>
+  <details>
+    <summary>Delete</summary>
+    <p class="media-help">Something still used on a page or post cannot be deleted; switch it off instead. This cannot be undone.</p>
+    <form method="post" action="/admin/media/<%= i.media_id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>"><button class="admin-signout" type="submit">Yes, delete it</button></form>
+  </details>
+  <% } %>
+</dialog>
+<% }) %>
 <% } %>
-<p><a href="/admin">Back to admin overview</a></p>
+<script src="/js/admin-media.js?v=<%= assetVersion %>" defer></script>
 <%- include('../../partials/bottom') %>

@@ -160,7 +160,9 @@ async function renderEntry(req, res, entry, { preview = false, canvas = false } 
   const first = blocks[0];
   const heroFirst = !isPost && !!first && first.type === 'hero';
   const faqItems = blocks.filter((b) => b.type === 'faq').flatMap((b) => b.data.items);
-  const social = media[entry.social_media_id] || media[entry.featured_media_id];
+  // Why: A share picture or a post's photo must be an image, never a library video.
+  const photoOf = (id) => (media[id] && media[id].kind !== 'video' ? media[id] : null);
+  const social = photoOf(entry.social_media_id) || photoOf(entry.featured_media_id);
   const description = entry.meta_description || entry.excerpt || org.description;
   const crumbs = isPost
     ? [{ name: 'Blog', path: '/blog' }, { name: entry.title, path }]
@@ -172,7 +174,7 @@ async function renderEntry(req, res, entry, { preview = false, canvas = false } 
     headline: entry.title,
     description,
     path,
-    image: media[entry.featured_media_id] && absolute(siteUrl, media[entry.featured_media_id].src),
+    image: photoOf(entry.featured_media_id) && absolute(siteUrl, photoOf(entry.featured_media_id).src),
     datePublished: entry.published_at || entry.created_at,
     dateModified: entry.updated_at,
     author: entry.author_name,

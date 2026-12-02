@@ -16,6 +16,10 @@ const production = process.env.NODE_ENV === 'production';
 
 // Why: The home page film and its poster are hosted in S3 (services/film.js).
 const FILM = require('./film').ORIGIN;
+// Why: Uploaded photos and videos are served from the MEDIA_BUCKET bucket
+// (services/cms/media.js). Allow it too when it is a different bucket.
+const MEDIA = process.env.MEDIA_BUCKET ? `https://${process.env.MEDIA_BUCKET}.s3.${process.env.AWS_REGION || 'us-east-2'}.amazonaws.com` : '';
+const EXTRA = MEDIA && MEDIA !== FILM ? ` ${MEDIA}` : '';
 
 const CSP = [
   "default-src 'self'",
@@ -25,8 +29,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   // Why: blob: is used by the share buttons, which build an image in the browser.
-  `img-src 'self' data: blob: ${FILM}${MAPS.img}`,
-  `media-src 'self' ${FILM}`,
+  `img-src 'self' data: blob: ${FILM}${EXTRA}${MAPS.img}`,
+  `media-src 'self' ${FILM}${EXTRA}`,
   `connect-src 'self'${MAPS.connect}`,
   "object-src 'none'",
   "base-uri 'self'",

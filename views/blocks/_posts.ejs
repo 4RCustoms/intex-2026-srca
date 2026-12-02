@@ -1,6 +1,6 @@
 <%# Post cards for the blog list and the latest-posts block. Pass: posts, level. %>
 <ul class="cards">
-  <% posts.forEach((post) => { const m = media[post.featured_media_id]; %>
+  <% posts.forEach((post) => { const m = media[post.featured_media_id] && media[post.featured_media_id].kind !== 'video' ? media[post.featured_media_id] : null; %>
   <li class="card cms-post">
     <% if (m) { %><a class="cms-post__image" href="/blog/<%= post.slug %>" tabindex="-1" aria-hidden="true"><div class="shot shot--wide"><%- include('./_img', { m, sizes: '(min-width: 700px) 33vw, 100vw' }) %></div></a><% } %>
     <div class="cms-post__body">

@@ -1,10 +1,15 @@
-// The media library: see, upload, describe and delete photos. Mounted at
+// The media library: one Finder-style list of every photo and video, with an
+// on/off switch for each, an info panel, search and filters. Mounted at
 // /admin/media. Viewers can look; editors and admins can change things.
 const express = require('express');
 const multer = require('multer');
+const os = require('node:os');
+const fs = require('node:fs/promises');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const media = require('../../services/cms/media');
+const library = require('../../services/cms/library');
+const { photos } = require('../../services/photos');
 const audit = require('../../services/cms/audit');
 const csrf = require('../../services/csrf');
 
@@ -12,39 +17,64 @@ const router = express.Router();
 const canEdit = staffAuth.requireRole('editor');
 const MAX_ALT = 200;
 
-// The file is held in memory (10 MB at most) so sharp can check it before anything is written to disk.
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: media.MAX_BYTES, files: 1, fields: 5 } });
+// Why: A video can be 100 MB, too much to hold in the small server's memory,
+// so uploads go to a temporary file first and are removed once handled.
+const upload = multer({ dest: os.tmpdir(), limits: { fileSize: media.MAX_VIDEO_BYTES, files: 1, fields: 5 } });
 
 const NOTICES = {
-  uploaded: 'Photo added to the library.',
+  uploaded: 'Added to the library.',
   saved: 'Changes saved.',
-  deleted: 'Photo deleted.',
+  deleted: 'Deleted.',
+  on: 'Switched on. It can be used on pages.',
+  off: 'Switched off. It can no longer be added to pages; pages that use it now keep showing it.',
+  offHidden: 'Switched off. It is hidden on the public site and can no longer be added to pages.',
 };
 
 const TYPE_WORD = { page: 'page', post: 'blog post' };
 
-// One place draws the library page, so an error can show above the same grid with the staff member's answers kept.
-async function renderLibrary(req, res, { status = 200, error = null, notice = null, values = {}, errorId = null } = {}) {
+// Where to go back to after a change: the same search, filters and open item.
+function backTo(req, notice, openId) {
+  const params = new URLSearchParams();
+  const raw = typeof req.body?.back === 'string' ? req.body.back : '';
+  const kept = library.readQuery(Object.fromEntries(new URLSearchParams(raw.replace(/^\?/, ''))));
+  for (const [key, value] of Object.entries(kept)) if (value && !(key === 'sort' && value === 'date')) params.set(key, value);
+  if (notice) params.set('notice', notice);
+  if (openId) params.set('info', openId);
+  return `/admin/media?${params}`;
+}
+
+// One place draws the library page, so an error shows above the same list with the staff member's answers kept.
+async function renderLibrary(req, res, { status = 200, error = null, notice = null, values = {}, openId = null } = {}) {
+  const filters = library.readQuery(req.query);
+  const { all, shown } = await library.list(filters);
+  const queryString = new URLSearchParams(Object.entries(filters).filter(([k, v]) => v && !(k === 'sort' && v === 'date'))).toString();
   res.set('Cache-Control', 'no-store');
   res.status(status).render('admin/media/index', {
     title: 'Media library | SR&C staff',
-    description: 'Photos for pages and blog posts.',
+    description: 'Photos and videos for pages and blog posts.',
     noindex: true,
-    photos: await media.listAll(),
+    items: shown,
+    total: all.length,
+    filters,
+    filterOptions: library.FILTERS,
+    sorts: library.SORTS,
+    queryString,
+    openId: openId || (typeof req.query.info === 'string' ? req.query.info : null),
     canEdit: ['editor', 'admin'].includes(req.staffUser.role),
+    isAdmin: req.staffUser.role === 'admin',
     maxMb: media.MAX_BYTES / (1024 * 1024),
+    maxVideoMb: media.MAX_VIDEO_BYTES / (1024 * 1024),
     notice,
     error,
-    errorId,
     values,
   });
 }
 
-// What staff typed about a photo, checked on the server.
+// What staff typed about an item, checked on the server.
 function readDetails(body = {}) { // Express 5 leaves req.body undefined when no form was sent.
   const altText = typeof body.alt_text === 'string' ? body.alt_text.trim() : '';
   const showsPeople = body.shows_people === 'yes';
-  if (!altText) return { error: 'Describe the photo for people who can\'t see it. This is required.' };
+  if (!altText) return { error: 'Describe it for people who can\'t see it. This is required.' };
   if (altText.length > MAX_ALT) return { error: `Keep the description to ${MAX_ALT} characters or fewer.` };
   return { altText, showsPeople };
 }
@@ -56,81 +86,157 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-// The list the editor's "Choose photo" window reads. Photos that show people
-// are listed with consented:false so the editor can warn before one is used.
+// The list the page builder's "Choose photo" window reads. Items that are
+// switched off, or show people without consent, are listed as
+// available:false: the builder still shows them where already used, but
+// does not offer them for new use.
 router.get('/picker.json', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
-    const photos = await media.listAll();
+    const items = await media.listAll();
     res.set('Cache-Control', 'no-store');
-    res.json(photos.map((p) => ({
-      media_id: p.media_id,
-      thumb: p.thumb,
-      alt: p.alt_text,
-      shows_people: p.shows_people,
-      consented: !p.shows_people || p.consentStatus === 'recorded',
-    })));
+    res.json(items.map((p) => {
+      const consented = !p.shows_people || p.consentStatus === 'recorded';
+      return {
+        media_id: p.media_id,
+        kind: p.kind,
+        thumb: p.thumb,
+        alt: p.alt_text,
+        shows_people: p.shows_people,
+        consented,
+        available: p.in_use && consented,
+      };
+    }));
   } catch (error) { next(error); }
 });
 
-// Add a photo.
+// Is this upload a video? Checked from the file's first bytes, not its name.
+async function looksLikeMp4(file) {
+  const fh = await fs.open(file.path, 'r');
+  try {
+    const head = Buffer.alloc(12);
+    await fh.read(head, 0, 12, 0);
+    return head.toString('latin1', 4, 8) === 'ftyp';
+  } finally {
+    await fh.close();
+  }
+}
+
+// Add a photo or video.
 router.post('/upload', canEdit, (req, res, next) => {
   upload.single('photo')(req, res, async (uploadError) => {
     try {
       // The upload form is read by multer, so the token is checked here, not in the shared check.
       if (!csrf.verify(req)) return res.status(403).render('public/message', { title: 'Action not accepted', description: 'This action could not be checked.', noindex: true, heading: 'Action not accepted', body: 'This form was out of date or came from another site. Go back, reload the page and try again.' });
-      const values = { alt_text: (req.body && req.body.alt_text) || '', shows_people: req.body && req.body.shows_people === 'yes' };
+      const values = { alt_text: (req.body && req.body.alt_text) || '', shows_people: req.body && req.body.shows_people === 'yes', open: true };
       if (uploadError) {
         const tooBig = uploadError.code === 'LIMIT_FILE_SIZE';
-        return renderLibrary(req, res, { status: tooBig ? 413 : 400, values, error: tooBig ? `That photo is bigger than ${media.MAX_BYTES / (1024 * 1024)} MB. Make it smaller and try again.` : 'The upload did not work. Please try again.' });
+        return renderLibrary(req, res, { status: tooBig ? 413 : 400, values, error: tooBig ? `That file is bigger than ${media.MAX_VIDEO_BYTES / (1024 * 1024)} MB. Make it smaller and try again.` : 'The upload did not work. Please try again.' });
       }
-      if (!req.file) return renderLibrary(req, res, { status: 400, values, error: 'Choose a photo to upload first.' });
+      if (!req.file) return renderLibrary(req, res, { status: 400, values, error: 'Choose a photo or video to upload first.' });
       const details = readDetails(req.body);
       if (details.error) return renderLibrary(req, res, { status: 400, values, error: details.error });
       try {
-        const added = await media.addPhoto({ buffer: req.file.buffer, originalName: req.file.originalname, altText: details.altText, showsPeople: details.showsPeople, staffId: req.staffUser.staff_user_id });
-        await audit(req, 'media_uploaded', 'media', added.media_id, { shows_people: details.showsPeople });
+        let added;
+        if (await looksLikeMp4(req.file)) {
+          added = await media.addVideo({ file: { path: req.file.path, size: req.file.size }, originalName: req.file.originalname, altText: details.altText, showsPeople: details.showsPeople, staffId: req.staffUser.staff_user_id });
+        } else {
+          if (req.file.size > media.MAX_BYTES) return renderLibrary(req, res, { status: 413, values, error: `That photo is bigger than ${media.MAX_BYTES / (1024 * 1024)} MB. Make it smaller and try again.` });
+          added = await media.addPhoto({ buffer: await fs.readFile(req.file.path), originalName: req.file.originalname, altText: details.altText, showsPeople: details.showsPeople, staffId: req.staffUser.staff_user_id });
+        }
+        await audit(req, 'media_uploaded', 'media', added.media_id, { kind: added.kind, shows_people: details.showsPeople });
       } catch (error) {
         if (error instanceof media.UploadError) return renderLibrary(req, res, { status: 400, values, error: error.message });
         throw error;
       }
       res.redirect('/admin/media?notice=uploaded');
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    } finally {
+      if (req.file) fs.rm(req.file.path, { force: true }).catch(() => {});
+    }
   });
 });
 
-// A photo id is a whole number; anything else is not one of our addresses.
-router.param('id', (req, res, next, value) => (/^\d{1,9}$/.test(value) ? next() : next('router')));
+// Switch an item on or off. On needs consent if it shows people.
+async function switchItem(req, res, { table, where, targetType, key, openId }) {
+  const on = req.body.use === 'on';
+  const items = (await library.list(library.readQuery({}))).all;
+  const item = items.find((i) => i.id === openId);
+  if (!item) return renderLibrary(req, res, { status: 404, error: 'That item no longer exists.' });
+  if (on && !item.canSwitchOn) {
+    return renderLibrary(req, res, { status: 409, openId, error: req.staffUser.role === 'admin' ? 'This shows people and has no consent recorded, so it can\'t be switched on. Record consent first.' : 'This shows people and has no consent recorded, so it can\'t be switched on. Ask an admin to record consent first.' });
+  }
+  await db(table).where(where).update(table === 'site_photos' ? { in_use: on, updated_by: req.staffUser.staff_user_id, updated_at: db.fn.now() } : { in_use: on });
+  await audit(req, on ? 'media_switched_on' : 'media_switched_off', targetType, key);
+  res.redirect(backTo(req, on ? 'on' : item.keep_where_used ? 'off' : 'offHidden'));
+}
 
-// Change a photo's description or whether it shows people.
-router.post('/:id/edit', canEdit, async (req, res, next) => {
+// A photo or video id is a whole number; anything else is not one of our addresses.
+router.param('id', (req, res, next, value) => (/^\d{1,9}$/.test(value) ? next() : next('router')));
+router.param('key', (req, res, next, value) => (Object.prototype.hasOwnProperty.call(photos, value) ? next() : next('router')));
+
+router.post('/:id/use', canEdit, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const details = readDetails(req.body);
-    if (details.error) return renderLibrary(req, res, { status: 400, error: details.error, errorId: id });
-    const current = await db('cms_media').where({ media_id: id }).first('shows_people');
-    if (!current) return renderLibrary(req, res, { status: 404, error: 'That photo no longer exists.' });
-    // Saying a photo shows nobody switches off the consent check for it, so
-    // only an admin may do that to a photo already marked as showing people.
-    if (current.shows_people && !details.showsPeople && req.staffUser.role !== 'admin') {
-      return renderLibrary(req, res, { status: 403, errorId: id, error: 'Only an admin can mark a photo as not showing people. Ask an admin to check it.' });
-    }
-    await db('cms_media').where({ media_id: id }).update({ alt_text: details.altText, shows_people: details.showsPeople });
-    await audit(req, 'media_edited', 'media', id, { shows_people: details.showsPeople });
-    res.redirect('/admin/media?notice=saved');
+    await switchItem(req, res, { table: 'cms_media', where: { media_id: id }, targetType: 'media', key: id, openId: `m${id}` });
   } catch (error) { next(error); }
 });
 
-// Delete a photo, unless a page or post still uses it.
+router.post('/site/:key/use', canEdit, async (req, res, next) => {
+  try {
+    const { key } = req.params;
+    await switchItem(req, res, { table: 'site_photos', where: { photo_key: key }, targetType: 'site_photo', key, openId: `site-${key}` });
+  } catch (error) { next(error); }
+});
+
+// Why: Saying something shows nobody switches off the consent check for it,
+// so only an admin may do that to an item already marked as showing people.
+function peopleRefused(req, wasPeople, nowPeople) {
+  return wasPeople && !nowPeople && req.staffUser.role !== 'admin';
+}
+const PEOPLE_ADMIN_ONLY = 'Only an admin can mark something as not showing people. Ask an admin to check it.';
+
+// Change an upload's description or whether it shows people.
+router.post('/:id/edit', canEdit, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const openId = `m${id}`;
+    const details = readDetails(req.body);
+    if (details.error) return renderLibrary(req, res, { status: 400, error: details.error, openId });
+    const current = await db('cms_media').where({ media_id: id }).first('shows_people');
+    if (!current) return renderLibrary(req, res, { status: 404, error: 'That item no longer exists.' });
+    if (peopleRefused(req, current.shows_people, details.showsPeople)) return renderLibrary(req, res, { status: 403, openId, error: PEOPLE_ADMIN_ONLY });
+    await db('cms_media').where({ media_id: id }).update({ alt_text: details.altText, shows_people: details.showsPeople });
+    await audit(req, 'media_edited', 'media', id, { shows_people: details.showsPeople });
+    res.redirect(backTo(req, 'saved', openId));
+  } catch (error) { next(error); }
+});
+
+// Change whether one of SRCA's photos shows people (its description is fixed in code).
+router.post('/site/:key/people', canEdit, async (req, res, next) => {
+  try {
+    const { key } = req.params;
+    const openId = `site-${key}`;
+    const showsPeople = req.body.shows_people === 'yes';
+    const current = await db('site_photos').where({ photo_key: key }).first('shows_people');
+    if (current && peopleRefused(req, current.shows_people, showsPeople)) return renderLibrary(req, res, { status: 403, openId, error: PEOPLE_ADMIN_ONLY });
+    await db('site_photos').insert({ photo_key: key, shows_people: showsPeople, updated_by: req.staffUser.staff_user_id }).onConflict('photo_key').merge({ shows_people: showsPeople, updated_by: req.staffUser.staff_user_id, updated_at: db.fn.now() });
+    await audit(req, 'media_edited', 'site_photo', key, { shows_people: showsPeople });
+    res.redirect(backTo(req, 'saved', openId));
+  } catch (error) { next(error); }
+});
+
+// Delete an upload, unless a page or post still uses it.
 router.post('/:id/delete', canEdit, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     const inUse = await media.remove(id);
     if (inUse.length) {
       const names = inUse.map((e) => `"${e.title}" (${TYPE_WORD[e.type] || e.type})`).join(', ');
-      return renderLibrary(req, res, { status: 409, errorId: id, error: `This photo can't be deleted because it is used on: ${names}. Take it off ${inUse.length === 1 ? 'that page' : 'those pages'} first.` });
+      return renderLibrary(req, res, { status: 409, openId: `m${id}`, error: `This can't be deleted because it is used on: ${names}. Take it off ${inUse.length === 1 ? 'that page' : 'those pages'} first, or switch it off.` });
     }
     await audit(req, 'media_deleted', 'media', id);
-    res.redirect('/admin/media?notice=deleted');
+    res.redirect(backTo(req, 'deleted'));
   } catch (error) { next(error); }
 });
 

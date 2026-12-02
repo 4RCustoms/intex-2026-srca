@@ -1,4 +1,4 @@
-<% const shots = d.media_ids.map((id) => media[id]).filter(Boolean); %>
+<% const shots = d.media_ids.map((id) => media[id]).filter((m) => m && m.kind !== 'video'); %>
 <% if (shots.length) { %>
 <section class="cms"><div class="wrap">
   <div class="gallery cms-gallery">
