@@ -1,6 +1,6 @@
 <%# The "Ask SRCA" guide, on every public page (Jordan, 2026-12-01). A fixed
     launcher in the corner; the panel stays hidden until someone opens it. %>
-  <div class="chatbot" data-chatbot aria-label="Ask SRCA">
+  <aside class="chatbot" data-chatbot aria-label="Ask SRCA">
   <%# A real button supports keyboard and screen-reader users and reports the panel state. %>
   <button class="chatbot__launcher" type="button" data-chatbot-toggle aria-controls="chatbot-panel" aria-expanded="false">
     <%# The simple line icon follows the brand guide and stays decorative to assistive technology. %>
@@ -46,4 +46,4 @@
     <%# Provider failures stay in the panel and never stop the rest of the site. %>
     <p class="chatbot__status" data-chatbot-status role="status" aria-live="polite"></p>
   </section>
-  </div>
+  </aside>

@@ -34,7 +34,9 @@ h3 { font-size: 1.375rem; }
 p { margin: 0 0 var(--s2); max-width: 66ch; }
 a { color: var(--teal); font-weight: 500; text-underline-offset: 3px; }
 a:hover { color: var(--ocean); }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 4px; }
+/* Why: Sun alone is under 3:1 on white (WCAG 1.4.11), so an ocean ring sits inside it;
+   one of the two colors always stands out, on light sections and on photos. */
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ocean); border-radius: 4px; }
 img, video, svg { max-width: 100%; display: block; }
 img { height: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -104,6 +106,9 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 /* Over a hero photo the bar is see-through and the logo is white. This needs
    the script that turns it solid again on scroll, hence ".js". */
 .js .has-hero .site-header:not(.is-solid) { background: transparent; box-shadow: none; }
+/* Why: A light photo behind white menu text drops it below 4.5:1 (WCAG 1.4.3), so the top of
+   the photo is shaded. The shade runs past the bar so it has no hard bottom edge. */
+.js .has-hero .site-header:not(.is-solid)::before { content: ""; position: absolute; inset: 0 0 -50%; z-index: -1; pointer-events: none; background: linear-gradient(rgba(8, 32, 38, 0.75), rgba(8, 32, 38, 0.55) 66%, rgba(8, 32, 38, 0)); }
 .js .has-hero .site-header:not(.is-solid) .site-header__logo { background-image: url(/img/brand/logo-white.webp); }
 .js .has-hero .site-header:not(.is-solid) .menu-button { color: var(--white); }
 /* With the phone menu open the bar is always solid, so it joins the list below. */
@@ -181,7 +186,8 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 @media (max-width: 699px) { .intro__photo img { height: 135%; } }
 /* The headline sits top left, over the sky, so the people below stay clear;
    the shade is darkest there and fades out toward them. */
-.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8, 32, 38, 0.88), rgba(8, 32, 38, 0.55) 40%, rgba(8, 32, 38, 0) 70%); }
+/* Why: 0.7 at the middle keeps the sun-colored "Caring Forever" above 3:1 (WCAG 1.4.3, large text). */
+.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8, 32, 38, 0.88), rgba(8, 32, 38, 0.7) 40%, rgba(8, 32, 38, 0) 75%); }
 .intro__question, .intro__ring, .intro__hint { display: none; }
 .intro__answer { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: calc(var(--header) + var(--s4)) var(--s2) var(--s8); }
 .intro__answer h1 { font-size: 2.75rem; max-width: 12ch; }
@@ -278,7 +284,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; } /* numbers line up across the top even when labels wrap to different lengths */
 .figures dt { font-weight: 500; }
 .figures dd { margin: 0; font-size: 3.5rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--sun); font-variant-numeric: tabular-nums; }
-.figures__note { font-size: 0.9375rem; margin: 0 auto; opacity: 0.9; }
+.figures__note { font-size: 0.9375rem; margin: 0 auto; }
 .figures__note .tag { background: transparent; color: var(--white); }
 .section--sky .figures dd { color: var(--teal); }
 /* Home results: the opening photo first fades toward ocean, then the waves
@@ -851,7 +857,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   white-space: nowrap;
   box-shadow: 0 8px 28px rgba(18, 60, 70, 0.35);
 }
-.film-band__button small { font-weight: 500; opacity: 0.75; }
+.film-band__button small { font-weight: 500; }
 .film-band__icon { width: 40px; height: 40px; border-radius: 50%; background: var(--ocean); position: relative; flex: none; }
 .film-band__icon::after { content: ""; position: absolute; left: 15px; top: 11px; border-style: solid; border-width: 9px 0 9px 14px; border-color: transparent transparent transparent var(--sun); }
 .film-band__play:focus-visible .film-band__button { outline: 3px solid var(--white); outline-offset: 3px; }

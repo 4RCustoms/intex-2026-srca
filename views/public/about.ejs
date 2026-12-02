@@ -100,12 +100,12 @@
       </ol>
       <div class="history__panels">
         <% history.forEach((e, i) => { %>
-        <article class="history__panel" role="tabpanel" id="history-panel-<%= i %>" aria-labelledby="history-tab-<%= i %>" tabindex="0">
+        <div class="history__panel" role="tabpanel" id="history-panel-<%= i %>" aria-labelledby="history-tab-<%= i %>" tabindex="0">
           <p class="history__date"><%= e.when %></p>
           <h3><%= titleCase(e.title) %></h3>
           <p><%= e.text %></p>
           <% if (e.href) { %><p class="history__place"><a class="arrow" href="<%= e.href %>">Read more</a></p><% } %>
-        </article>
+        </div>
         <% }) %>
       </div>
     </div>

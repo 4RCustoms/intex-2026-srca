@@ -24,7 +24,9 @@ body {
   background: var(--sand);
 }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); } /* Why: the ocean ring keeps focus visible on white, where sun alone is under 3:1. */
+/* Why: The file input is hidden, so its "Add photo" label shows the focus instead. */
+.photos:has(#photo-input:focus-visible) .photo-add { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); }
 h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 .75rem; color: var(--ocean); }
 .muted { color: var(--muted); }
 .optional { font-weight: 400; color: var(--muted); }
