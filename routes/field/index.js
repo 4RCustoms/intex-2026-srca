@@ -100,8 +100,8 @@ router.get('/field/manifest.webmanifest', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.type('application/manifest+json').send(JSON.stringify({
     id: '/field/',
-    name: 'SRCA Field Reports',
-    short_name: 'SRCA Field',
+    name: 'SR&C Field Reports',
+    short_name: 'SR&C Field',
     description: 'Record project visits, results, stories and photos with or without signal.',
     start_url: '/field/',
     scope: '/field/',

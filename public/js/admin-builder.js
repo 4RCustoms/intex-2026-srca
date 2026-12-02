@@ -95,7 +95,7 @@
   // Which tiles go under which heading in the Elements panel.
   const GROUPS = [
     ['Basic', ['heading', 'text', 'image', 'button', 'video', 'gallery', 'quote', 'columns', 'faq', 'hero']],
-    ['SRCA sections', ['results', 'businesses', 'latest_posts', 'inquiry', 'map', 'share']],
+    ['SR&C sections', ['results', 'businesses', 'latest_posts', 'inquiry', 'map', 'share']],
   ];
 
   // Starter content, so a new element looks like something the moment it lands.

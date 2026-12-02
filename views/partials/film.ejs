@@ -5,10 +5,10 @@
 %>
 <%# No heading or text beside the film (Brook's call): the poster and play
     button say enough, and the label below names the section for screen readers. %>
-<section class="section section--tight film-band" aria-label="SRCA story film">
+<section class="section section--tight film-band" aria-label="SR&amp;C story film">
   <div class="wrap">
     <div class="film-band__frame" data-film data-small="<%= film.small %>" data-large="<%= film.large %>">
-      <video controls preload="none" playsinline poster="<%= film.poster %>" aria-label="SRCA story film, <%= film.seconds %> seconds">
+      <video controls preload="none" playsinline poster="<%= film.poster %>" aria-label="SR&amp;C story film, <%= film.seconds %> seconds">
         <source src="<%= film.small %>" type="video/mp4">
       </video>
       <button class="film-band__play" type="button" hidden>
