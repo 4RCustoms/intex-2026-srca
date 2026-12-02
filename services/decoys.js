@@ -23,6 +23,17 @@ const DECOY_PATHS = new Set([
   '/server-status',
 ]);
 
+// Honey staff accounts: sign-in names that look like an admin but belong to
+// no one. Password-guessing tools try exactly these, so any sign-in attempt
+// with one is a probe. tools/create-staff-user.js refuses to create them.
+const HONEY_ACCOUNTS = new Set(['admin@solomonrise.org', 'administrator@solomonrise.org']);
+// Why: Shown on the Security page in place of a URL. Fixed text, never the typed email.
+const HONEY_ACCOUNT_EVENT = '/login (honey staff account)';
+
+function isHoneyAccount(email) {
+  return HONEY_ACCOUNTS.has(String(email || '').trim().toLowerCase());
+}
+
 // Why: Scanners often add a trailing slash (/wp-admin/); count it as the same decoy.
 function decoyFor(path) {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path;
@@ -36,4 +47,4 @@ async function record(decoyPath, method) {
   await db('security_decoy_events').insert({ decoy_path: decoyPath, http_method: httpMethod });
 }
 
-module.exports = { DECOY_PATHS, decoyFor, record };
+module.exports = { DECOY_PATHS, decoyFor, record, HONEY_ACCOUNTS, HONEY_ACCOUNT_EVENT, isHoneyAccount };

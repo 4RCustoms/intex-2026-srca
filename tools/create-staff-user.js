@@ -5,6 +5,7 @@ require('dotenv').config(); // Read local secrets from .env without ever committ
 const readline = require('node:readline/promises'); // Prompt for non-secret account details in the terminal.
 const { stdin, stdout } = require('node:process'); // Keep terminal access explicit for password masking.
 const db = require('../db/knex'); // Reuse the app's configured PostgreSQL connection.
+const { isHoneyAccount } = require('../services/decoys'); // Keep the honey sign-in names unusable for real staff.
 const { encryptTotpSecret, generateTotpSecret, hashPassword, provisioningUri } = require('../services/staffAuth'); // Reuse the login's password and MFA formats.
 
 // Read a normal line for account details before enabling raw terminal input.
@@ -57,6 +58,7 @@ async function main() { // Keep setup as a one-time command outside the public H
   const fullName = (await ask('Full name: ')).trim(); // Ask for the name shown in staff screens.
   const role = (await ask('Role (admin/editor/viewer): ')).trim().toLowerCase(); // Require the creator to choose explicit permissions.
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) throw new Error('Enter a valid staff email address.'); // Reject empty or malformed sign-in names.
+  if (isHoneyAccount(email)) throw new Error('That email is reserved as a honey account (services/decoys.js). Choose another.'); // Why: A real account here would turn the trap off.
   if (!fullName || fullName.length > 120) throw new Error('Enter a name between 1 and 120 characters.'); // Keep the name within the database column limit.
   if (!['admin', 'editor', 'viewer'].includes(role)) throw new Error('Role must be admin, editor, or viewer.'); // Prevent unsupported role values.
   const password = await askHidden('Password (12+ characters): '); // Keep the password out of command history and terminal output.
