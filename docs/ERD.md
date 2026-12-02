@@ -1,6 +1,6 @@
 # Database ERD
 
-Every table, column and relationship in the SR&C PostgreSQL database: 27 tables and 31 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
+Every table, column and relationship in the SR&C PostgreSQL database: 28 tables and 32 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
 
 How to read it:
 - **PK** primary key, **FK** foreign key, **UK** unique. A column marked "optional" may be empty; every other column is required.
@@ -89,6 +89,15 @@ erDiagram
     text new_value "optional"
     integer staff_user_id FK
     timestamptz changed_at
+  }
+  donations {
+    integer donation_id PK
+    date received_on
+    numeric amount_usd
+    text source_type
+    integer pillar_id FK "optional"
+    boolean is_sample
+    timestamptz created_at
   }
   field_entries {
     uuid entry_id PK
@@ -319,4 +328,5 @@ erDiagram
   staff_users ||--o{ field_photos : "uploaded_by"
   staff_users ||--o{ field_sessions : "staff_user_id"
   staff_users |o--o{ site_photos : "updated_by"
+  pillars |o--o{ donations : "pillar_id"
 ```
