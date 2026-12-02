@@ -159,9 +159,10 @@ router.get('/our-work', async (req, res) => {
 router.get('/our-work/:slug', async (req, res, next) => {
   const pillar = await db('pillars').where({ slug: req.params.slug }).first();
   if (!pillar) return next(); // falls through to the 404 page
-  const [projects, headline] = await Promise.all([
+  const [projects, headline, stories] = await Promise.all([
     db('projects').where({ pillar_id: pillar.pillar_id }).orderBy('start_date'),
     results.headline(pillar.pillar_id),
+    results.stories(),
   ]);
   res.render('public/pillar', {
     crumbs: [{ name: 'Our work', path: '/our-work' }, { name: pillar.name, path: `/our-work/${pillar.slug}` }],
@@ -170,6 +171,10 @@ router.get('/our-work/:slug', async (req, res, next) => {
     pillar,
     projects,
     asOf: headline.asOf,
+    // Fixed figures are SRCA's own program numbers, so only counted ones can be sample.
+    sample: headline.sample && (pillarFigures[pillar.slug] || []).some((f) => f.key),
+    // Link to the stories page only when this pillar has a story to read there.
+    hasStories: stories.some((st) => st.pillar_slug === pillar.slug),
     figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: f.value ?? headline[f.key] })),
     rateNote:
       pillar.slug === 'education'
@@ -188,7 +193,13 @@ router.get('/businesses', async (req, res) => {
   });
 });
 
+// The three made-up businesses removed in migration 20261203_03. Search
+// engines and old link previews still point at them, so send those visitors
+// to the real list instead of a "Page not found".
+const RETIRED_BUSINESSES = ['honiara-bakery', 'auki-sewing-workshop', 'gizo-boat-repair'];
+
 router.get('/businesses/:slug', async (req, res, next) => {
+  if (RETIRED_BUSINESSES.includes(req.params.slug)) return res.redirect(301, '/businesses');
   const business = (await results.businesses()).find((b) => b.slug === req.params.slug);
   if (!business) return next();
   res.render('public/business', {
@@ -238,8 +249,8 @@ router.get('/university-projects', async (req, res) => {
   });
 });
 
-// Linked only from the pillar pages, on purpose: it is not in the menu,
-// footer or sitemap.
+// Linked from the pillar pages and listed in the sitemap; not in the menu or
+// footer.
 router.get('/success-stories', async (req, res) => {
   const [pillars, stories] = await Promise.all([getPillars(), results.stories()]);
   res.render('public/success-stories', {
@@ -290,6 +301,8 @@ router.get('/contact', async (req, res) => {
   if (type === 'university' && typeof req.query.problem === 'string') {
     const problem = await db('university_problems').where({ slug: req.query.problem, status: 'open' }).first();
     if (problem) {
+      // Shown above the form so the team can see which problem they chose.
+      values.problem_title = problem.title;
       values.pillars = [problem.pillar_id];
       values.support_types = ['student_projects'];
       values.message = `Our team would like to apply for: ${problem.title}\n\nWho is on the team:\n\nWhy our team is a good fit:\n`;
@@ -335,10 +348,17 @@ router.post('/contact', inquiryLimit, async (req, res) => {
   // quiet response as the honeypot, so the bot learns nothing.
   const MIN_FILL_MS = 5000;
   const openedAt = Number(req.body.opened_at);
-  if (!Number.isFinite(openedAt) || Date.now() - openedAt < MIN_FILL_MS) return res.redirect('/contact/thanks');
+  if (!Number.isFinite(openedAt)) return res.redirect('/contact/thanks');
 
   const pillarIds = (await getPillars()).map((p) => p.pillar_id);
   const { values, errors } = form.validate(req.body, pillarIds);
+  // Too fast is not always a script: a person can paste a message or use
+  // autofill. Before, this showed "Thank you" and saved nothing, so a real
+  // inquiry was lost without anyone knowing. Now the form comes back with
+  // everything kept, and pressing Send again a moment later works.
+  if (Date.now() - openedAt < MIN_FILL_MS) {
+    errors.send = 'Your inquiry was not sent yet. Check your answers, then press Send Inquiry again.';
+  }
   if (Object.keys(errors).length) {
     // Send the original time back with the form (see the time trap above).
     return renderContact(res, { ...values, opened_at: openedAt }, errors);
@@ -418,9 +438,10 @@ router.get('/robots.txt', (req, res) => {
 // Built from the database so a new pillar or business is listed without
 // anyone editing a file.
 router.get('/sitemap.xml', async (req, res) => {
-  const [pillars, businesses] = await Promise.all([
+  const [pillars, businesses, cmsEntries] = await Promise.all([
     getPillars(),
     db('projects').where({ kind: 'business' }).select('slug'),
+    cms.sitemapEntries(),
   ]);
   const paths = [
     '/',
@@ -431,12 +452,16 @@ router.get('/sitemap.xml', async (req, res) => {
     ...businesses.map((b) => `/businesses/${b.slug}`),
     '/impact-map',
     '/accountability',
-    '/stories', // Why: List the consented public story page in the sitemap.
+    // The page that holds the field staff's stories. /stories is left out:
+    // it lists only stories with a consent record, and none are recorded yet,
+    // so search engines would list a page with nothing on it.
+    '/success-stories',
     '/get-involved',
     '/university-projects',
     '/contact',
     '/privacy',
-    '/blog',
+    // The blog only once a post is published, as in the menus.
+    ...(cmsEntries.some((e) => e.type === 'post') ? ['/blog'] : []),
   ];
   // lastmod tells crawlers when to come back. A page changes when its
   // numbers change (a field entry is approved) or when the site's templates
@@ -449,7 +474,7 @@ router.get('/sitemap.xml', async (req, res) => {
     .map((p) => `  <url><loc>${res.locals.siteUrl}${p}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`)
     // Pages and posts from the editor: published and not hidden from search.
     // Their own edit date is the lastmod. Slugs are only a-z, 0-9 and hyphens, so they need no escaping.
-    .concat((await cms.sitemapEntries()).map((e) => `  <url><loc>${res.locals.siteUrl}${e.type === 'post' ? '/blog' : ''}/${e.slug}</loc><lastmod>${new Date(e.updated_at).toISOString().slice(0, 10)}</lastmod></url>`))
+    .concat(cmsEntries.map((e) => `  <url><loc>${res.locals.siteUrl}${e.type === 'post' ? '/blog' : ''}/${e.slug}</loc><lastmod>${new Date(e.updated_at).toISOString().slice(0, 10)}</lastmod></url>`))
     .join('\n');
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`

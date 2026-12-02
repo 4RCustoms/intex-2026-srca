@@ -1,11 +1,11 @@
-<%# Headline figures. Pass: figures (a list of { label, value }) and asOf, both from services/results.js, and optionally rateNote. %>
+<%# Headline figures. Pass: figures (a list of { label, value }) and asOf, both from services/results.js, and optionally rateNote and sample. %>
 <% if (asOf) { %>
 <dl class="figures">
   <% figures.forEach((figure) => { %>
   <div><dt><%= figure.label %></dt><dd><%= formatNumber(figure.value) %></dd></div>
   <% }) %>
 </dl>
-<p class="figures__note">As of <%= formatDate(asOf) %>.</p>
+<p class="figures__note">As of <%= formatDate(asOf) %>.<% if (typeof sample !== 'undefined' && sample) { %> Sample figures from test field reports, not SRCA results.<% } %></p>
 <% if (typeof rateNote !== 'undefined' && rateNote) { %><p class="figures__note"><%= rateNote %></p><% } %>
 <% } else { %>
 <p class="figures__note">Results appear here once field reports have been approved.</p>

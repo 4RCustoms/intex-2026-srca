@@ -27,14 +27,11 @@
     { when: 'Next', title: 'SRCA-owned businesses', text: 'Two 6-month pilots: a café and shave ice shop led by the SRCA women’s team, and farming and gardens for local markets.', href: '/our-work/job-creation' },
   ];
 
-  // The five leadership seats. Only the founders are published so far, so the
-  // other four show an empty photo spot and "Name to come" until SRCA confirms.
+  // Only the founders are published so far. The board chair, treasurer,
+  // secretary and country director in Honiara are added here with a name and
+  // photo once SRCA confirms them; empty seats are not shown.
   const leaders = [
     { role: 'Founders', name: org.founders, photo: 'founders-portrait' },
-    { role: 'Board chair' },
-    { role: 'Treasurer' },
-    { role: 'Secretary' },
-    { role: 'Country director, Honiara' },
   ];
 %>
 <%# One full screen: the whole team (nobody cropped) with the vision and the
@@ -82,7 +79,7 @@
 <section class="section section--sky" aria-labelledby="history-heading">
   <div class="wrap">
     <h2 id="history-heading" class="center">History</h2>
-    <p class="center history__hint">Select a point on the line to read what happened.</p>
+    <p class="center history__hint">Select a point on the line to read what happened.<span class="history__swipe"> Swipe the line to see all <%= history.length %>.</span></p>
     <%# Each point is a tab and its story is the panel under the line. Without
         JavaScript every story shows in order, so nothing is hidden. %>
     <div class="history" data-history>
@@ -120,12 +117,10 @@
     <ul class="people">
       <% leaders.forEach((l) => { %>
       <li>
-        <div class="people__photo<%= l.photo ? '' : ' people__photo--empty' %>">
-          <% if (l.photo) { %><%- include('../partials/img', { name: l.photo, sizes: '200px', cls: 'people__img' }) %><% } else { %>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-          <span class="sr-only">Photo to come</span><% } %>
+        <div class="people__photo">
+          <%- include('../partials/img', { name: l.photo, sizes: '200px', cls: 'people__img' }) %>
         </div>
-        <h3><%= titleCase(l.name || 'Name to come') %></h3>
+        <h3><%= titleCase(l.name) %></h3>
         <p><%= l.role %></p>
       </li>
       <% }) %>

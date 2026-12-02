@@ -18,7 +18,9 @@
     <div class="site-footer__side">
     <%# A small share card on every page, Get involved included: that page's
         large share section was moved here at Brook's request. %>
-    <%- include('share', { url: siteUrl + '/', compact: true }) %>
+    <%# heading is passed empty on purpose: otherwise the page's own heading
+        ("Blog", "Page Not Found") leaks in and replaces the card's title. %>
+    <%- include('share', { url: siteUrl + '/', compact: true, heading: '' }) %>
     </div>
   </div>
   <%# All the links on one line across the footer on wide screens (Brook's
