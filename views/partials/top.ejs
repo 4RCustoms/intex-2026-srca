@@ -74,9 +74,15 @@
     involved is left out because the yellow button already links there, and
     University projects is reached from the footer and the Get involved page. %>
 <%
+  // From the page builder (services/cms/menu.js): Blog appears once a post is
+  // published, and pages ticked "Show in the header" go under More, so the
+  // bar never runs out of room however many pages staff add.
+  const siteMenu = locals.siteMenu || { header: [], footer: [], blog: false };
   const navLinks = [
     { label: 'About Us', sub: [{ href: '/about', label: 'Our Mission' }, { href: '/our-work', label: 'Our Work' }, { href: '/businesses', label: 'Our Businesses' }] },
     { href: '/impact-map', label: 'Impact Map' }, { href: '/accountability', label: 'Accountability' },
+    ...(siteMenu.blog ? [{ href: '/blog', label: 'Blog' }] : []),
+    ...(siteMenu.header.length ? [{ label: 'More', sub: siteMenu.header }] : []),
     { href: '/contact', label: 'Contact Us' },
   ];
   const isHere = (href) => currentPath === href || currentPath.startsWith(href + '/');
@@ -86,7 +92,7 @@
     bar. Over a hero photo it is
     see-through with the white logo; once the visitor scrolls (or on pages with
     no hero) it becomes a white bar. %>
-<header class="site-header" data-header>
+<header class="site-header<%= (siteMenu.blog || siteMenu.header.length) ? ' site-header--more' : '' %>" data-header>
   <a class="site-header__logo" href="/#vision"><span class="sr-only"><%= org.name %>, home</span></a>
   <nav class="site-nav" aria-label="Main">
     <ul>

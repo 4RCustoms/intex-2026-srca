@@ -24,7 +24,7 @@
   <%# All the links on one line across the footer on wide screens (Brook's
       request); they wrap on phones, where one line cannot fit. %>
   <div class="wrap">
-    <nav class="site-footer__links" aria-label="Footer">
+    <nav class="site-footer__links<%= (locals.siteMenu && (locals.siteMenu.blog || locals.siteMenu.footer.length)) ? ' site-footer__links--more' : '' %>" aria-label="Footer">
       <a href="/our-work">Our Work</a>
       <a href="/impact-map">Impact Map</a>
       <a href="/businesses">Businesses</a>
@@ -32,6 +32,10 @@
       <a href="/accountability">Accountability</a>
       <a href="/get-involved">Get Involved</a>
       <a href="/university-projects">University Projects</a>
+      <%# Added from the page builder: Blog once a post is published, and pages ticked "Show in the footer". %>
+      <% const footerMenu = locals.siteMenu || { footer: [], blog: false }; %>
+      <% if (footerMenu.blog) { %><a href="/blog">Blog</a><% } %>
+      <% footerMenu.footer.forEach((link) => { %><a href="<%= link.href %>"><%= link.label %></a><% }) %>
       <a href="/contact">Contact</a>
       <a href="/privacy">Privacy</a>
     </nav>

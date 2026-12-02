@@ -8,6 +8,7 @@ const audit = require('../../services/cms/audit');
 const { BLOCK_TYPES } = require('../../services/cms/blocks');
 const { TEMPLATES } = require('../../services/cms/templates');
 const publicSite = require('../../services/cms/public');
+const menu = require('../../services/cms/menu');
 
 const router = express.Router();
 
@@ -143,6 +144,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
         return res.status(422).render('public/message', { title: 'Not saved', description: 'Fix the problems and try again.', noindex: true, heading: 'Not saved', body: result.errors.map((e) => e.message).join(' ') });
       }
       if (publishing) {
+        menu.clear(); // header and footer links may have changed
         await audit(req, 'cms_published', kind.type, entry.entry_id);
         const to = `${kind.base}/${entry.entry_id}?notice=published`;
         return wantsJson ? res.json({ ok: true, redirect: to }) : res.redirect(to);
@@ -158,6 +160,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
       const entry = await load(req, res, kind);
       if (!entry) return;
       await entries.unpublish(entry.entry_id);
+      menu.clear();
       await audit(req, 'cms_unpublished', kind.type, entry.entry_id);
       res.redirect(`${kind.base}/${entry.entry_id}?notice=unpublished`);
     } catch (err) { next(err); }
@@ -197,6 +200,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
       const entry = await load(req, res, kind);
       if (!entry) return;
       await entries.remove(entry.entry_id);
+      menu.clear();
       await audit(req, 'cms_deleted', kind.type, entry.entry_id);
       res.redirect(`${kind.base}?notice=deleted`);
     } catch (err) { next(err); }

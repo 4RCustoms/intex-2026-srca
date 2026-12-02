@@ -146,6 +146,19 @@
             <label for="f-noindex">Hide from search engines</label>
           </div>
 
+          <% if (!isPost) { %>
+          <h3 class="pb-h3">Menus</h3>
+          <div class="pb-field pb-check">
+            <input type="checkbox" id="f-menu-header" data-flag="show_in_header"<% if (entry.show_in_header) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
+            <label for="f-menu-header">Show in the header menu (under "More")</label>
+          </div>
+          <div class="pb-field pb-check">
+            <input type="checkbox" id="f-menu-footer" data-flag="show_in_footer"<% if (entry.show_in_footer) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
+            <label for="f-menu-footer">Show in the footer links</label>
+          </div>
+          <p class="pb-help">The link uses the page title. It appears, or goes away, the next time you press Publish.</p>
+          <% } %>
+
           <% if (isPost) { %>
           <h3 class="pb-h3">Blog post</h3>
           <div class="pb-field">

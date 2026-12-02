@@ -198,6 +198,7 @@ The staff account and session tables enable PostgreSQL row level security withou
   - That one address may be shown in a frame by our own pages (`frame-ancestors 'self'`); every other page keeps `frame-ancestors 'none'`.
   - Drag a tile onto the page, or click it; select an element to edit it in the left panel; the Layers tab does the same without dragging. Undo/redo, duplicate, delete, and errors from a failed save shown on the element.
   - To add an element type: add it to `BLOCK_TYPES`, add its template in `views/blocks/`, and add an icon and group in `admin-builder.js` (`ICONS`, `GROUPS`).
+- **Menus:** the Page tab has "Show in the header menu" and "Show in the footer links" (`cms_entries.show_in_header`, `show_in_footer`). They take effect on Publish. `services/cms/menu.js` gives every public page the links (`res.locals.siteMenu`, kept for 30 seconds): ticked pages go under "More" in the header and into the footer row, and a "Blog" link appears in both once any post is published.
 - The earlier form-style editor is still at `/admin/<pages|posts>/:id/classic`.
 - Existing site pages (Home, About and so on) are still EJS files; only pages made in the builder are edited there.
 
