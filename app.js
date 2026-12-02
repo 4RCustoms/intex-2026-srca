@@ -108,6 +108,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// Why: Check decoy URLs first, so a hit is recorded before any page handler
+// runs. Every request, decoy or not, then continues to the normal routes.
+app.use(require('./routes/public/decoys'));
 // Why: Refuse staff form posts that did not come from our own pages (see
 // services/csrf.js). Placed after the template values so its refusal page renders.
 app.use(require('./services/csrf'));
