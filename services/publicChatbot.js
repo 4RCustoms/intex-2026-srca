@@ -168,7 +168,16 @@ async function answer({ question, history }) {
   // Return a controlled failure instead of displaying an empty or malformed
   // model result as if it were a useful answer.
   if (!text || text.length > 2000) throw new Error('Gemini returned no usable answer.');
-  return text;
+  const resultNumbers = Object.values(context.results).filter((value) => typeof value === 'number'); // Why: Only published numeric results can require a sample caveat.
+  const answerNumbers = (text.match(/\d[\d,]*(?:\.\d+)?/gu) || []).map((value) => Number(value.replace(/,/gu, ''))); // Why: Normalize formatted counts before comparing them with results.
+  const mentionsResult = resultNumbers.some((value) => answerNumbers.includes(value)); // Why: Apply the caveat only when a reply repeats a public metric.
+  const sampleDate = String(context.results.asOf || ''); // Why: Tie each displayed metric to the source date the site exposes.
+  const includesSampleDate = /\bsample\b/iu.test(text) && sampleDate !== '' && text.includes(sampleDate); // Why: Prevent duplicate caveats when Gemini already supplied both details.
+  const answerText = mentionsResult && sampleDate && !includesSampleDate
+    ? `${text} These are sample figures as of ${sampleDate}.` // Why: State that the metric is sample data and when it applies.
+    : text; // Why: Keep answers without reported metrics unchanged.
+  return answerText; // Why: Return the answer with its required public-results disclosure.
+
 }
 
 // Give interested visitors a direct, optional giving path after asking about
