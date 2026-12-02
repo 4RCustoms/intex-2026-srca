@@ -56,18 +56,21 @@
   };
   const areaName = filters.pillarId ? titleCase(pillars.find((p) => p.pillar_id === filters.pillarId).name) : null;
   const scope = [filters.year, areaName].filter(Boolean).join(', ') || 'All years and areas';
-  const hasData = stats.giftCount > 0 || stats.reportsApproved > 0;
+  const hasData = stats.donationCount > 0 || stats.reportsApproved > 0;
 %>
 
-<%# The main feature: live totals from gifts staff enter (Data Tables) and
+<%# The main feature: live totals from donations staff enter (Data Tables) and
     field reports they approve (Review Queue). Rendered on the server, with
     filters as a plain GET form, so it works with scripts off. Each chart is a
     table, so screen readers get the same numbers the bars show. %>
-<section class="section" id="dashboard" aria-labelledby="dash-heading">
+<%# Over a scenic photo under the same shade as the hero, with the figures on
+    dark panels, so the page stays photo-led (Brook, 2 Dec 2026). %>
+<section class="section dash-scenic" id="dashboard" aria-labelledby="dash-heading">
+  <div class="dash-scenic__bg"><%- include('../partials/img', { name: 'lagoon-island', sizes: '100vw' }) %></div>
   <div class="wrap">
     <p class="label">Live Figures</p>
-    <h2 id="dash-heading">Gifts and <span class="accent">Results</span></h2>
-    <p class="lead">These figures update as SR&amp;C staff record gifts and approve field reports. Only totals are shown; no giver is named.</p>
+    <h2 id="dash-heading">Donations and <span class="accent">Results</span></h2>
+    <p class="lead">These figures update as SR&amp;C staff record donations and approve field reports. Only totals are shown; no giver is named.</p>
 
     <form class="dash__filters" method="get" action="/accountability#dashboard">
       <div class="field">
@@ -87,15 +90,15 @@
       <button class="button" type="submit">Show Figures</button>
     </form>
 
-    <p class="dash__scope">Showing: <strong><%= scope %></strong><% if (filters.pillarId) { %>. Gifts for general support are left out when one area is chosen.<% } %></p>
+    <p class="dash__scope">Showing: <strong><%= scope %></strong><% if (filters.pillarId) { %>. Donations for general support are left out when one area is chosen.<% } %></p>
     <% if (stats.sample) { %><p class="dash__sample"><span class="tag">Sample</span> Includes sample figures from test data, not SR&amp;C results.</p><% } %>
 
     <% if (!hasData) { %>
-    <p class="dash__empty">No gifts or approved field reports for this choice yet.</p>
+    <p class="dash__empty">No donations or approved field reports for this choice yet.</p>
     <% } else { %>
     <dl class="dash__kpis">
-      <div><dt>Gifts received</dt><dd><%= usd(stats.giftsTotal) %></dd></div>
-      <div><dt>Number of gifts</dt><dd><%= formatNumber(stats.giftCount) %></dd></div>
+      <div><dt>Donations received</dt><dd><%= usd(stats.donationsTotal) %></dd></div>
+      <div><dt>Number of donations</dt><dd><%= formatNumber(stats.donationCount) %></dd></div>
       <div><dt>People served</dt><dd><%= formatNumber(stats.peopleServed) %></dd></div>
       <div><dt>Students enrolled</dt><dd><%= formatNumber(stats.studentsEnrolled) %></dd></div>
       <div><dt>People employed</dt><dd><%= formatNumber(stats.peopleEmployed) %></dd></div>
@@ -104,23 +107,23 @@
 
     <div class="dash__grid">
       <% const charts = [
-        { title: filters.year ? `Gifts by Month, ${filters.year}` : 'Gifts by Year', head: filters.year ? 'Month' : 'Year', rows: stats.periods },
-        { title: 'Gifts by Area of Work', head: 'Area of work', rows: stats.areas.map((a) => ({ label: titleCase(a.name), value: a.gifts })) },
-        { title: 'Gifts by Kind of Giver', head: 'Kind of giver', rows: stats.sources },
+        { title: filters.year ? `Donations by Month, ${filters.year}` : 'Donations by Year', head: filters.year ? 'Month' : 'Year', rows: stats.periods },
+        { title: 'Where Donations Go', head: 'Area of work', rows: stats.areas.map((a) => ({ label: titleCase(a.name), value: a.donations, share: a.share })) },
+        { title: 'Donations by Kind of Giver', head: 'Kind of giver', rows: stats.sources },
       ]; %>
       <% charts.forEach((chart) => { %>
       <figure class="dash__chart">
         <figcaption><h3><%= chart.title %></h3></figcaption>
         <% if (!chart.rows.some((r) => r.value > 0)) { %>
-        <p class="dash__empty">No gifts recorded for this choice.</p>
+        <p class="dash__empty">No donations recorded for this choice.</p>
         <% } else { %>
         <table class="bars">
-          <thead class="sr-only"><tr><th scope="col"><%= chart.head %></th><th scope="col">Gifts in US dollars</th></tr></thead>
+          <thead class="sr-only"><tr><th scope="col"><%= chart.head %></th><th scope="col">Donations in US dollars<%= chart.rows.some((r) => r.share !== undefined) ? " (share of total)" : "" %></th></tr></thead>
           <tbody>
             <% chart.rows.forEach((row) => { %>
             <tr>
               <th scope="row"><%= row.label %></th>
-              <td><span class="bars__cell"><span class="bars__track" aria-hidden="true"><span class="bars__bar" style="width: <%= width(row.value, chart.rows) %>%"></span></span><span class="bars__value"><%= usd(row.value) %></span></span></td>
+              <td><span class="bars__cell"><span class="bars__track" aria-hidden="true"><span class="bars__bar" style="width: <%= width(row.value, chart.rows) %>%"></span></span><span class="bars__value"><%= usd(row.value) %><% if (row.share !== undefined) { %> <span class="bars__share">(<%= row.share %>%)</span><% } %></span></span></td>
             </tr>
             <% }) %>
           </tbody>
@@ -129,16 +132,17 @@
       </figure>
       <% }) %>
 
-      <figure class="dash__chart">
+      <figure class="dash__chart dash__chart--wide">
         <figcaption><h3>Results by Area of Work</h3></figcaption>
         <div class="dash__table">
           <table>
-            <thead><tr><th scope="col">Area of work</th><th scope="col">Gifts</th><th scope="col">People served</th><th scope="col">Reports approved</th></tr></thead>
+            <thead><tr><th scope="col">Area of work</th><th scope="col">Donations</th><th scope="col">Share of donations</th><th scope="col">People served</th><th scope="col">Reports approved</th></tr></thead>
             <tbody>
               <% stats.areas.forEach((a) => { %>
               <tr>
                 <th scope="row"><% if (a.slug) { %><a href="/our-work/<%= a.slug %>"><%= titleCase(a.name) %></a><% } else { %><%= titleCase(a.name) %><% } %></th>
-                <td><%= usd(a.gifts) %></td>
+                <td><%= usd(a.donations) %></td>
+                <td><%= a.share %>%</td>
                 <td><% if (a.served === null) { %><span aria-hidden="true">–</span><span class="sr-only">Not applicable</span><% } else { %><%= formatNumber(a.served) %><% } %></td>
                 <td><% if (a.reports === null) { %><span aria-hidden="true">–</span><span class="sr-only">Not applicable</span><% } else { %><%= formatNumber(a.reports) %><% } %></td>
               </tr>
@@ -150,7 +154,7 @@
       </figure>
     </div>
 
-    <p class="dash__note"><% if (stats.asOf) { %>Latest gift or report: <%= formatDate(stats.asOf) %>. <% } %>Students enrolled and people employed use each project's latest approved report in the period. Tuition paid in this period: <%= usd(stats.tuitionPaidUsd) %> (converted from Solomon Islands dollars).</p>
+    <p class="dash__note"><% if (stats.asOf) { %>Latest donation or report: <%= formatDate(stats.asOf) %>. <% } %>Students enrolled and people employed use each project's latest approved report in the period. Tuition paid in this period: <%= usd(stats.tuitionPaidUsd) %> (converted from Solomon Islands dollars).</p>
     <% } %>
   </div>
 </section>

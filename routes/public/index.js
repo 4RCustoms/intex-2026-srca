@@ -257,7 +257,7 @@ router.get('/accountability', async (req, res) => {
   res.render('public/accountability', {
     crumbs: [{ name: 'Accountability', path: '/accountability' }],
     title: 'Accountability | Solomon Rise & Care Association',
-    description: 'Where gifts to SR&C go and what they achieve, from live figures, with annual reports and governance documents.',
+    description: 'Where donations to SR&C go and what they achieve, from live figures, with annual reports and governance documents.',
     pillars, // the last step of the money graphic, and the area filter
     years,
     filters,
