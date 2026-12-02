@@ -73,9 +73,10 @@ if (intro && motionOK) {
   const question = intro.querySelector('.intro__q');
   const letter = intro.querySelector('.intro__o');
   const photo = intro.querySelector('.intro__photo img');
-  // The face that shows inside the "o" at the start: the woman in the green
-  // shirt, right of centre, as a share of the photo's width and height.
-  const FACE = { x: 0.637, y: 0.423, size: 0.032 };
+  // What shows inside the "o" at the start, as a share of the photo's width
+  // and height: the thatched roof, so the ring never sits over anyone's face
+  // (Brook's call).
+  const START = { x: 0.66, y: 0.29, size: 0.07 };
   let base = null;
   let ticking = false;
 
@@ -130,9 +131,9 @@ if (intro && motionOK) {
     const nh = (photo.getAttribute('height') | 0) || 1200;
     const pw = photo.offsetWidth, ph = photo.offsetHeight;
     const fit = Math.max(pw / nw, ph / nh);
-    base.fx = photo.offsetLeft + (pw - nw * fit) * 0.5 + FACE.x * nw * fit;
-    base.fy = photo.offsetTop + FACE.y * nh * fit;
-    base.s0 = Math.min(1, (base.r * 2) / (FACE.size * nw * fit));
+    base.fx = photo.offsetLeft + (pw - nw * fit) * 0.5 + START.x * nw * fit;
+    base.fy = photo.offsetTop + START.y * nh * fit;
+    base.s0 = Math.min(1, (base.r * 2) / (START.size * nw * fit));
     question.style.transformOrigin = `${o.left + o.width / 2 - q.left}px ${o.top + o.height / 2 - q.top}px`;
     update();
   };
@@ -336,10 +337,10 @@ if (steps.length > 1) {
   show(firstError ? steps.indexOf(firstError.closest('.step')) : 0, false);
 }
 
-// "Share our message" panel (views/partials/share.ejs).
-const shareBox = document.querySelector('.share__buttons');
-if (shareBox) {
-  const status = document.querySelector('.share__status');
+// "Share our message" panels (views/partials/share.ejs): the footer card, and
+// a page builder share block when a page has one.
+document.querySelectorAll('.share__buttons').forEach((shareBox) => {
+  const status = shareBox.parentElement.querySelector('.share__status');
   const caption = shareBox.dataset.caption;
   const say = (text) => { status.textContent = text; };
   const copy = async (text) => {
@@ -355,32 +356,43 @@ if (shareBox) {
   });
 
   // Instagram and TikTok: hand the story image to the phone's share sheet.
-  shareBox.querySelectorAll('[data-share="instagram"], [data-share="tiktok"]').forEach((link) => {
-    link.addEventListener('click', async (event) => {
-      const app = link.dataset.share === 'instagram' ? 'Instagram' : 'TikTok';
+  // Shown only where the share sheet accepts an image file (phones).
+  const canShareImage = navigator.canShare && navigator.canShare({ files: [new File([''], 'srca-story.jpg', { type: 'image/jpeg' })] });
+  if (!canShareImage) return;
+  shareBox.querySelectorAll('[data-share="instagram"], [data-share="tiktok"]').forEach((button) => {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const app = button.dataset.share === 'instagram' ? 'Instagram' : 'TikTok';
       const copied = await copy(caption);
-      let file;
       try {
         const blob = await (await fetch(shareBox.dataset.story)).blob();
-        file = new File([blob], 'srca-story.jpg', { type: 'image/jpeg' });
-      } catch {
-        return; // Offline or blocked: let the link download the image normally.
-      }
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        event.preventDefault();
-        try {
-          await navigator.share({ files: [file], text: caption });
-          say(`Choose ${app}${app === 'Instagram' ? ', then Story' : ''}.` + (copied ? ' The caption is copied: paste it on your post.' : ''));
-        } catch (error) {
-          if (error.name !== 'AbortError') say('Sharing did not work. The image will download instead.');
-        }
-      } else {
-        // Computer or older phone: the link downloads the image.
-        say(`Image saved. Open ${app}, add it to your ${app === 'Instagram' ? 'story' : 'post'}` + (copied ? ', and paste the caption we copied.' : '.'));
+        await navigator.share({ files: [new File([blob], 'srca-story.jpg', { type: 'image/jpeg' })], text: caption });
+        say(`Choose ${app}${app === 'Instagram' ? ', then Story' : ''}.` + (copied ? ' The caption is copied: paste it on your post.' : ''));
+      } catch (error) {
+        if (error.name !== 'AbortError') say('Sharing did not work. Try X or Facebook, or copy the link.');
       }
     });
   });
-}
+});
+
+// ---------- CMS video blocks ----------
+// A video block is only a play button. The YouTube or Vimeo player (with its
+// scripts and cookies) is built when someone presses it, so a page with a
+// video costs nothing extra until then. Only these two hosts are accepted.
+document.querySelectorAll('[data-video-embed]').forEach((play) => {
+  play.addEventListener('click', (event) => {
+    const src = play.dataset.videoEmbed;
+    if (!/^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/.test(src)) return; // let the link open the video instead
+    event.preventDefault();
+    const frame = document.createElement('iframe');
+    frame.src = src;
+    frame.title = play.dataset.videoTitle || 'Video';
+    frame.allow = 'autoplay; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    play.replaceWith(frame);
+    frame.focus();
+  });
+});
 
 // ---------- Impact map: details panel ----------
 // Every map marker and list item links to #place-slug, which already works

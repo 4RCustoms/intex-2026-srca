@@ -1,0 +1,27 @@
+<%#
+  SRCA's story film. Nothing downloads until someone presses play: the poster
+  is a lazy image and the video has preload="none". Without JavaScript the
+  plain video controls show instead of the big play button.
+%>
+<%# No heading or text beside the film (Brook's call): the poster and play
+    button say enough, and the label below names the section for screen readers. %>
+<section class="section section--tight film-band" aria-label="SR&amp;C story film">
+  <div class="wrap">
+    <div class="film-band__frame" data-film data-small="<%= film.small %>" data-large="<%= film.large %>">
+      <video controls preload="none" playsinline poster="<%= film.poster %>" aria-label="SR&amp;C story film, <%= film.seconds %> seconds">
+        <source src="<%= film.small %>" type="video/mp4">
+      </video>
+      <button class="film-band__play" type="button" hidden>
+        <img src="<%= film.poster %>" alt="" width="1280" height="720" loading="lazy" decoding="async">
+        <span class="film-band__button"><span class="film-band__icon" aria-hidden="true"></span>Play the film <small>1:07</small></span>
+      </button>
+    </div>
+    <%# The browser's own controls hide while the film plays, and the Ask SRCA
+        button can sit over them on a phone, so pause and sound also get
+        buttons of their own under the film once it starts. %>
+    <div class="film-band__controls" hidden>
+      <button class="button button--plain button--small" type="button" data-film-pause>Pause</button>
+      <button class="button button--plain button--small" type="button" data-film-mute>Mute</button>
+    </div>
+  </div>
+</section>

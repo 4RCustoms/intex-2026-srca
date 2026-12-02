@@ -1,6 +1,6 @@
 # SRCA brand guide
 
-Solomon Rise & Care Association. Short name: **SRCA** (the form SRCA uses on its own letterhead). Tagline: **Rising together, caring forever**.
+Solomon Rise & Care Association. Short name on the site: **SR&C** (write `SR&amp;C` in HTML). Code names, routes and the repo keep "srca". Tagline: **Rising together, caring forever**.
 
 **Character:** warm, real, hopeful. The site is led by SRCA's own photos of people and work, with clean type and calm color around them. Friendly first, and still credible to funders who read closely.
 

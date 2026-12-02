@@ -39,6 +39,15 @@
   .chatbot__launcher { right: 12px; bottom: 12px; }
 }
 
+/* On phones the launcher is a round icon so it covers less of the page (its
+   label stays for screen readers), and the footer ends with room for it, so
+   the last line of footer text is never under it. */
+@media (max-width: 699px) {
+  .chatbot__launcher { width: 56px; padding: 0; justify-content: center; }
+  .chatbot__launcher span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-footer__body { padding-bottom: 88px; }
+}
+
 /* Honor reduced-motion preferences without adding a separate animation. */
 @media (prefers-reduced-motion: reduce) {
   .chatbot__panel, .chatbot__launcher { scroll-behavior: auto; }
