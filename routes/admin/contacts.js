@@ -5,6 +5,7 @@ const express = require('express');
 const db = require('../../db/knex');
 const form = require('../../services/inquiryForm');
 const { requireRole } = require('../../services/staffAuth');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which record.
 
 const router = express.Router();
 const PAGE_SIZE = 50;
@@ -58,7 +59,9 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => {
     if (!contact) return res.status(404).render('public/message', { title: 'Contact not found', description: 'This contact does not exist.', noindex: true, heading: 'Contact not found', body: 'Return to the contacts list and choose a person.' });
     const inquiries = await db('inquiries as i').leftJoin('staff_users as s', 's.staff_user_id', 'i.owner_user_id')
       .where('i.contact_id', id).select('i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'i.archived_at', 's.full_name as owner_name').orderBy('i.created_at', 'desc');
-    res.render('admin/contact', { title: `${contact.full_name} | SRCA`, description: 'Contact details.', noindex: true, contact, inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES });
+    await viewAudit.record(req.staffUser, 'contact', id);
+    const recentViews = req.staffUser.role === 'admin' ? await viewAudit.recent('contact', id) : [];
+    res.render('admin/contact', { title: `${contact.full_name} | SRCA`, description: 'Contact details.', noindex: true, contact, inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES, recentViews });
   } catch (error) { next(error); }
 });
 

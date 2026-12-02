@@ -3,6 +3,7 @@ const express = require('express'); // Reuse the app's existing router and reque
 const db = require('../../db/knex'); // Read and write inquiry details through Knex parameters.
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
+const viewAudit = require('../../services/viewAudit'); // Record who opened which record.
 const reauth = require('../../services/reauth'); // Why: Ask for the password again before the CSV export.
 const { sendOwnerNotice, deliver } = require('../../services/email');
 const replyDraft = require('../../services/replyDraft'); // Why: AI first drafts that staff edit before sending. // Why: Email a newly assigned owner.
@@ -107,8 +108,10 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
       query.where({ 'a.target_type': 'inquiry', 'a.target_key': String(inquiryId) }).orWhere({ 'a.target_type': 'contact', 'a.target_key': String(inquiry.contact_id) }); // Why: Include record changes and edits to its shared main contact.
       if (notes.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_note').whereIn('a.target_key', notes.map((note) => String(note.inquiry_note_id)))); // Why: Include changes to notes still attached to this inquiry.
       if (additionalContacts.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_additional_contact').whereIn('a.target_key', additionalContacts.map((contact) => String(contact.additional_contact_id)))); // Why: Include changes to additional contacts still attached here.
-    }).select('a.action', 'a.created_at', 's.full_name as staff_name').orderBy('a.created_at', 'desc').limit(100); // Why: Keep the detail timeline readable and bounded for large records.
-    res.render('admin/inquiry', { overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SRCA`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry, owners, notes, additionalContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
+    }).whereNotIn('a.action', Object.values(viewAudit.ACTIONS)).select('a.action', 'a.created_at', 's.full_name as staff_name').orderBy('a.created_at', 'desc').limit(100); // Why: Views are listed separately, for admins only.
+    await viewAudit.record(req.staffUser, 'inquiry', inquiryId);
+    const recentViews = req.staffUser.role === 'admin' ? await viewAudit.recent('inquiry', inquiryId) : []; // Why: Keep the detail timeline readable and bounded for large records.
+    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SRCA`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry, owners, notes, additionalContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
   } // Finish loading the requested inquiry record.
