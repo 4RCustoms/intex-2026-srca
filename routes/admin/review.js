@@ -34,7 +34,7 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
     }
     res.set('Cache-Control', 'no-store');
     res.render('admin/review', {
-      title: 'Review Queue | SRCA staff', description: 'Approve or reject field reports.', noindex: true,
+      title: 'Review Queue | SR&C staff', description: 'Approve or reject field reports.', noindex: true,
       entries, status, statuses: STATUSES, entryTypes: ENTRY_TYPES,
       canDecide: ['editor', 'admin'].includes(req.staffUser.role),
       notice: req.query.notice === 'approved' ? 'Report approved. Public numbers now include it.' : req.query.notice === 'rejected' ? 'Report rejected.' : null,

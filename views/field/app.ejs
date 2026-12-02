@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#123C46">
-  <title>SRCA Field Reports</title>
+  <title>SR&amp;C Field Reports</title>
   <meta name="description" content="Record project visits, results, stories and photos with or without signal.">
   <link rel="manifest" href="/field/manifest.webmanifest">
   <link rel="icon" href="/img/brand/icon-192.png">
@@ -15,11 +15,14 @@
 </head>
 <body>
   <header class="bar">
-    <a class="bar-home" href="#/" aria-label="SRCA Field Reports, all reports">
+    <a class="bar-home" href="#/" aria-label="SR&amp;C Field Reports, all reports">
       <img src="/img/admin/mark-reverse.png" alt="" width="32" height="32">
       <span>Field reports</span>
     </a>
-    <button class="bar-install" type="button" id="install" hidden>Install app</button>
+    <div class="bar-actions">
+      <button class="bar-install" type="button" id="install" hidden>Install app</button>
+      <button class="bar-install" type="button" id="signout" hidden>Sign out</button>
+    </div>
   </header>
 
   <p class="strip" id="strip" role="status" aria-live="polite">Loading…</p>
@@ -29,7 +32,7 @@
     <section id="view-list" class="view" aria-labelledby="list-title">
       <div class="signin" id="signin" hidden>
         <p>Sign in once with signal so your reports can be sent. They stay saved on this phone until then.</p>
-        <a class="button-secondary" href="/login?next=/field/">Sign in</a>
+        <a class="button-secondary" href="/field/login">Sign in</a>
       </div>
       <h1 id="list-title">Your reports</h1>
       <p class="muted" id="empty">No reports yet. Press <strong>New report</strong> after a visit, even with no signal.</p>

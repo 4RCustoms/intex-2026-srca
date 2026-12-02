@@ -31,7 +31,13 @@ Each report can also carry a GPS location (works without signal, needs open sky)
 
 **Photos:** shrunk on the phone to 1280 px JPEG (about 70–200 KB). Drawing them on a canvas drops location and camera data; the server removes metadata blocks again. Photos are stored in PostgreSQL (`field_photos.bytes`) because Beanstalk instances are replaced on each deploy. Move them to S3 if volume grows.
 
-**Sign-in:** any active staff account can send reports (they all go to review). Approving needs editor or admin. If the session has expired, reports stay on the phone and the app shows "Sign in to send". After sign-in, `/login?next=/field/` returns to the app.
+**Sign-in (separate from admin):** staff sign in at `/field/login` with their usual email, password and authenticator code. That starts a field-only sign-in (`services/fieldSessions.js`, table `field_sessions`):
+- its own cookie, `srca.field`, sent only to `/field` addresses, so it can never open admin, and the admin session is not accepted by the field app;
+- it lasts 72 hours from sign-in and is not extended by use. If it expires, reports stay on the phone and the app shows "Sign in to send";
+- only a hash of the token is stored.
+Any active staff account can send reports (they all go to review). Approving needs editor or admin.
+
+**Sign-out on a shared phone:** the Sign out button sends anything waiting, warns if a report still could not be sent ("1 report has not been sent and will be deleted from this phone. Sign out anyway?"), ends the sign-in on the server, and deletes every saved report, photo and the project list from the phone (IndexedDB). Offline, the phone remembers the sign-out and finishes it with the server before sending anything once there is signal, so the next person's reports are never sent under the last person's name.
 
 ## API
 
@@ -63,5 +69,4 @@ The app is already a Play Store-ready web app (installable, works offline, has a
 ## Not built yet
 
 - Editing a report after it has been sent, and the conflict screen (two people editing the same record). Today a sent report cannot be changed on the phone, so nothing can be overwritten.
-- Field sessions last 8 hours like admin sessions. Staff away for days will need to sign in again before sending; nothing is lost meanwhile. A longer field-only session is the next adjustment.
 - Field photos are not yet listed on the admin consent screen or used on public pages.

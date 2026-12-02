@@ -24,7 +24,9 @@ body {
   background: var(--sand);
 }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); } /* Why: the ocean ring keeps focus visible on white, where sun alone is under 3:1. */
+/* Why: The file input is hidden, so its "Add photo" label shows the focus instead. */
+.photos:has(#photo-input:focus-visible) .photo-add { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); }
 h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 .75rem; color: var(--ocean); }
 .muted { color: var(--muted); }
 .optional { font-weight: 400; color: var(--muted); }
@@ -37,6 +39,7 @@ h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 .75rem; color: var(--ocean
   background: var(--ocean); color: #fff;
 }
 .bar-home { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.05rem; }
+.bar-actions { display: flex; gap: .5rem; }
 .bar-install { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 999px; padding: .35rem .9rem; font: inherit; font-size: .9rem; min-height: 36px; }
 .strip { margin: 0; padding: .55rem 1rem; font-size: .95rem; background: var(--sky); color: var(--ocean); border-bottom: 1px solid var(--line); }
 .strip[data-tone="off"] { background: #ECEAE4; color: var(--ink); }
@@ -88,7 +91,7 @@ main { padding: 1.1rem 1rem 7rem; max-width: 40rem; margin: 0 auto; }
 
 /* Form */
 form label, legend { display: block; font-weight: 700; margin: 1.1rem 0 .35rem; }
-input[type="text"], input[type="number"], input[type="date"], select, textarea {
+input[type="text"], input[type="number"], input[type="date"], input[type="email"], input[type="password"], select, textarea {
   width: 100%; min-height: 50px; padding: .65rem .8rem;
   font: inherit; color: var(--ink); background: #fff;
   border: 1.5px solid #8A9A9E; border-radius: 8px;

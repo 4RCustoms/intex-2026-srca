@@ -51,6 +51,13 @@ Open http://localhost:3000.
 
 Supabase is only a shared development database. IS 404 requires RDS or Aurora for the real one.
 
+**IS 402 SQL script:** `db/srca.sql` creates every table and fills it with sample data. Load it into an empty database with `psql -v ON_ERROR_STOP=1 -d <db> -f db/srca.sql`. It is generated, not hand-written:
+- `tools/export-sql.js` builds a throwaway local database from the migrations, the seed and a few extra SAMPLE rows (`tools/export-sql-sample.js`), then exports it with `pg_dump`;
+- it then loads the file into a second empty database and checks every table's row count;
+- re-run it after any migration: `DATABASE_URL=postgres://postgres@localhost:5432/postgres node tools/export-sql.js`.
+
+The app runs on a database made from the file, with no migrations pending.
+
 The shared database already has both migrations so far (`20261130_01` and `20261201_01`) and the sample data, as of 30 Nov. If you add a migration, run `npm run migrate` against it after your pull request merges.
 
 Supabase also publishes tables through its own web API. Every table there has row level security turned on with no policies, which blocks that API; our app connects as the table owner and is not affected. **A table created by a new migration does not get this automatically.** After migrating the shared database, turn it on for the new table in the Supabase dashboard, or contact form data could be read by anyone.
@@ -77,7 +84,7 @@ This schema is a starting point. The IS 402 normalization may change it. Change 
 
 ### Staff sign-in setup
 
-Set `SESSION_SECRET` to a stable random value of at least 32 characters in production. Set `MFA_ENCRYPTION_KEY` to a base64-encoded 32-byte random key; keep both values in the hosting environment or Secrets Manager, never in the repository. After `npm run migrate`, run `node tools/create-staff-user.js` in an interactive terminal to create a staff account. The command asks for an email, name, role and hidden password, then prints a one-time `otpauth://` URI for the staff member's authenticator app. Treat that URI as a password and save it privately; it is not shown again.
+Set `SESSION_SECRET` to a stable random value of at least 32 characters in production. Set `MFA_ENCRYPTION_KEY` to a base64-encoded 32-byte random key; keep both values in the hosting environment or Secrets Manager, never in the repository. After `npm run migrate`, run `node tools/create-staff-user.js` in an interactive terminal to create a staff account. The command asks for an email, name, role and hidden password, then prints a one-time `otpauth://` URI for the staff member's authenticator app. Treat that URI as a password and save it privately; it is not shown again. It also prints 8 one-time recovery codes: each can be typed in the "Authenticator code" box instead of a code if the phone is lost (only their hashes are stored, and each use is in the staff audit log). If someone loses their password or authenticator, a person with server access checks who is asking and runs `node tools/reset-staff-access.js`: it sets a new password and/or authenticator (or, with "codes", only new recovery codes, for accounts made before codes existed), issues new recovery codes, ends that person's sessions, clears any lock and records the reset in the audit log.
 
 The login form requires the password and the current six-digit authenticator code. Sessions are stored in PostgreSQL, use an HTTP-only SameSite cookie, and are marked Secure in production. The admin overview is available to all roles; route handlers must use `services/staffAuth.js` `requireRole()` for each protected action.
 
@@ -100,6 +107,21 @@ The staff account and session tables enable PostgreSQL row level security withou
 - SRCA does not save chat messages. The browser keeps at most six turns in memory for the current page only. The server limits requests to ten per 15 minutes and rejects obvious email addresses and phone numbers; the notice tells visitors not to enter personal information.
 - Giving remains person to person through the inquiry form. When a visitor asks about donations or giving, the guide may gently point to `/contact?type=donor`; it must not claim online checkout, tax treatment, or an unverified donation method.
 - If Gemini is unavailable or unconfigured, the page remains usable and the widget shows a plain retry/contact message. No extra database table or migration is required.
+- **Stress test:** `DATABASE_URL=postgres://postgres@localhost:5432/<local db> node tools/chatbot-stress-test.js`. It starts the site on a spare port with Gemini replaced by a local stand-in, so nothing goes to Google, and runs 48 checks:
+  - tricky questions (jailbreaks, contact details, bad input);
+  - privacy (what is sent to Gemini);
+  - cleaning of what the model says;
+  - Gemini being slow, busy, down or hanging;
+  - load (one visitor asking too often, 100 at once, the 300-a-day cap).
+  It refuses to run against a database that isn't on your computer. What the real Gemini says to a jailbreak can't be tested this way.
+
+### Gemini key and data (checked 2 Dec)
+- **Where the key lives:** only in the server environment. On AWS it is a Beanstalk environment property (Configuration › Updates, monitoring and logging › Environment properties › `GEMINI_API_KEY`); locally it is in `.env`, which git ignores. It is read only by `services/publicChatbot.js` and `services/replyDraft.js` and sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`.
+- **Restrict the key in Google Cloud** (APIs & Services › Credentials › the key): API restrictions › "Generative Language API" only. Keep it on the free tier, or set a budget in Billing. If it ever leaks, delete it there, make a new one and update the Beanstalk property.
+- **What the homepage chat sends:** the visitor's question, up to six earlier turns of the same chat, and the public facts JSON (organization facts, pillar names and summaries, sample headline results). Questions with an email address or phone number are refused before anything is sent.
+- **What it never sends:** inquiries, contacts, notes, staff accounts, field entries or photos. Those tables are not read by `services/publicChatbot.js`.
+- **Checked by:** running the app with a fake key and a local stand-in for Gemini that records each request. The key appeared in no page, script, stylesheet or chat reply, only in the request header; the recorded request held the question and the public facts and none of the contact or staff emails in the database.
+- The AI draft reply on the inquiry page (`services/replyDraft.js`) uses the same key but sends different data: the visitor's message with emails and phone numbers removed, and their first name. Staff press "Draft with AI" for it; nothing is sent automatically.
 
 ## Where each feature connects
 
@@ -111,7 +133,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Admin shell (staff area layout)
 - Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
-- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. Admins see Staff Accounts; editors and viewers do not.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts and Media** (viewers read-only), plus My account and page previews; every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
 - `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
 - **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
 - Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
@@ -157,7 +179,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 ### Field app
 - Built. Full detail in `docs/FIELD_APP.md`.
 - Lives at `/field/` (`routes/field/index.js`). The service worker is served at `/field/sw.js` from `views/field/sw.js`, not `public/sw.js`, so it only controls the field app and never caches public pages.
-- `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body, stored in `field_photos`.
+- `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body (up to 4 MB). The server checks the JPEG structure (`cleanJpeg`), then decodes it and writes a fresh JPEG with sharp (`reencodeJpeg`, no metadata, 50-megapixel limit) before storing it in `field_photos`. Anything that fails either step gets "This photo could not be read."
 - New entries are always `review_status = 'pending'` and carry `recorded_by` and `recorded_at`.
 - Still to add: a version column and the conflict screen, once sent reports can be edited.
 
@@ -174,10 +196,12 @@ The staff account and session tables enable PostgreSQL row level security withou
 - No supplied photo or sample story is treated as consent evidence. Staff must record real permission before an item becomes public.
 
 ### Decoy URLs (honeypot)
-- `services/decoys.js` lists fixed addresses the site never uses but scanners try (`/wp-login.php`, `/.env`, `/phpmyadmin` and others). `routes/public/decoys.js`, mounted in `app.js` before every other router, saves a hit to `security_decoy_events`, then lets the request fall through to the normal "Page not found".
+- `services/decoys.js` lists fixed addresses the site never uses but scanners try (`/wp-login.php`, `/.env`, `/phpmyadmin`, backup files such as `/backup.zip` and `/db.sql`, and others). `routes/public/decoys.js`, mounted in `app.js` before every other router, saves a hit to `security_decoy_events`, then lets the request fall through to the normal "Page not found".
 - After 30 hits from one address in 15 minutes, further hits are not saved, so a scanner cannot flood the table. The limit is per app instance.
 - Admins see the last 7 days and the latest 50 hits at `GET /admin/security`.
-- Do not link to, list or add the decoy paths to `robots.txt` or the sitemap: that would advertise them. Never add a real route at one of these paths.
+- Do not link to the decoy paths or add them to the sitemap. The one exception is `ROBOTS_TRAP_PATH` (`/staff-archive`), listed as `Disallow` in `robots.txt` on purpose: search engines obey it and never visit, so a hit means a bot mined robots.txt. Never add a real route at any decoy path.
+- Honey staff accounts (`admin@` and `administrator@solomonrise.org`): a sign-in attempt with one is refused with the usual message and recorded as `/login (honey staff account)`. `tools/create-staff-user.js` refuses to create them.
+- `/login` has a hidden `website` field, like the contact form. If it is filled, sign-in is refused and recorded as `/login (hidden field filled)`.
 - No alert is sent yet; once the email service is chosen, a hit can notify an admin.
 - Run `npm run migrate` after this merges (adds `security_decoy_events`, with row level security on).
 
@@ -189,9 +213,16 @@ The staff account and session tables enable PostgreSQL row level security withou
 - `GET /university-projects` lists rows from `university_problems`. "Apply" opens the inquiry form with the type, area, support type and a message outline filled in (`/contact?type=university&problem=<slug>`).
 - Still to build in admin: adding and closing problems, an applications table, rubric scoring by reviewers, milestones with funding released at each, and progress reports.
 
-### Page editing (drafts, publish, history)
-- Page copy currently sits in the EJS files. Pillar text is already in the `pillars` table.
-- The editor needs a content table (page, block, draft text, published text, version) and the public views then read published text from it.
+### Page editing (page builder, drafts, publish, history)
+- Built. Staff add pages and blog posts at `/admin/pages` and `/admin/posts`. Content is a list of blocks stored in `cms_entries` (`docs/CMS_SPEC.md`); the block types and their checks live in `services/cms/blocks.js`, and each type is drawn by `views/blocks/<type>.ejs`.
+- **The page builder** (`views/admin/cms/builder.ejs`, `public/js/admin-builder.js`, `public/css/admin-builder.css`) is a full-window editor: elements on the left, the real page in the middle, Design/Preview and screen sizes in the top bar, Save and Publish on the right.
+  - The middle is an `<iframe>` of `/admin/<pages|posts>/:id/canvas`: the public templates with each block wrapped in `.pb-block` (`views/blocks/_list.ejs` when `canvas` is set). After each change the builder posts its blocks there and swaps the new picture in, so staff always see what visitors will get. Nothing is saved by the canvas.
+  - That one address may be shown in a frame by our own pages (`frame-ancestors 'self'`); every other page keeps `frame-ancestors 'none'`.
+  - Drag a tile onto the page, or click it; select an element to edit it in the left panel; the Layers tab does the same without dragging. Undo/redo, duplicate, delete, and errors from a failed save shown on the element.
+  - To add an element type: add it to `BLOCK_TYPES`, add its template in `views/blocks/`, and add an icon and group in `admin-builder.js` (`ICONS`, `GROUPS`).
+- **Menus:** the Page tab has "Show in the header menu" and "Show in the footer links" (`cms_entries.show_in_header`, `show_in_footer`). They take effect on Publish. `services/cms/menu.js` gives every public page the links (`res.locals.siteMenu`, kept for 30 seconds): ticked pages go under "More" in the header and into the footer row, and a "Blog" link appears in both once any post is published.
+- The earlier form-style editor is still at `/admin/<pages|posts>/:id/classic`.
+- Existing site pages (Home, About and so on) are still EJS files; only pages made in the builder are edited there.
 
 ### Accountability page
 - `GET /accountability`. Spending shares, the annual report and governance documents are placeholders marked "To come". When the page editor exists, staff should be able to upload the PDFs and enter the shares.
@@ -252,6 +283,18 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
 | `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
 | `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |
+
+### Adding the Gemini key
+
+One key turns on both the homepage chatbot (`POST /api/public-chat`) and "Draft with AI" on inquiry pages. Megan hands the key over in person; it is never pasted into chat, an issue, a pull request or the repository.
+
+1. Keep it free: the key's Google project must have **no billing account** linked. Do not click "Set up billing" in AI Studio.
+2. In Secrets Manager (us-east-2), open `srca/app/secrets` and add the key `GEMINI_API_KEY` with the value. Leave `GEMINI_MODEL` unset; the code defaults to `gemini-3.8-flash`.
+3. In the Elastic Beanstalk console (us-east-2): Environments, the SRCA environment, Configuration, then Edit on the section with **Runtime environment variables**. Add `GEMINI_API_KEY` (Source: Plain text, same value) and Apply. The environment updates in a few minutes.
+4. Check: on the home page, open "Ask SRCA" and ask "How did SRCA begin?". A real answer means the key works. "The chat assistant is not set up yet" means the setting is missing; "unavailable right now" means Google rejected the key or the free limit was reached.
+5. Check as staff: open an inquiry and use "Draft with AI".
+
+Each teammate tests locally with their own free key in their own `.env`. Free-tier limits are per Google project, not per key.
 
 **Every pull request that reads a new setting says so** under a "Settings" line in its description, and says whether the app refuses to start without it.
 

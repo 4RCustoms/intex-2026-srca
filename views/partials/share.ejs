@@ -8,9 +8,10 @@
     without JavaScript.
   - Instagram and TikTok have no way for a website to open a draft. On a phone
     the button opens the phone's share sheet with SRCA's story image, so the
-    supporter picks Instagram (then Story) or TikTok in one tap. On a computer
-    it saves the image instead. Either way the caption is copied first, ready
-    to paste.
+    supporter picks Instagram (then Story) or TikTok in one tap, with the
+    caption copied first. The buttons show only where the phone's share sheet
+    can take an image: on a computer they used to open the bare image file,
+    which looked broken.
   - The story image only downloads when someone presses a button, so the panel
     adds nothing to page weight.
 %>
@@ -28,8 +29,8 @@
     <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
 <% } %>
     <div class="share__buttons" data-caption="<%= caption %>" data-story="/img/share/story.jpg">
-      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram</a>
-      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="tiktok">TikTok</a>
+      <button class="button<%= locals.compact ? ' button--small' : '' %>" type="button" data-share="instagram" hidden>Instagram</button>
+      <button class="button<%= locals.compact ? ' button--small' : '' %>" type="button" data-share="tiktok" hidden>TikTok</button>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://x.com/intent/post?text=<%= encodeURIComponent(xText) %>&amp;url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">X</a>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">Facebook</a>
       <button class="button button--plain<%= locals.compact ? ' button--small' : '' %>" type="button" data-share="copy" hidden>Copy link</button>

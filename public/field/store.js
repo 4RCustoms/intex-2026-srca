@@ -187,5 +187,26 @@
     }
   };
 
+  // Reports or photos not yet on the server.
+  store.unsentCount = async function () {
+    let n = 0;
+    for (const entry of await store.allEntries()) {
+      if (store.statusOf(entry, await store.photosFor(entry.entry_id)).key !== 'sent') n += 1;
+    }
+    return n;
+  };
+
+  // Sign-out on a shared phone: delete every saved report, photo and the
+  // project list, so the next person sees nothing of the last one's work.
+  store.wipe = async function () {
+    if (dbPromise) { (await dbPromise).close(); dbPromise = null; }
+    await new Promise((resolve, reject) => {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => resolve(); // another tab still has it open; it is deleted when that tab closes
+    });
+  };
+
   scope.FieldStore = store;
 })(self);
