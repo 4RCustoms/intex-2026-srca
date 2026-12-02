@@ -101,6 +101,14 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Giving remains person to person through the inquiry form. When a visitor asks about donations or giving, the guide may gently point to `/contact?type=donor`; it must not claim online checkout, tax treatment, or an unverified donation method.
 - If Gemini is unavailable or unconfigured, the page remains usable and the widget shows a plain retry/contact message. No extra database table or migration is required.
 
+### Gemini key and data (checked 2 Dec)
+- **Where the key lives:** only in the server environment. On AWS it is a Beanstalk environment property (Configuration › Updates, monitoring and logging › Environment properties › `GEMINI_API_KEY`); locally it is in `.env`, which git ignores. It is read only by `services/publicChatbot.js` and `services/replyDraft.js` and sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`.
+- **Restrict the key in Google Cloud** (APIs & Services › Credentials › the key): API restrictions › "Generative Language API" only. Keep it on the free tier, or set a budget in Billing. If it ever leaks, delete it there, make a new one and update the Beanstalk property.
+- **What the homepage chat sends:** the visitor's question, up to six earlier turns of the same chat, and the public facts JSON (organization facts, pillar names and summaries, sample headline results). Questions with an email address or phone number are refused before anything is sent.
+- **What it never sends:** inquiries, contacts, notes, staff accounts, field entries or photos. Those tables are not read by `services/publicChatbot.js`.
+- **Checked by:** running the app with a fake key and a local stand-in for Gemini that records each request. The key appeared in no page, script, stylesheet or chat reply, only in the request header; the recorded request held the question and the public facts and none of the contact or staff emails in the database.
+- The AI draft reply on the inquiry page (`services/replyDraft.js`) uses the same key but sends different data: the visitor's message with emails and phone numbers removed, and their first name. Staff press "Draft with AI" for it; nothing is sent automatically.
+
 ## Where each feature connects
 
 ### Login, roles and MFA
