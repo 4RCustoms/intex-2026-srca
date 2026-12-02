@@ -1,0 +1,23 @@
+<%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
+<%- include('../partials/top') %>
+<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<h1>Sign-in activity</h1>
+<%# Why: Staff need to know what an entry means before they react to one. %>
+<p class="admin-lead">Failed sign-ins to staff accounts, and sign-ins from a browser that account had not used before. A few failures are usually typing mistakes. Many, or a new browser nobody recognises, mean someone else may have the password: change it and tell the account owner.</p>
+<% if (events.length) { %>
+<div class="dt-wrap">
+<table class="dt-grid">
+  <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Staff member</th><th scope="col">What happened</th><th scope="col">Browser</th></tr></thead>
+  <tbody>
+  <% events.forEach((e) => { const d = e.details || {}; %>
+    <tr><td><%= new Date(e.created_at).toISOString().slice(0, 16).replace('T', ' ') %></td><td><%= e.full_name %> (<%= e.email %>)</td><td><%= e.action === 'sign_in_new_device' ? 'Signed in from a new browser' : 'Failed: ' + (reasons[d.reason] || 'other') %></td><td><%= d.browser || '' %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } else { %>
+<p>No failed or new-browser sign-ins yet.</p>
+<% } %>
+<%# Why: Say plainly what is not stored, so staff can answer privacy questions. %>
+<p class="admin-lead">Shows the latest 100. Never stored: passwords, authenticator codes or IP addresses.</p>
+<%- include('../partials/bottom') %>

@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit'); // Reuse the already-installed 
 const { randomBytes } = require('node:crypto'); // Generate unknown-account work without storing a dummy credential.
 const db = require('../../db/knex'); // Read staff accounts and admin overview counts from PostgreSQL.
 const staffAuth = require('../../services/staffAuth'); // Centralize password, TOTP and role checks.
+const signInAudit = require('../../services/signInAudit'); // Log failed and new-browser sign-ins for admins.
 const lockout = require('../../services/loginLockout'); // Lock one account after repeated failures, from any address.
 
 // Limit repeated sign-in failures per network address while keeping successful users out of the lockout count.
@@ -45,17 +46,22 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     const authenticated = Boolean(staffUser && staffUser.is_active && staffUser.totp_enabled && passwordMatches && matchedCounter); // Require an active account, password and enrolled MFA factor.
     // Why: A locked account is refused even with the right details. Only someone who gave
     // every factor correctly is told it is locked, so a guesser learns nothing.
+    if (authenticated && lockout.isLocked(staffUser)) await signInAudit.recordFailure(staffUser, 'locked', req);
     if (authenticated && lockout.isLocked(staffUser)) return res.status(423).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'This account is locked for a few minutes after too many failed sign-ins. Try again later, or ask an admin.', values: { email: email.slice(0, 254) } });
     if (!authenticated) {
       // Why: Count failures against a real, unlocked account; an email was sent to its owner if this one locked it.
       if (staffUser && !lockout.isLocked(staffUser)) await lockout.recordFailure(staffUser);
+      // Why: Admins see which factor failed; the visitor still sees one message for all of them.
+      if (staffUser) await signInAudit.recordFailure(staffUser, !staffUser.is_active || !staffUser.totp_enabled ? 'inactive' : lockout.isLocked(staffUser) ? 'locked' : !passwordMatches ? 'password' : 'code', req);
       return res.status(401).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Use one message for every failed factor.
     }
     const consumedCodes = await db('staff_users').where({ staff_user_id: staffUser.staff_user_id, is_active: true, totp_enabled: true }).andWhere((query) => query.whereNull('last_totp_counter').orWhere('last_totp_counter', '<', matchedCounter)).update({ last_totp_counter: matchedCounter }); // Atomically reject authenticator codes already used for another login.
+    if (consumedCodes !== 1) await signInAudit.recordFailure(staffUser, 'code_reused', req);
     if (consumedCodes !== 1) return res.status(401).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Treat an already-used code like any other sign-in failure.
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
     await lockout.recordSuccess(staffUser); // Why: A successful sign-in clears the failure count.
+    await signInAudit.checkDevice(req, res, staffUser); // Why: Log a sign-in from a browser this account has not used before.
     await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve())); // Persist the authenticated session before redirecting.
     res.redirect('/admin'); // Send staff to the protected dashboard after both factors pass.
   } catch (error) { // Keep unexpected failures out of the public response.
@@ -75,6 +81,7 @@ router.post('/logout', staffAuth.requireRole('viewer'), (req, res, next) => { //
 // Sidebar data, then one page per staff area (see routes/admin/workspaces.js).
 router.use(require('./workspaces'));
 router.use('/admin/data', require('./data'));
+router.use('/admin/sign-ins', require('./signins')); // Why: Admins review failed and new-browser sign-ins.
 
 // The overview. The counts were loaded for the sidebar, so they are not
 // queried again here.

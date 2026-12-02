@@ -1,0 +1,27 @@
+// Sign-in activity: failed sign-ins to real accounts and sign-ins from new
+// browsers (see services/signInAudit.js). Admins only, because it shows who
+// may be under attack.
+const express = require('express');
+const db = require('../../db/knex');
+const staffAuth = require('../../services/staffAuth');
+
+const router = express.Router();
+
+// Why: Plain words for the fixed reason codes saved by services/signInAudit.js.
+const REASONS = { password: 'Wrong password', code: 'Wrong or expired authenticator code', code_reused: 'Authenticator code already used', locked: 'Account locked', inactive: 'Account disabled' };
+
+router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+  try {
+    const events = await db('staff_audit_events as a')
+      .join('staff_users as s', 's.staff_user_id', 'a.staff_user_id')
+      .whereIn('a.action', ['sign_in_failed', 'sign_in_new_device'])
+      .select('a.action', 'a.details', 'a.created_at', 's.full_name', 's.email')
+      .orderBy('a.created_at', 'desc')
+      .limit(100);
+    res.render('admin/signins', { title: 'Sign-in activity | SRCA staff', description: 'Failed and new-browser staff sign-ins.', noindex: true, events, reasons: REASONS });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

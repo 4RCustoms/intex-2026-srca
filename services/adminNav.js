@@ -47,6 +47,8 @@ const NAV = [
       questions: ['Can staff change the wording, or is it fixed in code?', 'Do failed emails need a retry button, or an alert to an admin?'],
     },
   },
+  // Why: Failed and new-browser sign-ins show who may be under attack, so only admins see them.
+  { group: 'Admin', label: 'Sign-in activity', path: '/admin/sign-ins', role: 'admin', built: true },
   {
     group: 'Admin', label: 'Staff Accounts', path: '/admin/users', role: 'admin', built: false,
     plan: {
