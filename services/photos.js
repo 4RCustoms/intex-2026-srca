@@ -27,6 +27,7 @@ const photos = {
   founders: { w: 900, h: 1200, widths: [480, 900], alt: 'Corey and Janis Lindley with children and families beside a rainwater tank' },
   // Cut out of its photo (transparent background) by tools/photos/cutout.swift
   // for the home mission panel, not by build.py.
+  'girl-baby': { w: 800, h: 1067, widths: [480, 800], alt: 'A smiling girl holding a sleeping baby' },
   'girl-baby-cutout': { w: 560, h: 1024, widths: [560], alt: 'A smiling girl holding a sleeping baby' },
   'village-visit': { w: 1600, h: 1200, widths: [480, 960, 1200, 1600], alt: 'A group of villagers and visitors standing in front of a thatched house' },
 };
