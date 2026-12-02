@@ -851,6 +851,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .film-band__play:focus-visible .film-band__button { outline: 3px solid var(--white); outline-offset: 3px; }
 @media (max-width: 480px) { .film-band__button { font-size: 1rem; padding: 10px 18px 10px 12px; } .film-band__icon { width: 34px; height: 34px; } .film-band__icon::after { left: 13px; top: 9px; border-width: 8px 0 8px 12px; } }
 .business__shot { margin-top: var(--s3); }
+/* "What it does" sits as a small label above the description, not a big heading. */
+.business__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--teal); margin: var(--s2) 0 4px; }
 .acct__photo { margin: var(--s4) auto 0; max-width: 1080px; }
 
 /* ---------- Phones: shorter home page ----------
