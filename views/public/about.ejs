@@ -37,28 +37,27 @@
     { role: 'Country director, Honiara' },
   ];
 %>
-<%- include('../partials/page-hero', {
-  photo: 'office-team',
-  heading: 'Our Mission',
-}) %>
-
-<section class="section section--sky" aria-labelledby="vision-heading">
-  <div class="wrap center">
-    <h2 id="vision-heading">Vision and Mission</h2>
-    <p class="statement statement--sm"><%= org.vision %></p>
-    <ul class="aims aims--row">
+<%# One full screen: the whole team (nobody cropped) with the vision and the
+    four aims centred in the same picture, below the faces. %>
+<section class="hero hero--full hero--team" data-hero aria-labelledby="mission-heading">
+  <%- include('../partials/img', { name: 'office-team', sizes: '(min-width: 1000px) 140vh, 100vw', eager: true }) %>
+  <div class="hero__text">
+    <h1 id="mission-heading">Our Mission</h1>
+    <h2 class="hero__label">Vision and Mission</h2>
+    <p class="hero__statement"><%= org.vision %></p>
+    <ul class="hero__aims">
       <li><strong>Education support</strong> From nursery to Form 7, so every child has the chance to learn and grow.</li>
       <li><strong>Housing repair and improvement</strong> Turning shelters into safe and dignified homes.</li>
       <li><strong>Clean water</strong> Tanks, sinks, and sanitation facilities for healthier living.</li>
       <li><strong>Humanitarian aid</strong> In partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
     </ul>
-    <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
   </div>
 </section>
 
 <section class="section section--compact" aria-labelledby="values-heading">
   <div class="wrap center">
     <h2 id="values-heading">Core Values</h2>
+    <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
     <%# All five in one short row on a computer, wrapping on a phone. %>
     <ul class="values-row">
       <% org.values.forEach(([name, meaning]) => { %>
