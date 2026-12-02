@@ -51,6 +51,13 @@ Open http://localhost:3000.
 
 Supabase is only a shared development database. IS 404 requires RDS or Aurora for the real one.
 
+**IS 402 SQL script:** `db/srca.sql` creates every table and fills it with sample data. Load it into an empty database with `psql -v ON_ERROR_STOP=1 -d <db> -f db/srca.sql`. It is generated, not hand-written:
+- `tools/export-sql.js` builds a throwaway local database from the migrations, the seed and a few extra SAMPLE rows (`tools/export-sql-sample.js`), then exports it with `pg_dump`;
+- it then loads the file into a second empty database and checks every table's row count;
+- re-run it after any migration: `DATABASE_URL=postgres://postgres@localhost:5432/postgres node tools/export-sql.js`.
+
+The app runs on a database made from the file, with no migrations pending.
+
 The shared database already has both migrations so far (`20261130_01` and `20261201_01`) and the sample data, as of 30 Nov. If you add a migration, run `npm run migrate` against it after your pull request merges.
 
 Supabase also publishes tables through its own web API. Every table there has row level security turned on with no policies, which blocks that API; our app connects as the table owner and is not affected. **A table created by a new migration does not get this automatically.** After migrating the shared database, turn it on for the new table in the Supabase dashboard, or contact form data could be read by anyone.
