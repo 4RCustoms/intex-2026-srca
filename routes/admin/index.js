@@ -35,6 +35,12 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     // Why: A honey account has no staff row, so the normal checks below refuse it with
     // the usual message; recording first lets admins see the probe. A save failure
     // must not change the sign-in reply.
+    // Why: Only a bot fills the hidden "website" field on the sign-in form. Refuse with the
+    // usual message, without checking the password, and record it for admins.
+    if (req.body.website) {
+      await decoys.record(decoys.LOGIN_TRAP_EVENT, 'POST').catch(() => console.error('Decoy event could not be saved'));
+      return res.status(401).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } });
+    }
     if (decoys.isHoneyAccount(email)) await decoys.record(decoys.HONEY_ACCOUNT_EVENT, 'POST').catch(() => console.error('Decoy event could not be saved'));
     if (email.length > 254 || password.length > 1024) return res.status(400).render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: 'Enter your staff email, password and authenticator code.', values: { email: email.slice(0, 254) } }); // Bound submitted input before database and crypto work.
     const staffUser = email ? await db('staff_users').where({ email }).first() : null; // Look up the staff identity without exposing whether it exists.

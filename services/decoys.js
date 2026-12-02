@@ -30,6 +30,9 @@ const HONEY_ACCOUNTS = new Set(['admin@solomonrise.org', 'administrator@solomonr
 // Why: Shown on the Security page in place of a URL. Fixed text, never the typed email.
 const HONEY_ACCOUNT_EVENT = '/login (honey staff account)';
 
+// Why: Shown on the Security page when the hidden field on /login was filled in.
+const LOGIN_TRAP_EVENT = '/login (hidden field filled)';
+
 function isHoneyAccount(email) {
   return HONEY_ACCOUNTS.has(String(email || '').trim().toLowerCase());
 }
@@ -47,4 +50,4 @@ async function record(decoyPath, method) {
   await db('security_decoy_events').insert({ decoy_path: decoyPath, http_method: httpMethod });
 }
 
-module.exports = { DECOY_PATHS, decoyFor, record, HONEY_ACCOUNTS, HONEY_ACCOUNT_EVENT, isHoneyAccount };
+module.exports = { DECOY_PATHS, decoyFor, record, HONEY_ACCOUNTS, HONEY_ACCOUNT_EVENT, isHoneyAccount, LOGIN_TRAP_EVENT };
