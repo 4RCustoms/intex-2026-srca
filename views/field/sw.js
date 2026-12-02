@@ -36,10 +36,12 @@ self.addEventListener('fetch', (event) => {
 
   // Opening the app: answer from the phone at once, so a weak signal never
   // leaves staff staring at a blank screen.
-  if (event.request.mode === 'navigate' && url.pathname.startsWith('/field')) {
+  // The sign-in page always comes from the network (it needs signal anyway).
+  if (event.request.mode === 'navigate' && (url.pathname === '/field/' || url.pathname === '/field')) {
     event.respondWith(caches.match('/field/').then((hit) => hit || fetch(event.request)));
     return;
   }
+  if (event.request.mode === 'navigate') return;
   event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
 });
 
