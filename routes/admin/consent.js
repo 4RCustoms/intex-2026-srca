@@ -9,6 +9,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/; // Why: Accept only unambiguous cale
 
 // Why: Normalize the two supported target types before looking up or changing consent.
 async function knownTarget(targetType, targetKey) { // Why: Prevent consent records from referring to arbitrary public content.
+  if (targetType === 'photo' && /^media:\d+$/.test(targetKey)) return Boolean(await db('cms_media').where({ media_id: Number(targetKey.slice(6)) }).first('media_id')); // Why: Uploaded photos from the media library use media:<id> keys and must still exist.
   if (targetType === 'photo') return Object.prototype.hasOwnProperty.call(photos, targetKey); // Why: A photo must exist in the site's maintained catalog.
   if (targetType !== 'story' || !/^[0-9a-f-]{36}$/i.test(targetKey)) return false; // Why: Stories use the field app's UUID identifiers.
   return Boolean(await db('field_entries as e').join('projects as p', 'p.project_id', 'e.project_id').where({ 'e.entry_id': targetKey, 'e.entry_type': 'story', 'p.is_sample': false }).first()); // Why: A story must be real project content rather than labeled sample data.
@@ -23,9 +24,10 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => { // 
     ]); // Why: Finish both data reads before preparing the view.
     const photoEvents = new Map(events.map((event) => [event.target_key, event])); // Why: Keep one latest event per catalog key for the template.
     const storyEvents = await mediaConsent.latestEvents('story'); // Why: Load the same history view for story entries.
+    const uploads = (await require('../../services/cms/media').listAll()).filter((m) => m.shows_people).map((m) => ({ key: `media:${m.media_id}`, media_id: m.media_id, alt: m.alt_text, thumb: m.thumb, event: photoEvents.get(`media:${m.media_id}`) || null })); // Why: Uploaded photos that show people need the same consent record before they appear publicly.
     const storyEventMap = new Map(storyEvents.map((event) => [event.target_key, event])); // Why: Pair each story row with its current consent state.
     res.set('Cache-Control', 'no-store'); // Why: Keep consent evidence out of shared browser and proxy caches.
-    res.render('admin/consent', { title: 'Story and photo consent | SRCA', description: 'Record and review permission for public stories and photos.', noindex: true, photos: Object.entries(photos).map(([key, photo]) => ({ key, ...photo, event: photoEvents.get(key) || null })), stories: storyRows.map((story) => ({ ...story, event: storyEventMap.get(story.entry_id) || null })), notice: req.query.notice === 'saved' ? 'Consent was recorded.' : req.query.notice === 'withdrawn' ? 'The item was withdrawn from public display.' : req.query.notice === 'invalid' ? 'Complete the permission details before saving.' : null }); // Why: Render catalog and story state without exposing unrelated records.
+    res.render('admin/consent', { title: 'Story and photo consent | SRCA', description: 'Record and review permission for public stories and photos.', noindex: true, photos: Object.entries(photos).map(([key, photo]) => ({ key, ...photo, event: photoEvents.get(key) || null })), uploads, stories: storyRows.map((story) => ({ ...story, event: storyEventMap.get(story.entry_id) || null })), notice: req.query.notice === 'saved' ? 'Consent was recorded.' : req.query.notice === 'withdrawn' ? 'The item was withdrawn from public display.' : req.query.notice === 'invalid' ? 'Complete the permission details before saving.' : null }); // Why: Render catalog and story state without exposing unrelated records.
   } catch (error) { // Why: Avoid hiding failures that could otherwise make media appear to have valid consent.
     next(error); // Why: Let the shared handler fail closed when the consent database is unavailable.
   } // Why: Finish the staff list request.

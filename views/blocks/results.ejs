@@ -1,0 +1,14 @@
+<% const headline = extras.headline; %>
+<section class="results" aria-labelledby="<%= 'results-' + block.id %>">
+  <div class="wrap">
+    <h2 id="<%= 'results-' + block.id %>">Results so far</h2>
+    <%- include('../partials/results', {
+      asOf: headline.asOf,
+      figures: [
+        { label: 'People served', value: headline.peopleServed },
+        { label: 'People employed', value: headline.peopleEmployed },
+        { label: 'Businesses running', value: headline.businesses },
+      ],
+    }) %>
+  </div>
+</section>

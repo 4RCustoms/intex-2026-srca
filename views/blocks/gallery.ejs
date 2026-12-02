@@ -1,0 +1,8 @@
+<% const shots = d.media_ids.map((id) => media[id]).filter(Boolean); %>
+<% if (shots.length) { %>
+<section class="cms"><div class="wrap">
+  <div class="gallery cms-gallery">
+    <% shots.forEach((m) => { %><div class="shot shot--square"><%- include('./_img', { m, sizes: '(min-width: 700px) 25vw, 50vw' }) %></div><% }) %>
+  </div>
+</div></section>
+<% } %>

@@ -589,6 +589,66 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .consent-public-card h2 { /* Why: Use a smaller heading for the project name within the page. */
   margin-top: 0; /* Why: Align card content to its top padding. */
 } /* Why: Finish the story card heading. */
+
+/* CMS blocks: pages and posts made in the editor. Plain content blocks sit
+   close together (.cms); blocks that are a whole band (results, businesses,
+   share, inquiry) reuse .section and .results from above. */
+.cms { padding: var(--s2) 0; }
+.cms-title { padding-top: var(--s6); }
+.cms--heading { padding-top: var(--s4); padding-bottom: 0; }
+.cms--heading h2, .cms--heading h3 { margin: 0; }
+.cms-meta { color: var(--slate); margin-bottom: var(--s3); }
+.cms-text > :last-child { margin-bottom: 0; }
+.cms-text ul, .cms-text ol { margin: 0 0 var(--s2); padding-left: 1.25em; max-width: 60ch; }
+.cms-text li { margin-bottom: 6px; }
+.cms-text h3 { margin-top: var(--s3); }
+.cms-figure { margin: 0; max-width: 760px; }
+.cms-figure--wide { max-width: none; }
+.cms-caption { margin-top: var(--s1); font-size: 0.9375rem; color: var(--slate); }
+.cms-gallery { margin-top: 0; }
+.cms-quote { margin: 0; max-width: 760px; padding: var(--s2) var(--s3); background: var(--sand); border-left: 4px solid var(--sun); border-radius: 0 var(--radius) var(--radius) 0; }
+.cms-quote p { margin: 0 0 var(--s1); font-size: 1.375rem; line-height: 1.4; font-weight: 500; }
+.cms-quote footer { color: var(--slate); font-size: 0.9375rem; }
+.cms-quote footer::before { content: "— "; }
+.cms-columns { display: grid; gap: var(--s2); }
+.cms-callout { max-width: 560px; }
+.hero--inline { min-height: 40vh; }
+.hero--inline .hero__text { padding-top: var(--s8); }
+
+/* FAQ: each question opens to show its answer. */
+.faq details { background: var(--white); border: 1px solid var(--rule); border-radius: var(--radius); margin-bottom: var(--s1); max-width: 760px; }
+.faq summary { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s2) var(--s3); cursor: pointer; font-weight: 500; font-size: 1.125rem; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; color: var(--teal); font-size: 1.5rem; line-height: 1; }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { margin: 0; padding: 0 var(--s3) var(--s2); color: var(--slate); }
+
+/* Video: a plain panel with a play button. Nothing from YouTube or Vimeo
+   loads until the visitor presses it (site.js builds the player). */
+.cms-video { margin: 0; max-width: 760px; }
+.cms-video__frame { position: relative; aspect-ratio: 16 / 9; background: var(--ocean); border-radius: var(--radius); overflow: hidden; }
+.cms-video__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cms-video__play { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); color: var(--white); text-decoration: none; font-weight: 500; }
+.cms-video__play:hover { color: var(--white); }
+.cms-video__icon { transition: transform 200ms var(--ease); }
+.cms-video__icon circle { fill: var(--sun); }
+.cms-video__icon path { fill: var(--ocean); }
+.cms-video__play:hover .cms-video__icon { transform: scale(1.08); }
+
+/* Blog cards: the photo runs to the card's edges. */
+.cms-post { padding: 0; overflow: hidden; gap: 0; }
+.cms-post .shot { border-radius: 0; }
+.cms-post__body { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3); flex: 1; }
+.cms-post__body p:last-child { margin-bottom: 0; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); margin-top: var(--s4); }
+.arrow--back::before { content: "←"; display: inline-block; margin-right: 8px; }
+
+/* Shown only on a draft preview, fixed so it never changes the page layout. */
+.cms-preview { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; max-width: none; padding: 8px var(--s2); background: var(--sun); color: var(--ocean); text-align: center; font-weight: 600; }
+
+@media (min-width: 700px) {
+  .cms-columns { grid-template-columns: 1fr 1fr; gap: var(--s6); }
+
 /* Business profiles use the compact section too, so they fit a laptop screen
    without scrolling. Rows and gaps shrink; font sizes stay the same. */
 .section--compact .facts div { padding: 9px 0; }

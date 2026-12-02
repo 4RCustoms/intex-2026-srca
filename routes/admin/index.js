@@ -94,5 +94,9 @@ router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, n
 // Why: Admins review what the decoy URLs caught (see services/decoys.js).
 router.use('/admin/security', require('./security'));
 
+router.use('/admin/media', require('./media')); // Photo library and uploads for pages and posts.
+// Pages, blog posts and their editor.
+router.use('/admin', require('./cms'));
+
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.

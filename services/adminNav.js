@@ -16,14 +16,8 @@ const NAV = [
   {
     group: 'Work Queues', label: 'Review Queue', path: '/admin/review', role: 'viewer', count: 'pendingEntries', built: true,
   },
-  {
-    group: 'Work Queues', label: 'Pages and Consent', path: '/admin/pages', role: 'viewer', built: false,
-    plan: {
-      summary: 'Edit public pages as drafts, publish them, restore old versions, and record or withdraw consent for photos and stories.',
-      cards: ['Site management: staff edit public pages, results, business profiles and stories', 'Story and photo consent: record who gave consent and when; withdraw an item'],
-      questions: ['Can staff edit whole pages, or only set blocks such as the hero line and stories?', 'Who publishes: editors and admins both, or do editors submit and admins publish?', 'Is consent recorded here, in the field app, or both?'],
-    },
-  },
+  { group: 'Content', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
+  { group: 'Content', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
   { // Why: Add this card's consent page without marking the broader page editor as finished.
     group: 'Work Queues', // Why: Keep consent beside the related public-content area.
     label: 'Story and Photo Consent', // Why: Name the permission controls staff can open here.
@@ -31,6 +25,7 @@ const NAV = [
     role: 'viewer', // Why: Let every staff role review consent and let editors update it.
     built: true, // Why: Replace the placeholder for this specific consent task.
   }, // Why: Finish the consent navigation entry.
+  { group: 'Content', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
   {
     group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'viewer', built: true,
   },

@@ -7,6 +7,7 @@ const email = require('../../services/email');
 const map = require('../../services/map');
 const sources = require('../../services/sources');
 const mediaConsent = require('../../services/mediaConsent'); // Why: Keep photos hidden unless staff recorded current permission.
+const cms = require('../../services/cms/public');
 const publicChatbot = require('../../services/publicChatbot');
 
 const router = express.Router();
@@ -408,6 +409,7 @@ router.get('/sitemap.xml', async (req, res) => {
     '/university-projects',
     '/contact',
     '/privacy',
+    '/blog',
   ];
   // lastmod tells crawlers when to come back. Public numbers change whenever
   // a field entry is approved, so the newest approval date is used.
@@ -415,6 +417,9 @@ router.get('/sitemap.xml', async (req, res) => {
   const lastmod = latest.d ? new Date(latest.d).toISOString().slice(0, 10) : null;
   const urls = paths
     .map((p) => `  <url><loc>${res.locals.siteUrl}${p}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`)
+    // Pages and posts from the editor: published and not hidden from search.
+    // Their own edit date is the lastmod. Slugs are only a-z, 0-9 and hyphens, so they need no escaping.
+    .concat((await cms.sitemapEntries()).map((e) => `  <url><loc>${res.locals.siteUrl}${e.type === 'post' ? '/blog' : ''}/${e.slug}</loc><lastmod>${new Date(e.updated_at).toISOString().slice(0, 10)}</lastmod></url>`))
     .join('\n');
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`

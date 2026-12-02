@@ -1,0 +1,24 @@
+<%- include('../partials/top', { overHero: false }) %>
+<section class="cms cms-title">
+  <div class="wrap">
+    <h1><%= heading %></h1>
+    <% if (!locals.categoryPage) { %><p class="lead">News and stories from SRCA and the communities it works with.</p><% } %>
+  </div>
+</section>
+<section class="cms">
+  <div class="wrap">
+    <% if (posts.length) { %>
+    <%- include('../blocks/_posts', { posts, level: 'h2' }) %>
+    <% if (pages > 1) { %>
+    <nav class="pager" aria-label="Blog pages">
+      <% if (page > 1) { %><a class="arrow--back" rel="prev" href="<%= pageUrl(page - 1) %>">Newer posts</a><% } else { %><span></span><% } %>
+      <span>Page <%= page %> of <%= pages %></span>
+      <% if (page < pages) { %><a class="arrow" rel="next" href="<%= pageUrl(page + 1) %>">Older posts</a><% } else { %><span></span><% } %>
+    </nav>
+    <% } %>
+    <% } else { %>
+    <p>No posts have been published yet.</p>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/bottom') %>
