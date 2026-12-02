@@ -14,6 +14,11 @@ const MAPS = process.env.GOOGLE_MAPS_API_KEY
 
 const production = process.env.NODE_ENV === 'production';
 
+// Why: The Give page form posts to our server, which redirects to Stripe
+// Checkout. Browsers apply form-action to that redirect too, so Stripe's
+// address is allowed, only when Stripe keys are set (services/donations.js).
+const STRIPE_FORM = process.env.STRIPE_SECRET_KEY ? ' https://checkout.stripe.com' : '';
+
 const CSP = [
   "default-src 'self'",
   `script-src 'self' ${INLINE_JS_HASH}${MAPS.script}`,
@@ -26,7 +31,7 @@ const CSP = [
   `connect-src 'self'${MAPS.connect}`,
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  `form-action 'self'${STRIPE_FORM}`,
   // Why: No other site may show our pages in a frame (clickjacking).
   "frame-ancestors 'none'",
   ...(production ? ['upgrade-insecure-requests'] : []),
