@@ -26,13 +26,6 @@
     { when: '2026', title: 'Registered as a charitable trust', text: `SR&C is registered as a charitable trust (${org.registration}).` },
     { when: 'Next', title: 'SR&C-owned businesses', text: 'Two 6-month pilots: a café and shave ice shop led by the SR&C women’s team, and farming and gardens for local markets.', href: '/our-work/job-creation' },
   ];
-
-  // Only the founders are published so far. The board chair, treasurer,
-  // secretary and country director in Honiara are added here with a name and
-  // photo once SRCA confirms them; empty seats are not shown.
-  const leaders = [
-    { role: 'Founders', name: org.founders, photo: 'founders-portrait' },
-  ];
 %>
 <%# One full screen, like Our Work: the vision and four aims over a scenic
     photo (Brook, 2 Dec 2026). The team photo is on Accountability, so it is not
@@ -52,7 +45,9 @@
   </div>
 </section>
 
-<section class="section section--compact" aria-labelledby="values-heading">
+<%# The bands below take turns in brand colours, with no plain white band
+    (Brook asked for less white on this page, 2 Dec 2026). %>
+<section class="section section--compact section--ocean values-band" aria-labelledby="values-heading">
   <div class="wrap center">
     <h2 id="values-heading">Core Values</h2>
     <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
@@ -65,14 +60,18 @@
   </div>
 </section>
 
-<%# A landscape crop and tight padding keep this band short (Brook's call). %>
+<%# Founders and Board in one band (Brook, 2 Dec 2026), with the portrait
+    Brook sent for it. Only the founders are published so far; the board chair,
+    treasurer, secretary and country director in Honiara are named here once
+    SR&C confirms them. %>
 <section class="section section--compact section--sand" id="founders" aria-labelledby="founders-heading">
-  <div class="wrap split split--even">
-    <figure class="shot founders__shot"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
+  <div class="wrap leaders">
+    <figure class="leaders__shot"><%- include('../partials/img', { name: 'founders-portrait', sizes: '(min-width: 800px) 360px, 80vw' }) %></figure>
     <div>
-      <h2 id="founders-heading">Our Founders</h2>
+      <h2 id="founders-heading">Founders and Leadership</h2>
       <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
       <p>With local Solomon Islanders, they founded and continue to fund SR&amp;C after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints.</p>
+      <p class="leaders__board" id="board"><strong>How decisions are made</strong> A committee guides SR&amp;C's decisions, in consultation with donors and partners.</p>
     </div>
   </div>
 </section>
@@ -109,27 +108,7 @@
   </div>
 </section>
 
-<section class="section" id="board" aria-labelledby="board-heading">
-  <div class="wrap">
-    <div class="narrow center">
-      <h2 id="board-heading">Board and Leadership</h2>
-      <p>Decisions are guided by a committee in consultation with donors and partners.</p>
-    </div>
-    <ul class="people">
-      <% leaders.forEach((l) => { %>
-      <li>
-        <div class="people__photo">
-          <%- include('../partials/img', { name: l.photo, sizes: '200px', cls: 'people__img' }) %>
-        </div>
-        <h3><%= titleCase(l.name) %></h3>
-        <p><%= l.role %></p>
-      </li>
-      <% }) %>
-    </ul>
-  </div>
-</section>
-
-<section class="section section--sand" aria-labelledby="legal-heading">
+<section class="section section--ocean creds-band" aria-labelledby="legal-heading">
   <div class="wrap">
     <h2 id="legal-heading" class="center">Legal Status</h2>
     <%# Four credentials at a glance, like the seals on a certificate. The
@@ -143,32 +122,45 @@
   </div>
 </section>
 
-<%# Each partner shows its logo and name. Drop a logo file at
+<%# Each partner is a card that flips to say what the partner does: on hover
+    with a mouse, or on a tap or Enter (Brook asked for this section to be more
+    engaging, 2 Dec 2026). Both sides are in the button's text, so a screen
+    reader hears all of it either way. To add a logo, drop the file at
     public/img/partners/<slug>.png (or .svg / .webp) and set logo below; until
     then the partner shows a simple badge in its place. %>
 <%
   const partners = [
-    { name: 'The Lindley Family', badge: 'L' },
-    { name: 'Orchard Charities', badge: 'OC' },
-    { name: 'The Church of Jesus Christ of Latter-day Saints', logo: 'church.svg' }, // public-domain wordmark, Wikimedia Commons
-    { name: 'Local Church Leaders and Volunteers', badge: 'icon:people' },
-    { name: 'Families and Community Members', badge: 'icon:Family-centred support' },
+    { name: 'The Lindley Family', badge: 'L', does: 'Corey and Janis Lindley founded SR&C with local Solomon Islanders and continue to fund it.' },
+    { name: 'Orchard Charities', badge: 'OC', does: 'The main funder of SR&C’s work to date.' },
+    { name: 'The Church of Jesus Christ of Latter-day Saints', logo: 'church.svg', does: 'A partner in humanitarian aid. Its Starting and Growing a Business class came before SR&C’s first microloans.' }, // public-domain wordmark, Wikimedia Commons
+    { name: 'Local Church Leaders and Volunteers', badge: 'icon:people', does: 'They know their communities and help SR&C reach the families who need support.' },
+    { name: 'Families and Community Members', badge: 'icon:Family-centred support', does: 'They work alongside SR&C, and 110 local people are employed on its crews and teams.' },
   ];
 %>
-<section class="section" aria-labelledby="partners-heading">
+<section class="section section--sky" aria-labelledby="partners-heading">
   <div class="wrap center">
     <h2 id="partners-heading">Current Partners</h2>
+    <p class="partners__hint">Select a partner to see what they do.</p>
     <ul class="partners">
       <% partners.forEach((p) => { %>
       <li>
-        <span class="partners__logo">
-          <% if (p.logo) { %><img src="/img/partners/<%= p.logo %>" alt="" loading="lazy"><% } else if (p.badge.startsWith('icon:')) { %><%- icon(p.badge.slice(5)) %><% } else { %><span class="partners__badge" aria-hidden="true"><%= p.badge %></span><% } %>
-        </span>
-        <h3><%= p.name %></h3>
+        <button type="button" class="pcard" aria-pressed="false" data-pcard>
+          <span class="pcard__face pcard__front">
+            <span class="partners__logo">
+              <% if (p.logo) { %><img src="/img/partners/<%= p.logo %>" alt="" loading="lazy"><% } else if (p.badge.startsWith('icon:')) { %><%- icon(p.badge.slice(5)) %><% } else { %><span class="partners__badge" aria-hidden="true"><%= p.badge %></span><% } %>
+            </span>
+            <span class="pcard__name"><%= p.name %></span>
+            <span class="pcard__cue" aria-hidden="true">What they do</span>
+          </span>
+          <span class="pcard__face pcard__back">
+            <span class="pcard__name" aria-hidden="true"><%= p.name %></span>
+            <span class="pcard__does"><%= p.does %></span>
+          </span>
+        </button>
       </li>
       <% }) %>
     </ul>
-    <div class="actions"><a class="arrow" href="/get-involved">Ways to partner with SR&amp;C</a></div>
+    <div class="actions"><a class="button" href="/get-involved">Partner with SR&amp;C</a></div>
   </div>
 </section>
 

@@ -547,6 +547,14 @@ if (gmapFigure && gmapData) {
   document.head.append(script);
 }
 
+// ---------- About page: partner flip cards ----------
+// A press turns a card over and back. A mouse hover also turns it (in CSS).
+document.querySelectorAll('[data-pcard]').forEach((card) => {
+  card.addEventListener('click', () => {
+    card.setAttribute('aria-pressed', card.getAttribute('aria-pressed') !== 'true');
+  });
+});
+
 // ---------- About page: history timeline ----------
 // Each point is a tab. Without this script every story is shown in a list.
 document.querySelectorAll('[data-history]').forEach((history) => {

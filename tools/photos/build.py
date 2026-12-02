@@ -42,7 +42,8 @@ PHOTOS = {
     'island-reef': ('vicki-garside-ejU8BDQbBk8-unsplash.jpg', [800, 1200, 1600], 62),
     'lagoon-island': ('pexels-slimmars-13-197677686-13828642.jpg', [800, 1200, 1600], 62),
     'coast-aerial': ('gilly-tanabose-o7oV-rGy53Y-unsplash.jpg', [800, 1200, 1600], 62),
-    'stilt-houses': ('snapsaga-CTLGSQfOcu0-unsplash.jpg', [800, 1200, 1600], 62),
+    # Sent by Brook as AVIF (2 Dec 2026) for Our Businesses; Pillow 11+ reads AVIF.
+    'sea-ripples': ('sea-background_250469-1776.jpg.avif', [740], 62),
     'palm-island': ('pexels-slimmars-13-197677686-13831871.jpg', [800, 1200, 1600], 62),
     'bay-mountains': ('pexels-rdhartdesign-11633996.jpg', [800, 1200, 1600], 62),
     'village-visit': ('EC204BE1-A513-4E1D-B9CA-C657BDBD2599.JPG', [480, 960, 1200, 1600], 64),
