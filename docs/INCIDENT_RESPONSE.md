@@ -13,6 +13,7 @@ One page for SRCA staff and admins. Keep calm, write things down, and change not
 | **"Signed in from a new browser"** that the person does not recognise | Someone else may have their password. | Step 2, now. |
 | A record changed or deleted that nobody remembers changing (inquiry **Change log**, **Who opened this**) | Mistake or misuse. | Step 2. |
 | The site shows something SRCA did not publish | Possible break-in. | Step 2, now, and tell the developer. |
+| **`(canary AWS key used)`** on the Security page | Someone has a copy of the code or a `.env` file and tried the trap AWS key in it. The key opens nothing. | Step 2, now. Tell the developer: change every real key and password that was kept in the same place (database, `SESSION_SECRET`, `MFA_ENCRYPTION_KEY`, Gemini). |
 
 ## 2. First 15 minutes
 
