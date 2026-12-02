@@ -7,6 +7,7 @@ const entries = require('../../services/cms/entries');
 const audit = require('../../services/cms/audit');
 const { BLOCK_TYPES } = require('../../services/cms/blocks');
 const { TEMPLATES } = require('../../services/cms/templates');
+const publicSite = require('../../services/cms/public');
 
 const router = express.Router();
 
@@ -72,7 +73,46 @@ for (const [path, kind] of Object.entries(KINDS)) {
     } catch (err) { next(err); }
   });
 
+  // The page builder: elements on the left, the real page in the middle.
   router.get(`/${path}/:id`, viewerOnly, async (req, res, next) => {
+    try {
+      const entry = await load(req, res, kind);
+      if (!entry) return;
+      const [revisions, categories] = await Promise.all([entries.revisions(entry.entry_id), kind.type === 'post' ? entries.categories() : []]);
+      res.set('Cache-Control', 'no-store');
+      res.render('admin/cms/builder', {
+        kind, entry, revisions, categories, blockTypes: BLOCK_TYPES, readOnly: req.staffUser.role === 'viewer',
+        notice: NOTICES[req.query.notice] || null,
+      });
+    } catch (err) { next(err); }
+  });
+
+  // The page as the builder shows it. GET draws the saved draft; POST draws
+  // what is in the builder right now (not saved yet), so the picture always
+  // matches what staff are editing. Nothing is stored by either.
+  const canvas = async (req, res, next) => {
+    try {
+      const entry = await load(req, res, kind);
+      if (!entry) return;
+      const body = req.method === 'POST' && req.body && typeof req.body === 'object' ? req.body : {};
+      const draft = { ...entry };
+      if (Array.isArray(body.blocks)) draft.draft_blocks = body.blocks;
+      if (typeof body.title === 'string' && body.title.trim()) draft.title = body.title.trim().slice(0, 160);
+      if (body.featured_media_id !== undefined) draft.featured_media_id = asId(String(body.featured_media_id)) || null;
+      // This one response may be shown in a frame, by our own pages only.
+      // Every other page keeps the site-wide rule that nothing may frame it.
+      res.set('X-Frame-Options', 'SAMEORIGIN');
+      const csp = res.get('Content-Security-Policy');
+      if (csp) res.set('Content-Security-Policy', csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+      res.set('Cache-Control', 'no-store');
+      await publicSite.renderEntry(req, res, draft, { preview: true, canvas: true });
+    } catch (err) { next(err); }
+  };
+  router.get(`/${path}/:id/canvas`, viewerOnly, canvas);
+  router.post(`/${path}/:id/canvas`, viewerOnly, express.json({ limit: '2mb' }), canvas);
+
+  // The earlier form-style editor, kept as a fallback.
+  router.get(`/${path}/:id/classic`, viewerOnly, async (req, res, next) => {
     try {
       const entry = await load(req, res, kind);
       if (!entry) return;

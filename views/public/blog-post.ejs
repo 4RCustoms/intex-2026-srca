@@ -1,5 +1,5 @@
 <%- include('../partials/top', { overHero: false }) %>
-<% if (preview) { %><%- include('../blocks/_preview') %><% } %>
+<% if (preview && !locals.canvas) { %><%- include('../blocks/_preview') %><% } %>
 <% const photo = media[entry.featured_media_id]; const when = entry.published_at || entry.created_at; %>
 <%# The post's own title is the h1, so the blocks below never start a photo header. %>
 <section class="cms cms-title">

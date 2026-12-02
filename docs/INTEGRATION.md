@@ -191,9 +191,15 @@ The staff account and session tables enable PostgreSQL row level security withou
 - `GET /university-projects` lists rows from `university_problems`. "Apply" opens the inquiry form with the type, area, support type and a message outline filled in (`/contact?type=university&problem=<slug>`).
 - Still to build in admin: adding and closing problems, an applications table, rubric scoring by reviewers, milestones with funding released at each, and progress reports.
 
-### Page editing (drafts, publish, history)
-- Page copy currently sits in the EJS files. Pillar text is already in the `pillars` table.
-- The editor needs a content table (page, block, draft text, published text, version) and the public views then read published text from it.
+### Page editing (page builder, drafts, publish, history)
+- Built. Staff add pages and blog posts at `/admin/pages` and `/admin/posts`. Content is a list of blocks stored in `cms_entries` (`docs/CMS_SPEC.md`); the block types and their checks live in `services/cms/blocks.js`, and each type is drawn by `views/blocks/<type>.ejs`.
+- **The page builder** (`views/admin/cms/builder.ejs`, `public/js/admin-builder.js`, `public/css/admin-builder.css`) is a full-window editor: elements on the left, the real page in the middle, Design/Preview and screen sizes in the top bar, Save and Publish on the right.
+  - The middle is an `<iframe>` of `/admin/<pages|posts>/:id/canvas`: the public templates with each block wrapped in `.pb-block` (`views/blocks/_list.ejs` when `canvas` is set). After each change the builder posts its blocks there and swaps the new picture in, so staff always see what visitors will get. Nothing is saved by the canvas.
+  - That one address may be shown in a frame by our own pages (`frame-ancestors 'self'`); every other page keeps `frame-ancestors 'none'`.
+  - Drag a tile onto the page, or click it; select an element to edit it in the left panel; the Layers tab does the same without dragging. Undo/redo, duplicate, delete, and errors from a failed save shown on the element.
+  - To add an element type: add it to `BLOCK_TYPES`, add its template in `views/blocks/`, and add an icon and group in `admin-builder.js` (`ICONS`, `GROUPS`).
+- The earlier form-style editor is still at `/admin/<pages|posts>/:id/classic`.
+- Existing site pages (Home, About and so on) are still EJS files; only pages made in the builder are edited there.
 
 ### Accountability page
 - `GET /accountability`. Spending shares, the annual report and governance documents are placeholders marked "To come". When the page editor exists, staff should be able to upload the PDFs and enter the shares.
