@@ -75,7 +75,7 @@
 <%# Why: Associate each decision with a stable photo key and its catalog description. %>
 <article class="consent-card" id="media-<%= photo.media_id %>">
 <%# Why: Show the key staff can match to the image in the site catalog. %>
-<img src="<%= photo.thumb %>" alt="" width="120" style="max-width:120px;height:auto;border-radius:8px">
+<% if (photo.thumb) { %><img src="<%= photo.thumb %>" alt="" width="120" style="max-width:120px;height:auto;border-radius:8px"><% } else { %><p>▶ Video</p><% } %>
 <h3>Uploaded photo <%= photo.media_id %></h3>
 <%# Why: Preserve the catalog's existing alt text as factual review context. %>
 <p><%= photo.alt %></p>

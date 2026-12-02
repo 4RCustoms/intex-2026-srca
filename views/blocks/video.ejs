@@ -1,8 +1,20 @@
-<%# No picture and no player are fetched until the visitor presses play: the
-    iframe is built by public/js/site.js. Without scripts the link opens the
-    video on its own site. %>
-<% const embed = videoEmbed(d.url); %>
-<% if (embed) { %>
+<%# A video block plays either an MP4 from the media library or a YouTube/Vimeo link.
+    Library MP4: the browser's own player, fetching nothing until play is
+    pressed (preload="none"). The media map leaves out anything switched off
+    or without consent, so a missing video is simply skipped.
+    YouTube/Vimeo: no picture and no player are fetched until the visitor
+    presses play: the iframe is built by public/js/site.js. Without scripts
+    the link opens the video on its own site. %>
+<% const file = d.media_id && media[d.media_id] && media[d.media_id].kind === 'video' ? media[d.media_id] : null; %>
+<% const embed = !file && d.url ? videoEmbed(d.url) : null; %>
+<% if (file) { %>
+<section class="cms"><div class="wrap">
+  <figure class="cms-video">
+    <video class="cms-video__file" controls preload="none" playsinline src="<%= file.src %>"<% if (file.width && file.height) { %> width="<%= file.width %>" height="<%= file.height %>"<% } %> aria-label="<%= d.caption || file.alt %>"></video>
+    <% if (d.caption) { %><figcaption class="cms-caption"><%= d.caption %></figcaption><% } %>
+  </figure>
+</div></section>
+<% } else if (embed) { %>
 <section class="cms"><div class="wrap">
   <figure class="cms-video">
     <div class="cms-video__frame">

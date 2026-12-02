@@ -1,4 +1,4 @@
-<% const m = media[d.media_id]; %>
+<% const m = media[d.media_id] && media[d.media_id].kind !== 'video' ? media[d.media_id] : null; %>
 <% if (m) { %>
 <section class="cms"><div class="wrap">
   <figure class="cms-figure<%= d.size === 'wide' ? ' cms-figure--wide' : '' %>">

@@ -16,7 +16,7 @@ const sanitizeHtml = require('sanitize-html');
 //   textarea  plain paragraph   (max)
 //   richtext  bold, italic, links, lists (cleaned with RICH_TEXT)
 //   url       a link
-//   media     one photo from the media library (stores media_id)
+//   media     one photo from the media library (stores media_id); accept: 'video' for an MP4
 //   media_list several photos (stores an array of media_id)
 //   select    one of options
 //   number    whole number (min, max)
@@ -62,9 +62,11 @@ const BLOCK_TYPES = {
   },
   video: {
     label: 'Video',
-    hint: 'A YouTube or Vimeo link. It only loads when someone presses play.',
+    hint: 'A YouTube or Vimeo link, or an MP4 from the media library. It only loads when someone presses play.',
     fields: {
-      url: { kind: 'url', label: 'YouTube or Vimeo link', required: true, videoOnly: true },
+      // Why: One of the two is needed; validateBlocks checks that.
+      url: { kind: 'url', label: 'YouTube or Vimeo link', videoOnly: true },
+      media_id: { kind: 'media', label: 'Or a video from the media library', accept: 'video' },
       caption: { kind: 'text', label: 'Caption', max: 200 },
     },
   },
@@ -214,6 +216,7 @@ function validateBlocks(input) {
     for (const [key, def] of Object.entries(type.fields)) {
       data[key] = cleanField(def, block.data && block.data[key], `Block ${index + 1} (${type.label})`, errors);
     }
+    if (block.type === 'video' && !data.url && !data.media_id) errors.push(`Block ${index + 1} (${type.label}): add a YouTube or Vimeo link, or choose a video from the media library.`);
     const id = typeof block.id === 'string' && /^[\w-]{6,40}$/.test(block.id) ? block.id : randomUUID();
     blocks.push({ id, type: block.type, data });
   });

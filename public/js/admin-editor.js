@@ -119,11 +119,15 @@
   var pickerMsg = document.getElementById('picker-msg');
   var pickerOpener = null;
 
-  function openPicker(onPick, opener) {
+  // accept is 'image' (default) or 'video'. Only items switched on in the media
+  // library, with consent if they show people, are offered.
+  function openPicker(onPick, opener, accept) {
+    var wanted = accept === 'video' ? 'video' : 'image';
+    var word = wanted === 'video' ? 'video' : 'photo';
     if (!picker || typeof picker.showModal !== 'function') return;
     pickerOpener = opener;
     pickerGrid.textContent = '';
-    pickerMsg.textContent = 'Loading photos...';
+    pickerMsg.textContent = 'Loading...';
     // A failed load is tried again each time the picker opens (the library may be back).
     if (media.state === 'failed') media.state = 'idle';
     picker.showModal();
@@ -132,19 +136,21 @@
         pickerMsg.textContent = "The media library isn't available yet";
         return;
       }
-      if (!media.list.length) {
+      var ofKind = media.list.filter(function (item) { return (item.kind || 'image') === wanted; });
+      var offered = ofKind.filter(function (item) { return item.available !== false; });
+      var held = ofKind.length - offered.length;
+      var heldNote = held ? ' ' + held + ' more ' + (held === 1 ? 'is' : 'are') + ' switched off or waiting for consent in the media library.' : '';
+      if (!offered.length) {
         pickerMsg.textContent = '';
-        pickerMsg.appendChild(document.createTextNode('No photos have been added yet. '));
-        pickerMsg.appendChild(el('a', { href: '/admin/media', text: 'Open the media library to add some.' }));
+        pickerMsg.appendChild(document.createTextNode('No ' + word + 's are ready to use yet.' + heldNote + ' '));
+        pickerMsg.appendChild(el('a', { href: '/admin/media', text: 'Open the media library.' }));
         return;
       }
-      pickerMsg.textContent = 'Choose one photo.';
-      media.list.forEach(function (item) {
-        var blocked = item.shows_people && !item.consented;
+      pickerMsg.textContent = 'Choose one ' + word + '.' + heldNote;
+      offered.forEach(function (item) {
         var button = el('button', { type: 'button', class: 'ed-picker__item' },
-          el('img', { src: item.thumb, alt: '', width: 120, height: 90, loading: 'lazy' }),
-          el('span', { class: 'ed-picker__alt', text: item.alt || 'Photo ' + item.media_id }),
-          blocked ? el('span', { class: 'ed-badge ed-badge--changes', text: 'No consent yet: hidden on the site' }) : null);
+          item.thumb ? el('img', { src: item.thumb, alt: '', width: 120, height: 90, loading: 'lazy' }) : el('span', { class: 'ed-thumb-missing', text: '▶ Video' }),
+          el('span', { class: 'ed-picker__alt', text: item.alt || 'Item ' + item.media_id }));
         button.addEventListener('click', function () {
           picker.close();
           onPick(item.media_id);
@@ -162,12 +168,14 @@
   // A thumbnail, or a plain "Photo 12" when the library cannot be reached.
   function thumbFor(id) {
     var item = media.byId[id];
-    if (item) return el('img', { src: item.thumb, alt: item.alt || '', width: 64, height: 48, loading: 'lazy' });
+    if (item && item.thumb) return el('img', { src: item.thumb, alt: item.alt || '', width: 64, height: 48, loading: 'lazy' });
+    if (item) return el('span', { class: 'ed-thumb-missing', text: '▶ ' + (item.alt || 'Video') });
     return el('span', { class: 'ed-thumb-missing', text: '#' + id });
   }
 
   // One photo field: thumbnail, "Choose photo", "Remove". `name` makes it a form field.
-  function mediaChooser(value, name, onChange, label) {
+  function mediaChooser(value, name, onChange, label, accept) {
+    var word = accept === 'video' ? 'video' : 'photo';
     var root = el('div', { class: 'ed-media' });
     var input = name ? el('input', { type: 'hidden', name: name, value: value || '' }) : null;
     var current = value || '';
@@ -185,9 +193,9 @@
           thumbSlot.appendChild(thumbFor(current));
         });
       }
-      root.appendChild(el('span', { class: 'ed-media__text', text: current ? 'Photo chosen' : 'No photo chosen' }));
+      root.appendChild(el('span', { class: 'ed-media__text', text: current ? (word === 'video' ? 'Video chosen' : 'Photo chosen') : 'No ' + word + ' chosen' }));
       if (!readOnly) {
-        var choose = el('button', { type: 'button', class: 'ed-btn', text: current ? 'Change photo' : 'Choose photo', 'aria-label': (current ? 'Change photo: ' : 'Choose photo: ') + label });
+        var choose = el('button', { type: 'button', class: 'ed-btn', text: (current ? 'Change ' : 'Choose ') + word, 'aria-label': (current ? 'Change ' : 'Choose ') + word + ': ' + label });
         choose.addEventListener('click', function () {
           openPicker(function (id) {
             current = id;
@@ -195,7 +203,7 @@
             onChange(id);
             markDirty();
             paint();
-          }, choose);
+          }, choose, accept);
         });
         root.appendChild(choose);
         if (current) {
@@ -337,7 +345,7 @@
       wrap.appendChild(richText(id + '-label', obj[key], onChange));
     } else if (def.kind === 'media') {
       wrap.appendChild(el('span', { class: 'ed-label', text: labelText }));
-      wrap.appendChild(mediaChooser(obj[key], null, onChange, def.label));
+      wrap.appendChild(mediaChooser(obj[key], null, onChange, def.label, def.accept));
     } else if (def.kind === 'media_list') {
       wrap.appendChild(el('span', { class: 'ed-label', text: labelText }));
       if (!Array.isArray(obj[key])) obj[key] = [];

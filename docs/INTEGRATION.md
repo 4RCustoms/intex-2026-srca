@@ -202,6 +202,13 @@ The staff account and session tables enable PostgreSQL row level security withou
 - The earlier form-style editor is still at `/admin/<pages|posts>/:id/classic`.
 - Existing site pages (Home, About and so on) are still EJS files; only pages made in the builder are edited there.
 
+### Media library (photos and videos)
+- `/admin/media` is one Finder-style list of the 20 photos SRCA sent (`services/photos.js`, flags in `site_photos`) and every upload (`cms_media`). `services/cms/library.js` builds the list, search, filters (kind, people, on/off, source) and sorting; `public/js/admin-media.js` opens an item's details on double-click or Enter (the ⓘ link does the same without scripts, with `?info=`).
+- **The on/off switch** (`in_use`): off takes an item out of the page builder's picker. For uploads made since migration `20261205_02_media_library_list` it also hides the item on the public site (`getMediaMap`). Older uploads (`keep_where_used`) and SRCA's photos keep showing wherever they are already used, so switching them off never breaks a live page.
+- An item that shows people can only be switched on with consent: recorded consent for uploads, or not withdrawn for SRCA's photos. Editors can mark something as showing people; only admins can unmark it.
+- **Videos:** MP4 (H.264) up to 100 MB, kept as uploaded at `uploads/<random>/video.mp4`. `services/cms/mp4.js` reads the file's index (no ffmpeg) and refuses .mov, HEVC and any file with a location in it. Uploads go to a temporary file, not memory. The Video block plays a library MP4 or a YouTube/Vimeo link; photo spots skip a video.
+- `.platform/nginx/conf.d/upload_size.conf` raises nginx's 1 MB body limit so photo and video uploads reach the app. `services/securityHeaders.js` allows the `MEDIA_BUCKET` address for images and video.
+
 ### Accountability page
 - `GET /accountability`. Spending shares, the annual report and governance documents are placeholders marked "To come". When the page editor exists, staff should be able to upload the PDFs and enter the shares.
 

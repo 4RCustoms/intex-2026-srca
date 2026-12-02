@@ -584,25 +584,31 @@
   const picker = $('picker');
   let pickerOpener = null;
 
-  function openPicker(onPick, opener) {
+  // accept is 'image' (default) or 'video'. Only items switched on in the media
+  // library, with consent if they show people, are offered.
+  function openPicker(onPick, opener, accept) {
+    const wanted = accept === 'video' ? 'video' : 'image';
+    const word = wanted === 'video' ? 'video' : 'photo';
     if (typeof picker.showModal !== 'function') return;
     pickerOpener = opener;
     const grid = $('picker-grid');
     const msg = $('picker-msg');
     grid.textContent = '';
-    msg.textContent = 'Loading photos...';
+    msg.textContent = 'Loading...';
     if (media.state === 'failed') media.state = 'idle'; // try again each time
     picker.showModal();
     withMedia(() => {
       if (media.state === 'failed') { msg.textContent = "The media library isn't available right now."; return; }
-      if (!media.list.length) { msg.textContent = 'No photos have been added yet. Add some in the media library, then come back.'; return; }
-      msg.textContent = 'Choose one photo.';
-      media.list.forEach((item) => {
-        const blocked = item.shows_people && !item.consented;
+      const ofKind = media.list.filter((item) => (item.kind || 'image') === wanted);
+      const offered = ofKind.filter((item) => item.available !== false);
+      const held = ofKind.length - offered.length;
+      const heldNote = held ? ` ${held} more ${held === 1 ? 'is' : 'are'} switched off or waiting for consent in the media library.` : '';
+      if (!offered.length) { msg.textContent = `No ${word}s are ready to use yet. Add or switch some on in the media library, then come back.${heldNote}`; return; }
+      msg.textContent = `Choose one ${word}.${heldNote}`;
+      offered.forEach((item) => {
         const button = el('button', { type: 'button', class: 'pb-picker__item' },
-          el('img', { src: item.thumb, alt: '', width: 120, height: 90, loading: 'lazy' }),
-          el('span', { text: item.alt || 'Photo ' + item.media_id }),
-          blocked ? el('span', { class: 'pb-badge pb-badge--changes', text: 'No consent yet: hidden on the site' }) : null);
+          item.thumb ? el('img', { src: item.thumb, alt: '', width: 120, height: 90, loading: 'lazy' }) : el('span', { class: 'pb-thumb-missing', text: '▶ Video' }),
+          el('span', { text: item.alt || 'Item ' + item.media_id }));
         button.addEventListener('click', () => { picker.close(); onPick(item.media_id); });
         grid.appendChild(button);
       });
@@ -613,12 +619,14 @@
 
   function thumbFor(id) {
     const item = media.byId[id];
-    if (item) return el('img', { src: item.thumb, alt: item.alt || '', width: 64, height: 48, loading: 'lazy' });
+    if (item && item.thumb) return el('img', { src: item.thumb, alt: item.alt || '', width: 64, height: 48, loading: 'lazy' });
+    if (item) return el('span', { class: 'pb-thumb-missing', text: '▶ ' + (item.alt || 'Video') });
     return el('span', { class: 'pb-thumb-missing', text: '#' + id });
   }
 
   // One photo: thumbnail, Choose, Remove. `name` makes it a field of the Page form.
-  function mediaChooser(value, name, onChange, label) {
+  function mediaChooser(value, name, onChange, label, accept) {
+    const word = accept === 'video' ? 'video' : 'photo';
     const root = el('div', { class: 'pb-media' });
     const input = name ? el('input', { type: 'hidden', name, value: value || '' }) : null;
     let current = value || '';
@@ -632,11 +640,11 @@
         withMedia(() => { if (media.state === 'ok') { slot.textContent = ''; slot.appendChild(thumbFor(current)); } });
       }
       if (readOnly) return;
-      const choose = el('button', { type: 'button', class: 'pb-btn pb-btn--small', text: current ? 'Change photo' : 'Choose photo', 'aria-label': (current ? 'Change photo: ' : 'Choose photo: ') + label });
-      choose.addEventListener('click', () => openPicker((id) => { current = id; if (input) input.value = id; onChange(id); paint(); }, choose));
+      const choose = el('button', { type: 'button', class: 'pb-btn pb-btn--small', text: (current ? 'Change ' : 'Choose ') + word, 'aria-label': (current ? 'Change ' : 'Choose ') + word + ': ' + label });
+      choose.addEventListener('click', () => openPicker((id) => { current = id; if (input) input.value = id; onChange(id); paint(); }, choose, accept));
       root.appendChild(choose);
       if (current) {
-        const clear = el('button', { type: 'button', class: 'pb-btn pb-btn--small', text: 'Remove', 'aria-label': 'Remove photo: ' + label });
+        const clear = el('button', { type: 'button', class: 'pb-btn pb-btn--small', text: 'Remove', 'aria-label': 'Remove ' + word + ': ' + label });
         clear.addEventListener('click', () => { current = ''; if (input) input.value = ''; onChange(''); paint(); });
         root.appendChild(clear);
       }
@@ -731,7 +739,7 @@
     if (def.kind === 'richtext') {
       wrap.append(el('span', { class: 'pb-label', id: id + '-label', text: labelText }), richText(id + '-label', obj[key], onChange));
     } else if (def.kind === 'media') {
-      wrap.append(el('span', { class: 'pb-label', text: labelText }), mediaChooser(obj[key], null, (v) => { obj[key] = v; changed(true); }, def.label));
+      wrap.append(el('span', { class: 'pb-label', text: labelText }), mediaChooser(obj[key], null, (v) => { obj[key] = v; changed(true); }, def.label, def.accept));
     } else if (def.kind === 'media_list') {
       if (!Array.isArray(obj[key])) obj[key] = [];
       wrap.append(el('span', { class: 'pb-label', text: labelText }), mediaList(obj[key], def.max || 12, () => changed(true), def.label));
