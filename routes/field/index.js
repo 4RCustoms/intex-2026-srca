@@ -9,6 +9,8 @@ const path = require('path');
 const express = require('express');
 const db = require('../../db/knex');
 const { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg } = require('../../services/fieldEntries');
+const rateLimit = require('express-rate-limit');
+const fieldSessions = require('../../services/fieldSessions');
 
 const router = express.Router();
 const MAX_PHOTOS_PER_ENTRY = 10;
@@ -23,10 +25,18 @@ const SW_SOURCE = fs.readFileSync(path.join(root, 'views/field/sw.js'), 'utf8').
 
 // API calls answer in JSON. A signed-out phone gets 401, keeps its reports
 // and shows a "Sign in to send" link instead of being redirected.
-function requireStaff(req, res, next) {
-  if (!req.staffUser) return res.status(401).json({ error: 'Sign in to send reports.' });
-  res.set('Cache-Control', 'no-store');
-  next();
+// API calls need the field app's own sign-in (services/fieldSessions.js);
+// the admin session is not accepted here, and a field sign-in never opens
+// admin. A signed-out phone gets 401, keeps its reports and shows "Sign in".
+async function requireStaff(req, res, next) {
+  try {
+    req.staffUser = await fieldSessions.lookup(req);
+    if (!req.staffUser) return res.status(401).json({ error: 'Sign in to send reports.' });
+    res.set('Cache-Control', 'no-store');
+    next();
+  } catch (error) {
+    next(error);
+  }
 }
 
 // Express treats /field and /field/ as the same route, so check the real
@@ -40,6 +50,50 @@ router.get('/field', (req, res) => {
 router.get('/field/sw.js', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.type('application/javascript').send(SW_SOURCE);
+});
+
+// The field app's own sign-in page. Same staff accounts and the same checks
+// as /login, but it starts a field-only session (services/fieldSessions.js).
+const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
+const renderLogin = (res, status, error, email = '') => {
+  res.set('Cache-Control', 'no-store');
+  res.status(status).render('field/login', { fieldVersion: FIELD_VERSION, error, email, hours: fieldSessions.FIELD_HOURS });
+};
+
+router.get('/field/login', async (req, res, next) => {
+  try {
+    if (await fieldSessions.lookup(req)) return res.redirect('/field/');
+    renderLogin(res, 200, null);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/field/login', loginLimit, async (req, res, next) => {
+  try {
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : '';
+    const password = typeof req.body.password === 'string' ? req.body.password.slice(0, 1024) : '';
+    const code = typeof req.body.totp_code === 'string' ? req.body.totp_code.trim() : '';
+    const staffUser = await fieldSessions.authenticate(email, password, code);
+    if (!staffUser) return renderLogin(res, 401, 'Those sign-in details were not accepted.', email);
+    const { token } = await fieldSessions.create(staffUser.staff_user_id);
+    res.cookie(fieldSessions.COOKIE, token, fieldSessions.cookieOptions());
+    res.redirect(303, '/field/');
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Ends this phone's field sign-in. The page wipes its saved reports itself.
+router.post('/field/api/logout', async (req, res, next) => {
+  try {
+    await fieldSessions.revoke(req);
+    const { maxAge, ...options } = fieldSessions.cookieOptions();
+    res.clearCookie(fieldSessions.COOKIE, options);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get('/field/manifest.webmanifest', (req, res) => {
@@ -91,7 +145,7 @@ router.get('/field/api/projects', async (req, res, next) => {
 });
 
 router.get('/field/api/me', requireStaff, (req, res) => {
-  res.json({ name: req.staffUser.full_name });
+  res.json({ name: req.staffUser.full_name, expires_at: req.staffUser.field_expires_at });
 });
 
 // One report. The phone made entry_id when staff pressed Save, so sending the

@@ -70,6 +70,7 @@
 
   async function sync() {
     if (syncing || !navigator.onLine) return showStrip();
+    if (!(await finishSignOut())) return showStrip();
     syncing = true;
     await showStrip('Sending…');
     try {
@@ -94,11 +95,53 @@
   }
 
   async function checkSignIn() {
-    if (!navigator.onLine) { signedIn = null; return; }
+    if (!navigator.onLine) { signedIn = null; showSignOut(); return; }
+    await finishSignOut();
     try {
       const res = await fetch('/field/api/me', { credentials: 'same-origin' });
       signedIn = res.ok;
     } catch (e) { signedIn = null; }
+    showSignOut();
+  }
+
+  const PENDING_SIGNOUT = 'srca-field-signout-pending';
+  const signOutPending = () => { try { return localStorage.getItem(PENDING_SIGNOUT) === '1'; } catch (e) { return false; } };
+
+  // Tells the server to end this phone's field sign-in. Returns true once done.
+  async function finishSignOut() {
+    if (!signOutPending()) return true;
+    try {
+      const res = await fetch('/field/api/logout', { method: 'POST', credentials: 'same-origin' });
+      if (!res.ok) return false;
+      try { localStorage.removeItem(PENDING_SIGNOUT); } catch (e) { /* ignore */ }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function showSignOut() {
+    $('signout').hidden = signedIn !== true;
+  }
+
+  // Sign out on a shared phone: send what can be sent, warn about anything
+  // left, end the field sign-in, then delete everything saved on the phone.
+  async function signOut() {
+    if (navigator.onLine && (await S.unsentCount())) {
+      await showStrip('Sending your reports before you sign out…');
+      try { await S.syncAll(); } catch (e) { /* counted below */ }
+    }
+    const left = await S.unsentCount();
+    const warning = left
+      ? `${left} report${left === 1 ? ' has' : 's have'} not been sent and will be deleted from this phone. Sign out anyway?`
+      : 'Sign out? Your reports have all been sent, and they will be removed from this phone.';
+    if (!confirm(warning)) { await renderList(); return; }
+    // Offline, the server cannot be told yet. Remember it, and finish the
+    // sign-out before anything is sent, so the next person's reports are
+    // never sent under this person's name.
+    try { localStorage.setItem(PENDING_SIGNOUT, '1'); } catch (e) { /* private mode */ }
+    await finishSignOut();
+    await S.wipe();
+    signedIn = false;
+    location.replace('/field/');
   }
 
   async function loadProjects() {
@@ -151,6 +194,7 @@
     }
     $('empty').hidden = entries.length > 0;
     $('signin').hidden = signedIn !== false;
+    showSignOut();
     await showStrip();
   }
 
@@ -408,6 +452,7 @@
   window.addEventListener('online', async () => { await checkSignIn(); await loadProjects(); sync(); });
   window.addEventListener('offline', () => showStrip());
   $('send-now').addEventListener('click', sync);
+  $('signout').addEventListener('click', signOut);
 
   // Offer "Install app" where Android allows it, so the app gets a home
   // screen icon and opens full screen.
