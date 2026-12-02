@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const db = require('../../db/knex');
-const { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg } = require('../../services/fieldEntries');
+const { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg, reencodeJpeg } = require('../../services/fieldEntries');
 const rateLimit = require('express-rate-limit');
 const fieldSessions = require('../../services/fieldSessions');
 
@@ -100,8 +100,8 @@ router.get('/field/manifest.webmanifest', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.type('application/manifest+json').send(JSON.stringify({
     id: '/field/',
-    name: 'SRCA Field Reports',
-    short_name: 'SRCA Field',
+    name: 'SR&C Field Reports',
+    short_name: 'SR&C Field',
     description: 'Record project visits, results, stories and photos with or without signal.',
     start_url: '/field/',
     scope: '/field/',
@@ -180,7 +180,9 @@ router.put('/field/api/photos/:photoId', requireStaff, express.raw({ type: 'imag
     const { photoId } = req.params;
     const entryId = String(req.query.entry_id || '');
     if (!UUID.test(photoId) || !UUID.test(entryId)) return res.status(400).json({ errors: ['This photo has no valid ID.'] });
-    const jpeg = cleanJpeg(req.body);
+    const outline = cleanJpeg(req.body);
+    // Why: Re-encode on the server too, so only a freshly written JPEG is stored.
+    const jpeg = outline && (await reencodeJpeg(outline));
     if (!jpeg) return res.status(400).json({ errors: ['This photo could not be read. Take it again.'] });
 
     const entry = await db('field_entries').where({ entry_id: entryId.toLowerCase() }).first('entry_id', 'entry_date');

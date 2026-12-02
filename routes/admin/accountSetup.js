@@ -7,13 +7,14 @@ const QRCode = require('qrcode');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const accounts = require('../../services/staffAccounts');
+const recoveryCodes = require('../../services/recoveryCodes');
 
 const router = express.Router();
 
 // Why: Tokens cannot be guessed, but slow down anyone who tries.
 const setupLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
 
-const PAGE = { title: 'Set up your staff account | SRCA', description: 'Choose a password and add the authenticator.', noindex: true };
+const PAGE = { title: 'Set up your staff account | SR&C', description: 'Choose a password and add the authenticator.', noindex: true };
 
 async function personFor(token) {
   if (typeof token !== 'string' || token.length > 100) return null;
@@ -69,7 +70,7 @@ router.post('/account-setup/:token', setupLimit, async (req, res, next) => {
     const code = typeof req.body.totp_code === 'string' ? req.body.totp_code.trim() : '';
     let error = accounts.passwordProblem(password, confirmation, { email: person.email, fullName: person.full_name });
     const counter = error ? null : staffAuth.matchingTotpCounter(secret, code);
-    if (!error && !counter) error = 'That authenticator code did not match. Check the app shows SRCA and try the newest code.';
+    if (!error && !counter) error = 'That authenticator code did not match. Check the app shows SR&C and try the newest code.';
     if (error) return res.status(400).render('admin/account-setup', { ...PAGE, state: 'form', person, secret: groups(secret), otpauth: staffAuth.provisioningUri(person.email, secret), qr: await qrSvg(staffAuth.provisioningUri(person.email, secret)), error });
 
     const passwordHash = await staffAuth.hashPassword(password);
@@ -93,7 +94,11 @@ router.post('/account-setup/:token', setupLimit, async (req, res, next) => {
       return true;
     });
     if (!finished) return invalid(res);
-    res.render('admin/account-setup', { ...PAGE, state: 'done' });
+    // Why: New codes at every setup, shown once, so a lost phone never means a
+    // lost account. Setting up again replaces the old codes.
+    const codes = await recoveryCodes.issue(person.staff_user_id);
+    res.set('Cache-Control', 'no-store');
+    res.render('admin/account-setup', { ...PAGE, state: 'done', codes });
   } catch (err) {
     next(err);
   }

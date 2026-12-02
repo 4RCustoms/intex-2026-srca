@@ -6,6 +6,7 @@ const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const accounts = require('../../services/staffAccounts');
+const reauth = require('../../services/reauth');
 const { isHoneyAccount } = require('../../services/decoys');
 
 const router = express.Router();
@@ -133,7 +134,8 @@ async function wouldRemoveLastAdmin(trx, person) {
   return person.role === 'admin' && person.is_active && person.totp_enabled && (await accounts.activeAdminCount(trx)) <= 1;
 }
 
-router.post('/:id/role', admin, (req, res, next) => changeAccount(req, res, next, async (trx, person) => {
+// Why: Changing who can do what, or locking someone out, asks for the password again (#66).
+router.post('/:id/role', admin, reauth.requireRecentPassword, (req, res, next) => changeAccount(req, res, next, async (trx, person) => {
   const role = accounts.ROLES.includes(req.body.role) ? req.body.role : null;
   if (!role || role === person.role) return 'role';
   if (role !== 'admin' && await wouldRemoveLastAdmin(trx, person)) return 'lastAdmin';
@@ -143,7 +145,7 @@ router.post('/:id/role', admin, (req, res, next) => changeAccount(req, res, next
   return 'role';
 }));
 
-router.post('/:id/deactivate', admin, (req, res, next) => changeAccount(req, res, next, async (trx, person) => {
+router.post('/:id/deactivate', admin, reauth.requireRecentPassword, (req, res, next) => changeAccount(req, res, next, async (trx, person) => {
   if (!person.is_active) return 'deactivated';
   if (await wouldRemoveLastAdmin(trx, person)) return 'lastAdmin';
   // Why: Cancel any setup link too, so a deactivated person cannot finish setup later.

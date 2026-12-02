@@ -3,8 +3,8 @@
 <%
   const sizeText = (b) => b === null || b === undefined ? '--' : b < 1024 ? `${b} bytes` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`;
   const lengthText = (s) => { if (s === null || s === undefined) return ''; const m = Math.floor(s / 60); return `${m}:${String(Math.round(s % 60)).padStart(2, '0')}`; };
-  const kindText = (i) => i.kind === 'video' ? 'MP4 video' : i.source === 'site' ? 'Photo (sent by SRCA)' : 'Photo';
-  const consentText = { 'not-needed': 'Not needed', recorded: 'Consent recorded', withdrawn: 'Consent withdrawn', missing: 'Needs consent', supplied: 'Supplied by SRCA' };
+  const kindText = (i) => i.kind === 'video' ? 'MP4 video' : i.source === 'site' ? 'Photo (sent by SR&C)' : 'Photo';
+  const consentText = { 'not-needed': 'Not needed', recorded: 'Consent recorded', withdrawn: 'Consent withdrawn', missing: 'Needs consent', supplied: 'Supplied by SR&C' };
   const back = queryString ? `?${queryString}` : '';
   const withQs = (extra) => `/admin/media?${[queryString, extra].filter(Boolean).join('&')}`;
   const sortLink = (key) => { const p = new URLSearchParams(queryString); const same = filters.sort === key; p.set('sort', key); if (same) p.set('dir', (filters.dir || (key === 'date' || key === 'size' ? 'desc' : 'asc')) === 'asc' ? 'desc' : 'asc'); else p.delete('dir'); p.delete('info'); return `/admin/media?${p}`; };
@@ -93,7 +93,7 @@
       <td class="media-col-size"><%= sizeText(i.bytes) %></td>
       <td class="media-col-kind"><%= kindText(i) %></td>
       <td class="media-col-people"><%= i.shows_people ? 'Yes' : 'No' %></td>
-      <td class="media-col-date"><%= i.created_at ? formatDate(i.created_at) : 'Sent by SRCA' %></td>
+      <td class="media-col-date"><%= i.created_at ? formatDate(i.created_at) : 'Sent by SR&C' %></td>
       <td class="media-col-info"><a class="media-info-btn" href="<%= withQs(`info=${encodeURIComponent(i.id)}`) %>#info-<%= i.id %>" aria-label="Details for <%= i.name %>">ⓘ</a></td>
     </tr>
   <% }) %>
@@ -138,7 +138,7 @@
     <dt>Size</dt><dd><%= sizeText(i.bytes) %></dd>
     <% if (i.width) { %><dt>Dimensions</dt><dd><%= i.width %> × <%= i.height %></dd><% } %>
     <% if (i.duration) { %><dt>Length</dt><dd><%= lengthText(i.duration) %></dd><% } %>
-    <dt>Added</dt><dd><%= i.created_at ? formatDate(i.created_at) : 'Sent by SRCA for the website' %><%= i.uploaded_by ? ` by ${i.uploaded_by}` : '' %></dd>
+    <dt>Added</dt><dd><%= i.created_at ? formatDate(i.created_at) : 'Sent by SR&C for the website' %><%= i.uploaded_by ? ` by ${i.uploaded_by}` : '' %></dd>
     <dt>Description</dt><dd><%= i.alt %></dd>
     <dt>Consent</dt><dd><%= consentText[i.consentStatus] || i.consentStatus %><% if (isAdmin && i.shows_people) { %> · <a href="/admin/consent<%= i.source === 'upload' ? `#media-${i.media_id}` : '' %>"><%= i.consentStatus === 'missing' ? 'Record consent' : 'View consent record' %></a><% } %></dd>
     <dt>Used on</dt><dd><% if (!i.usage.length) { %>Not used on any page yet<% } else { %><ul><% i.usage.forEach((u) => { const href = entryLink(u); %><li><% if (href) { %><a href="<%= href %>"><%= u.title %></a><% } else { %><%= u.title %><% } %></li><% }) %></ul><% } %></dd>

@@ -52,7 +52,7 @@ Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/202
 - **Stack is what IS 403 taught:** Node, Express, EJS, Knex, PostgreSQL. No React, Next.js or Tailwind, so every team member can explain every part.
 - **No WordPress.** The classes require PostgreSQL and our own code. Staff edit pages through a draft/publish editor in admin instead. WordPress stays in the build-vs-buy comparison for the presentation.
 - **Hosting:** AWS Elastic Beanstalk, load balanced across two Availability Zones, PostgreSQL on RDS, credentials from Secrets Manager, HTTPS with HTTP redirect, VPC outside 10.10.0.0/16.
-- **Short name is "SRCA".** The team first chose "SR&C"; SRCA's own company profile and letterhead use "SRCA", so the site follows the client. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
+- **Short name on the site is "SR&C"** (Brook, 2 Dec 2026). SRCA's company profile and letterhead use "SRCA", which stays in code names, routes and the repo; visitor- and staff-facing text says SR&C. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
 - **Public chatbot:** Gemini Developer API free tier for answers from public site facts; visitor questions go to Google, are not stored by SRCA, and may be used by Google to improve its products. Giving stays person to person through the inquiry form.
 - **Running cost target:** under $200 a month.
 - **Search goal:** the site shows up on Google for "Solomon Rise and Care Association" by Friday. Bing is the fallback.
@@ -127,6 +127,16 @@ One owner per folder (owners are assigned in Trello). Do not edit another owner'
 2. Branch from `main`: `feature/short-name`.
 3. Open a pull request that names the Trello card. One teammate reviews. Anyone can merge.
 4. Never push straight to `main`.
+
+## If something looks wrong
+
+Follow [docs/INCIDENT_RESPONSE.md](docs/INCIDENT_RESPONSE.md): one page on what counts as an incident, the first 15 minutes, what not to do and who to tell.
+
+## Security checks
+
+- **npm audit** runs on every pull request (GitHub › Actions › "Security checks"). A red X means a package the live site uses has a known high or critical advisory: update it before merging. Run it yourself with `npm audit --omit=dev`.
+- **Dependabot** (`.github/dependabot.yml`) opens a pull request each week when a package or GitHub Action has a newer version. Review and test those like any other PR.
+- **Dependabot alerts** must be switched on once by the repo owner: Settings › Code security › Dependabot alerts. Secret scanning is not available for private repositories on GitHub's free plan, so never commit `.env` or keys.
 
 ## AI disclosure
 

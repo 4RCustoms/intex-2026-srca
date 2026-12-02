@@ -3,6 +3,9 @@ const express = require('express'); // Reuse the app's existing router and reque
 const db = require('../../db/knex'); // Read and write inquiry details through Knex parameters.
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
+const maskContact = require('../../services/maskContact'); // Viewers see contact emails and phones partly hidden.
+const viewAudit = require('../../services/viewAudit'); // Record who opened which record.
+const reauth = require('../../services/reauth'); // Why: Ask for the password again before the CSV export.
 const { sendOwnerNotice, deliver } = require('../../services/email');
 const replyDraft = require('../../services/replyDraft'); // Why: AI first drafts that staff edit before sending. // Why: Email a newly assigned owner.
 const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
@@ -56,14 +59,14 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
       db('staff_users').select('staff_user_id', 'full_name').orderBy('full_name'), // Why: Let staff filter records by their current or previous owner.
     ]); // Why: Finish the independent CRM list queries.
     inquiries.forEach((row) => { row.overdue = !filters.archived && isOverdue(row); }); // Flag unanswered inquiries past their reply date.
-    res.render('admin/inquiries', { title: 'Inquiries | SRCA', description: 'Staff inquiry records.', noindex: true, inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
+    res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries: maskContact.rows(req.staffUser.role, inquiries, { email: 'email' }), statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
   } catch (error) { // Preserve database diagnostics for the server log.
     next(error); // Keep internal query details out of the staff page.
   } // Finish loading the recent inquiry list.
 }); // Finish registering the CRM list route.
 
 // Why: Export the current filtered CRM records only for administrators and record each export.
-router.get('/export.csv', requireRole('admin'), async (req, res, next) => { // Why: Restrict contact data export to the highest staff role.
+router.get('/export.csv', requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => { // Why: Restrict contact data export to the highest staff role.
   try { // Why: Build the file and audit event before sending a success response.
     const filters = validatedFilters(req.query); // Why: Apply only supported filter values to exported records.
     if (req.query.overdue === '1') filters.overdueIds = await overdueIds(); // Export exactly what the filtered list shows.
@@ -106,8 +109,13 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
       query.where({ 'a.target_type': 'inquiry', 'a.target_key': String(inquiryId) }).orWhere({ 'a.target_type': 'contact', 'a.target_key': String(inquiry.contact_id) }); // Why: Include record changes and edits to its shared main contact.
       if (notes.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_note').whereIn('a.target_key', notes.map((note) => String(note.inquiry_note_id)))); // Why: Include changes to notes still attached to this inquiry.
       if (additionalContacts.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_additional_contact').whereIn('a.target_key', additionalContacts.map((contact) => String(contact.additional_contact_id)))); // Why: Include changes to additional contacts still attached here.
-    }).select('a.action', 'a.created_at', 's.full_name as staff_name').orderBy('a.created_at', 'desc').limit(100); // Why: Keep the detail timeline readable and bounded for large records.
-    res.render('admin/inquiry', { overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SRCA`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry, owners, notes, additionalContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
+    }).whereNotIn('a.action', Object.values(viewAudit.ACTIONS)).select('a.action', 'a.created_at', 's.full_name as staff_name').orderBy('a.created_at', 'desc').limit(100); // Why: Views are listed separately, for admins only.
+    await viewAudit.record(req.staffUser, 'inquiry', inquiryId);
+    const recentViews = req.staffUser.role === 'admin' ? await viewAudit.recent('inquiry', inquiryId) : []; // Why: Keep the detail timeline readable and bounded for large records.
+    // Why: Masked copies only for display; the IDs used above are unchanged.
+    const [shownInquiry] = maskContact.rows(req.staffUser.role, [inquiry], { contact_email: 'email', contact_phone: 'phone' });
+    const shownContacts = maskContact.rows(req.staffUser.role, additionalContacts, { email: 'email', phone: 'phone' });
+    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
   } // Finish loading the requested inquiry record.
@@ -155,7 +163,7 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
 
 // Reply to the person who wrote. Staff always read and send the text themselves.
 const loadForReply = (inquiryId) => db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').where('i.inquiry_id', inquiryId).whereNull('i.archived_at').select('i.inquiry_id', 'i.inquiry_type', 'i.message', 'c.full_name as contact_name', 'c.email as contact_email').first();
-const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SRCA`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SRCA', body: '', note: '', error: '', ...extra });
+const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SR&C`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SR&C', body: '', note: '', error: '', ...extra });
 router.get('/:id/reply', requireRole('editor'), async (req, res, next) => {
   try {
     const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));

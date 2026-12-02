@@ -2,6 +2,7 @@
 // one-time setup link. Kept here so the three routes cannot drift apart.
 const { createHash, randomBytes } = require('node:crypto');
 const db = require('../db/knex');
+const passwordPolicy = require('./passwordPolicy');
 
 const ROLES = ['admin', 'editor', 'viewer'];
 const ROLE_LABELS = { admin: 'Admin', editor: 'Editor', viewer: 'Viewer' };
@@ -38,7 +39,9 @@ function passwordProblem(password, confirmation, { email = '', fullName = '' } =
   if (local.length >= 4 && lower.includes(local)) return 'Do not use your email address in your password.';
   if (String(fullName).toLowerCase().split(/\s+/).some((part) => part.length >= 4 && lower.includes(part))) return 'Do not use your name in your password.';
   if (/^(.)\1+$/.test(password)) return 'Do not repeat one character.';
-  return null;
+  // Why: The setup link and My account refuse the same common and easy-to-guess
+  // passwords as tools/create-staff-user.js (services/passwordPolicy.js).
+  return passwordPolicy.check(password, { email, fullName });
 }
 
 function cleanEmail(value) {

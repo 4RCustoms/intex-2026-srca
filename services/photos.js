@@ -9,7 +9,7 @@
 // individual children are deliberately not used.
 
 const photos = {
-  'community-beach': { w: 1600, h: 1200, widths: [800, 1200, 1600], alt: 'Families and children gathered with SRCA’s founders under a large tree on a beach in the Solomon Islands' },
+  'community-beach': { w: 1600, h: 1200, widths: [800, 1200, 1600], alt: 'Families and children gathered with SR&C’s founders under a large tree on a beach in the Solomon Islands' },
   'village-water': { w: 1400, h: 1050, widths: [800, 1400], alt: 'Houses on stilts and a wooden jetty over calm water, with forest behind' },
   'school-uniforms': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'School children in green uniforms standing together outside their school' },
   classroom: { w: 960, h: 720, widths: [480, 960], alt: 'Children in green uniforms seated at long tables in an open-sided classroom' },
@@ -22,8 +22,8 @@ const photos = {
   'work-crew': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'A work crew of eleven in high-visibility shirts beside a water tank on a building site' },
   'laying-pipe': { w: 800, h: 1067, widths: [480, 800], alt: 'Workers mixing concrete and laying pipe on a hillside' },
   'business-class': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'Adults seated around tables at a small business class' },
-  'field-officers': { w: 800, h: 1067, widths: [480, 800], alt: 'Two SRCA field officers in blue uniform shirts' },
-  'office-team': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'The SRCA office team, about seventeen people, gathered in their Honiara office' },
+  'field-officers': { w: 800, h: 1067, widths: [480, 800], alt: 'Two SR&C field officers in blue uniform shirts' },
+  'office-team': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'The SR&C office team, about seventeen people, gathered in their Honiara office' },
   founders: { w: 900, h: 1200, widths: [480, 900], alt: 'Corey and Janis Lindley with children and families beside a rainwater tank' },
   'founders-portrait': { w: 800, h: 800, widths: [240, 480, 800], alt: 'Corey and Janis Lindley smiling, with the sea and islands behind them' },
   // Cut out of its photo (transparent background) by tools/photos/cutout.swift

@@ -13,12 +13,14 @@
       <p><%= org.address.street %><br><%= org.address.locality %>, <%= org.country %><br><%= org.address.postal %></p>
       <p><% org.phones.forEach((phone, i) => { %><% if (i) { %> · <% } %><a href="tel:<%= phone.replace(/\s/g, '') %>"><%= phone %></a><% }) %><br>
         <a href="mailto:<%= org.email %>"><%= org.email %></a></p>
-      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SRCA on Facebook</a></p><% } %>
+      <% if (org.facebook) { %><p><a href="<%= org.facebook %>" rel="noopener">SR&amp;C on Facebook</a></p><% } %>
     </address>
     <div class="site-footer__side">
     <%# A small share card on every page, Get involved included: that page's
         large share section was moved here at Brook's request. %>
-    <%- include('share', { url: siteUrl + '/', compact: true }) %>
+    <%# heading is passed empty on purpose: otherwise the page's own heading
+        ("Blog", "Page Not Found") leaks in and replaces the card's title. %>
+    <%- include('share', { url: siteUrl + '/', compact: true, heading: '' }) %>
     </div>
   </div>
   <%# All the links on one line across the footer on wide screens (Brook's
@@ -40,7 +42,7 @@
       <a href="/privacy">Privacy</a>
     </nav>
     <%# The full name with "and" once in visible text: people search for it that way. %>
-    <p class="site-footer__note">Solomon Rise and Care Association (SRCA) is a registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype for INTEX 2026: map projects, businesses, stories, and area results are sample data.</p>
+    <p class="site-footer__note">Solomon Rise and Care Association (SR&amp;C) is a registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype for INTEX 2026: map projects, businesses, stories, and area results are sample data.</p>
   </div>
   </div>
 </footer>

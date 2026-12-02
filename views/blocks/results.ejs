@@ -4,6 +4,7 @@
     <h2 id="<%= 'results-' + block.id %>">Results so far</h2>
     <%- include('../partials/results', {
       asOf: headline.asOf,
+      sample: headline.sample,
       figures: [
         { label: 'People served', value: headline.peopleServed },
         { label: 'People employed', value: headline.peopleEmployed },

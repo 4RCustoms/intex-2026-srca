@@ -89,7 +89,7 @@ const FILTERS = {
   kind: { image: 'Photos', video: 'Videos' },
   people: { yes: 'Shows people', no: 'No people' },
   use: { on: 'Switched on', off: 'Switched off' },
-  source: { site: 'Sent by SRCA', upload: 'Uploaded' },
+  source: { site: 'Sent by SR&C', upload: 'Uploaded' },
 };
 const SORTS = { date: 'Date added', name: 'Name', kind: 'Kind', size: 'Size' };
 
