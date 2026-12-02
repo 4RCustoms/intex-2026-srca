@@ -78,7 +78,21 @@ const publicChatLimiter = rateLimit({
   message: { error: 'Please wait a little before asking another question.' },
 });
 
-router.post('/api/public-chat', publicChatLimiter, express.json({ limit: '8kb' }), async (req, res) => {
+// Why: The limit above is per address, so a botnet using many addresses could
+// still use up SRCA's whole Gemini quota (or bill) in a day. This one counts
+// every visitor together. It is per app instance, so with two instances the
+// real daily ceiling is twice this.
+const PUBLIC_CHAT_DAILY_LIMIT = 300;
+const publicChatDailyCap = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: PUBLIC_CHAT_DAILY_LIMIT,
+  keyGenerator: () => 'all-visitors',
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { error: 'The chat assistant has answered all the questions it can today. Please explore the site or contact SRCA.' },
+});
+
+router.post('/api/public-chat', publicChatLimiter, publicChatDailyCap, express.json({ limit: '8kb' }), async (req, res) => {
   // The API key stays on the server; the homepage can still render if setup
   // is unfinished, but the endpoint never pretends an offline reply is AI.
   if (!process.env.GEMINI_API_KEY) {
