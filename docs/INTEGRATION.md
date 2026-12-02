@@ -270,6 +270,18 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
 | `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |
 
+### Adding the Gemini key
+
+One key turns on both the homepage chatbot (`POST /api/public-chat`) and "Draft with AI" on inquiry pages. Megan hands the key over in person; it is never pasted into chat, an issue, a pull request or the repository.
+
+1. Keep it free: the key's Google project must have **no billing account** linked. Do not click "Set up billing" in AI Studio.
+2. In Secrets Manager (us-east-2), open `srca/app/secrets` and add the key `GEMINI_API_KEY` with the value. Leave `GEMINI_MODEL` unset; the code defaults to `gemini-3.8-flash`.
+3. In the Elastic Beanstalk console (us-east-2): Environments, the SRCA environment, Configuration, then Edit on the section with **Runtime environment variables**. Add `GEMINI_API_KEY` (Source: Plain text, same value) and Apply. The environment updates in a few minutes.
+4. Check: on the home page, open "Ask SRCA" and ask "How did SRCA begin?". A real answer means the key works. "The chat assistant is not set up yet" means the setting is missing; "unavailable right now" means Google rejected the key or the free limit was reached.
+5. Check as staff: open an inquiry and use "Draft with AI".
+
+Each teammate tests locally with their own free key in their own `.env`. Free-tier limits are per Google project, not per key.
+
 **Every pull request that reads a new setting says so** under a "Settings" line in its description, and says whether the app refuses to start without it.
 
 Before each deploy, list every setting the code reads and every startup check, and compare with the environment:
