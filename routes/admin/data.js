@@ -11,9 +11,6 @@ const dt = require('../../services/dataTables');
 const router = express.Router();
 const PAGE_SIZE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const LEVEL = { viewer: 1, editor: 2, admin: 3 };
-const atLeast = (req, role) => LEVEL[req.staffUser.role] >= LEVEL[role];
-
 // A key from the browser, checked before it reaches a query.
 function validKey(table, key) {
   if (typeof key !== 'string') return false;
@@ -23,6 +20,15 @@ function validKey(table, key) {
 // The word shown for a linked record: its name, or "#id" where it has none.
 const labelOf = (target, row) => (target.name === 'inquiries' ? `#${row[target.pk]}` : row[dt.LABEL_COLUMNS[target.name]]);
 
+// Only the key and the label are read for a link, never the whole row. That
+// keeps staff_users' password hash out of memory, let alone out of the page.
+const labelColumns = (target) => [...new Set([target.pk, dt.LABEL_COLUMNS[target.name]])];
+
+// The tables this person may open. staff_users, for one, is for admins only.
+const LEVEL = { viewer: 1, editor: 2, admin: 3 };
+const atLeast = (req, role) => LEVEL[req.staffUser.role] >= LEVEL[role];
+const visibleTables = (req) => dt.TABLES.filter((t) => atLeast(req, t.minRole || 'viewer'));
+
 // { column name: { key: label } } for the link columns of these rows.
 async function linkLabels(table, rows) {
   const labels = {};
@@ -31,18 +37,19 @@ async function linkLabels(table, rows) {
     labels[col.name] = {};
     if (!ids.length) continue;
     const target = dt.getTable(col.table);
-    const found = await db(target.name).whereIn(target.pk, ids);
+    const found = await db(target.name).whereIn(target.pk, ids).select(labelColumns(target));
     for (const row of found) labels[col.name][row[target.pk]] = labelOf(target, row);
   }
   return labels;
 }
 
 // Every record a link column can point at, for the dropdown when editing.
+// A read-only link (such as recorded_by) is never edited, so it gets no list.
 async function linkOptions(table) {
   const options = {};
-  for (const col of table.columns.filter((x) => x.kind === 'link')) {
+  for (const col of table.columns.filter((x) => x.kind === 'link' && !x.readOnly)) {
     const target = dt.getTable(col.table);
-    const rows = await db(target.name).orderBy(target.pk).limit(500);
+    const rows = await db(target.name).select(labelColumns(target)).orderBy(target.pk).limit(500);
     options[col.name] = rows.map((r) => [r[target.pk], labelOf(target, r)]);
   }
   return options;
@@ -62,7 +69,9 @@ const log = (trx, req, table, key, action, extra) => trx('data_changes').insert(
 
 router.get('/', requireRole('viewer'), async (req, res, next) => {
   try {
-    const table = dt.getTable(req.query.table) || dt.TABLES[0];
+    const tables = visibleTables(req);
+    // A table this person may not open falls back to the first one, the same as an unknown name.
+    const table = tables.find((t) => t.name === req.query.table) || tables[0];
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     const sortCol = dt.column(table, req.query.sort);
     const sort = sortCol && sortCol.kind !== 'longtext' ? sortCol.name : table.pk || table.columns[0].name;
@@ -87,11 +96,11 @@ router.get('/', requireRole('viewer'), async (req, res, next) => {
       .orderBy(sort, dir).orderBy(table.pk || sort).limit(PAGE_SIZE).offset((current - 1) * PAGE_SIZE);
 
     const canEdit = table.editable && atLeast(req, 'editor');
-    const counts = await Promise.all(dt.TABLES.map(async (t) => [t.name, Number((await db(t.name).count({ n: '*' }).first()).n)]));
+    const counts = await Promise.all(tables.map(async (t) => [t.name, Number((await db(t.name).count({ n: '*' }).first()).n)]));
 
     res.render('admin/data', {
       title: 'Data Tables | SR&C staff', description: 'Every table in the database, in a grid.', noindex: true,
-      dt, table, rows, labels: await linkLabels(table, rows), options: canEdit ? await linkOptions(table) : {},
+      dt, tables, table, rows, labels: await linkLabels(table, rows), options: canEdit ? await linkOptions(table) : {},
       counts: Object.fromEntries(counts), q, sort, dir, page: current, pages, pageSize: PAGE_SIZE, total,
       canEdit, canCreate: table.creatable && atLeast(req, 'editor'), canDelete: table.deletable && atLeast(req, 'admin'),
       notice: req.query.added ? 'Record added.' : req.query.deleted ? 'Record deleted.' : '',

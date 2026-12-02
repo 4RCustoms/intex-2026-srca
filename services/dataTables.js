@@ -68,6 +68,9 @@ const TABLES = [
       c('story_title', 'text', { maxLength: 120 }),
       c('note', 'longtext'),
       c('review_status', 'select', { required: true, choices: ['pending', 'approved', 'rejected'], readOnly: true, default: 'pending' }),
+      // Set by the field app from the signed-in account, so it is never typed here.
+      c('recorded_by', 'link', { table: 'staff_users', readOnly: true }),
+      c('recorded_at', 'time'),
       c('created_at', 'time'),
     ],
   },
@@ -118,6 +121,42 @@ const TABLES = [
       c('support_type', 'select', { choices: ['funding', 'student_projects', 'mentoring', 'expertise', 'in_kind'] }),
     ],
   },
+  {
+    // Staff notes and extra people are written in the Inquiries area, which
+    // keeps the author, the archive and the audit trail.
+    name: 'inquiry_notes', label: 'Inquiry Notes', pk: 'inquiry_note_id', editable: false, note: 'Read only here. Staff-only notes are written in the Inquiries area.',
+    columns: [
+      c('inquiry_note_id', 'id'), c('inquiry_id', 'link', { table: 'inquiries' }), c('author_user_id', 'link', { table: 'staff_users' }),
+      c('body', 'longtext'), c('created_at', 'time'), c('archived_at', 'time'), c('archived_by_user_id', 'link', { table: 'staff_users' }),
+    ],
+  },
+  {
+    name: 'inquiry_additional_contacts', label: 'Additional Contacts', pk: 'additional_contact_id', editable: false, note: 'Read only here. Other people attached to an inquiry are added in the Inquiries area.',
+    columns: [
+      c('additional_contact_id', 'id'), c('inquiry_id', 'link', { table: 'inquiries' }), c('full_name', 'text'), c('email', 'text'), c('phone', 'text'),
+      c('organization', 'text'), c('contact_role', 'text'), c('created_at', 'time'), c('archived_at', 'time'), c('archived_by_user_id', 'link', { table: 'staff_users' }),
+    ],
+  },
+  {
+    name: 'media_consent_events', label: 'Media Consent', pk: 'media_consent_event_id', editable: false, note: 'Read only here. Each consent or withdrawal is recorded on the Story and Photo Consent page.',
+    columns: [
+      c('media_consent_event_id', 'id'), c('target_type', 'select', { choices: ['photo', 'story'] }), c('target_key', 'text'),
+      c('event_type', 'select', { choices: ['consent', 'withdrawal'] }), c('consent_given_by', 'text'), c('consent_recorded_at', 'date'),
+      c('includes_children', 'bool'), c('guardian_name', 'text'), c('guardian_consent_recorded_at', 'date'),
+      c('changed_by', 'link', { table: 'staff_users' }), c('created_at', 'time'),
+    ],
+  },
+  {
+    // Only the columns below can ever be read. The password hash, the
+    // authenticator secret and its counter are not listed, so no query here
+    // selects them. Admins only: this is the list of who can sign in.
+    name: 'staff_users', label: 'Staff Names', pk: 'staff_user_id', editable: false, minRole: 'admin',
+    note: 'Read only. Names, roles and status only; passwords and sign-in secrets are never shown. Accounts are managed by an administrator.',
+    columns: [
+      c('staff_user_id', 'id'), c('full_name', 'text'), c('email', 'text'),
+      c('role', 'select', { choices: ['admin', 'editor', 'viewer'] }), c('is_active', 'bool'), c('created_at', 'time'),
+    ],
+  },
 ];
 
 const byName = Object.fromEntries(TABLES.map((t) => [t.name, t]));
@@ -126,7 +165,7 @@ const column = (table, name) => table.columns.find((col) => col.name === name) |
 
 // The column that names a record when another table points at it, so a link
 // shows "Education" rather than "1".
-const LABEL_COLUMNS = { pillars: 'name', projects: 'name', contacts: 'full_name', inquiries: 'inquiry_id' };
+const LABEL_COLUMNS = { pillars: 'name', projects: 'name', contacts: 'full_name', inquiries: 'inquiry_id', staff_users: 'full_name' };
 
 // A value as the database should receive it, or an error message to show.
 // `raw` is whatever the browser sent. Links are checked for existence by

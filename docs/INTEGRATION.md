@@ -126,8 +126,9 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Data Tables (admin grid)
 - `GET /admin/data?table=...` shows one table at a time in a grid. Everyone signed in can read; editors edit cells and add records; admins delete.
-- **The tables shown are a fixed list in `services/dataTables.js`**, with each column's kind, limits and choices. A table that is not listed there (staff accounts, sessions, migrations) can never be shown or changed. To add a table or column to the grid, add it to that file.
-- `contacts`, `inquiries` and their linking tables are read only here. Staff change them in the Inquiries pages, which keep owners, notes and history. `field_entries.review_status` is read only here and changed in the Review Queue.
+- **The tables shown are a fixed list in `services/dataTables.js`**, with each column's kind, limits and choices. A table that is not listed there (sessions, audit and change logs, decoys, migrations) can never be shown or changed. To add a table or column to the grid, add it to that file.
+- `staff_users` is listed with only its name, email, role, active and created columns, and only admins see the tab (`minRole`). The password hash and authenticator secret are not in the list, so no query here reads them. Link labels read only the key and the label column.
+- `contacts`, `inquiries`, `inquiry_notes`, `inquiry_additional_contacts`, `media_consent_events` and the linking tables are read only here. `field_entries.recorded_by` and `recorded_at` are shown but set by the field app. Staff change them in the Inquiries pages, which keep owners, notes and history. `field_entries.review_status` is read only here and changed in the Review Queue.
 - Every value is checked on the server (`parseValue`), by kind: length, whole numbers, ranges, dates, listed choices, and that a linked record exists.
 - **Change log:** `data_changes` stores who, when, the column, and the old and new values for each edit, and the whole record as JSON for each insert and delete. A change and its log line are written in one transaction.
 - A record that other records point to cannot be deleted; the page says so.
