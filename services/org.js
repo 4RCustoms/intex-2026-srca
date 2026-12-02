@@ -41,7 +41,8 @@ module.exports = {
   founders: 'Corey and Janis Lindley',
 
   // Official profiles. These tell Google the profiles and the site are the
-  // same organization. Add the Facebook page URL here when SRCA sends it.
-  facebook: null,
+  // same organization. SRCA's own page ("Solomon RISE and CARE"), confirmed by
+  // Jordan 2026-12-02; a second page Kyle made is not used, so Google sees one.
+  facebook: 'https://www.facebook.com/people/Solomon-RISE-and-CARE/61594738306090/',
   sameAs: [],
 };
