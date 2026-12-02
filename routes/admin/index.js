@@ -5,6 +5,7 @@ const { randomBytes } = require('node:crypto'); // Generate unknown-account work
 const db = require('../../db/knex'); // Read staff accounts and admin overview counts from PostgreSQL.
 const staffAuth = require('../../services/staffAuth'); // Centralize password, TOTP and role checks.
 const decoys = require('../../services/decoys'); // Record sign-in attempts with a honey staff account.
+const canary = require('../../services/canary'); // Record sign-in attempts with the canary contact's address.
 const signInAudit = require('../../services/signInAudit'); // Log failed and new-browser sign-ins for admins.
 const sessionTimeout = require('../../services/sessionTimeout'); // Start the idle and maximum session clocks at sign-in.
 const reauth = require('../../services/reauth'); // Signing in counts as confirming the password for 10 minutes.
@@ -55,6 +56,7 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
       return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } });
     }
     if (decoys.isHoneyAccount(email)) await decoys.record(decoys.HONEY_ACCOUNT_EVENT, 'POST').catch(() => console.error('Decoy event could not be saved'));
+    await canary.recordIfCanary(email, 'login'); // Why: Trying a contact's address as a staff sign-in means the contact list was copied.
     if (email.length > 254 || password.length > 1024) return res.status(400).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Enter your staff email, password and authenticator code.', values: { email: email.slice(0, 254) } }); // Bound submitted input before database and crypto work.
     const staffUser = email ? await db('staff_users').where({ email }).first() : null; // Look up the staff identity without exposing whether it exists.
     const passwordMatches = staffUser ? await staffAuth.verifyPassword(password, staffUser.password_hash) : await staffAuth.hashPassword(randomBytes(32).toString('hex')).then(() => false); // Spend comparable password-hash work for unknown emails.

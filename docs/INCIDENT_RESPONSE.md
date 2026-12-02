@@ -7,7 +7,7 @@ One page for SRCA staff and admins. Keep calm, write things down, and change not
 | You see | What it usually means | Do |
 |---|---|---|
 | Hits on the admin **Security** page (decoy URLs, honey account, robots trap, changed honey cookie), or a **"decoy hit" email** (admins get at most one every 15 minutes) | Bots scanning the internet. It happens to every website. | Nothing, unless one address keeps coming back or the hits jump suddenly. Then go to step 2. |
-| **Mail to the canary contact's address** (shown on the Security page) | Someone has a copy of the contact list: a database dump, a backup or an export. Nobody at SR&C writes to that address. | Step 2, now. Then tell SR&C leadership (section 4). |
+| **`/login (canary contact email)` or `/contact (canary contact email)`** on the Security page | Someone has a copy of the contact list (a database dump or a backup) and tried the canary contact's address on our site. No real person uses that address. | Step 2, now. Then tell SR&C leadership (section 4). |
 | A few failed sign-ins on **Sign-in activity** | Someone mistyped. | Ask the person. |
 | Many failed sign-ins on one account, or a **lock email** | Someone may be guessing that password. | Step 2. |
 | **"Signed in from a new browser"** that the person does not recognise | Someone else may have their password. | Step 2, now. |
