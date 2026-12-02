@@ -34,7 +34,7 @@ const photos = {
   // 2 Dec 2026 as page backgrounds so no photo repeats between pages. Alt text
   // names no place: the photographers did not say where they were taken.
   'island-reef': { w: 4000, h: 3000, widths: [800, 1200, 1600], alt: 'Aerial view of a small wooded island with a white beach, ringed by coral reef and deep blue sea' },
-  'beach-canoe': { w: 4288, h: 2848, widths: [800, 1200, 1600], alt: 'Children paddling a dugout canoe across a clear turquoise lagoon beside a beach and large shade tree' },
+  'lagoon-island': { w: 5120, h: 2880, widths: [800, 1200, 1600], alt: 'A wide blue lagoon with a low wooded island and mountains behind' },
   'coast-aerial': { w: 3992, h: 2242, widths: [800, 1200, 1600], alt: 'Aerial view of green hills and forest above a sandy shore and calm turquoise water' },
   'stilt-houses': { w: 3936, h: 2624, widths: [800, 1200, 1600], alt: 'Wooden houses on stilts over a clear turquoise lagoon, joined to a white beach by a long jetty' },
   'island-town': { w: 3892, h: 2186, widths: [800, 1200, 1600], alt: 'Aerial view of a small town on a forested island, with a harbour, reef and open sea' },

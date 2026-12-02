@@ -40,7 +40,7 @@ PHOTOS = {
     'founders-portrait': ('Corey & Janis - portrait.jpeg', [240, 480, 800], 68),
     # Unsplash landscapes Brook sent on 2 Dec 2026 for the scenic page backgrounds.
     'island-reef': ('vicki-garside-ejU8BDQbBk8-unsplash.jpg', [800, 1200, 1600], 62),
-    'beach-canoe': ('r0229-oke-zopsHUaoe3U-unsplash.jpg', [800, 1200, 1600], 62),
+    'lagoon-island': ('pexels-slimmars-13-197677686-13828642.jpg', [800, 1200, 1600], 62),
     'coast-aerial': ('gilly-tanabose-o7oV-rGy53Y-unsplash.jpg', [800, 1200, 1600], 62),
     'stilt-houses': ('snapsaga-CTLGSQfOcu0-unsplash.jpg', [800, 1200, 1600], 62),
     'island-town': ('shaamil-ali-E7KnssEkyN8-unsplash.jpg', [800, 1200, 1600], 62),
