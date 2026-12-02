@@ -37,7 +37,9 @@ Each report can also carry a GPS location (works without signal, needs open sky)
 - only a hash of the token is stored.
 Any active staff account can send reports (they all go to review). Approving needs editor or admin.
 
-**Sign-out on a shared phone:** the Sign out button sends anything waiting, warns if a report still could not be sent ("1 report has not been sent and will be deleted from this phone. Sign out anyway?"), ends the sign-in on the server, and deletes every saved report, photo and the project list from the phone (IndexedDB). Offline, the phone remembers the sign-out and finishes it with the server before sending anything once there is signal, so the next person's reports are never sent under the last person's name.
+**Sign-out:** the Sign out button sends anything waiting, says if a report still could not be sent ("1 report has not been sent yet. It stays on this phone and will be sent the next time someone signs in here. Sign out?"), and ends the sign-in on the server. **Nothing saved on the phone is deleted** (Megan, 2 Dec 2026): reports, photos and the project list stay in IndexedDB. Offline, the phone remembers the sign-out and finishes it with the server before sending anything once there is signal.
+
+Known trade-off: reports don't record who made them on the phone; the server stamps `recorded_by` from whoever is signed in when they are sent. On a phone shared by two staff, one person's unsent reports could be sent under the next person's name. Megan chose this over deleting unsent reports.
 
 ## API
 

@@ -122,8 +122,10 @@
     $('signout').hidden = signedIn !== true;
   }
 
-  // Sign out on a shared phone: send what can be sent, warn about anything
-  // left, end the field sign-in, then delete everything saved on the phone.
+  // Sign out: send what can be sent, say what is left, then end the field
+  // sign-in. Saved reports and photos stay on the phone (Megan, 2 Dec 2026):
+  // nothing a staff member recorded is ever deleted by signing out. Anything
+  // unsent goes the next time someone signs in on this phone.
   async function signOut() {
     if (navigator.onLine && (await S.unsentCount())) {
       await showStrip('Sending your reports before you sign out…');
@@ -131,15 +133,14 @@
     }
     const left = await S.unsentCount();
     const warning = left
-      ? `${left} report${left === 1 ? ' has' : 's have'} not been sent and will be deleted from this phone. Sign out anyway?`
-      : 'Sign out? Your reports have all been sent, and they will be removed from this phone.';
+      ? `${left} report${left === 1 ? ' has' : 's have'} not been sent yet. ${left === 1 ? 'It stays' : 'They stay'} on this phone and will be sent the next time someone signs in here. Sign out?`
+      : 'Sign out? Your reports have all been sent.';
     if (!confirm(warning)) { await renderList(); return; }
     // Offline, the server cannot be told yet. Remember it, and finish the
     // sign-out before anything is sent, so the next person's reports are
     // never sent under this person's name.
     try { localStorage.setItem(PENDING_SIGNOUT, '1'); } catch (e) { /* private mode */ }
     await finishSignOut();
-    await S.wipe();
     signedIn = false;
     location.replace('/field/');
   }
