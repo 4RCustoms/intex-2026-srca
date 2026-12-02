@@ -185,9 +185,10 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
    path), moves them down below it. */
 @media (max-width: 699px) { .intro__photo img { height: 135%; } }
 /* The headline sits top left, over the sky, so the people below stay clear;
-   the shade is darkest there and fades out toward them. */
+   the shade is darkest there and fades out toward them. It is a neutral dark,
+   not blue, so the photo keeps its own colours (Brook, 2 Dec 2026). */
 /* Why: 0.7 at the middle keeps the sun-colored "Caring Forever" above 3:1 (WCAG 1.4.3, large text). */
-.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8, 32, 38, 0.88), rgba(8, 32, 38, 0.7) 40%, rgba(8, 32, 38, 0) 75%); }
+.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.7) 40%, rgba(0, 0, 0, 0) 75%); }
 .intro__question, .intro__ring, .intro__hint { display: none; }
 .intro__answer { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: calc(var(--header) + var(--s4)) var(--s2) var(--s8); }
 .intro__answer h1 { font-size: 2.75rem; max-width: 12ch; }
@@ -369,7 +370,16 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 /* On phones the Temotu note would cover half the map, so it shows only beside wider maps. */
 .impact .map__note { display: none; padding-right: 6px; }
 @media (min-width: 960px) { .impact .map__note { display: inline; } }
-.place-panel { background: var(--sky); border-radius: var(--radius); padding: var(--s3); align-self: start; }
+.place-panel { background: var(--white); border-radius: var(--radius); padding: var(--s3); align-self: start; }
+/* Phones: the heading, map, list and chosen place stack on a pale background. */
+.impact-full { background: var(--sky); padding: var(--s3) var(--s2) 0; }
+.impact__side { background: var(--white); border-radius: var(--radius); padding: var(--s3); }
+.impact__side h1 { font-size: 2rem; margin-bottom: var(--s1); }
+.impact__intro { color: var(--slate); margin-bottom: var(--s2); }
+.impact__side .place-pick h2 { font-size: 1.125rem; margin: 0 0 4px; }
+/* The details card shows only once a place is chosen. */
+.place-panel:not(.has-place) { display: none; }
+html:not(.js) .place-panel:has(.place-bio:target) { display: block; }
 .place-panel h2 { font-size: 1.5rem; margin: 0 0 var(--s1); }
 .place-pick ol { list-style: none; margin: 0; padding: 0; }
 .place-pick a { display: flex; gap: 12px; padding: 10px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
@@ -384,11 +394,10 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio { display: none; scroll-margin-top: calc(var(--header) + 16px); }
 .place-bio:focus { outline: none; }
 .place-bio.is-shown, html:not(.js) .place-bio:target { display: block; }
-.place-panel.has-place .place-pick, html:not(.js) .place-panel:has(.place-bio:target) .place-pick { display: none; }
 .place-bio__top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .place-bio__top .label { margin: 0; }
 .place-bio__back { flex: none; font-size: 0.9375rem; }
-.place-bio__back::before { content: "← "; }
+.place-bio__back::before { content: "× "; }
 .place-bio p { margin-bottom: var(--s1); }
 .place-bio__photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); margin-bottom: var(--s2); }
 .place-bio__note { color: var(--slate); }
@@ -398,23 +407,19 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio .facts dt { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
 .place-bio .facts dd { text-align: center; font-size: 0.9375rem; }
 @media (min-width: 960px) {
-  /* The map is capped by height, so extra width goes to the panel instead. */
-  .impact { grid-template-columns: 3fr 2fr; align-items: start; }
-  /* The panel scrolls on its own if a place's details run longer than the map. */
-  /* Map and panel share one height: what is left of the screen under the
-     header and heading, within sensible limits, so the page needs no scroll. */
-  .impact { --map-h: clamp(480px, calc(100vh - 290px), 640px); }
-  /* The key sits on the map's top-left corner instead of its own row. Google
-     keeps that corner free; its logo and controls use the others. */
-  .place-panel { height: var(--map-h); overflow: auto; display: flex; flex-direction: column; }
-  /* A chosen place fills the panel exactly: the photo gives up height first,
-     so the details fit beside the map without scrolling. */
-  .place-bio.is-shown, html:not(.js) .place-bio:target { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .place-bio > * { flex: none; }
-  .place-bio > .place-bio__photo { flex: 1 1 0; min-height: 72px; max-height: 200px; aspect-ratio: auto; }
-  /* Extra width beside the drawing is filled with its own sea colour. */
-  .impact .map > svg { height: var(--map-h); background: #E8F0ED; }
-  .impact .gmap { height: var(--map-h); }
+  /* Full screen: the map fills the space under the header, and the two cards
+     float over it, each scrolling on its own if it runs long. */
+  main > .impact-full { position: relative; height: calc(100vh - var(--header)); height: calc(100svh - var(--header)); min-height: 560px; padding: 0; }
+  .impact-full .impact { position: absolute; inset: 0; display: block; margin: 0; }
+  .impact-full .map { position: absolute; inset: 0; }
+  /* The drawing keeps its shape; the space around it is its own sea colour. */
+  .impact-full .map > svg, .impact-full .gmap { width: 100%; height: 100%; border-radius: 0; background: #E8F0ED; }
+  /* The key moves to the bottom middle, clear of both cards and of Google's
+     corner controls. */
+  .impact-full .map figcaption { top: auto; left: 50%; bottom: calc(var(--wave) + var(--s2)); transform: translateX(-50%); white-space: nowrap; }
+  .impact__side, .impact-full .place-panel { position: absolute; z-index: 2; top: var(--s3); max-height: calc(100% - var(--wave) - var(--s3) * 2); overflow: auto; box-shadow: 0 8px 28px rgba(18, 60, 70, 0.22); }
+  .impact__side { left: var(--s3); width: 320px; }
+  .impact-full .place-panel { right: var(--s3); width: 380px; }
 }
 /* The Google map, when the site has a key. A fixed height, because the map
    has no size of its own; shorter on phones so the list below stays in reach. */
@@ -578,6 +583,36 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .section--compact .lead { margin-bottom: var(--s2); }
 .section--compact h2 { margin-top: 0; }
 .section--compact .contact-list { margin: var(--s2) 0 0; }
+
+/* Contact page over a landscape photo, like the home page. The neutral shade
+   is the same strength as the scenic pages, so white and pale text keep 4.5:1
+   over the brightest part of the photo. */
+.contact-scenic { position: relative; isolation: isolate; overflow: hidden; color: var(--white); background: var(--ocean); padding-top: calc(var(--header) + var(--s3)); }
+.contact-scenic__bg { position: absolute; inset: 0; z-index: -1; }
+.contact-scenic__bg img { width: 100%; height: 100%; object-fit: cover; }
+.contact-scenic::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.66); }
+.contact-scenic .badge, .contact-scenic .lead { color: var(--white); }
+.contact-scenic .contact-list li { border-top-color: rgba(255, 255, 255, 0.3); }
+.contact-scenic .contact-list span { color: #D5E8E4; }
+.contact-scenic .contact-list a { color: var(--white); }
+.contact-scenic .form { color: var(--ocean); }
+/* Phones: no cut-out, so the form comes straight after the details. */
+.contact-scenic__kids { display: none; }
+@media (min-width: 1000px) {
+  /* The children fill the form's bottom-right corner. They overlap only its
+     lowest strip (the padding and the row with the step's button, which sits
+     on the left), so no field or label is covered, and clicks pass through. */
+  /* One screen: the section fills the window, and the wave starts a little
+     below its bottom edge so more of the children shows; the wave may still
+     cut off their feet (Brook, 2 Dec 2026). It grows if a step runs taller. */
+  main > .contact-scenic { min-height: calc(100vh + var(--s6)); min-height: calc(100svh + var(--s6)); padding-bottom: var(--wave); }
+  .contact-scenic__formwrap { position: relative; }
+  .contact-scenic__kids { display: block; position: absolute; z-index: 1; right: -24px; top: calc(100% - 96px); width: clamp(300px, 28vw, 420px); height: auto; pointer-events: none; }
+}
+/* Wide screens have room beside the form, so the children step further out. */
+@media (min-width: 1320px) {
+  .contact-scenic__kids { right: -150px; }
+}
 
 .photo-withheld { /* Why: Keep the photo layout stable until permission is documented. */
   display: grid; /* Why: Center the short unavailable label in the reserved image area. */
@@ -952,6 +987,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .hero--full { display: block; min-height: 0; text-align: center; }
 .hero--full h1 { max-width: none; margin-bottom: var(--s1); }
 .hero--full .lead { margin-inline: auto; }
+.hero--full .actions { justify-content: center; }
 .hero__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sun); margin: 0 0 var(--s1); }
 .hero__statement { font-size: 1.25rem; line-height: 1.35; font-weight: 500; max-width: 62ch; margin: 0 auto; }
 .hero__aims { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); font-size: 0.9375rem; line-height: 1.4; }
@@ -986,13 +1022,12 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .hero__aims { grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin-top: var(--s2); }
 }
 
-/* Home opening on a computer: the photo fills the right two thirds and
-   fades out on the left, so the headline can sit at mid-height without
-   covering a face, and the people sit higher in the picture. */
+/* Home opening on a computer: the photo fills the screen (no blue panel,
+   Brook, 2 Dec 2026), shifted right so the people sit clear of the headline,
+   and a neutral dark shade on the left carries the text. */
 @media (min-width: 1000px) {
-  .intro__photo { background: var(--ocean); }
-  .intro__photo img { width: 66%; margin-left: 34%; object-position: 50% 75%; -webkit-mask-image: linear-gradient(to right, transparent, #000 24%); mask-image: linear-gradient(to right, transparent, #000 24%); }
-  .intro__scrim { background: linear-gradient(to right, rgba(8, 32, 38, 0.8), rgba(8, 32, 38, 0.45) 35%, rgba(8, 32, 38, 0) 60%); }
+  .intro__photo img { object-position: 50% 75%; }
+  .intro__scrim { background: linear-gradient(to right, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.6) 35%, rgba(0, 0, 0, 0) 60%); }
   .intro__stage { align-items: center; }
   .intro__answer, .js .intro .intro__answer { padding-top: var(--header); padding-bottom: 0; }
   .js .intro .intro__answer { bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
