@@ -47,6 +47,18 @@ function isHoneyAccount(email) {
   return HONEY_ACCOUNTS.has(String(email || '').trim().toLowerCase());
 }
 
+// Honey cookie: the sign-in page sets "srca_role=viewer". Nothing reads it
+// for access; real roles live only in the server-side session. Someone who
+// edits it (to "admin", say) is trying to raise their access by hand.
+// Why: Only on /login, because the privacy page says public pages set no cookies.
+const HONEY_COOKIE = { name: 'srca_role', value: 'viewer', event: '(honey cookie changed)' };
+
+function honeyCookieChanged(cookieHeader) {
+  if (!cookieHeader) return false;
+  const match = String(cookieHeader).match(/(?:^|;\s*)srca_role=([^;]*)/);
+  return Boolean(match) && match[1] !== HONEY_COOKIE.value;
+}
+
 // Why: Scanners often add a trailing slash (/wp-admin/); count it as the same decoy.
 function decoyFor(path) {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path;
@@ -60,4 +72,4 @@ async function record(decoyPath, method) {
   await db('security_decoy_events').insert({ decoy_path: decoyPath, http_method: httpMethod });
 }
 
-module.exports = { DECOY_PATHS, ROBOTS_TRAP_PATH, decoyFor, record, HONEY_ACCOUNTS, HONEY_ACCOUNT_EVENT, isHoneyAccount, LOGIN_TRAP_EVENT };
+module.exports = { DECOY_PATHS, ROBOTS_TRAP_PATH, decoyFor, record, HONEY_ACCOUNTS, HONEY_ACCOUNT_EVENT, isHoneyAccount, LOGIN_TRAP_EVENT, HONEY_COOKIE, honeyCookieChanged };

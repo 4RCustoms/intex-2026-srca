@@ -22,6 +22,8 @@ const router = express.Router(); // Keep admin routes mountable before the publi
 router.get('/login', (req, res) => { // Let logged-in staff return to the admin page directly.
   if (req.staffUser) return res.redirect('/admin'); // Avoid showing a redundant sign-in form to authenticated staff.
   res.set('Cache-Control', 'no-store'); // Keep the login response out of shared browser and proxy caches.
+  // Why: A honey cookie that grants nothing; a changed value is recorded (services/decoys.js).
+  res.cookie(decoys.HONEY_COOKIE.name, decoys.HONEY_COOKIE.value, { sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8 * 60 * 60 * 1000 });
   res.render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: null, values: { email: '' } }); // Render only a generic, empty login form.
 }); // Finish the no-store sign-in form route.
 
