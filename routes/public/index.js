@@ -214,11 +214,12 @@ router.get('/impact-map', async (req, res) => {
   });
 });
 
-router.get('/accountability', (req, res) => {
+router.get('/accountability', async (req, res) => {
   res.render('public/accountability', {
     crumbs: [{ name: 'Accountability', path: '/accountability' }],
     title: 'Accountability | Solomon Rise & Care Association',
     description: 'How SRCA is registered and funded, how it reports and approves spending, and who governs it.',
+    pillars: await getPillars(), // the last step of the money graphic
   });
 });
 
