@@ -70,10 +70,9 @@
       <a class="dot-link" href="/about">About SRCA</a>
     </div>
   </div>
-  <%# The whole photo in a rounded frame rather than a cut-out: the cut-out's
-      smoothed, rounded head looked odd, most of all on phones where nothing
-      sits behind it (Jordan, 2026-12-01). site.js still moves it on scroll. %>
-  <%- include('../partials/img', { name: 'girl-baby', sizes: '(min-width: 900px) 300px, 70vw', cls: 'rise__people rise__photo' }) %>
+  <%# Cut out along her real hair and face outline (no smoothed oval), so she
+      stands in front of the panel with the water photo behind her. %>
+  <%- include('../partials/img', { name: 'girl-baby-cutout', sizes: '270px', cls: 'rise__people' }) %>
 </section>
 
 <%- include('../partials/film', { film }) %>
