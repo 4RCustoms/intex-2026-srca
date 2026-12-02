@@ -21,6 +21,10 @@ const DECOY_PATHS = new Set([
   '/admin.php',
   '/config.php',
   '/server-status',
+  // Why: Scanners look for backups and database dumps left in the web root.
+  '/backup.zip',
+  '/db.sql',
+  '/.env.bak',
 ]);
 
 // Robots trap: listed as "Disallow" in robots.txt and linked from nowhere.
