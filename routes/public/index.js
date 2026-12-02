@@ -226,7 +226,23 @@ router.get('/businesses/:slug', async (req, res, next) => {
   if (RETIRED_BUSINESSES.includes(req.params.slug)) return res.redirect(301, '/businesses');
   const business = (await results.businesses()).find((b) => b.slug === req.params.slug);
   if (!business) return next();
+  // More figures for the profile (Brook, 2 Dec 2026), all from records that
+  // already exist: the last six approved monthly reports, how many reports and
+  // field stories have been approved, and open student problems tied to it.
+  const approved = { project_id: business.project_id, review_status: 'approved' };
+  const [pillar, reports, reportCount, storyCount, problemCount] = await Promise.all([
+    db('pillars').where({ pillar_id: business.pillar_id }).first('name', 'slug'),
+    db('field_entries').where({ ...approved, entry_type: 'business_metrics' })
+      .orderBy('entry_date', 'desc').limit(6)
+      .select('entry_date', 'employees', 'monthly_revenue', 'monthly_costs'),
+    db('field_entries').where({ ...approved, entry_type: 'business_metrics' }).count({ n: '*' }).first(),
+    db('field_entries').where({ ...approved, entry_type: 'story' }).count({ n: '*' }).first(),
+    db('university_problems').where({ project_id: business.project_id, status: 'open' }).count({ n: '*' }).first(),
+  ]);
   res.render('public/business', {
+    pillar,
+    reports: reports.reverse(), // oldest first, so the bars read left to right
+    counts: { reports: Number(reportCount.n), stories: Number(storyCount.n), problems: Number(problemCount.n) },
     crumbs: [{ name: 'Our businesses', path: '/businesses' }, { name: business.name, path: `/businesses/${business.slug}` }],
     title: `${business.name} | Solomon Rise & Care Association`,
     description: business.description,
@@ -271,7 +287,7 @@ router.get('/university-projects', async (req, res) => {
     .join('pillars as pl', 'pl.pillar_id', 'u.pillar_id')
     .leftJoin('projects as p', 'p.project_id', 'u.project_id')
     .whereNot('u.status', 'closed')
-    .select('u.*', 'pl.name as pillar_name', 'p.name as project_name')
+    .select('u.*', 'pl.name as pillar_name', 'pl.slug as pillar_slug', 'p.name as project_name')
     .orderBy('u.posted_on', 'desc');
   res.render('public/university-projects', {
     crumbs: [{ name: 'Get involved', path: '/get-involved' }, { name: 'University projects', path: '/university-projects' }],

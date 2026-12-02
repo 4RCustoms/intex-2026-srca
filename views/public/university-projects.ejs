@@ -1,44 +1,71 @@
-<%- include('../partials/top') %>
-
-<section class="section section--sky">
-  <div class="wrap split">
-    <div>
-      <p class="label">Get involved · Universities</p>
-      <h1>University Project Board</h1>
-    </div>
-    <div>
-      <p class="lead">Real problems from SR&amp;C's field work that a student team can take on for a semester.</p>
-    </div>
+<%- include('../partials/top', { overHero: true }) %>
+<%
+  // Areas of work that have a problem on the board, for the filter buttons.
+  const areas = [...new Map(problems.map((u) => [u.pillar_slug, u.pillar_name])).entries()];
+  const open = problems.filter((u) => u.status === 'open').length;
+%>
+<%# A full scenic opening like the other Get involved pages, over the lagoon
+    photo no other page uses now (Brook asked for more colour and interaction,
+    2 Dec 2026). %>
+<section class="hero hero--full hero--scenic" data-hero aria-labelledby="uni-heading">
+  <%- include('../partials/img', { name: 'stilt-houses', sizes: '100vw', eager: true }) %>
+  <div class="hero__text">
+    <p class="label">Get involved · Universities</p>
+    <h1 id="uni-heading">University Project Board</h1>
+    <p class="lead">Real problems from SR&amp;C's field work that a student team can take on for a semester.</p>
+    <ol class="uni-steps">
+      <li><span class="uni-steps__n" aria-hidden="true">1</span><strong>Pick a problem</strong> Each one comes from SR&amp;C's field work.</li>
+      <li><span class="uni-steps__n" aria-hidden="true">2</span><strong>Apply as a team</strong> Tell SR&amp;C about your course and your skills.</li>
+      <li><span class="uni-steps__n" aria-hidden="true">3</span><strong>Work with the field</strong> Build a solution local people can keep using.</li>
+    </ol>
+    <div class="actions"><a class="button" href="#problems-heading"><%= open %> open <%= open === 1 ? 'problem' : 'problems' %></a></div>
   </div>
 </section>
 
-<section class="section" aria-labelledby="problems-heading">
+<section class="section section--sky" aria-labelledby="problems-heading">
   <div class="wrap">
-    <h2 id="problems-heading">Open Problems</h2>
+    <h2 id="problems-heading" class="center">Open Problems</h2>
     <% if (problems.length) { %>
-    <ul class="rows">
+    <%# Filter by area of work. Without JavaScript the buttons stay hidden and
+        every problem shows. %>
+    <div class="uni-filter" data-uni-filter hidden>
+      <span class="uni-filter__label" id="uni-filter-label">Show:</span>
+      <div role="group" aria-labelledby="uni-filter-label">
+        <button type="button" class="chip" aria-pressed="true" data-area="">All</button>
+        <% areas.forEach(([slug, name]) => { %>
+        <button type="button" class="chip chip--<%= slug %>" aria-pressed="false" data-area="<%= slug %>"><%= titleCase(name) %></button>
+        <% }) %>
+      </div>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite" data-uni-count></p>
+    <ul class="uni-cards">
       <% problems.forEach((u) => { %>
-      <li>
-        <div>
-          <h3><%= titleCase(u.title) %></h3>
-          <p><%= u.description %></p>
-          <p class="rows__meta">Skills: <%= u.skills %></p>
-        </div>
-        <div>
-          <p class="rows__meta"><%= titleCase(u.pillar_name) %><% if (u.project_name) { %> · <%= titleCase(u.project_name) %><% } %> · posted <%= formatDate(u.posted_on) %></p>
+      <li class="uni-card uni-card--<%= u.pillar_slug %>" data-area="<%= u.pillar_slug %>">
+        <p class="uni-card__area"><%= titleCase(u.pillar_name) %><% if (u.project_name) { %> · <%= titleCase(u.project_name) %><% } %></p>
+        <h3><%= titleCase(u.title) %></h3>
+        <p><%= u.description %></p>
+        <ul class="uni-card__skills" aria-label="Skills">
+          <% u.skills.split(',').forEach((skill) => { %><li><%= skill.trim() %></li><% }) %>
+        </ul>
+        <div class="uni-card__foot">
+          <span class="uni-card__date">Posted <%= formatDate(u.posted_on) %></span>
           <% if (u.status === 'open') { %>
-          <p><a href="/contact?type=university&amp;problem=<%= u.slug %>">Apply for this problem</a></p>
+          <a class="button button--small" href="/contact?type=university&amp;problem=<%= u.slug %>">Apply<span class="sr-only"> for <%= u.title %></span></a>
           <% } else { %>
-          <p class="rows__meta"><strong>Team selected</strong></p>
+          <strong>Team selected</strong>
           <% } %>
         </div>
       </li>
       <% }) %>
     </ul>
     <% } else { %>
-    <p>There are no open problems right now. New ones are posted each semester.</p>
+    <p class="center">There are no open problems right now. New ones are posted each semester.</p>
     <% } %>
-    <p class="figures__note">Have a different idea? <a href="/contact?type=university">Propose your own student project</a>.</p>
+    <div class="uni-own">
+      <h3>Have a different idea?</h3>
+      <p>Propose your own student project and SR&amp;C will tell you if it fits the work.</p>
+      <a class="button" href="/contact?type=university">Propose a project</a>
+    </div>
   </div>
 </section>
 

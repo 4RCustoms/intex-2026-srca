@@ -3,23 +3,12 @@
   page) and optionally `heading`. Pass `compact: true` for the small card in
   the footer.
 
-  What each button can really do from a website:
-  - X and Facebook have share links that open a ready-made post. They work
-    without JavaScript.
-  - Instagram and TikTok have no way for a website to open a draft. On a phone
-    the button opens the phone's share sheet with SRCA's story image, so the
-    supporter picks Instagram (then Story) or TikTok in one tap, with the
-    caption copied first. The buttons show only where the phone's share sheet
-    can take an image: on a computer they used to open the bare image file,
-    which looked broken.
-  - The story image only downloads when someone presses a button, so the panel
-    adds nothing to page weight.
+  One Share button that copies the link (Brook, 2 Dec 2026: one simple button
+  rather than a button for each social network). The link to the page is the
+  button's href, so without JavaScript it still leads somewhere useful; with
+  JavaScript a press copies the link and says so (public/js/site.js).
 %>
-<%
-  const shareUrl = locals.url || canonical;
-  const caption = `Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water, and school. See the work: ${shareUrl}`;
-  const xText = 'Solomon Rise & Care Association works with communities in the Solomon Islands on jobs, clean water, and school.';
-%>
+<% const shareUrl = locals.url || canonical; %>
 <% if (locals.compact) { %>
 <div class="share-card" aria-labelledby="share-heading">
   <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
@@ -28,12 +17,11 @@
   <div class="wrap center">
     <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
 <% } %>
-    <div class="share__buttons" data-caption="<%= caption %>" data-story="/img/share/story.jpg">
-      <button class="button<%= locals.compact ? ' button--small' : '' %>" type="button" data-share="instagram" hidden>Instagram</button>
-      <button class="button<%= locals.compact ? ' button--small' : '' %>" type="button" data-share="tiktok" hidden>TikTok</button>
-      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://x.com/intent/post?text=<%= encodeURIComponent(xText) %>&amp;url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">X</a>
-      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">Facebook</a>
-      <button class="button button--plain<%= locals.compact ? ' button--small' : '' %>" type="button" data-share="copy" hidden>Copy link</button>
+    <div class="share__buttons">
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="<%= shareUrl %>" data-share-copy>
+        <svg class="icon share__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M8 11H5.5v10h13V11H16"/></svg>
+        Share
+      </a>
     </div>
     <p class="share__status" role="status" aria-live="polite"></p>
 <% if (locals.compact) { %>

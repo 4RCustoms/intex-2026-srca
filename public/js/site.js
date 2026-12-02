@@ -338,41 +338,39 @@ if (steps.length > 1) {
 }
 
 // "Share our message" panels (views/partials/share.ejs): the footer card, and
-// a page builder share block when a page has one.
-document.querySelectorAll('.share__buttons').forEach((shareBox) => {
-  const status = shareBox.parentElement.querySelector('.share__status');
-  const caption = shareBox.dataset.caption;
-  const say = (text) => { status.textContent = text; };
-  const copy = async (text) => {
-    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
-  };
-
-  // Copy link needs the clipboard, so it only appears when JavaScript runs.
-  const copyButton = shareBox.querySelector('[data-share="copy"]');
-  copyButton.hidden = false;
-  copyButton.addEventListener('click', async () => {
-    const url = caption.slice(caption.lastIndexOf('http'));
-    say((await copy(url)) ? 'Link copied.' : 'Copy this link: ' + url);
+// a page builder share block when a page has one. The Share button copies the
+// site link and says so in the status line, which screen readers announce.
+document.querySelectorAll('[data-share-copy]').forEach((button) => {
+  const status = button.closest('.share__buttons').parentElement.querySelector('.share__status');
+  button.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const url = button.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = 'Link copied.';
+    } catch {
+      status.textContent = 'Copy this link: ' + url;
+    }
   });
+});
 
-  // Instagram and TikTok: hand the story image to the phone's share sheet.
-  // Shown only where the share sheet accepts an image file (phones).
-  const canShareImage = navigator.canShare && navigator.canShare({ files: [new File([''], 'srca-story.jpg', { type: 'image/jpeg' })] });
-  if (!canShareImage) return;
-  shareBox.querySelectorAll('[data-share="instagram"], [data-share="tiktok"]').forEach((button) => {
-    button.hidden = false;
-    button.addEventListener('click', async () => {
-      const app = button.dataset.share === 'instagram' ? 'Instagram' : 'TikTok';
-      const copied = await copy(caption);
-      try {
-        const blob = await (await fetch(shareBox.dataset.story)).blob();
-        await navigator.share({ files: [new File([blob], 'srca-story.jpg', { type: 'image/jpeg' })], text: caption });
-        say(`Choose ${app}${app === 'Instagram' ? ', then Story' : ''}.` + (copied ? ' The caption is copied: paste it on your post.' : ''));
-      } catch (error) {
-        if (error.name !== 'AbortError') say('Sharing did not work. Try X or Facebook, or copy the link.');
-      }
+// ---------- University project board: filter by area of work ----------
+// Without this script the buttons stay hidden and every problem shows.
+document.querySelectorAll('[data-uni-filter]').forEach((filter) => {
+  const chips = [...filter.querySelectorAll('[data-area]')];
+  const cards = [...document.querySelectorAll('.uni-card[data-area]')];
+  const count = document.querySelector('[data-uni-count]');
+  filter.hidden = false;
+  chips.forEach((chip) => chip.addEventListener('click', () => {
+    const area = chip.dataset.area;
+    chips.forEach((c) => c.setAttribute('aria-pressed', c === chip));
+    let shown = 0;
+    cards.forEach((card) => {
+      card.hidden = !!area && card.dataset.area !== area;
+      if (!card.hidden) shown += 1;
     });
-  });
+    count.textContent = `Showing ${shown} ${shown === 1 ? 'problem' : 'problems'}.`;
+  }));
 });
 
 // ---------- CMS video blocks ----------
