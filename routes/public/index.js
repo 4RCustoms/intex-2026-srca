@@ -60,6 +60,7 @@ router.get('/', async (req, res) => {
   const pillars = await getPillars();
   res.render('public/home', {
     film: require('../../services/film'), // story film hosted in S3
+    pageJs: 'more', // folds long parts away on phones (public/js/more.js)
     title: 'Solomon Rise & Care Association | Solomon Islands nonprofit',
     description:
       'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',

@@ -852,3 +852,23 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 @media (max-width: 480px) { .film-band__button { font-size: 1rem; padding: 10px 18px 10px 12px; } .film-band__icon { width: 34px; height: 34px; } .film-band__icon::after { left: 13px; top: 9px; border-width: 8px 0 8px 12px; } }
 .business__shot { margin-top: var(--s3); }
 .acct__photo { margin: var(--s4) auto 0; max-width: 1080px; }
+
+/* ---------- Phones: shorter home page ----------
+   Long parts fold away behind one tap (public/js/more.js), the opening
+   animation needs less scrolling, and the work cards become short rows. */
+.more-toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: var(--s2); padding: 8px 18px;
+  font: 600 1rem/1.2 var(--font); color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 999px; cursor: pointer;
+}
+.more-toggle::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 200ms var(--ease); }
+.more-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
+.rise__panel .more-toggle { color: var(--white); margin: 0 0 var(--s2); }
+@media (max-width: 699px) {
+  @media (prefers-reduced-motion: no-preference) { .js .intro { height: 210vh; } }
+  .tiles--compact { gap: var(--s2); }
+  .tiles--compact .tile > a { display: grid; grid-template-columns: 104px 1fr; grid-template-rows: auto auto 1fr; column-gap: var(--s2); align-items: start; }
+  .tiles--compact .tile .shot { grid-row: 1 / 4; aspect-ratio: 1; margin: 0; }
+  .tiles--compact .tile h3 { font-size: 1.1875rem; margin: 2px 0 4px; }
+  .tiles--compact .tile p { font-size: 0.9375rem; margin: 0 0 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tiles--compact .tile .arrow { font-size: 0.9375rem; }
+}
