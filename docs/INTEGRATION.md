@@ -159,7 +159,9 @@ The staff account and session tables enable PostgreSQL row level security withou
 - `services/decoys.js` lists fixed addresses the site never uses but scanners try (`/wp-login.php`, `/.env`, `/phpmyadmin` and others). `routes/public/decoys.js`, mounted in `app.js` before every other router, saves a hit to `security_decoy_events`, then lets the request fall through to the normal "Page not found".
 - After 30 hits from one address in 15 minutes, further hits are not saved, so a scanner cannot flood the table. The limit is per app instance.
 - Admins see the last 7 days and the latest 50 hits at `GET /admin/security`.
-- Do not link to, list or add the decoy paths to `robots.txt` or the sitemap: that would advertise them. Never add a real route at one of these paths.
+- Do not link to the decoy paths or add them to the sitemap. The one exception is `ROBOTS_TRAP_PATH` (`/staff-archive`), listed as `Disallow` in `robots.txt` on purpose: search engines obey it and never visit, so a hit means a bot mined robots.txt. Never add a real route at any decoy path.
+- Honey staff accounts (`admin@` and `administrator@solomonrise.org`): a sign-in attempt with one is refused with the usual message and recorded as `/login (honey staff account)`. `tools/create-staff-user.js` refuses to create them.
+- `/login` has a hidden `website` field, like the contact form. If it is filled, sign-in is refused and recorded as `/login (hidden field filled)`.
 - No alert is sent yet; once the email service is chosen, a hit can notify an admin.
 - Run `npm run migrate` after this merges (adds `security_decoy_events`, with row level security on).
 
