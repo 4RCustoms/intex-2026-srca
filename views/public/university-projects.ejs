@@ -32,14 +32,14 @@
       <div role="group" aria-labelledby="uni-filter-label">
         <button type="button" class="chip" aria-pressed="true" data-area="">All</button>
         <% areas.forEach(([slug, name]) => { %>
-        <button type="button" class="chip chip--<%= slug %>" aria-pressed="false" data-area="<%= slug %>"><%= titleCase(name) %></button>
+        <button type="button" class="chip" aria-pressed="false" data-area="<%= slug %>"><%= titleCase(name) %></button>
         <% }) %>
       </div>
     </div>
     <p class="sr-only" role="status" aria-live="polite" data-uni-count></p>
     <ul class="uni-cards">
       <% problems.forEach((u) => { %>
-      <li class="uni-card uni-card--<%= u.pillar_slug %>" data-area="<%= u.pillar_slug %>">
+      <li class="uni-card" data-area="<%= u.pillar_slug %>">
         <p class="uni-card__area"><%= titleCase(u.pillar_name) %><% if (u.project_name) { %> · <%= titleCase(u.project_name) %><% } %></p>
         <h3><%= titleCase(u.title) %></h3>
         <p><%= u.description %></p>

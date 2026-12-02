@@ -6,7 +6,7 @@
 :root {
   --ocean: #123C46;   /* logo color: text, dark bands, footer */
   --teal: #177A70;    /* links, menu tab, tiles */
-  --sun: #EBAA3A;     /* buttons, highlights, big numbers on dark */
+  --sun: #EBAA3A;     /* buttons only, plus the focus ring and chosen map marker */
   --lagoon: #2FB5A6;  /* decoration only */
   --sky: #E4F2EF;
   --sand: #FBF3E3;
@@ -63,7 +63,6 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
   display: inline-block; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--teal); margin: 0 0 var(--s2);
 }
-.badge::before, .label::before { content: ""; display: inline-block; width: 28px; height: 2px; background: var(--sun); vertical-align: middle; margin-right: 10px; }
 .badge a, .label a { color: inherit; }
 .tag {
   display: inline-block; font-size: 0.6875rem; font-weight: 600; line-height: 1; letter-spacing: 0.05em; text-transform: uppercase;
@@ -284,7 +283,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .figures { display: grid; gap: var(--s4); margin: var(--s4) 0 var(--s3); }
 .figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; } /* numbers line up across the top even when labels wrap to different lengths */
 .figures dt { font-weight: 500; }
-.figures dd { margin: 0; font-size: 3.5rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--sun); font-variant-numeric: tabular-nums; }
+.figures dd { margin: 0; font-size: 3.5rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--white); font-variant-numeric: tabular-nums; }
 .figures__note { font-size: 0.9375rem; margin: 0 auto; }
 .figures__note .tag { background: transparent; color: var(--white); }
 .section--sky .figures dd { color: var(--teal); }
@@ -299,8 +298,9 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 
 /* ---------- Cards and lists ---------- */
 .cards { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s2); }
-.card { background: var(--white); border-radius: var(--radius); padding: var(--s3); box-shadow: 0 1px 0 var(--rule), 0 8px 24px rgba(18, 60, 70, 0.06); display: flex; flex-direction: column; gap: var(--s1); border-top: 4px solid var(--teal); }
-.card:nth-child(even) { border-top-color: var(--sun); }
+/* One card style across the site, like the Contact form: white, rounded,
+   a hairline edge and no coloured stripe (Brook, 2 Dec 2026). */
+.card { background: var(--white); border-radius: var(--radius); padding: var(--s3); border: 1px solid rgba(18, 60, 70, 0.1); display: flex; flex-direction: column; gap: var(--s1); }
 .card h2, .card h3 { font-size: 1.375rem; margin: 0; }
 .card h2 a, .card h3 a { color: var(--ocean); }
 .card p { margin: 0; color: var(--slate); }
@@ -332,7 +332,7 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .rows__meta strong { color: var(--teal); }
 .timeline__date { display: block; font-weight: 600; color: var(--teal); }
 .values { display: grid; gap: var(--s3); }
-.values li { border-top: 2px solid var(--sun); padding-top: var(--s2); }
+.values li { border-top: 1px solid var(--rule); padding-top: var(--s2); }
 .values h3 { font-size: 1.25rem; margin-bottom: 4px; }
 .values p { margin: 0; color: var(--slate); }
 .plain-list { margin: 0 0 var(--s2); padding-left: 1.2em; max-width: 62ch; }
@@ -747,11 +747,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .pcard__face {
   grid-area: 1 / 1; display: grid; justify-items: center; align-content: center; gap: var(--s1);
   padding: var(--s3) var(--s2); border-radius: var(--radius); background: var(--white);
-  box-shadow: 0 6px 18px rgba(18, 60, 70, 0.1); backface-visibility: hidden;
+  border: 1px solid rgba(18, 60, 70, 0.1); backface-visibility: hidden;
 }
 .pcard__back { background: var(--ocean); color: var(--white); transform: rotateY(180deg); }
 .pcard__name { font-weight: 600; font-size: 1.0625rem; line-height: 1.3; max-width: 20ch; }
-.pcard__back .pcard__name { color: var(--sun); }
 .pcard__does { font-size: 0.9375rem; line-height: 1.45; }
 .pcard__cue { margin-top: 4px; font-size: 0.875rem; font-weight: 600; color: var(--teal); }
 .pcard__cue::after { content: " \21BB"; }
@@ -801,10 +800,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .history__when { font-weight: 600; color: var(--teal); font-size: 0.9375rem; }
 .history__what { font-size: 0.9375rem; line-height: 1.3; }
 .history__point[aria-selected="true"] { color: var(--ocean); }
-.history__point[aria-selected="true"] .history__dot { background: var(--sun); border-color: var(--sun); transform: scale(1.25); }
+.history__point[aria-selected="true"] .history__dot { background: var(--teal); transform: scale(1.25); }
 .history__point[aria-selected="true"] .history__what { font-weight: 600; }
 .history__panels { margin-top: var(--s3); }
-.history__panel { background: var(--sky); border-radius: var(--radius); padding: var(--s3); margin-bottom: var(--s2); max-width: 760px; margin-inline: auto; border-top: 4px solid var(--sun); }
+.history__panel { background: var(--sky); border-radius: var(--radius); padding: var(--s3); margin-bottom: var(--s2); max-width: 760px; margin-inline: auto; }
 .history__panel h3 { font-size: 1.5rem; margin: 0 0 var(--s1); }
 .history__panel p { margin: 0 0 var(--s1); }
 .history__panel p:last-child { margin-bottom: 0; }
@@ -815,20 +814,20 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 /* Our Mission's coloured bands: core values and legal status on the dark ocean. */
 .values-band .values-row p { color: #D5E8E4; }
-.values-band .values-row__icon { background: rgba(255, 255, 255, 0.12); color: var(--sun); }
+.values-band .values-row__icon { background: rgba(255, 255, 255, 0.12); color: var(--white); }
 /* Legal status: four facts as plain text, no boxes. */
 .legal-list { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); text-align: center; }
-.legal-list h3 { font-size: 1.125rem; margin: 0 0 4px; color: var(--sun); }
+.legal-list h3 { font-size: 1.125rem; margin: 0 0 4px; }
 .legal-list p { margin: 0; color: #D5E8E4; font-size: 0.9375rem; }
 @media (min-width: 600px) { .legal-list { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .legal-list { grid-template-columns: repeat(4, 1fr); } }
 
 /* Founders and Leadership: the portrait in a sun-ringed circle beside the story. */
 .leaders { display: grid; gap: var(--s4); align-items: center; }
-.leaders__shot { margin: 0 auto; width: min(320px, 80%); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 6px solid var(--white); box-shadow: 0 0 0 3px var(--sun); }
+.leaders__shot { margin: 0 auto; width: min(320px, 80%); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 6px solid var(--white); }
 /* The faces are in the upper part of the portrait. */
 .leaders__shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-.leaders__board { margin: var(--s3) 0 0; padding: var(--s2) var(--s3); background: var(--white); border-radius: var(--radius); border-left: 4px solid var(--teal); }
+.leaders__board { margin: var(--s3) 0 0; padding: var(--s2) var(--s3); background: var(--sky); border-radius: var(--radius); border-left: 4px solid var(--teal); }
 .leaders__board strong { display: block; color: var(--teal); }
 @media (min-width: 800px) { .leaders { grid-template-columns: 340px 1fr; gap: var(--s8); } .leaders__shot { width: 100%; } }
 
@@ -917,7 +916,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
    tiles. Pale text on the ocean is above 7:1, sun about 6.5:1. */
 main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + var(--s6)); padding-bottom: calc(var(--s6) + var(--wave)); }
 .business-dark__back { margin: 0 0 var(--s2); }
-.business-dark .business__label { color: var(--sun); }
+.business-dark .business__label { color: #D5E8E4; }
 .business-dark .figures__note { color: #D5E8E4; }
 .business-dark h2:not(.business__label) { font-size: 1.375rem; margin: var(--s4) 0 var(--s2); }
 .business-dark .split > div:last-child > h2:first-child { margin-top: 0; }
@@ -926,20 +925,20 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .bstats { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); }
 .bstats div { background: rgba(255, 255, 255, 0.08); border-radius: var(--radius); padding: 14px var(--s2); display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; }
 .bstats dt { color: #D5E8E4; font-size: 0.875rem; }
-.bstats dd { margin: 0; color: var(--sun); font-size: 1.75rem; font-weight: 600; line-height: 1.15; }
+.bstats dd { margin: 0; color: var(--white); font-size: 1.75rem; font-weight: 600; line-height: 1.15; }
 /* A status in words, not a number, is smaller and white. */
 .bstats .bstats--text dd { color: var(--white); font-size: 1.0625rem; font-weight: 500; }
 @media (min-width: 1100px) { .bstats { grid-template-columns: repeat(4, 1fr); } }
 .bprogress__figure { margin: 0 0 var(--s1); color: #D5E8E4; }
 .bprogress__figure strong { color: var(--white); font-size: 1.25rem; }
 .business-dark .meter { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); margin-bottom: var(--s1); }
-.business-dark .meter span { background: var(--sun); }
+.business-dark .meter span { background: var(--white); }
 .bchart { width: 100%; border-collapse: collapse; }
 .bchart tbody { display: flex; align-items: flex-end; gap: var(--s1); height: 170px; }
 .bchart tr { flex: 1; display: flex; flex-direction: column-reverse; height: 100%; }
 .bchart th { font-weight: 500; font-size: 0.8125rem; color: #D5E8E4; padding-top: 6px; }
 .bchart td { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-.bchart__bar { display: block; width: 100%; min-height: 4px; border-radius: 6px 6px 0 0; background: var(--lagoon); }
+.bchart__bar { display: block; width: 100%; min-height: 4px; border-radius: 6px 6px 0 0; background: #D5E8E4; }
 .bchart__value { order: -1; font-size: 0.8125rem; color: var(--white); }
 .acct__photo { margin: var(--s3) 0 0; }
 
@@ -1030,17 +1029,15 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .hero--page h1 { max-width: none; margin-bottom: var(--s1); }
 .hero--page .lead { margin-inline: auto; max-width: 60ch; }
 .hero--page .hero__text { padding: calc(var(--header) + var(--s6)) var(--s2) var(--s6); }
-.hero__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sun); margin: 0 0 var(--s1); }
+.hero__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 var(--s1); }
 .hero__statement { font-size: 1.25rem; line-height: 1.35; font-weight: 500; max-width: 62ch; margin: 0 auto; }
 .hero__aims { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); font-size: 0.9375rem; line-height: 1.4; }
-.hero__aims strong { display: block; color: var(--sun); }
+.hero__aims strong { display: block; }
 /* Scenic pages (Our Work, Our Mission, Get Involved, Our Businesses,
    Accountability): a landscape photo under an even shade, with the
    page's cards in white on top. The shade keeps white text at 4.5:1 even over
    the brightest sky in the photo. */
 .hero--scenic::after { background: rgba(8, 32, 38, 0.66); }
-/* Gold small text is under 4.5:1 on the shade over a bright sky, so it turns white here. */
-.hero--scenic .hero__label, .hero--scenic .hero__aims strong { color: var(--white); }
 .hero--scenic .hero__text { padding: calc(var(--header) + var(--s3)) var(--s2) var(--s6); }
 .hero--scenic .tiles, .hero--scenic .cards { margin-top: var(--s3); gap: var(--s2); text-align: left; }
 .hero--scenic .tile { background: var(--white); color: var(--ocean); border-radius: var(--radius); overflow: hidden; }
@@ -1106,11 +1103,11 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 }
 
 /* University project board (Brook, 2 Dec 2026): three steps over the scenic
-   photo, then colourful problem cards that filter by area of work. */
+   photo, then problem cards that filter by area of work. */
 .uni-steps { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s2); text-align: left; }
 .uni-steps li { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s2); align-items: start; background: rgba(255, 255, 255, 0.12); border-radius: var(--radius); padding: var(--s2) var(--s3); }
 .uni-steps strong { display: block; font-size: 1.125rem; }
-.uni-steps__n { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--sun); color: var(--ocean); font-weight: 700; font-size: 1.25rem; }
+.uni-steps__n { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--white); font-weight: 600; font-size: 1.125rem; }
 @media (min-width: 800px) { .uni-steps { grid-template-columns: repeat(3, 1fr); } }
 .hero--full .uni-steps + .actions { justify-content: center; }
 
@@ -1123,15 +1120,11 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .chip[aria-pressed="true"] { background: var(--ocean); color: var(--white); }
 .chip:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 
-/* Each area of work has its own colour along the card's top. */
 .uni-cards { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.uni-card { --area: var(--teal); display: flex; flex-direction: column; background: var(--white); border-radius: var(--radius); border-top: 8px solid var(--area); padding: var(--s3); box-shadow: 0 6px 18px rgba(18, 60, 70, 0.08); }
-.uni-card--education { --area: var(--sun); }
-.uni-card--basic-needs { --area: var(--lagoon); }
-.uni-card--job-creation { --area: var(--teal); }
+.uni-card { display: flex; flex-direction: column; background: var(--white); border-radius: var(--radius); border: 1px solid rgba(18, 60, 70, 0.1); padding: var(--s3); }
 @media (prefers-reduced-motion: no-preference) {
-  .uni-card { transition: transform 0.25s var(--ease), box-shadow 0.25s; }
-  .uni-card:hover { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(18, 60, 70, 0.16); }
+  .uni-card { transition: transform 0.25s var(--ease); }
+  .uni-card:hover { transform: translateY(-3px); }
 }
 .uni-card[hidden] { display: none; }
 .uni-card h3 { font-size: 1.25rem; margin: 4px 0 var(--s1); }
