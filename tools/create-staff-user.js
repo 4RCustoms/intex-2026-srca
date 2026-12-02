@@ -5,6 +5,7 @@ require('dotenv').config(); // Read local secrets from .env without ever committ
 const readline = require('node:readline/promises'); // Prompt for non-secret account details in the terminal.
 const { stdin, stdout } = require('node:process'); // Keep terminal access explicit for password masking.
 const db = require('../db/knex'); // Reuse the app's configured PostgreSQL connection.
+const passwordPolicy = require('../services/passwordPolicy'); // Refuse common and easy-to-guess passwords.
 const { isHoneyAccount } = require('../services/decoys'); // Keep the honey sign-in names unusable for real staff.
 const { encryptTotpSecret, generateTotpSecret, hashPassword, provisioningUri } = require('../services/staffAuth'); // Reuse the login's password and MFA formats.
 
@@ -63,7 +64,9 @@ async function main() { // Keep setup as a one-time command outside the public H
   if (!['admin', 'editor', 'viewer'].includes(role)) throw new Error('Role must be admin, editor, or viewer.'); // Prevent unsupported role values.
   const password = await askHidden('Password (12+ characters): '); // Keep the password out of command history and terminal output.
   const confirmation = await askHidden('Re-enter password: '); // Catch typing mistakes before the account is stored.
-  if (password.length < 12 || password !== confirmation) throw new Error('Passwords must match and contain at least 12 characters.'); // Enforce the minimum length at account creation.
+  if (password !== confirmation) throw new Error('The two passwords do not match.'); // Catch typing mistakes before the account is stored.
+  const weakness = passwordPolicy.check(password, { email, fullName }); // Why: Refuse common and easy-to-guess passwords, checked on this computer only.
+  if (weakness) throw new Error(`Password not accepted: ${weakness}`);
   const existing = await db('staff_users').where({ email }).first(); // Check for an existing account before generating a new factor.
   if (existing) throw new Error('A staff account with that email already exists.'); // Avoid unexpectedly replacing another staff member's access.
   const secret = generateTotpSecret(); // Generate a unique authenticator secret for this account.
