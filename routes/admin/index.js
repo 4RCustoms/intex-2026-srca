@@ -67,6 +67,7 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
     sessionTimeout.start(req.session);
+    req.session.browser = signInAudit.browserLabel(req.get('user-agent')); // Why: Lets admins tell one person's sessions apart.
     await lockout.recordSuccess(staffUser); // Why: A successful sign-in clears the failure count.
     await signInAudit.checkDevice(req, res, staffUser); // Why: Log a sign-in from a browser this account has not used before.
     await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve())); // Persist the authenticated session before redirecting.
@@ -89,6 +90,7 @@ router.post('/logout', staffAuth.requireRole('viewer'), (req, res, next) => { //
 router.use(require('./workspaces'));
 router.use('/admin/data', require('./data'));
 router.use('/admin/contacts', require('./contacts')); // People who have written to SRCA, one row each.
+router.use('/admin/sessions', require('./sessions')); // Why: Admins see who is signed in and can sign a person out everywhere.
 router.use('/admin/sign-ins', require('./signins')); // Why: Admins review failed and new-browser sign-ins.
 
 // The overview. The counts were loaded for the sidebar, so they are not

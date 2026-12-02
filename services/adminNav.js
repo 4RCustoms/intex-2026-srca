@@ -52,6 +52,8 @@ const NAV = [
   },
   // Why: Failed and new-browser sign-ins show who may be under attack, so only admins see them.
   { group: 'Admin', label: 'Sign-in activity', path: '/admin/sign-ins', role: 'admin', built: true },
+  // Why: Ending another person's sessions is an admin power.
+  { group: 'Admin', label: 'Active sessions', path: '/admin/sessions', role: 'admin', built: true },
   {
     group: 'Admin', label: 'Staff Accounts', path: '/admin/users', role: 'admin', built: false,
     plan: {
