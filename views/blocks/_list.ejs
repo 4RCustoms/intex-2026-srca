@@ -1,0 +1,29 @@
+<%# Draws every block of a page or post in order. Each block's template is
+    views/blocks/<type>.ejs. Only the first block of a page can be the photo
+    header; any later hero becomes a smaller banner, so a page has one h1.
+
+    In the page builder (canvas), each block sits in a wrapper the builder can
+    select and drag around, and a block with nothing to show yet gets a
+    labelled placeholder so it can still be seen and selected. %>
+<% blocks.forEach((block, index) => {
+  const html = include('./' + block.type, { block, d: block.data, isHero: heroFirst && index === 0 });
+  if (!locals.canvas) { %><%- html %><% return; }
+  const type = blockTypes[block.type];
+  const empty = (v) => v === '' || v == null || (Array.isArray(v) && !v.length);
+  const missing = Object.entries(type.fields).some(([key, def]) => def.required && empty(block.data[key]));
+  const hiddenPhoto = !html.trim() && !missing;
+%>
+<div class="pb-block" data-pb-id="<%= block.id %>" data-pb-type="<%= block.type %>" data-pb-label="<%= type.label %>">
+  <% if (html.trim() && !missing) { %><%- html %><% } else { %>
+  <div class="pb-placeholder">
+    <strong><%= type.label %></strong>
+    <span><%= hiddenPhoto ? 'Nothing to show yet. A photo of people stays hidden until consent is recorded for it.' : 'Select this element and fill in its settings on the left.' %></span>
+  </div>
+  <% } %>
+</div>
+<% }) %>
+<% if (locals.canvas) { %>
+<div class="pb-end<%= blocks.length ? '' : ' pb-end--empty' %>" data-pb-end>
+  <p><%= blocks.length ? 'Drag an element here to add it to the end' : 'Drag an element from the left and drop it here to start' %></p>
+</div>
+<% } %>
