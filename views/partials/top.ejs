@@ -35,8 +35,8 @@
   <link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
   <%# Why: Keep staff-only layout rules out of public page downloads. %>
   <% if (locals.adminPage) { %><link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>"><% } %>
-  <%# Keep the chatbot's small style sheet on its one public page, not every admin and field request. %>
-  <% if (locals.chatbotPage) { %><link rel="stylesheet" href="/css/chatbot.css?v=<%= assetVersion %>"><% } %>
+  <%# Why: The chat guide's small style sheet (about 4 KB) goes on every public page, never on staff pages or draft previews. %>
+  <% if (!locals.adminPage && !locals.preview) { %><link rel="stylesheet" href="/css/chatbot.css?v=<%= assetVersion %>"><% } %>
   <%# Marks the page as script-enabled before it paints, so scroll animations
       never flash. Without scripts everything is simply visible. %>
   <%# Why: This exact script is allowed by its hash in services/securityHeaders.js. Changing it means updating that hash. %>
