@@ -15,6 +15,8 @@ async function run() {
   const inquiryCutoff = new Date(Date.now() - RETENTION.closedInquiryYears * 365 * DAY_MS);
   return db.transaction(async (trx) => {
     const decoyEvents = await trx('security_decoy_events').where('created_at', '<', decoyCutoff).del();
+    // Why: The record of which alert emails went out is kept no longer than the hits themselves.
+    await trx('security_alert_windows').where('window_start', '<', decoyCutoff).del();
     // Why: connect-pg-simple already removes expired sessions every 15 minutes; this catches
     // any left over, for example while the app was stopped.
     const sessions = await trx('staff_sessions').where('expire', '<', trx.fn.now()).del();

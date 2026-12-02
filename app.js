@@ -162,3 +162,5 @@ server.requestTimeout = 20 * 60 * 1000;
 // Why: Delete data past its retention period once a day (services/retention.js). Production only,
 // so a developer's local sample data is never removed by surprise.
 if (process.env.NODE_ENV === 'production') require('./services/retention').schedule();
+// Why: Email admins a summary of decoy hits, at most once per 15 minutes (services/decoyAlerts.js). Production only.
+if (process.env.NODE_ENV === 'production') require('./services/decoyAlerts').schedule();
