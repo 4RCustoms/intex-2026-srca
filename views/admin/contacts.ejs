@@ -1,0 +1,35 @@
+<%- include('../partials/top') %>
+<p class="admin-eyebrow">Staff workspace · Contacts</p>
+<h1>Contacts</h1>
+<p class="admin-lead">Everyone who has written to SRCA, one row per person. A person's stage is the furthest any of their inquiries has got. To change a person's details or status, open one of their inquiries.</p>
+<form class="crm-filters" action="/admin/contacts" method="get">
+  <label for="filter-q">Search</label>
+  <input id="filter-q" name="q" type="search" maxlength="100" value="<%= filters.q %>" placeholder="Name, email or organization">
+  <label for="filter-stage">Stage</label>
+  <select id="filter-stage" name="stage">
+    <option value="">All stages</option>
+    <% Object.entries(stages).forEach(([value, label]) => { %><option value="<%= value %>"<%= filters.stage === value ? ' selected' : '' %>><%= label %></option><% }) %>
+  </select>
+  <button class="button admin-submit" type="submit">Filter contacts</button>
+  <a href="/admin/contacts">Clear filters</a>
+</form>
+<p class="admin-note"><%= formatNumber(total) %> <%= total === 1 ? 'person' : 'people' %><%= filters.q || filters.stage ? ' match these filters.' : '.' %></p>
+<% if (!contacts.length) { %><p class="admin-note"><%= filters.q || filters.stage ? 'No contacts match these filters.' : 'No one has written to SRCA yet.' %></p><% } %>
+<section class="crm-list" aria-label="Contacts">
+  <% contacts.forEach((c) => { %>
+    <a class="crm-row" href="/admin/contacts/<%= c.contact_id %>">
+      <span class="crm-row__person"><strong><%= c.full_name %></strong><% if (c.organization) { %><span><%= c.organization %></span><% } %></span>
+      <span><%= (c.types || '').split(',').filter(Boolean).map((t) => inquiryTypes[t] || t).join(', ') || 'No inquiries' %></span>
+      <span class="crm-status"><%= stages[c.stage] || 'No active inquiry' %></span>
+      <span><%= c.inquiry_count %> <%= c.inquiry_count === 1 ? 'inquiry' : 'inquiries' %></span>
+      <span class="crm-row__email"><%= c.email %></span>
+    </a>
+  <% }) %>
+</section>
+<% if (pages > 1) { %>
+  <% const qs = (p) => '?' + new URLSearchParams({ ...(filters.q ? { q: filters.q } : {}), ...(filters.stage ? { stage: filters.stage } : {}), page: String(p) }).toString(); %>
+  <nav class="admin-note" aria-label="Pages">
+    <% if (page > 1) { %><a href="/admin/contacts<%= qs(page - 1) %>">← Previous</a> · <% } %>Page <%= page %> of <%= pages %><% if (page < pages) { %> · <a href="/admin/contacts<%= qs(page + 1) %>">Next →</a><% } %>
+  </nav>
+<% } %>
+<%- include('../partials/bottom') %>
