@@ -543,3 +543,5 @@ th.dt-rn { z-index: 3; }
 .audit-pages { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
 @media (min-width: 900px) { .staff-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
 .staff-table td:nth-child(2) { max-width: 220px; }
+.staff-qr { width: 220px; max-width: 100%; margin: var(--s1) 0; }
+.staff-qr svg { display: block; width: 100%; height: auto; }

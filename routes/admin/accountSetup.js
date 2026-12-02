@@ -3,6 +3,7 @@
 // password and add the authenticator, then sign in normally at /login.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
+const QRCode = require('qrcode');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const accounts = require('../../services/staffAccounts');
@@ -21,6 +22,12 @@ async function personFor(token) {
 
 function groups(secret) {
   return secret.match(/.{1,4}/g).join(' ');
+}
+
+// Why: Made on the server as an inline SVG, so the secret never goes to an
+// outside QR service and the page needs no script.
+function qrSvg(otpauth) {
+  return QRCode.toString(otpauth, { type: 'svg', errorCorrectionLevel: 'M', margin: 2, color: { dark: '#123C46', light: '#FFFFFF' } });
 }
 
 function invalid(res) {
@@ -46,7 +53,7 @@ router.get('/account-setup/:token', setupLimit, async (req, res, next) => {
       secret = staffAuth.generateTotpSecret();
       await db('staff_users').where({ staff_user_id: person.staff_user_id }).update({ setup_totp_ciphertext: staffAuth.encryptTotpSecret(secret) });
     }
-    res.render('admin/account-setup', { ...PAGE, state: 'form', person, secret: groups(secret), otpauth: staffAuth.provisioningUri(person.email, secret), error: null });
+    res.render('admin/account-setup', { ...PAGE, state: 'form', person, secret: groups(secret), otpauth: staffAuth.provisioningUri(person.email, secret), qr: await qrSvg(staffAuth.provisioningUri(person.email, secret)), error: null });
   } catch (err) {
     next(err);
   }
@@ -63,7 +70,7 @@ router.post('/account-setup/:token', setupLimit, async (req, res, next) => {
     let error = accounts.passwordProblem(password, confirmation, { email: person.email, fullName: person.full_name });
     const counter = error ? null : staffAuth.matchingTotpCounter(secret, code);
     if (!error && !counter) error = 'That authenticator code did not match. Check the app shows SRCA and try the newest code.';
-    if (error) return res.status(400).render('admin/account-setup', { ...PAGE, state: 'form', person, secret: groups(secret), otpauth: staffAuth.provisioningUri(person.email, secret), error });
+    if (error) return res.status(400).render('admin/account-setup', { ...PAGE, state: 'form', person, secret: groups(secret), otpauth: staffAuth.provisioningUri(person.email, secret), qr: await qrSvg(staffAuth.provisioningUri(person.email, secret)), error });
 
     const passwordHash = await staffAuth.hashPassword(password);
     const finished = await db.transaction(async (trx) => {
