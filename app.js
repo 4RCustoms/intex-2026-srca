@@ -28,6 +28,12 @@ app.disable('x-powered-by');
 // repeat visit should download almost nothing. In development nothing is
 // cached, so a style change shows on the next refresh.
 const staticMaxAge = process.env.NODE_ENV === 'production' ? '7d' : 0;
+// Compress text responses (HTML, CSS, JS, JSON) here rather than in nginx.
+// Beanstalk's own nginx config sets gzip in its server block, so our nginx
+// file either did nothing or, placed in the server block, stopped nginx
+// starting. Doing it in the app works the same on every host. Images are
+// already compressed, so the library skips them.
+app.use(require('compression')());
 app.use('/img/photos', require('./routes/public/photos')); // Why: Check permission before the general static server can serve an image directly.
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));

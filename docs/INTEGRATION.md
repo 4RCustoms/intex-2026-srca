@@ -223,7 +223,8 @@ These files ship with the code and run on every deploy:
 | `.ebextensions/01-env.config` | Sets `NODE_ENV`, `SITE_URL`, `CANONICAL_HOST` and the `/health` check. The `RDS_*` database settings are set on the environment itself from the Secrets Manager secret `srca/database/app`; see the comment in the file |
 | `.platform/hooks/prebuild/00_swap.sh` | Adds 2 GB of swap so `npm install` does not run out of memory on the t3.micro |
 | `.platform/hooks/postdeploy/01_migrate.sh` and `.platform/confighooks/postdeploy/01_migrate.sh` | Run `npm run migrate` after a code deploy and after a settings change. Keep the two identical. Seeds are never run automatically |
-| `.platform/nginx/conf.d/elasticbeanstalk/01_gzip.conf` | Compresses pages, CSS and JS before they are sent (inside the server block, so it cannot clash with the platform's settings) |
+
+Compression (gzip) happens in `app.js` with the `compression` middleware, not in nginx. Do not add an nginx gzip file: Beanstalk already sets gzip in its own server block, so a second one stops nginx starting (this caused a short outage on 2026-12-01).
 
 A new migration therefore reaches production on the next deploy with no extra step. To load sample data once, run `npm run seed` by hand (it resets the sample tables).
 
