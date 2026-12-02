@@ -7,14 +7,14 @@
 --   createdb srca
 --   psql -v ON_ERROR_STOP=1 -d srca -f db/srca.sql
 --
--- Built from 23 migrations (20261130_01_public_site.js to 20261205_01_staff_setup_links.js)
+-- Built from 28 migrations (20261130_01_public_site.js to 20261206_01_security_alert_windows.js)
 -- and db/seeds/01_sample_data.js, plus the SAMPLE rows in tools/export-sql-sample.js
 -- (staff, CRM, page editor, consent and change logs). Everything except the
 -- three pillars and the two real pilot businesses is invented sample data.
 -- The two sample staff accounts have no password or authenticator and
 -- cannot sign in. No real people, inquiries or secrets are included.
 --
--- Tables: cms_categories, cms_entries, cms_entry_categories, cms_media, cms_revisions, contacts, data_changes, field_entries, field_photos, field_sessions, inquiries, inquiry_additional_contacts, inquiry_notes, inquiry_pillars, inquiry_support_types, knex_migrations, knex_migrations_lock, media_consent_events, pillars, projects, security_decoy_events, staff_audit_events, staff_sessions, staff_users, university_problems.
+-- Tables: cms_categories, cms_entries, cms_entry_categories, cms_media, cms_revisions, contacts, data_changes, field_entries, field_photos, field_sessions, inquiries, inquiry_additional_contacts, inquiry_notes, inquiry_pillars, inquiry_support_types, knex_migrations, knex_migrations_lock, media_consent_events, pillars, projects, security_alert_windows, security_decoy_events, site_photos, staff_audit_events, staff_known_devices, staff_recovery_codes, staff_sessions, staff_users, university_problems.
 
 --
 -- PostgreSQL database dump
@@ -170,6 +170,12 @@ CREATE TABLE "public"."cms_media" (
     "shows_people" boolean DEFAULT false NOT NULL,
     "uploaded_by" integer,
     "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "in_use" boolean DEFAULT true NOT NULL,
+    "keep_where_used" boolean DEFAULT false NOT NULL,
+    "kind" character varying(10) DEFAULT 'image'::character varying NOT NULL,
+    "bytes" bigint,
+    "duration_seconds" numeric(10,2),
+    CONSTRAINT "cms_media_kind_check" CHECK ((("kind")::"text" = ANY ((ARRAY['image'::character varying, 'video'::character varying])::"text"[]))),
     CONSTRAINT "cms_media_storage_check" CHECK (("storage" = ANY (ARRAY['local'::"text", 's3'::"text"])))
 );
 
@@ -700,6 +706,17 @@ ALTER SEQUENCE "public"."projects_project_id_seq" OWNED BY "public"."projects"."
 
 
 --
+-- Name: security_alert_windows; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."security_alert_windows" (
+    "window_start" timestamp with time zone NOT NULL,
+    "hit_count" integer NOT NULL,
+    "sent_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+--
 -- Name: security_decoy_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -729,6 +746,19 @@ CREATE SEQUENCE "public"."security_decoy_events_decoy_event_id_seq"
 --
 
 ALTER SEQUENCE "public"."security_decoy_events_decoy_event_id_seq" OWNED BY "public"."security_decoy_events"."decoy_event_id";
+
+
+--
+-- Name: site_photos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."site_photos" (
+    "photo_key" character varying(60) NOT NULL,
+    "in_use" boolean DEFAULT true NOT NULL,
+    "shows_people" boolean DEFAULT true NOT NULL,
+    "updated_by" integer,
+    "updated_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
 
 
 --
@@ -767,6 +797,72 @@ ALTER SEQUENCE "public"."staff_audit_events_staff_audit_event_id_seq" OWNED BY "
 
 
 --
+-- Name: staff_known_devices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."staff_known_devices" (
+    "known_device_id" integer NOT NULL,
+    "staff_user_id" integer NOT NULL,
+    "device_hash" character varying(64) NOT NULL,
+    "first_seen_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "last_seen_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+--
+-- Name: staff_known_devices_known_device_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE "public"."staff_known_devices_known_device_id_seq"
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: staff_known_devices_known_device_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE "public"."staff_known_devices_known_device_id_seq" OWNED BY "public"."staff_known_devices"."known_device_id";
+
+
+--
+-- Name: staff_recovery_codes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."staff_recovery_codes" (
+    "recovery_code_id" integer NOT NULL,
+    "staff_user_id" integer NOT NULL,
+    "code_hash" character varying(64) NOT NULL,
+    "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "used_at" timestamp with time zone
+);
+
+
+--
+-- Name: staff_recovery_codes_recovery_code_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE "public"."staff_recovery_codes_recovery_code_id_seq"
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: staff_recovery_codes_recovery_code_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE "public"."staff_recovery_codes_recovery_code_id_seq" OWNED BY "public"."staff_recovery_codes"."recovery_code_id";
+
+
+--
 -- Name: staff_sessions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -793,6 +889,9 @@ CREATE TABLE "public"."staff_users" (
     "is_active" boolean DEFAULT true NOT NULL,
     "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updated_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "failed_login_count" integer DEFAULT 0 NOT NULL,
+    "failed_login_started_at" timestamp with time zone,
+    "locked_until" timestamp with time zone,
     "setup_token_hash" character varying(64),
     "setup_expires_at" timestamp with time zone,
     "setup_totp_ciphertext" "text",
@@ -980,6 +1079,20 @@ ALTER TABLE ONLY "public"."staff_audit_events" ALTER COLUMN "staff_audit_event_i
 
 
 --
+-- Name: staff_known_devices known_device_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_known_devices" ALTER COLUMN "known_device_id" SET DEFAULT "nextval"('"public"."staff_known_devices_known_device_id_seq"'::"regclass");
+
+
+--
+-- Name: staff_recovery_codes recovery_code_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_recovery_codes" ALTER COLUMN "recovery_code_id" SET DEFAULT "nextval"('"public"."staff_recovery_codes_recovery_code_id_seq"'::"regclass");
+
+
+--
 -- Name: staff_users staff_user_id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1004,7 +1117,7 @@ INSERT INTO "public"."cms_categories" ("category_id", "slug", "name") VALUES (1,
 -- Data for Name: cms_entries; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."cms_entries" ("entry_id", "type", "slug", "title", "status", "draft_blocks", "published_blocks", "seo_title", "meta_description", "social_media_id", "noindex", "excerpt", "featured_media_id", "author_staff_id", "published_at", "created_at", "updated_at", "published_meta", "show_in_header", "show_in_footer") VALUES (1, 'post', 'sample-post', 'Sample post', 'published', '[{"id": "sample-block-1", "data": {"html": "<p>SAMPLE post written in the page editor.</p>"}, "type": "text"}]', '[{"id": "sample-block-1", "data": {"html": "<p>SAMPLE post written in the page editor.</p>"}, "type": "text"}]', NULL, NULL, NULL, false, 'A SAMPLE blog post.', NULL, 2, '2026-12-02 09:39:48.068089-07', '2026-12-02 09:39:48.068089-07', '2026-12-02 09:39:48.068089-07', NULL, false, false);
+INSERT INTO "public"."cms_entries" ("entry_id", "type", "slug", "title", "status", "draft_blocks", "published_blocks", "seo_title", "meta_description", "social_media_id", "noindex", "excerpt", "featured_media_id", "author_staff_id", "published_at", "created_at", "updated_at", "published_meta", "show_in_header", "show_in_footer") VALUES (1, 'post', 'sample-post', 'Sample post', 'published', '[{"id": "sample-block-1", "data": {"html": "<p>SAMPLE post written in the page editor.</p>"}, "type": "text"}]', '[{"id": "sample-block-1", "data": {"html": "<p>SAMPLE post written in the page editor.</p>"}, "type": "text"}]', NULL, NULL, NULL, false, 'A SAMPLE blog post.', NULL, 2, '2026-12-02 11:10:47.722206-07', '2026-12-02 11:10:47.722206-07', '2026-12-02 11:10:47.722206-07', NULL, false, false);
 
 
 --
@@ -1024,42 +1137,42 @@ INSERT INTO "public"."cms_entry_categories" ("entry_id", "category_id") VALUES (
 -- Data for Name: cms_revisions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."cms_revisions" ("revision_id", "entry_id", "snapshot", "note", "created_by", "created_at") VALUES (1, 1, '{"title": "Sample post", "blocks": [{"id": "sample-block-1", "data": {"html": "<p>SAMPLE post written in the page editor.</p>"}, "type": "text"}]}', 'Published', 2, '2026-12-02 09:39:48.070855-07');
+INSERT INTO "public"."cms_revisions" ("revision_id", "entry_id", "snapshot", "note", "created_by", "created_at") VALUES (1, 1, '{"title": "Sample post", "blocks": [{"id": "sample-block-1", "data": {"html": "<p>SAMPLE post written in the page editor.</p>"}, "type": "text"}]}', 'Published', 2, '2026-12-02 11:10:47.724325-07');
 
 
 --
 -- Data for Name: contacts; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."contacts" ("contact_id", "email", "full_name", "phone", "organization", "country", "state_region", "newsletter_opt_in", "created_at") VALUES (1, 'ana.sample@example.org', 'Ana Sample', NULL, 'Sample Family Foundation', 'United States', 'Utah', true, '2026-12-02 09:39:48.056982-07');
-INSERT INTO "public"."contacts" ("contact_id", "email", "full_name", "phone", "organization", "country", "state_region", "newsletter_opt_in", "created_at") VALUES (2, 'ben.sample@example.org', 'Ben Sample', NULL, 'Sample University', 'United States', 'Utah', false, '2026-12-02 09:39:48.056982-07');
-INSERT INTO "public"."contacts" ("contact_id", "email", "full_name", "phone", "organization", "country", "state_region", "newsletter_opt_in", "created_at") VALUES (3, 'cara.sample@example.org', 'Cara Sample', NULL, NULL, 'Solomon Islands', 'Guadalcanal', false, '2026-12-02 09:39:48.056982-07');
+INSERT INTO "public"."contacts" ("contact_id", "email", "full_name", "phone", "organization", "country", "state_region", "newsletter_opt_in", "created_at") VALUES (1, 'ana.sample@example.org', 'Ana Sample', NULL, 'Sample Family Foundation', 'United States', 'Utah', true, '2026-12-02 11:10:47.709209-07');
+INSERT INTO "public"."contacts" ("contact_id", "email", "full_name", "phone", "organization", "country", "state_region", "newsletter_opt_in", "created_at") VALUES (2, 'ben.sample@example.org', 'Ben Sample', NULL, 'Sample University', 'United States', 'Utah', false, '2026-12-02 11:10:47.709209-07');
+INSERT INTO "public"."contacts" ("contact_id", "email", "full_name", "phone", "organization", "country", "state_region", "newsletter_opt_in", "created_at") VALUES (3, 'cara.sample@example.org', 'Cara Sample', NULL, NULL, 'Solomon Islands', 'Guadalcanal', false, '2026-12-02 11:10:47.709209-07');
 
 
 --
 -- Data for Name: data_changes; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."data_changes" ("change_id", "table_name", "row_key", "action", "column_name", "old_value", "new_value", "staff_user_id", "changed_at") VALUES (1, 'projects', '1', 'update', 'status', 'planned', 'active', 1, '2026-12-02 09:39:48.07579-07');
+INSERT INTO "public"."data_changes" ("change_id", "table_name", "row_key", "action", "column_name", "old_value", "new_value", "staff_user_id", "changed_at") VALUES (1, 'projects', '1', 'update', 'status', 'planned', 'active', 1, '2026-12-02 11:10:47.728297-07');
 
 
 --
 -- Data for Name: field_entries; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('c179f4ef-6fce-4805-9943-b9d623d6044b', 4, 'people_served', '2026-11-20', 340, NULL, NULL, NULL, NULL, NULL, 'Two tanks finished at Fiu.', 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('8cc9355e-2579-409e-9366-0be9489944a6', 5, 'story', '2026-11-12', NULL, NULL, NULL, NULL, NULL, NULL, 'Kits handed out at three schools before the new term.', 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, 'Ready on the first day', NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('846249be-a106-4880-a49d-503847a94e4a', 5, 'story', '2026-10-02', NULL, NULL, NULL, NULL, NULL, NULL, 'A 13-year-old girl in north Guadalcanal stopped going to school when her family could not pay the fees. SR&C now pays her tuition and gave her a uniform and books. She started Form 1 this year and walks to school with her younger brother.', 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, 'Back in class after two years', NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('3995db9e-09f7-42c9-a4d3-162fb366a3d8', 4, 'story', '2026-11-05', NULL, NULL, NULL, NULL, NULL, NULL, 'Families in Fiu used to carry water from a stream 40 minutes away. The new tank at the meeting house fills in the rainy season, and a local crew of four cleans the gutters and checks the tap each month.', 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, 'Water at the meeting house', NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('592ebfd4-e7aa-43f4-8cc9-f45f79b345c8', 1, 'visit', '2026-11-24', NULL, NULL, NULL, NULL, NULL, NULL, 'Planning the 6-month pilot with the SR&C women’s team.', 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('4d10861f-a4f6-4c52-93cc-f36beeec7077', 2, 'visit', '2026-11-26', NULL, NULL, NULL, NULL, NULL, NULL, 'Planning the 6-month pilot: chickens, pigs and crops for local markets.', 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('06a223c6-4db0-4936-92cb-d6ff246563d2', 2, 'story', '2026-11-26', NULL, NULL, NULL, NULL, NULL, NULL, 'This story is waiting for review.', 'pending', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, 'Not yet approved', NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('34e1e92b-f76a-4556-9800-3c911049b174', 4, 'people_served', '2026-10-14', 215, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('2d33377f-2f72-46b4-9188-684cdc85985c', 5, 'people_served', '2026-11-18', 128, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('321c80c8-4d2c-4b1f-829f-2102cabd6f9a', 5, 'school_report', '2026-07-24', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 09:39:47.697034-07', NULL, 112, 33600.00, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('40ababe3-26df-4e18-b1ba-58c3c926024f', 5, 'school_report', '2026-11-18', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 09:39:47.697034-07', NULL, 128, 38400.00, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('e2ae3b09-9e80-41c2-8259-7a81138cd255', 5, 'people_served', '2026-11-29', 999, NULL, NULL, NULL, NULL, NULL, NULL, 'pending', '2026-12-02 09:39:47.697034-07', NULL, NULL, NULL, NULL, NULL, NULL);
-INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('c17acb22-a8b1-4a87-bcdf-a544f0e919e4', 5, 'school_report', '2026-11-29', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'pending', '2026-12-02 09:39:47.697034-07', NULL, 999, 999999.00, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('da399acd-44d2-4658-bf5a-776bbceb3436', 4, 'people_served', '2026-11-20', 340, NULL, NULL, NULL, NULL, NULL, 'Two tanks finished at Fiu.', 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('ff90dc81-0e86-4818-b212-d20c443b3374', 5, 'story', '2026-11-12', NULL, NULL, NULL, NULL, NULL, NULL, 'Kits handed out at three schools before the new term.', 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, 'Ready on the first day', NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('8468dbda-8515-42eb-a916-abda490dbb11', 5, 'story', '2026-10-02', NULL, NULL, NULL, NULL, NULL, NULL, 'A 13-year-old girl in north Guadalcanal stopped going to school when her family could not pay the fees. SR&C now pays her tuition and gave her a uniform and books. She started Form 1 this year and walks to school with her younger brother.', 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, 'Back in class after two years', NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('dcf66434-791b-40f6-870e-2abf117510d0', 4, 'story', '2026-11-05', NULL, NULL, NULL, NULL, NULL, NULL, 'Families in Fiu used to carry water from a stream 40 minutes away. The new tank at the meeting house fills in the rainy season, and a local crew of four cleans the gutters and checks the tap each month.', 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, 'Water at the meeting house', NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('d4c627d3-58f7-4e2c-bd55-7a672e77d68b', 1, 'visit', '2026-11-24', NULL, NULL, NULL, NULL, NULL, NULL, 'Planning the 6-month pilot with the SR&C women’s team.', 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('b6895769-14e1-4295-861a-781bfd5cd285', 2, 'visit', '2026-11-26', NULL, NULL, NULL, NULL, NULL, NULL, 'Planning the 6-month pilot: chickens, pigs and crops for local markets.', 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('2d697681-911a-4625-9c3f-bb5d08696ccb', 2, 'story', '2026-11-26', NULL, NULL, NULL, NULL, NULL, NULL, 'This story is waiting for review.', 'pending', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, 'Not yet approved', NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('edaff0aa-8f6f-43b6-8980-868bddbd445b', 4, 'people_served', '2026-10-14', 215, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('68846b1d-cda1-4abe-81df-0bab12bd64b0', 5, 'people_served', '2026-11-18', 128, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('1577cce9-ece0-4e26-aa2a-ac0e824c8e9a', 5, 'school_report', '2026-07-24', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 11:10:47.450842-07', NULL, 112, 33600.00, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('0b7dd345-6653-4c29-a983-dcd5364da74a', 5, 'school_report', '2026-11-18', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'approved', '2026-12-02 11:10:47.450842-07', NULL, 128, 38400.00, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('9a723de2-0e6d-4ed8-8b8c-15235a9fc2ba', 5, 'people_served', '2026-11-29', 999, NULL, NULL, NULL, NULL, NULL, NULL, 'pending', '2026-12-02 11:10:47.450842-07', NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "entry_date", "people_served", "employees", "hours_worked", "monthly_revenue", "latitude", "longitude", "note", "review_status", "created_at", "monthly_costs", "students_enrolled", "tuition_paid", "story_title", "recorded_by", "recorded_at") VALUES ('1fa96a02-64a0-4a71-9319-dfe276bc2c6b', 5, 'school_report', '2026-11-29', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'pending', '2026-12-02 11:10:47.450842-07', NULL, 999, 999999.00, NULL, NULL, NULL);
 
 
 --
@@ -1078,26 +1191,26 @@ INSERT INTO "public"."field_entries" ("entry_id", "project_id", "entry_type", "e
 -- Data for Name: inquiries; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (1, 1, 'donor', '1000_4999', NULL, 'SAMPLE: We would like to fund school fees for a term.', true, '/get-involved', 'in_conversation', '2026-12-02 09:39:48.05859-07', 1, NULL, NULL, NULL);
-INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (2, 2, 'university', NULL, 'Information Systems', 'SAMPLE: Could our students build a project for SR&C?', true, '/university-projects', 'contacted', '2026-12-02 09:39:48.05859-07', 2, NULL, NULL, NULL);
-INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (3, 3, 'volunteer', NULL, NULL, 'SAMPLE: I can help on weekends in Honiara.', true, '/contact', 'new', '2026-12-02 09:39:48.05859-07', NULL, NULL, NULL, NULL);
-INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (4, 1, 'funder', NULL, NULL, 'SAMPLE: A second, older request from the same person, closed.', true, '/contact', 'closed', '2026-12-02 09:39:48.05859-07', 1, '2026-12-02 09:39:48.05859-07', 1, NULL);
+INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (1, 1, 'donor', '1000_4999', NULL, 'SAMPLE: We would like to fund school fees for a term.', true, '/get-involved', 'in_conversation', '2026-12-02 11:10:47.712504-07', 1, NULL, NULL, NULL);
+INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (2, 2, 'university', NULL, 'Information Systems', 'SAMPLE: Could our students build a project for SR&C?', true, '/university-projects', 'contacted', '2026-12-02 11:10:47.712504-07', 2, NULL, NULL, NULL);
+INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (3, 3, 'volunteer', NULL, NULL, 'SAMPLE: I can help on weekends in Honiara.', true, '/contact', 'new', '2026-12-02 11:10:47.712504-07', NULL, NULL, NULL, NULL);
+INSERT INTO "public"."inquiries" ("inquiry_id", "contact_id", "inquiry_type", "giving_range", "university_program", "message", "consent_to_contact", "source_page", "status", "created_at", "owner_user_id", "archived_at", "archived_by_user_id", "submitted_details") VALUES (4, 1, 'funder', NULL, NULL, 'SAMPLE: A second, older request from the same person, closed.', true, '/contact', 'closed', '2026-12-02 11:10:47.712504-07', 1, '2026-12-02 11:10:47.712504-07', 1, NULL);
 
 
 --
 -- Data for Name: inquiry_additional_contacts; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."inquiry_additional_contacts" ("additional_contact_id", "inquiry_id", "full_name", "email", "phone", "organization", "contact_role", "created_at", "archived_at", "archived_by_user_id") VALUES (1, 2, 'Dee Sample', 'dee.sample@example.org', NULL, 'Sample University', 'Faculty advisor', '2026-12-02 09:39:48.065221-07', NULL, NULL);
+INSERT INTO "public"."inquiry_additional_contacts" ("additional_contact_id", "inquiry_id", "full_name", "email", "phone", "organization", "contact_role", "created_at", "archived_at", "archived_by_user_id") VALUES (1, 2, 'Dee Sample', 'dee.sample@example.org', NULL, 'Sample University', 'Faculty advisor', '2026-12-02 11:10:47.717661-07', NULL, NULL);
 
 
 --
 -- Data for Name: inquiry_notes; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."inquiry_notes" ("inquiry_note_id", "inquiry_id", "author_user_id", "body", "created_at", "archived_at", "archived_by_user_id") VALUES (1, 1, 1, 'SAMPLE: Called Ana; sending the education budget.', '2026-12-02 09:39:48.063584-07', NULL, NULL);
-INSERT INTO "public"."inquiry_notes" ("inquiry_note_id", "inquiry_id", "author_user_id", "body", "created_at", "archived_at", "archived_by_user_id") VALUES (2, 2, 2, 'SAMPLE: Shared the project board link.', '2026-12-02 09:39:48.063584-07', NULL, NULL);
-INSERT INTO "public"."inquiry_notes" ("inquiry_note_id", "inquiry_id", "author_user_id", "body", "created_at", "archived_at", "archived_by_user_id") VALUES (3, 2, 2, 'SAMPLE: Duplicate note, archived.', '2026-12-02 09:39:48.063584-07', '2026-12-02 09:39:48.063584-07', 1);
+INSERT INTO "public"."inquiry_notes" ("inquiry_note_id", "inquiry_id", "author_user_id", "body", "created_at", "archived_at", "archived_by_user_id") VALUES (1, 1, 1, 'SAMPLE: Called Ana; sending the education budget.', '2026-12-02 11:10:47.716387-07', NULL, NULL);
+INSERT INTO "public"."inquiry_notes" ("inquiry_note_id", "inquiry_id", "author_user_id", "body", "created_at", "archived_at", "archived_by_user_id") VALUES (2, 2, 2, 'SAMPLE: Shared the project board link.', '2026-12-02 11:10:47.716387-07', NULL, NULL);
+INSERT INTO "public"."inquiry_notes" ("inquiry_note_id", "inquiry_id", "author_user_id", "body", "created_at", "archived_at", "archived_by_user_id") VALUES (3, 2, 2, 'SAMPLE: Duplicate note, archived.', '2026-12-02 11:10:47.716387-07', '2026-12-02 11:10:47.716387-07', 1);
 
 
 --
@@ -1124,29 +1237,34 @@ INSERT INTO "public"."inquiry_support_types" ("inquiry_id", "support_type") VALU
 -- Data for Name: knex_migrations; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (1, '20261130_01_public_site.js', 1, '2026-12-02 09:39:47.094-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (2, '20261201_01_public_site_gaps.js', 1, '2026-12-02 09:39:47.102-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (3, '20261201_02_admin_staff_users.js', 1, '2026-12-02 09:39:47.111-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (4, '20261201_02_school_reports.js', 1, '2026-12-02 09:39:47.113-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (5, '20261201_03_admin_crm_record_details.js', 1, '2026-12-02 09:39:47.126-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (6, '20261201_03_story_titles.js', 1, '2026-12-02 09:39:47.127-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (7, '20261201_04_admin_media_consent.js', 1, '2026-12-02 09:39:47.134-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (8, '20261201_04_pillar_summaries.js', 1, '2026-12-02 09:39:47.135-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (9, '20261201_05_admin_crm_export_audit.js', 1, '2026-12-02 09:39:47.142-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (10, '20261201_06_admin_crm_reversible_archive.js', 1, '2026-12-02 09:39:47.149-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (11, '20261201_07_data_changes.js', 1, '2026-12-02 09:39:47.156-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (12, '20261201_08_security_decoy_events.js', 1, '2026-12-02 09:39:47.16-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (13, '20261202_01_cms_content.js', 1, '2026-12-02 09:39:47.181-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (14, '20261202_01_inquiry_submitted_details.js', 1, '2026-12-02 09:39:47.182-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (15, '20261202_02_cms_media.js', 1, '2026-12-02 09:39:47.186-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (16, '20261203_01_field_app.js', 1, '2026-12-02 09:39:47.194-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (17, '20261203_02_cms_published_meta.js', 1, '2026-12-02 09:39:47.195-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (18, '20261203_03_real_businesses.js', 1, '2026-12-02 09:39:47.197-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (19, '20261203_04_field_sessions.js', 1, '2026-12-02 09:39:47.202-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (20, '20261204_01_business_stage.js', 1, '2026-12-02 09:39:47.205-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (21, '20261204_02_cms_menu_flags.js', 1, '2026-12-02 09:39:47.206-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (22, '20261204_03_short_name_sr_c.js', 1, '2026-12-02 09:39:47.212-07');
-INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (23, '20261205_01_staff_setup_links.js', 1, '2026-12-02 09:39:47.214-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (1, '20261130_01_public_site.js', 1, '2026-12-02 11:10:46.868-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (2, '20261201_01_public_site_gaps.js', 1, '2026-12-02 11:10:46.875-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (3, '20261201_02_admin_staff_users.js', 1, '2026-12-02 11:10:46.884-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (4, '20261201_02_school_reports.js', 1, '2026-12-02 11:10:46.885-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (5, '20261201_03_admin_crm_record_details.js', 1, '2026-12-02 11:10:46.899-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (6, '20261201_03_story_titles.js', 1, '2026-12-02 11:10:46.9-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (7, '20261201_04_admin_media_consent.js', 1, '2026-12-02 11:10:46.908-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (8, '20261201_04_pillar_summaries.js', 1, '2026-12-02 11:10:46.909-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (9, '20261201_05_admin_crm_export_audit.js', 1, '2026-12-02 11:10:46.917-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (10, '20261201_06_admin_crm_reversible_archive.js', 1, '2026-12-02 11:10:46.924-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (11, '20261201_07_data_changes.js', 1, '2026-12-02 11:10:46.93-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (12, '20261201_08_security_decoy_events.js', 1, '2026-12-02 11:10:46.934-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (13, '20261202_01_cms_content.js', 1, '2026-12-02 11:10:46.952-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (14, '20261202_01_inquiry_submitted_details.js', 1, '2026-12-02 11:10:46.953-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (15, '20261202_02_cms_media.js', 1, '2026-12-02 11:10:46.957-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (16, '20261202_02_staff_login_lockout.js', 1, '2026-12-02 11:10:46.958-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (17, '20261202_03_staff_known_devices.js', 1, '2026-12-02 11:10:46.966-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (18, '20261202_04_staff_recovery_codes.js', 1, '2026-12-02 11:10:46.97-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (19, '20261203_01_field_app.js', 1, '2026-12-02 11:10:46.98-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (20, '20261203_02_cms_published_meta.js', 1, '2026-12-02 11:10:46.981-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (21, '20261203_03_real_businesses.js', 1, '2026-12-02 11:10:46.981-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (22, '20261203_04_field_sessions.js', 1, '2026-12-02 11:10:46.986-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (23, '20261204_01_business_stage.js', 1, '2026-12-02 11:10:46.989-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (24, '20261204_02_cms_menu_flags.js', 1, '2026-12-02 11:10:46.99-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (25, '20261204_03_short_name_sr_c.js', 1, '2026-12-02 11:10:46.996-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (26, '20261205_01_staff_setup_links.js', 1, '2026-12-02 11:10:46.997-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (27, '20261205_02_media_library_list.js', 1, '2026-12-02 11:10:47.006-07');
+INSERT INTO "public"."knex_migrations" ("id", "name", "batch", "migration_time") VALUES (28, '20261206_01_security_alert_windows.js', 1, '2026-12-02 11:10:47.008-07');
 
 
 --
@@ -1160,8 +1278,8 @@ INSERT INTO "public"."knex_migrations_lock" ("index", "is_locked") VALUES (1, 0)
 -- Data for Name: media_consent_events; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."media_consent_events" ("media_consent_event_id", "target_type", "target_key", "event_type", "consent_given_by", "consent_recorded_at", "includes_children", "guardian_name", "guardian_consent_recorded_at", "changed_by", "created_at") VALUES (1, 'photo', 'community-beach', 'consent', 'SAMPLE: village chief', '2026-11-20', true, 'SAMPLE: parents present', '2026-11-20', 1, '2026-12-02 09:39:48.073259-07');
-INSERT INTO "public"."media_consent_events" ("media_consent_event_id", "target_type", "target_key", "event_type", "consent_given_by", "consent_recorded_at", "includes_children", "guardian_name", "guardian_consent_recorded_at", "changed_by", "created_at") VALUES (2, 'story', '8cc9355e-2579-409e-9366-0be9489944a6', 'consent', 'SAMPLE: storyteller', '2026-11-21', false, NULL, NULL, 1, '2026-12-02 09:39:48.073259-07');
+INSERT INTO "public"."media_consent_events" ("media_consent_event_id", "target_type", "target_key", "event_type", "consent_given_by", "consent_recorded_at", "includes_children", "guardian_name", "guardian_consent_recorded_at", "changed_by", "created_at") VALUES (1, 'photo', 'community-beach', 'consent', 'SAMPLE: village chief', '2026-11-20', true, 'SAMPLE: parents present', '2026-11-20', 1, '2026-12-02 11:10:47.726303-07');
+INSERT INTO "public"."media_consent_events" ("media_consent_event_id", "target_type", "target_key", "event_type", "consent_given_by", "consent_recorded_at", "includes_children", "guardian_name", "guardian_consent_recorded_at", "changed_by", "created_at") VALUES (2, 'story', 'ff90dc81-0e86-4818-b212-d20c443b3374', 'consent', 'SAMPLE: storyteller', '2026-11-21', false, NULL, NULL, 1, '2026-12-02 11:10:47.726303-07');
 
 
 --
@@ -1185,17 +1303,61 @@ INSERT INTO "public"."projects" ("project_id", "pillar_id", "slug", "name", "kin
 
 
 --
+-- Data for Name: security_alert_windows; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
 -- Data for Name: security_decoy_events; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 
 
 --
+-- Data for Name: site_photos; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('community-beach', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('village-water', true, false, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('school-uniforms', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('classroom', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('water-tank-sink', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('water-tank-crew', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('wash-station', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('home-before', true, false, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('home-after', true, false, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('home-construction', true, false, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('work-crew', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('laying-pipe', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('business-class', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('field-officers', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('office-team', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('founders', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('founders-portrait', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('girl-baby', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('girl-baby-cutout', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+INSERT INTO "public"."site_photos" ("photo_key", "in_use", "shows_people", "updated_by", "updated_at") VALUES ('village-visit', true, true, NULL, '2026-12-02 11:10:46.828663-07');
+
+
+--
 -- Data for Name: staff_audit_events; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."staff_audit_events" ("staff_audit_event_id", "staff_user_id", "action", "target_type", "target_key", "details", "created_at") VALUES (1, 1, 'crm_csv_export', 'inquiry', NULL, '{"sample": true, "row_count": 4}', '2026-12-02 09:39:48.074512-07');
-INSERT INTO "public"."staff_audit_events" ("staff_audit_event_id", "staff_user_id", "action", "target_type", "target_key", "details", "created_at") VALUES (2, 2, 'cms_published', 'cms_entry', '1', '{"sample": true}', '2026-12-02 09:39:48.074512-07');
+INSERT INTO "public"."staff_audit_events" ("staff_audit_event_id", "staff_user_id", "action", "target_type", "target_key", "details", "created_at") VALUES (1, 1, 'crm_csv_export', 'inquiry', NULL, '{"sample": true, "row_count": 4}', '2026-12-02 11:10:47.727297-07');
+INSERT INTO "public"."staff_audit_events" ("staff_audit_event_id", "staff_user_id", "action", "target_type", "target_key", "details", "created_at") VALUES (2, 2, 'cms_published', 'cms_entry', '1', '{"sample": true}', '2026-12-02 11:10:47.727297-07');
+
+
+--
+-- Data for Name: staff_known_devices; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: staff_recovery_codes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
 
 
 --
@@ -1208,8 +1370,8 @@ INSERT INTO "public"."staff_audit_events" ("staff_audit_event_id", "staff_user_i
 -- Data for Name: staff_users; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO "public"."staff_users" ("staff_user_id", "email", "full_name", "password_hash", "role", "totp_secret_ciphertext", "totp_enabled", "last_totp_counter", "is_active", "created_at", "updated_at", "setup_token_hash", "setup_expires_at", "setup_totp_ciphertext", "password_changed_at") VALUES (1, 'sample.admin@example.org', 'Sample Admin', 'not-set', 'admin', NULL, false, NULL, true, '2026-12-02 09:39:48.043915-07', '2026-12-02 09:39:48.043915-07', NULL, NULL, NULL, NULL);
-INSERT INTO "public"."staff_users" ("staff_user_id", "email", "full_name", "password_hash", "role", "totp_secret_ciphertext", "totp_enabled", "last_totp_counter", "is_active", "created_at", "updated_at", "setup_token_hash", "setup_expires_at", "setup_totp_ciphertext", "password_changed_at") VALUES (2, 'sample.editor@example.org', 'Sample Editor', 'not-set', 'editor', NULL, false, NULL, true, '2026-12-02 09:39:48.043915-07', '2026-12-02 09:39:48.043915-07', NULL, NULL, NULL, NULL);
+INSERT INTO "public"."staff_users" ("staff_user_id", "email", "full_name", "password_hash", "role", "totp_secret_ciphertext", "totp_enabled", "last_totp_counter", "is_active", "created_at", "updated_at", "failed_login_count", "failed_login_started_at", "locked_until", "setup_token_hash", "setup_expires_at", "setup_totp_ciphertext", "password_changed_at") VALUES (1, 'sample.admin@example.org', 'Sample Admin', 'not-set', 'admin', NULL, false, NULL, true, '2026-12-02 11:10:47.705886-07', '2026-12-02 11:10:47.705886-07', 0, NULL, NULL, NULL, NULL, NULL, NULL);
+INSERT INTO "public"."staff_users" ("staff_user_id", "email", "full_name", "password_hash", "role", "totp_secret_ciphertext", "totp_enabled", "last_totp_counter", "is_active", "created_at", "updated_at", "failed_login_count", "failed_login_started_at", "locked_until", "setup_token_hash", "setup_expires_at", "setup_totp_ciphertext", "password_changed_at") VALUES (2, 'sample.editor@example.org', 'Sample Editor', 'not-set', 'editor', NULL, false, NULL, true, '2026-12-02 11:10:47.705886-07', '2026-12-02 11:10:47.705886-07', 0, NULL, NULL, NULL, NULL, NULL, NULL);
 
 
 --
@@ -1295,7 +1457,7 @@ SELECT pg_catalog.setval('"public"."inquiry_notes_inquiry_note_id_seq"', 3, true
 -- Name: knex_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('"public"."knex_migrations_id_seq"', 23, true);
+SELECT pg_catalog.setval('"public"."knex_migrations_id_seq"', 28, true);
 
 
 --
@@ -1338,6 +1500,20 @@ SELECT pg_catalog.setval('"public"."security_decoy_events_decoy_event_id_seq"', 
 --
 
 SELECT pg_catalog.setval('"public"."staff_audit_events_staff_audit_event_id_seq"', 2, true);
+
+
+--
+-- Name: staff_known_devices_known_device_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('"public"."staff_known_devices_known_device_id_seq"', 1, false);
+
+
+--
+-- Name: staff_recovery_codes_recovery_code_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('"public"."staff_recovery_codes_recovery_code_id_seq"', 1, false);
 
 
 --
@@ -1563,6 +1739,14 @@ ALTER TABLE ONLY "public"."projects"
 
 
 --
+-- Name: security_alert_windows security_alert_windows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."security_alert_windows"
+    ADD CONSTRAINT "security_alert_windows_pkey" PRIMARY KEY ("window_start");
+
+
+--
 -- Name: security_decoy_events security_decoy_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1571,11 +1755,51 @@ ALTER TABLE ONLY "public"."security_decoy_events"
 
 
 --
+-- Name: site_photos site_photos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."site_photos"
+    ADD CONSTRAINT "site_photos_pkey" PRIMARY KEY ("photo_key");
+
+
+--
 -- Name: staff_audit_events staff_audit_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY "public"."staff_audit_events"
     ADD CONSTRAINT "staff_audit_events_pkey" PRIMARY KEY ("staff_audit_event_id");
+
+
+--
+-- Name: staff_known_devices staff_known_devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_known_devices"
+    ADD CONSTRAINT "staff_known_devices_pkey" PRIMARY KEY ("known_device_id");
+
+
+--
+-- Name: staff_known_devices staff_known_devices_staff_user_id_device_hash_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_known_devices"
+    ADD CONSTRAINT "staff_known_devices_staff_user_id_device_hash_unique" UNIQUE ("staff_user_id", "device_hash");
+
+
+--
+-- Name: staff_recovery_codes staff_recovery_codes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_recovery_codes"
+    ADD CONSTRAINT "staff_recovery_codes_pkey" PRIMARY KEY ("recovery_code_id");
+
+
+--
+-- Name: staff_recovery_codes staff_recovery_codes_staff_user_id_code_hash_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_recovery_codes"
+    ADD CONSTRAINT "staff_recovery_codes_staff_user_id_code_hash_unique" UNIQUE ("staff_user_id", "code_hash");
 
 
 --
@@ -1939,11 +2163,35 @@ ALTER TABLE ONLY "public"."projects"
 
 
 --
+-- Name: site_photos site_photos_updated_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."site_photos"
+    ADD CONSTRAINT "site_photos_updated_by_foreign" FOREIGN KEY ("updated_by") REFERENCES "public"."staff_users"("staff_user_id");
+
+
+--
 -- Name: staff_audit_events staff_audit_events_staff_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY "public"."staff_audit_events"
     ADD CONSTRAINT "staff_audit_events_staff_user_id_foreign" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users"("staff_user_id") ON DELETE RESTRICT;
+
+
+--
+-- Name: staff_known_devices staff_known_devices_staff_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_known_devices"
+    ADD CONSTRAINT "staff_known_devices_staff_user_id_foreign" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users"("staff_user_id") ON DELETE CASCADE;
+
+
+--
+-- Name: staff_recovery_codes staff_recovery_codes_staff_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."staff_recovery_codes"
+    ADD CONSTRAINT "staff_recovery_codes_staff_user_id_foreign" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users"("staff_user_id") ON DELETE CASCADE;
 
 
 --
@@ -2029,16 +2277,40 @@ ALTER TABLE "public"."inquiry_notes" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."media_consent_events" ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: security_alert_windows; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."security_alert_windows" ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: security_decoy_events; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE "public"."security_decoy_events" ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: site_photos; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."site_photos" ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: staff_audit_events; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE "public"."staff_audit_events" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: staff_known_devices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."staff_known_devices" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: staff_recovery_codes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."staff_recovery_codes" ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: staff_sessions; Type: ROW SECURITY; Schema: public; Owner: -
