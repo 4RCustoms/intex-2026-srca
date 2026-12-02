@@ -108,7 +108,7 @@
     <div class="dash__grid">
       <% const charts = [
         { title: filters.year ? `Donations by Month, ${filters.year}` : 'Donations by Year', head: filters.year ? 'Month' : 'Year', rows: stats.periods },
-        { title: 'Donations by Area of Work', head: 'Area of work', rows: stats.areas.map((a) => ({ label: titleCase(a.name), value: a.donations })) },
+        { title: 'Where Donations Go', head: 'Area of work', rows: stats.areas.map((a) => ({ label: titleCase(a.name), value: a.donations, share: a.share })) },
         { title: 'Donations by Kind of Giver', head: 'Kind of giver', rows: stats.sources },
       ]; %>
       <% charts.forEach((chart) => { %>
@@ -118,12 +118,12 @@
         <p class="dash__empty">No donations recorded for this choice.</p>
         <% } else { %>
         <table class="bars">
-          <thead class="sr-only"><tr><th scope="col"><%= chart.head %></th><th scope="col">Donations in US dollars</th></tr></thead>
+          <thead class="sr-only"><tr><th scope="col"><%= chart.head %></th><th scope="col">Donations in US dollars<%= chart.rows.some((r) => r.share !== undefined) ? " (share of total)" : "" %></th></tr></thead>
           <tbody>
             <% chart.rows.forEach((row) => { %>
             <tr>
               <th scope="row"><%= row.label %></th>
-              <td><span class="bars__cell"><span class="bars__track" aria-hidden="true"><span class="bars__bar" style="width: <%= width(row.value, chart.rows) %>%"></span></span><span class="bars__value"><%= usd(row.value) %></span></span></td>
+              <td><span class="bars__cell"><span class="bars__track" aria-hidden="true"><span class="bars__bar" style="width: <%= width(row.value, chart.rows) %>%"></span></span><span class="bars__value"><%= usd(row.value) %><% if (row.share !== undefined) { %> <span class="bars__share">(<%= row.share %>%)</span><% } %></span></span></td>
             </tr>
             <% }) %>
           </tbody>
@@ -136,12 +136,13 @@
         <figcaption><h3>Results by Area of Work</h3></figcaption>
         <div class="dash__table">
           <table>
-            <thead><tr><th scope="col">Area of work</th><th scope="col">Donations</th><th scope="col">People served</th><th scope="col">Reports approved</th></tr></thead>
+            <thead><tr><th scope="col">Area of work</th><th scope="col">Donations</th><th scope="col">Share of donations</th><th scope="col">People served</th><th scope="col">Reports approved</th></tr></thead>
             <tbody>
               <% stats.areas.forEach((a) => { %>
               <tr>
                 <th scope="row"><% if (a.slug) { %><a href="/our-work/<%= a.slug %>"><%= titleCase(a.name) %></a><% } else { %><%= titleCase(a.name) %><% } %></th>
                 <td><%= usd(a.donations) %></td>
+                <td><%= a.share %>%</td>
                 <td><% if (a.served === null) { %><span aria-hidden="true">–</span><span class="sr-only">Not applicable</span><% } else { %><%= formatNumber(a.served) %><% } %></td>
                 <td><% if (a.reports === null) { %><span aria-hidden="true">–</span><span class="sr-only">Not applicable</span><% } else { %><%= formatNumber(a.reports) %><% } %></td>
               </tr>

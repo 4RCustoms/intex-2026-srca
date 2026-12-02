@@ -118,6 +118,11 @@ async function dashboard(filters, pillars) {
   // Donations with no chosen area only belong in the view of every area.
   if (!filters.pillarId) areas.push({ name: 'General support', donations: areaTotals.general || 0, served: null, reports: null });
 
+  // Each area's share of the donations shown, so visitors see where the money
+  // goes as a percentage. Rounded, so the shares can add up to 99 or 101.
+  const areaSum = areas.reduce((sum, a) => sum + a.donations, 0);
+  areas.forEach((a) => { a.share = areaSum ? Math.round((a.donations / areaSum) * 100) : 0; });
+
   const asOf = [results.asOf, latestDonation.date].filter(Boolean).sort((a, b) => b - a)[0] || null;
 
   return {

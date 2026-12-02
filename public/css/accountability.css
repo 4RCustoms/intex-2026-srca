@@ -60,6 +60,7 @@
 .bars__track { flex: 1; min-width: 0; }
 .bars__bar { display: block; height: 12px; background: var(--sun); border-radius: 0 4px 4px 0; }
 .bars__value { font-weight: 500; white-space: nowrap; min-width: 4.5em; text-align: right; }
+.bars__share { font-weight: 400; color: #D5E8E4; }
 
 /* The results table scrolls inside its panel on a narrow phone, never the page. */
 .dash__table { overflow-x: auto; }
