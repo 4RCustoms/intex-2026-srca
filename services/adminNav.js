@@ -40,24 +40,11 @@ const NAV = [
       questions: ['Can staff change the wording, or is it fixed in code?', 'Do failed emails need a retry button, or an alert to an admin?'],
     },
   },
-  {
-    group: 'Admin', label: 'Staff Accounts', path: '/admin/users', role: 'admin', built: false,
-    plan: {
-      summary: 'Who can sign in and what they can do. Admins only.',
-      cards: ['Secure staff login with MFA and three roles'],
-      questions: ['Do viewers exist for a real reason, such as board members who only read?', 'Is MFA required for every role?'],
-    },
-  },
+  { group: 'Admin', label: 'Staff Accounts', path: '/admin/users', role: 'admin', built: true },
   // Why: Decoy URL hits show how the site is probed, so only admins see them.
   { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
-  {
-    group: 'Admin', label: 'Audit Log', path: '/admin/audit', role: 'viewer', built: false,
-    plan: {
-      summary: 'Who changed, published, approved, withdrew or exported what, and when.',
-      cards: ['Security: an audit log of who changed or exported what'],
-      questions: ['How long do we keep the log?', 'Does it store the old and new value of an edit, or only that an edit happened?'],
-    },
-  },
+  // Why: Shows every staff member's activity, so admins only (Megan, 1 Dec 2026).
+  { group: 'Admin', label: 'Audit Log', path: '/admin/audit', role: 'admin', built: true },
 ];
 
 const LEVEL = { viewer: 1, editor: 2, admin: 3 };

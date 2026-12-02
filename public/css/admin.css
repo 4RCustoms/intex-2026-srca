@@ -521,3 +521,25 @@ th.dt-rn { z-index: 3; }
 .crm-field { display: grid; gap: var(--s1); min-width: 0; }
 .crm-field--actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 @media (min-width: 760px) { .crm-filters--contacts { grid-template-columns: 2fr 1fr auto; } }
+
+/* Staff Accounts, My account and Audit Log. */
+.staff-table { max-height: none; min-height: 0; margin-bottom: var(--s3); }
+.staff-table td { overflow: visible; }
+.staff-row--off td { color: var(--slate); }
+.staff-inline { display: inline-flex; align-items: center; gap: 6px; margin: 4px 6px 4px 0; }
+.staff-inline select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
+.staff-inline .admin-signout, .staff-inline .crm-archive-button { min-height: 36px; padding: 4px 12px; }
+.staff-actions { white-space: nowrap; }
+.staff-columns { display: grid; gap: var(--s3); }
+.staff-columns .admin-panel { width: auto; }
+.staff-roles { max-height: none; min-height: 0; }
+.staff-roles td { white-space: normal; }
+.staff-link { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; font: inherit; }
+.staff-secret code { font-size: 1.1rem; letter-spacing: 0.08em; word-break: break-all; }
+.admin-topbar__me { color: inherit; }
+.audit-filters label { font-weight: 600; }
+.audit-filters select, .audit-filters input { min-height: 44px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--white); color: var(--ocean); font: inherit; }
+.audit-grid td:last-child { max-width: 420px; }
+.audit-pages { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+@media (min-width: 900px) { .staff-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
+.staff-table td:nth-child(2) { max-width: 220px; }
