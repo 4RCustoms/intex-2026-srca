@@ -1,0 +1,13 @@
+<%# Post cards for the blog list and the latest-posts block. Pass: posts, level. %>
+<ul class="cards">
+  <% posts.forEach((post) => { const m = media[post.featured_media_id]; %>
+  <li class="card cms-post">
+    <% if (m) { %><a class="cms-post__image" href="/blog/<%= post.slug %>" tabindex="-1" aria-hidden="true"><div class="shot shot--wide"><%- include('./_img', { m, sizes: '(min-width: 700px) 33vw, 100vw' }) %></div></a><% } %>
+    <div class="cms-post__body">
+      <<%= level %>><a href="/blog/<%= post.slug %>"><%= post.title %></a></<%= level %>>
+      <p class="card__meta"><time datetime="<%= new Date(post.published_at || post.created_at).toISOString() %>"><%= formatDate(post.published_at || post.created_at) %></time><% post.categories.forEach((c) => { %> · <a href="/blog/category/<%= c.slug %>"><%= c.name %></a><% }) %></p>
+      <% if (post.excerpt) { %><p><%= post.excerpt %></p><% } %>
+    </div>
+  </li>
+  <% }) %>
+</ul>

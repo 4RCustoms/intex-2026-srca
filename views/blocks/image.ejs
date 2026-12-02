@@ -1,0 +1,9 @@
+<% const m = media[d.media_id]; %>
+<% if (m) { %>
+<section class="cms"><div class="wrap">
+  <figure class="cms-figure<%= d.size === 'wide' ? ' cms-figure--wide' : '' %>">
+    <div class="shot"><%- include('./_img', { m, sizes: d.size === 'wide' ? '(min-width: 1200px) 1160px, 100vw' : '(min-width: 800px) 760px, 100vw' }) %></div>
+    <% if (d.caption) { %><figcaption class="cms-caption"><%= d.caption %></figcaption><% } %>
+  </figure>
+</div></section>
+<% } %>

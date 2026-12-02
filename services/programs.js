@@ -7,10 +7,10 @@
 module.exports = {
   education: {
     // deck: 977 children and youth in school this year; families pay fees.
-    intro: 'In the Solomon Islands, families pay school fees, and without help many children can’t attend. SRCA keeps 977 children and youth in school this year.',
+    intro: 'In the Solomon Islands, families pay school fees, and without help many children can’t attend. SR&C keeps 977 children and youth in school this year.',
     groups: [
       {
-        name: 'What SRCA provides',
+        name: 'What SR&C provides',
         items: [
           'School fees from nursery through Form 7, the local equivalent of K–12',
           'Uniforms, books, and other school essentials for families in genuine need, especially those with no income',
@@ -19,7 +19,7 @@ module.exports = {
         ],
       },
     ],
-    note: 'Part of the tuition help is provided through SRCA’s role as an authorized provider of Church P-13 funds.',
+    note: 'Part of the tuition help is provided through SR&C’s role as an authorized provider of Church P-13 funds.',
   },
   'basic-needs': {
     // deck: 105 WASH stations serving 450+ people; 65 receiving food support.
@@ -49,7 +49,7 @@ module.exports = {
     // livelihood and service").
     // deck: 110 local employees; ~9,000 young people vs ~2,100 formal jobs a
     // year (World Bank, Solomon Islands Economic Update, June 2026).
-    intro: 'About 9,000 young Solomon Islanders enter the job market each year, but only about 2,100 formal jobs are created. SRCA employs 110 local people and is building businesses of its own.',
+    intro: 'About 9,000 young Solomon Islanders enter the job market each year, but only about 2,100 formal jobs are created. SR&C employs 110 local people and is building businesses of its own.',
     groups: [
       {
         name: 'How it works',
@@ -69,9 +69,9 @@ module.exports = {
       },
       {
         // deck: two 6-month pilots, plus a possible World Vision partnership.
-        name: 'What’s next: SRCA-Owned businesses',
+        name: 'What’s next: SR&C-Owned businesses',
         items: [
-          'A café and shave ice shop, led by the SRCA women’s team (6-month pilot)',
+          'A café and shave ice shop, led by the SR&C women’s team (6-month pilot)',
           'Farming and gardens: chickens, pigs, and crops for local markets (6-month pilot)',
           'Possibly, with World Vision: women making and selling reusable sanitary pads in Makira Province',
         ],

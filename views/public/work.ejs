@@ -1,12 +1,10 @@
 <%- include('../partials/top', { overHero: true }) %>
-<%- include('../partials/page-hero', {
-  photo: 'village-water',
-  heading: 'Our work',
-  lead: 'School support, clean water, safer homes, and jobs for the people who build them.',
-}) %>
-
-<section class="section">
-  <div class="wrap">
+<%# One full screen: the heading and the three areas sit centred in the photo. %>
+<section class="hero hero--full hero--work" data-hero aria-labelledby="work-heading">
+  <%- include('../partials/img', { name: 'village-water', sizes: '100vw', eager: true }) %>
+  <div class="hero__text">
+    <h1 id="work-heading">Our Work</h1>
+    <p class="lead">School support, clean water, safer homes, and jobs for the people who build them.</p>
     <h2 class="sr-only">Areas of Work</h2>
     <%- include('../partials/tiles', { pillars, level: 'h3' }) %>
   </div>
