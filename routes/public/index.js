@@ -380,6 +380,19 @@ router.get('/contact/thanks', (req, res) => {
 
 // ---------- Search engines ----------
 
+// security.txt (RFC 9116): tells security researchers where to report a
+// problem they find. Why: without it, a well-meaning person who finds a hole
+// has no obvious place to say so. Expires must be renewed before that date.
+router.get('/.well-known/security.txt', (req, res) => {
+  res.type('text/plain').send([
+    `Contact: mailto:${res.locals.org.email}`,
+    'Expires: 2027-12-01T00:00:00.000Z',
+    'Preferred-Languages: en',
+    `Canonical: ${res.locals.siteUrl}/.well-known/security.txt`,
+    '',
+  ].join('\n'));
+});
+
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(
     // Staff areas are kept out of search. Everything public stays open to all
