@@ -3,6 +3,7 @@
 // data_changes in the same transaction as the change itself, so there is never
 // a change without a log line or a log line without a change.
 const express = require('express');
+const maskContact = require('../../services/maskContact'); // Viewers see contact emails and phones partly hidden.
 const reauth = require('../../services/reauth'); // Why: Ask for the password again before a delete.
 const crypto = require('node:crypto');
 const db = require('../../db/knex');
@@ -92,7 +93,8 @@ router.get('/', requireRole('viewer'), async (req, res, next) => {
 
     res.render('admin/data', {
       title: 'Data Tables | SR&C staff', description: 'Every table in the database, in a grid.', noindex: true,
-      dt, table, rows, labels: await linkLabels(table, rows), options: canEdit ? await linkOptions(table) : {},
+      // Why: Any table's email and phone columns are partly hidden from viewers here too.
+      dt, table, rows: maskContact.rows(req.staffUser.role, rows, { email: 'email', phone: 'phone' }), labels: await linkLabels(table, rows), options: canEdit ? await linkOptions(table) : {},
       counts: Object.fromEntries(counts), q, sort, dir, page: current, pages, pageSize: PAGE_SIZE, total,
       canEdit, canCreate: table.creatable && atLeast(req, 'editor'), canDelete: table.deletable && atLeast(req, 'admin'),
       notice: req.query.added ? 'Record added.' : req.query.deleted ? 'Record deleted.' : '',

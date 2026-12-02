@@ -1,7 +1,7 @@
 <%# Why: Use the shared staff header and authenticated navigation. %><%- include('../partials/top') %>
 <%# Why: Tell staff whether they are viewing active or archived inquiry records. %><p class="admin-eyebrow">Staff workspace · <%= filters.archived ? 'Archived inquiries' : 'Inquiries' %></p>
 <%# Why: Give each CRM list one clear page heading. %><h1><%= filters.archived ? 'Archived inquiries' : 'Inquiries' %></h1>
-<%# Why: Keep the purpose of the first CRM view clear. %><p class="admin-lead">Recent messages from people who contacted SRCA.</p>
+<%# Why: Keep the purpose of the first CRM view clear. %><p class="admin-lead">Recent messages from people who contacted SR&amp;C.</p>
 <%# Why: Let staff move between current work and recoverable archived inquiries. %><p><a href="<%= filters.archived ? '/admin/inquiries' : '/admin/inquiries?archived=1' %>"><%= filters.archived ? 'View active inquiries' : 'View archived inquiries' %></a></p>
 <%# Why: Let staff narrow the queue using the card's four supported CRM fields. %><form class="crm-filters" action="/admin/inquiries" method="get">
 <%# Why: Keep the archive view selected while staff applies ordinary filters. %><% if (filters.archived) { %><input type="hidden" name="archived" value="1"><% } %>
