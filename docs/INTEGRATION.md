@@ -288,6 +288,7 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `MFA_ENCRYPTION_KEY` (base64 of 32 bytes) | Required | Staff sign-in fails. Changing it later breaks every existing staff account's authenticator |
 | `SITE_URL`, `CANONICAL_HOST` | Required | Wrong links in the sitemap and emails; no redirect to one address |
 | `GOOGLE_MAPS_API_KEY` | Optional | Impact map shows the built-in island drawing |
+| `CANARY_WEBHOOK_SECRET` | Optional | Uses of the canary AWS key are not received; `/hooks/canarytoken/...` is a 404 (`routes/public/canaryHook.js`) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional | No AI draft replies or chatbot answers |
 | `EMAIL_PROVIDER=ses`, `AWS_REGION`, `EMAIL_FROM`, `STAFF_NOTIFY_EMAIL`, `PUBLIC_BASE_URL` | Optional | Emails are written to the log instead of sent |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
