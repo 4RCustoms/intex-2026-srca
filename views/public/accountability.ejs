@@ -1,4 +1,4 @@
-<%- include('../partials/top') %>
+<%- include('../partials/top', { overHero: true }) %>
 <%
   // Line icons drawn here so the page needs no icon library (see .icon in
   // site.css).
@@ -11,9 +11,11 @@
 %>
 
 <%# How money moves, in order: funders, SRCA, areas of work, then reports back.
-    Words only, no amounts or shares: SRCA has not published a breakdown. %>
-<section class="section section--compact section--sky acct-screen" aria-labelledby="acct-heading">
-  <div class="wrap center">
+    Words only, no amounts or shares: SRCA has not published a breakdown.
+    One full screen over the coastline photo, like Our Work (Brook, 2 Dec 2026). %>
+<section class="hero hero--full hero--scenic" data-hero aria-labelledby="acct-heading">
+  <%- include('../partials/img', { name: 'coast-aerial', sizes: '100vw', eager: true }) %>
+  <div class="hero__text">
     <p class="label">Accountability</p>
     <h1 id="acct-heading">Where the Money Goes</h1>
     <p class="lead">SR&amp;C is a non-profit. Every resource goes to humanitarian and educational support.</p>

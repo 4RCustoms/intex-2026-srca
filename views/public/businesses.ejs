@@ -1,8 +1,10 @@
-<%- include('../partials/top') %>
+<%- include('../partials/top', { overHero: true }) %>
 
-<section class="section section--sky">
-  <div class="wrap">
-    <h1>Our Businesses</h1>
+<%# One full screen, like Our Work: a lagoon photo behind the business cards (Brook, 2 Dec 2026). %>
+<section class="hero hero--full hero--scenic" data-hero aria-labelledby="businesses-heading">
+  <%- include('../partials/img', { name: 'stilt-houses', sizes: '100vw', eager: true }) %>
+  <div class="hero__text">
+    <h1 id="businesses-heading">Our Businesses</h1>
     <p class="lead">SR&amp;C starts each business and hires people from the community to run it.</p>
     <%- include('../partials/cards', { items: businesses, level: 'h2' }) %>
   </div>

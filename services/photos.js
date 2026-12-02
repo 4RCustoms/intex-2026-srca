@@ -30,6 +30,13 @@ const photos = {
   // for the home mission panel, not by build.py.
   'girl-baby': { w: 800, h: 1067, widths: [480, 800], alt: 'A smiling girl holding a sleeping baby' },
   'girl-baby-cutout': { w: 560, h: 1024, widths: [560], alt: 'A smiling girl holding a sleeping baby' },
+  // Landscapes without people, from Unsplash (free licence), that Brook sent on
+  // 2 Dec 2026 as page backgrounds so no photo repeats between pages. Alt text
+  // names no place: the photographers did not say where they were taken.
+  'island-reef': { w: 4000, h: 3000, widths: [800, 1200, 1600], alt: 'Aerial view of a small wooded island with a white beach, ringed by coral reef and deep blue sea' },
+  'beach-canoe': { w: 4288, h: 2848, widths: [800, 1200, 1600], alt: 'Children paddling a dugout canoe across a clear turquoise lagoon beside a beach and large shade tree' },
+  'coast-aerial': { w: 3992, h: 2242, widths: [800, 1200, 1600], alt: 'Aerial view of green hills and forest above a sandy shore and calm turquoise water' },
+  'stilt-houses': { w: 3936, h: 2624, widths: [800, 1200, 1600], alt: 'Wooden houses on stilts over a clear turquoise lagoon, joined to a white beach by a long jetty' },
   'village-visit': { w: 1600, h: 1200, widths: [480, 960, 1200, 1600], alt: 'A group of villagers and visitors standing in front of a thatched house' },
 };
 
