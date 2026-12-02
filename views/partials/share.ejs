@@ -28,7 +28,7 @@
     <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
 <% } %>
     <div class="share__buttons" data-caption="<%= caption %>" data-story="/img/share/story.jpg">
-      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram story</a>
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="instagram">Instagram</a>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="/img/share/story.jpg" download="srca-story.jpg" data-share="tiktok">TikTok</a>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://x.com/intent/post?text=<%= encodeURIComponent(xText) %>&amp;url=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">X</a>
       <a class="button<%= locals.compact ? ' button--small' : '' %>" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(shareUrl) %>" target="_blank" rel="noopener">Facebook</a>

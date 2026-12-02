@@ -116,11 +116,11 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .site-nav > ul { display: flex; align-items: center; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
 .site-nav a { display: block; padding: 8px 0; color: var(--ocean); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .site-nav > ul > li > a { box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
-.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > a { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
-/* A link with pages under it: the arrow and a small panel below. */
+.site-nav > ul > li > a:hover, .site-nav > ul > li > a[aria-current], .site-nav__group.is-here > .site-nav__toggle { color: var(--teal); box-shadow: inset 0 -2px 0 var(--sun); }
+/* A label with pages under it: the label and arrow open a small panel below. */
 .site-nav__group { position: relative; display: flex; align-items: center; gap: 2px; }
-.site-nav__toggle { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.site-nav__toggle:hover { background: rgba(18, 60, 70, 0.08); }
+.site-nav__toggle { display: flex; align-items: center; gap: 6px; padding: 8px 0; border: 0; background: none; color: var(--ocean); font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: inset 0 -2px 0 transparent; transition: box-shadow 150ms, color 150ms; }
+.site-nav__toggle:hover, .site-nav__group.is-open .site-nav__toggle { color: var(--teal); }
 .site-nav__toggle svg { transition: transform 200ms var(--ease); }
 .site-nav__sub {
   position: absolute; top: 100%; left: -16px; min-width: 200px; list-style: none; margin: 0; padding: var(--s1);
@@ -139,7 +139,6 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
    sub-menu keeps its white panel and dark text. */
 .js .has-hero .site-header:not(.is-solid) .site-nav > ul > li > a,
 .js .has-hero .site-header:not(.is-solid) .site-nav__toggle { color: var(--white); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
-.js .has-hero .site-header:not(.is-solid) .site-nav__toggle:hover { background: rgba(255, 255, 255, 0.16); }
 
 /* ---------- Phone menu: drops down from under the header bar ---------- */
 .menu {
@@ -157,6 +156,7 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 .menu__links > li { border-bottom: 1px solid var(--rule); }
 .menu__links a { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; text-decoration: none; }
 .menu__links a:hover, .menu__links a[aria-current] { color: var(--teal); }
+.menu__label { display: block; padding: 14px 0; color: var(--ocean); font-weight: 500; }
 /* Sub-pages sit indented under their parent. */
 .menu__sub { list-style: none; margin: -6px 0 var(--s1); padding: 0 0 0 var(--s3); }
 .menu__links .menu__sub a { padding: 8px 0; color: var(--slate); font-weight: 400; }
@@ -172,12 +172,18 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
    "home" grows until the photo inside it fills the screen. site.js sets
    --r/--x/--y (the circle) and --a (how far the headline has faded in). */
 .intro { position: relative; background: var(--ocean); color: var(--white); }
-.intro__stage { position: relative; min-height: 88vh; display: flex; align-items: flex-end; overflow: hidden; }
+.intro__stage { position: relative; min-height: 88vh; display: flex; align-items: flex-start; overflow: hidden; }
 .intro__photo { position: absolute; inset: 0; }
-.intro__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
-.intro__scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 32, 38, 0.94), rgba(8, 32, 38, 0.3) 58%, rgba(8, 32, 38, 0.5)); }
+.intro__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
+/* On a tall phone screen the whole photo height shows, so the people would
+   sit behind the headline. A taller photo, cut off at the bottom (the dirt
+   path), moves them down below it. */
+@media (max-width: 699px) { .intro__photo img { height: 135%; } }
+/* The headline sits top left, over the sky, so the people below stay clear;
+   the shade is darkest there and fades out toward them. */
+.intro__scrim { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(8, 32, 38, 0.88), rgba(8, 32, 38, 0.55) 40%, rgba(8, 32, 38, 0) 70%); }
 .intro__question, .intro__ring, .intro__hint { display: none; }
-.intro__answer { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: 120px var(--s2) var(--s8); }
+.intro__answer { position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto; padding: calc(var(--header) + var(--s4)) var(--s2) var(--s8); }
 .intro__answer h1 { font-size: 2.75rem; max-width: 12ch; }
 .intro__answer .lead { color: var(--white); max-width: 34ch; }
 .intro__answer a:not(.button) { color: var(--white); }
@@ -199,11 +205,13 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
     border-radius: 50%; box-shadow: 0 0 0 calc(var(--r, 0px) * 0.46) var(--sun);
   }
   .js .intro .intro__question { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; padding: 0 var(--s2); margin: 0; max-width: none; pointer-events: none; }
-  .intro__q { display: block; max-width: 17ch; text-align: center; font-size: clamp(2rem, 6.4vw, 4.25rem); font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; will-change: transform; }
+  /* Not promoted to its own layer on purpose: the sentence is scaled up to 30x and
+     a promoted layer is drawn once at 1x and stretched, which makes the letters grainy. */
+  .intro__q { display: block; max-width: 17ch; text-align: center; font-size: clamp(2rem, 6.4vw, 4.25rem); font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; }
   .intro__rest { opacity: var(--fade, 1); }
   .intro__word { color: var(--sun); white-space: nowrap; }
   .intro__o { display: inline-block; width: 0.61em; height: 0.61em; vertical-align: -0.045em; }
-  .js .intro .intro__answer { position: absolute; left: 0; right: 0; bottom: 0; opacity: var(--a, 0); transform: translateY(calc((1 - var(--a, 0)) * 36px)); }
+  .js .intro .intro__answer { position: absolute; left: 0; right: 0; top: 0; opacity: var(--a, 0); transform: translateY(calc((1 - var(--a, 0)) * 36px)); }
   .js .intro .intro__hint {
     display: block; position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); opacity: var(--hint, 1);
     font-size: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; color: #D5E8E4;
@@ -241,7 +249,6 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .shot figcaption { position: absolute; left: 12px; bottom: 12px; background: var(--white); color: var(--ocean); font-weight: 600; font-size: 0.875rem; padding: 6px 12px; border-radius: 999px; }
 .shot--labelled { position: relative; }
-.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
 .pair { display: grid; gap: var(--s2); }
 
 /* Placeholder for a photo we do not have (sample businesses). */
@@ -274,6 +281,13 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .figures__note { font-size: 0.9375rem; margin: 0 auto; opacity: 0.9; }
 .figures__note .tag { background: transparent; color: var(--white); }
 .section--sky .figures dd { color: var(--teal); }
+/* Home results: the opening photo first fades toward ocean, then the waves
+   roll in, sitting mostly inside the section so less of the photo is covered. */
+.results--wave { position: relative; z-index: 1; padding-top: calc(var(--wave) * 0.6 + var(--s6)) !important; }
+.results--wave::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 90px; background: linear-gradient(to bottom, rgba(18, 60, 70, 0), rgba(18, 60, 70, 0.7)); pointer-events: none; }
+.results--wave > .water { position: absolute; left: 0; top: calc(var(--wave) * -0.4); }
+.results .arrow { color: var(--white); }
+.results .actions { justify-content: center; }
 .section--sky .figures__note .tag { color: var(--slate); }
 
 /* ---------- Cards and lists ---------- */
@@ -283,7 +297,9 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .card h2, .card h3 { font-size: 1.375rem; margin: 0; }
 .card h2 a, .card h3 a { color: var(--ocean); }
 .card p { margin: 0; color: var(--slate); }
-.card__meta { font-size: 0.9375rem; margin-top: auto; padding-top: var(--s1); }
+/* A business photo fills the top of its card, edge to edge. */
+.card__shot { aspect-ratio: 16 / 10; margin: calc(var(--s3) * -1) calc(var(--s3) * -1) var(--s1); border-radius: calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0; }
+.card .card__meta { font-size: 0.9375rem; margin-top: auto; padding-top: var(--s1); }
 .card__meta strong { color: var(--teal); font-weight: 600; }
 
 .facts { margin: 0; background: var(--sky); border-radius: var(--radius); padding: var(--s1) var(--s3); }
@@ -368,20 +384,28 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-bio__back { flex: none; font-size: 0.9375rem; }
 .place-bio__back::before { content: "← "; }
 .place-bio p { margin-bottom: var(--s1); }
+.place-bio__photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); margin-bottom: var(--s2); }
 .place-bio__note { color: var(--slate); }
-.place-bio .facts { background: var(--white); margin: var(--s2) 0 0; }
-.place-bio .facts { row-gap: var(--s1); padding: var(--s2) var(--s3); }
-.place-bio .facts div { padding: 0; }
+.place-bio .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); background: var(--sky); margin: var(--s2) 0 0; padding: 10px 0; }
+.place-bio .facts div { flex-direction: column; justify-content: flex-start; align-items: center; text-align: center; gap: 2px; padding: 0 var(--s2); border-bottom: 0; border-left: 1px solid var(--rule); }
+.place-bio .facts div:first-child { border-left: 0; }
+.place-bio .facts dt { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.place-bio .facts dd { text-align: center; font-size: 0.9375rem; }
 @media (min-width: 960px) {
   /* The map is capped by height, so extra width goes to the panel instead. */
   .impact { grid-template-columns: 3fr 2fr; align-items: start; }
   /* The panel scrolls on its own if a place's details run longer than the map. */
   /* Map and panel share one height: what is left of the screen under the
      header and heading, within sensible limits, so the page needs no scroll. */
-  .impact { --map-h: clamp(360px, calc(100vh - 290px), 640px); }
+  .impact { --map-h: clamp(480px, calc(100vh - 290px), 640px); }
   /* The key sits on the map's top-left corner instead of its own row. Google
      keeps that corner free; its logo and controls use the others. */
-  .place-panel { height: var(--map-h); overflow: auto; }
+  .place-panel { height: var(--map-h); overflow: auto; display: flex; flex-direction: column; }
+  /* A chosen place fills the panel exactly: the photo gives up height first,
+     so the details fit beside the map without scrolling. */
+  .place-bio.is-shown, html:not(.js) .place-bio:target { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .place-bio > * { flex: none; }
+  .place-bio > .place-bio__photo { flex: 1 1 0; min-height: 72px; max-height: 200px; aspect-ratio: auto; }
   /* Extra width beside the drawing is filled with its own sea colour. */
   .impact .map > svg { height: var(--map-h); background: #E8F0ED; }
   .impact .gmap { height: var(--map-h); }
@@ -476,11 +500,12 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .site-footer__nap { font-style: normal; }
 .site-footer__nap p { margin-bottom: var(--s2); }
 .site-footer__logo { display: block; width: 190px; height: 60px; background: url(/img/brand/logo-white.webp) left center / contain no-repeat; margin-bottom: var(--s1); }
-.site-footer nav { display: flex; flex-wrap: wrap; gap: 4px var(--s3); align-content: flex-start; }
+.site-footer__links { display: flex; flex-wrap: wrap; gap: 4px var(--s3); margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid #35616B; }
+.site-footer__links a { white-space: nowrap; }
 .site-footer a { color: var(--white); padding: 6px 0; }
 .site-footer a:hover { color: var(--sun); }
 /* Small print, sized to fit one line on a laptop; it wraps on narrower screens. */
-.site-footer__note { margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid #35616B; max-width: none; font-size: 0.75rem; }
+.site-footer__note { margin-top: var(--s1); max-width: none; font-size: 0.75rem; }
 
 /* ---------- Scroll reveal ----------
    site.js adds "reveal" to things below the first screen and "is-in" when
@@ -503,8 +528,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .site-header { padding: 0 var(--s4); }
   .site-header__logo { width: 196px; height: 62px; }
 
-  .intro__answer { padding: 160px var(--s4) var(--s12); }
-  .intro__answer h1 { font-size: 4.5rem; }
+  .intro__answer { padding: calc(var(--header) + var(--s2)) var(--s4) var(--s8); }
+  .intro__answer h1 { font-size: 4rem; }
   .intro__answer .lead { font-size: 1.5rem; }
   .hero { min-height: 62vh; }
   .hero__text { padding: calc(var(--header) + var(--s8)) var(--s4) var(--s8); }
@@ -517,24 +542,23 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   .cards { grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
   .values { grid-template-columns: repeat(2, 1fr); gap: var(--s4) var(--s6); }
   .pair { grid-template-columns: 1fr 1fr; gap: var(--s3); }
-  .gallery { grid-template-columns: repeat(4, 1fr); }
   .split { grid-template-columns: 5fr 7fr; gap: var(--s8); }
   .split--even { grid-template-columns: 1fr 1fr; align-items: center; }
   .split--photo { grid-template-columns: 6fr 5fr; align-items: center; }
   .form { padding: var(--s4); }
   .shore__palms { width: 420px; height: 340px; right: 4%; opacity: 0.22; }
   .site-footer__row { grid-template-columns: minmax(260px, 2fr) 3fr; gap: var(--s8); }
-  .site-footer nav { justify-content: flex-end; }
 }
 
 @media (min-width: 1000px) {
   .values { grid-template-columns: repeat(3, 1fr); }
+  .site-footer__links { flex-wrap: nowrap; justify-content: space-between; }
 }
 
-/* Home links land at #vision, past the opening animation. The section's own
-   top padding clears the fixed header, so this cancels the page-wide
-   scroll-padding and the header turns solid straight away. */
-#vision { scroll-margin-top: calc(-1 * (var(--header) + 16px)); }
+/* Home links land at #vision (Results So Far), past the opening animation.
+   Its top sits right under the fixed header, so the header turns solid
+   straight away; this cancels the 16 px gap the page-wide scroll-padding adds. */
+#vision { scroll-margin-top: -16px; }
 
 /* The contact page keeps the site's font sizes but less space around them,
    so the details and each form step fit on a laptop screen without scrolling. */
@@ -602,40 +626,28 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .aims li { background: var(--sky); border-radius: var(--radius); padding: var(--s2) var(--s3); color: var(--slate); }
 .aims strong { display: block; color: var(--ocean); }
 @media (min-width: 700px) { .aims { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .aims--row { grid-template-columns: repeat(4, 1fr); } }
+.aims--row { text-align: left; }
+.aims__intro, .aims__outro { max-width: 60ch; margin-inline: auto; }
 
 /* Line icons share one stroke style; color comes from the parent. */
 .icon { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Core values carousel: a scroll-snap row, one slide per view. */
-.carousel { max-width: 720px; margin: var(--s4) auto 0; }
-.carousel__track {
-  list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
-  scrollbar-width: none; border-radius: var(--radius); scroll-behavior: smooth;
-}
-.carousel__track::-webkit-scrollbar { display: none; }
-.carousel__track:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
-.carousel__slide {
-  flex: 0 0 100%; scroll-snap-align: center; background: var(--white); border-radius: var(--radius);
-  padding: var(--s6) var(--s3); display: grid; justify-items: center; gap: var(--s1); text-align: center; min-height: 300px; align-content: center;
-}
-.carousel__icon { width: 88px; height: 88px; padding: 20px; border-radius: 50%; background: var(--sky); color: var(--teal); margin-bottom: var(--s1); }
-.carousel__slide h3 { font-size: 1.5rem; margin: 0; }
-.carousel__slide p { margin: 0; color: var(--slate); max-width: 34ch; font-size: 1.125rem; }
-.carousel__controls { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin-top: var(--s3); }
-.carousel__arrow {
-  width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--teal); background: var(--white); color: var(--teal);
-  display: grid; place-items: center; cursor: pointer; padding: 0;
-}
-.carousel__arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.carousel__arrow:hover { background: var(--teal); color: var(--white); }
-.carousel__arrow:disabled { opacity: 0.35; cursor: default; background: var(--white); color: var(--teal); }
-.carousel__dots { display: flex; gap: 2px; }
-/* The dot is small but its button is a 24px tap target. */
-.carousel__dot { width: 24px; height: 24px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
-.carousel__dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--slate); opacity: 0.35; transition: width 0.2s, opacity 0.2s; }
-.carousel__dot[aria-current="true"]::before { width: 22px; border-radius: 5px; background: var(--teal); opacity: 1; }
-/* Without JavaScript the arrows and dots do nothing, so hide them. */
-.carousel:not(.is-ready) .carousel__controls { display: none; }
+/* Core values: one short row of five. */
+.values-row { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); text-align: center; }
+.values-row li { display: grid; justify-items: center; align-content: start; gap: 6px; }
+.values-row__icon { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--sky); color: var(--teal); }
+.values-row h3 { font-size: 1rem; margin: 0; }
+.values-row p { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--slate); }
+
+/* Current partners: a logo and a name each. */
+.partners { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); }
+.partners li { display: grid; justify-items: center; align-content: start; gap: var(--s1); }
+.partners__logo { display: grid; place-items: center; width: 168px; height: 96px; padding: var(--s2); border-radius: var(--radius); background: var(--sky); color: var(--teal); }
+.partners__logo img { width: 100%; height: 100%; object-fit: contain; }
+.partners__logo .icon { width: 44px; height: 44px; }
+.partners__badge { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
+.partners h3 { font-size: 1rem; margin: 0; max-width: 18ch; }
 
 /* History: dated points on a line; the chosen point's story shows below. */
 .history__hint { color: var(--slate); margin: 0 auto var(--s3); }
@@ -693,11 +705,62 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .creds { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s2); }
 .creds li { background: var(--white); border-radius: var(--radius); padding: var(--s3); display: grid; justify-items: center; text-align: center; gap: 4px; align-content: start; }
 .creds__icon { width: 56px; height: 56px; padding: 12px; border-radius: 50%; background: var(--sky); color: var(--teal); margin-bottom: var(--s1); }
-.creds h3 { font-size: 1.125rem; margin: 0; }
+.creds h2, .creds h3 { font-size: 1.125rem; margin: 0; }
 .creds p { margin: 0; color: var(--slate); font-size: 0.9375rem; }
 .creds__note { margin: var(--s3) auto 0; color: var(--slate); }
 @media (min-width: 600px) { .creds { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .creds { grid-template-columns: repeat(4, 1fr); } }
+/* Accountability: on a phone each fact is a short row, icon beside text, so
+   the four fit one screen instead of four tall cards. */
+@media (max-width: 599px) {
+  .creds--rows li { grid-template-columns: 48px 1fr; justify-items: start; text-align: left; column-gap: var(--s2); padding: var(--s2); }
+  .creds--rows .creds__icon { grid-row: span 2; width: 48px; height: 48px; padding: 10px; margin: 0; }
+}
+/* Accountability: businesses and governance side by side on wider screens. */
+.acct-pair { display: grid; gap: var(--s4); }
+.acct-pair h2 { font-size: 1.5rem; }
+.acct-pair .rows { margin-top: var(--s1); }
+@media (min-width: 768px) { .acct-pair { grid-template-columns: 1fr 1fr; gap: var(--s6); } }
 /* On light-blue pages, panels that are light blue themselves turn white so
    they still stand out from the page. */
 .section--sky .place-panel, .section--sky .form, .section--sky .history__panel, .section--sky .aims li { background: var(--white); }
+
+/* ---------- Home mission panel ----------
+   A dark rounded panel over a full-width photo, with people cut out of a
+   photo standing in front of its lower edge. On phones they sit centred under
+   the text; from 900 px they stand to the right of it. */
+.rise { position: relative; overflow: hidden; isolation: isolate; padding-top: var(--s8); background: var(--ocean); }
+/* Taller than the section so the photo can drift while scrolling without
+   showing an edge. */
+.rise__bg { position: absolute; inset: -60px 0; z-index: -1; }
+.rise__bg img { width: 100%; height: 100%; object-fit: cover; }
+.rise__panel { background: var(--ocean); color: var(--white); border-radius: var(--radius); padding: var(--s6) var(--s3) 196px; }
+.rise__panel .badge { color: var(--white); }
+.rise__panel p:not(.statement) { color: #D5E4E2; max-width: 52ch; }
+.rise__statement { max-width: 22ch; }
+.rise .accent { color: var(--sun); }
+.rise__people { position: relative; display: block; width: min(210px, 56%); height: auto; margin: -180px auto 0; transform-origin: 50% 100%; will-change: transform; }
+
+/* A short link with a ring before it that fills in on hover. */
+.dot-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s2); font-weight: 500; color: var(--white); text-decoration: none; }
+.dot-link::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--sun); border-radius: 50%; transition: background-color 200ms; }
+.dot-link:hover::before, .dot-link:focus-visible::before { background: var(--sun); }
+
+@media (min-width: 900px) {
+  .rise { padding-top: var(--s8); padding-bottom: var(--s8); }
+  .rise__panel { position: relative; z-index: 0; padding: var(--s6) 36% var(--s6) var(--s8); }
+  /* Feet hidden below the section's bottom edge, head and shoulders in front
+     of the panel. */
+  .rise__people { position: absolute; right: max(var(--s6), calc((100vw - 1160px) / 2 + var(--s8))); bottom: 0; width: clamp(220px, 22vw, 270px); margin: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The highlighted phrase in a statement gets a sun underline that draws in
+     once the statement scrolls into view. */
+  .statement.reveal .accent { background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 3px; transition: background-size 900ms var(--ease) 400ms; }
+  .statement.reveal.is-in .accent { background-size: 100% 3px; }
+  /* Photos settle from slightly zoomed in as they arrive. */
+  .shot.reveal img { transform: scale(1.08); transition: transform 1200ms var(--ease); }
+  .shot.reveal.is-in img { transform: none; }
+  a:hover .shot.reveal.is-in img, .shot.reveal.is-in:hover img { transform: scale(1.04); transition-duration: 700ms; }
+}

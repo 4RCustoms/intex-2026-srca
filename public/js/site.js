@@ -72,6 +72,10 @@ if (intro && motionOK) {
   const stage = intro.querySelector('.intro__stage');
   const question = intro.querySelector('.intro__q');
   const letter = intro.querySelector('.intro__o');
+  const photo = intro.querySelector('.intro__photo img');
+  // The face that shows inside the "o" at the start: the woman in the green
+  // shirt, right of centre, as a share of the photo's width and height.
+  const FACE = { x: 0.637, y: 0.423, size: 0.032 };
   let base = null;
   let ticking = false;
 
@@ -95,6 +99,13 @@ if (intro && motionOK) {
     // letters are off screen, so stop drawing them.
     question.style.transform = `translate(${x - base.x}px, ${y - base.y}px) scale(${scale})`;
     question.style.visibility = scale > 30 ? 'hidden' : 'visible';
+    // The photo starts shrunk and shifted so the face fills the "o", then
+    // settles into its normal crop as the circle grows.
+    const settle = clamp((zoom - 0.2) / 0.7);
+    const ease = settle * settle * (3 - 2 * settle);
+    const shrink = Math.pow(base.s0, 1 - ease);
+    photo.style.transformOrigin = `${base.fx}px ${base.fy}px`;
+    photo.style.transform = `translate(${(x - base.fx) * (1 - ease)}px, ${(y - base.fy) * (1 - ease)}px) scale(${shrink})`;
   };
 
   // Find where the letter sits before any zoom is applied.
@@ -111,6 +122,17 @@ if (intro && motionOK) {
       r: o.width / 2 / 1.46, // the ring is drawn 0.46 radius thick around the photo
       cover: Math.hypot(s.width, s.height) / 2 + 2,
     };
+    // Where the face lands with the photo's normal crop (object-fit: cover,
+    // object-position: 50% 0%), and how far to shrink it to fit the "o".
+    // The photo's own box is used, not the stage's: on phones it is taller
+    // than the stage (see .intro__photo img in site.css).
+    const nw = (photo.getAttribute('width') | 0) || 1600;
+    const nh = (photo.getAttribute('height') | 0) || 1200;
+    const pw = photo.offsetWidth, ph = photo.offsetHeight;
+    const fit = Math.max(pw / nw, ph / nh);
+    base.fx = photo.offsetLeft + (pw - nw * fit) * 0.5 + FACE.x * nw * fit;
+    base.fy = photo.offsetTop + FACE.y * nh * fit;
+    base.s0 = Math.min(1, (base.r * 2) / (FACE.size * nw * fit));
     question.style.transformOrigin = `${o.left + o.width / 2 - q.left}px ${o.top + o.height / 2 - q.top}px`;
     update();
   };
@@ -123,6 +145,36 @@ if (intro && motionOK) {
   // The web font changes the letter's position when it arrives.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   measure();
+}
+
+// ---------- Home mission panel: layers move at different speeds ----------
+// The photo behind drifts a little slower than the page, and the people grow
+// up from the bottom edge as the panel comes into view, so the three layers
+// feel separate. Only transforms change, which the browser draws cheaply.
+const rise = document.querySelector('[data-rise]');
+if (rise && motionOK) {
+  const bg = rise.querySelector('.rise__bg');
+  const people = rise.querySelector('.rise__people');
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const box = rise.getBoundingClientRect();
+    const vh = window.innerHeight;
+    if (box.bottom < 0 || box.top > vh) return;
+    // How far the section's middle is from the screen's middle.
+    const offset = box.top + box.height / 2 - vh / 2;
+    bg.style.transform = `translateY(${offset * -0.08}px)`;
+    // 1 while the section's top is still low on the screen, 0 once it is in
+    // the top half: the people grow from their feet to full size. Scaling
+    // from the bottom keeps their feet on the section's bottom edge.
+    const small = clamp((box.top - vh * 0.1) / (vh * 0.5));
+    people.style.transform = `scale(${1 - small * 0.12})`;
+  };
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
 }
 
 // ---------- Scroll reveal and counting numbers ----------
@@ -145,7 +197,7 @@ if (motionOK && 'IntersectionObserver' in window) {
     if (el.getBoundingClientRect().top < window.innerHeight) return;
     // Items in a row arrive one after another.
     const index = [...el.parentElement.children].indexOf(el);
-    if (el.matches('.tile, .card, .values > li, .figures > div, .gallery > .shot')) el.style.setProperty('--delay', index * 90 + 'ms');
+    if (el.matches('.tile, .card, .values > li, .figures > div')) el.style.setProperty('--delay', index * 90 + 'ms');
     el.classList.add('reveal');
     seen.observe(el);
   });
@@ -365,7 +417,7 @@ if (placePanel) {
       selectPlace(null);
     }
   });
-  // A shared link such as /impact-map#honiara-bakery opens with that place shown.
+  // A shared link such as /impact-map#cafe-shave-ice-shop opens with that place shown.
   const fromLink = document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (fromLink && fromLink.classList.contains('place-bio')) selectPlace(fromLink.id);
 }
@@ -482,49 +534,6 @@ if (gmapFigure && gmapData) {
   script.onerror = restoreDrawing;
   document.head.append(script);
 }
-
-// ---------- About page: core values carousel ----------
-// The slides are a scroll-snap row, so swiping and the trackpad already work.
-// This wires the arrows and dots to it and keeps them in step with the row.
-document.querySelectorAll('[data-carousel]').forEach((carousel) => {
-  const track = carousel.querySelector('.carousel__track');
-  const slides = [...track.children];
-  const dots = [...carousel.querySelectorAll('[data-carousel-dot]')];
-  const prev = carousel.querySelector('[data-carousel-prev]');
-  const next = carousel.querySelector('[data-carousel-next]');
-  let current = 0;
-
-  const show = (i) => {
-    const n = Math.max(0, Math.min(slides.length - 1, i));
-    track.scrollTo({ left: slides[n].offsetLeft - track.offsetLeft, behavior: motionOK ? 'smooth' : 'auto' });
-  };
-  const mark = (i) => {
-    current = i;
-    dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
-    prev.disabled = i === 0;
-    next.disabled = i === slides.length - 1;
-  };
-
-  prev.addEventListener('click', () => show(current - 1));
-  next.addEventListener('click', () => show(current + 1));
-  dots.forEach((d, k) => d.addEventListener('click', () => show(k)));
-  // Left and right arrow keys move one slide when the row has focus.
-  track.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      show(current + (e.key === 'ArrowRight' ? 1 : -1));
-    }
-  });
-  // Whichever slide fills the row after a swipe or click becomes current.
-  let timer;
-  track.addEventListener('scroll', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => mark(Math.round(track.scrollLeft / track.clientWidth)), 60);
-  });
-
-  mark(0);
-  carousel.classList.add('is-ready');
-});
 
 // ---------- About page: history timeline ----------
 // Each point is a tab. Without this script every story is shown in a list.

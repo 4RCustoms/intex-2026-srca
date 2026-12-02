@@ -1,12 +1,20 @@
 <%# Projects or businesses as cards. Pass: items, level ('h2' or 'h3'). %>
 <ul class="cards">
-  <% items.forEach((item) => { %>
+  <% items.forEach((item) => { const shot = item.kind === 'business' && businessPhotos[item.slug]; %>
   <li class="card">
+    <%# Only a photo with consent on record shows; without one the card stays
+        text-only rather than showing an empty "not available" box. %>
+    <% if (shot && locals.activePhotoKeys && activePhotoKeys.has(shot.name)) { %>
+    <figure class="shot card__shot<%= shot.illustrative ? ' shot--labelled' : '' %>">
+      <%- include('img', { name: shot.name, sizes: '(min-width: 700px) 33vw, 100vw' }) %>
+      <% if (shot.illustrative) { %><figcaption>Illustrative photo</figcaption><% } %>
+    </figure>
+    <% } %>
     <<%= level %>>
       <% if (item.kind === 'business') { %><a href="/businesses/<%= item.slug %>"><%= titleCase(item.name) %></a><% } else { %><%= titleCase(item.name) %><% } %>
     </<%= level %>>
     <p><%= item.description %></p>
-    <p class="card__meta"><%= item.province %> · since <%= formatDate(item.start_date) %><% if (item.employees != null) { %> · <strong><%= item.employees %> employed</strong><% } %><% if (item.costsCovered != null) { %> · covers <%= item.costsCovered %>% of its costs<% } %></p>
+    <p class="card__meta"><%= item.province %> · <%= item.start_date ? 'since ' + formatDate(item.start_date) : '6-month pilot, starting soon' %><% if (item.employees != null) { %> · <strong><%= item.employees %> employed</strong><% } %><% if (item.costsCovered != null) { %> · covers <%= item.costsCovered %>% of its costs<% } %></p>
   </li>
   <% }) %>
 </ul>
