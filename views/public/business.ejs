@@ -6,6 +6,16 @@
       <p class="badge"><a href="/businesses">Our businesses</a></p>
       <h1><%= titleCase(business.name) %></h1>
       <p class="lead"><%= business.description %></p>
+      <%# A photo of the business, or an SRCA photo of similar work labelled
+          "Illustrative" while the pilot has no photos of its own
+          (services/photos.js forBusiness). %>
+      <% const shot = businessPhotos[business.slug]; %>
+      <% if (shot && locals.activePhotoKeys && activePhotoKeys.has(shot.name)) { %>
+      <figure class="shot shot--wide business__shot<%= shot.illustrative ? ' shot--labelled' : '' %>">
+        <%- include('../partials/img', { name: shot.name, sizes: '(min-width: 768px) 50vw, 100vw', eager: true }) %>
+        <% if (shot.illustrative) { %><figcaption>Illustrative photo</figcaption><% } %>
+      </figure>
+      <% } %>
     </div>
     <div>
       <h2>At a Glance</h2>

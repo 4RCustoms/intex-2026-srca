@@ -64,7 +64,6 @@ router.get('/', async (req, res) => {
     description:
       'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,
-    chatbotPage: true,
   });
 });
 

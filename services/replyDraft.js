@@ -30,27 +30,14 @@ function instruction(typeLabel, hint) {
 }
 
 async function draft({ firstName, typeKey, typeLabel, message }) {
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const safeMessage = String(message || '').replace(CONTACT_DETAILS, '[removed]').slice(0, 2000);
   const name = String(firstName || '').replace(/[^\p{L}\p{M}'’ -]/gu, '').slice(0, 40) || 'there';
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: instruction(typeLabel, TYPE_HINTS[typeKey]) }] },
-      contents: [{ role: 'user', parts: [{ text: `First name: ${name}\n--- MESSAGE START ---\n${safeMessage}\n--- MESSAGE END ---` }] }],
-      generationConfig: { temperature: 0.4, maxOutputTokens: 2000 },
-    }),
-    signal: AbortSignal.timeout(15000),
+  // Tries the next model when Google's newest one is overloaded (services/gemini.js).
+  const payload = await require('./gemini').generate({
+    systemInstruction: { parts: [{ text: instruction(typeLabel, TYPE_HINTS[typeKey]) }] },
+    contents: [{ role: 'user', parts: [{ text: `First name: ${name}\n--- MESSAGE START ---\n${safeMessage}\n--- MESSAGE END ---` }] }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: 2000 },
   });
-  if (!response.ok) {
-    // The response body can echo the prompt, so only the status is kept.
-    const error = new Error('Gemini request failed.');
-    error.statusCode = response.status;
-    throw error;
-  }
-  const payload = await response.json();
   const text = payload.candidates?.[0]?.content?.parts?.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
   if (payload.candidates?.[0]?.finishReason === 'MAX_TOKENS') throw new Error('Gemini draft was cut off.');
   if (!text || text.length > 3000) throw new Error('Gemini returned no usable draft.');

@@ -24,6 +24,11 @@
       <li><span class="creds__icon"><%- icon('report') %></span><h2>Monthly Reports</h2><p>Cash-based accounts, sent to donors and authorities each month</p></li>
       <li><span class="creds__icon"><%- icon('check') %></span><h2>Spending Approved</h2><p>All spending is reviewed and approved</p></li>
     </ul>
+    <%# The people behind the reports: every page has at least one photo. %>
+    <figure class="shot shot--wide shot--labelled acct__photo">
+      <%- include('../partials/img', { name: 'office-team', sizes: '(min-width: 1160px) 1080px, 100vw' }) %>
+      <figcaption>SRCA's team in Honiara</figcaption>
+    </figure>
   </div>
 </section>
 

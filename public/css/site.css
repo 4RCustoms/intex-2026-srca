@@ -648,6 +648,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 @media (min-width: 700px) {
   .cms-columns { grid-template-columns: 1fr 1fr; gap: var(--s6); }
+}
 
 /* Business profiles use the compact section too, so they fit a laptop screen
    without scrolling. Rows and gaps shrink; font sizes stay the same. */
@@ -800,6 +801,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .rise__statement { max-width: 22ch; }
 .rise .accent { color: var(--sun); }
 .rise__people { position: relative; display: block; width: min(210px, 56%); height: auto; margin: -180px auto 0; transform-origin: 50% 100%; will-change: transform; }
+/* The framed photo version: a rounded card with a shadow, below the text on phones. */
+.rise__photo { width: min(280px, 72%); aspect-ratio: 3 / 4; object-fit: cover; margin: var(--s4) auto 0; border-radius: var(--radius); box-shadow: 0 18px 40px rgba(18, 60, 70, 0.35); border: 6px solid var(--white); }
 
 /* A short link with a ring before it that fills in on hover. */
 .dot-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s2); font-weight: 500; color: var(--white); text-decoration: none; }
@@ -812,6 +815,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
   /* Feet hidden below the section's bottom edge, head and shoulders in front
      of the panel. */
   .rise__people { position: absolute; right: max(var(--s6), calc((100vw - 1160px) / 2 + var(--s8))); bottom: 0; width: clamp(220px, 22vw, 270px); margin: 0; }
+  /* On wide screens the framed photo stands on the section's lower edge, beside the panel. */
+  .rise__photo { width: clamp(240px, 23vw, 300px); bottom: var(--s6); border-radius: var(--radius); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -845,3 +850,5 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .film-band__icon::after { content: ""; position: absolute; left: 15px; top: 11px; border-style: solid; border-width: 9px 0 9px 14px; border-color: transparent transparent transparent var(--sun); }
 .film-band__play:focus-visible .film-band__button { outline: 3px solid var(--white); outline-offset: 3px; }
 @media (max-width: 480px) { .film-band__button { font-size: 1rem; padding: 10px 18px 10px 12px; } .film-band__icon { width: 34px; height: 34px; } .film-band__icon::after { left: 13px; top: 9px; border-width: 8px 0 8px 12px; } }
+.business__shot { margin-top: var(--s3); }
+.acct__photo { margin: var(--s4) auto 0; max-width: 1080px; }

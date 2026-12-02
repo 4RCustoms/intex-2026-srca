@@ -110,37 +110,18 @@ function systemInstruction(context) {
 // Ask Gemini through its REST API so the project needs no extra client
 // package and the API key never reaches the visitor's browser.
 async function answer({ question, history }) {
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const context = await publicContext();
   const contents = [
     ...history.map((message) => ({ role: message.role, parts: [{ text: message.text }] })),
     { role: 'user', parts: [{ text: question }] },
   ];
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': process.env.GEMINI_API_KEY,
-    },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction(context) }] },
-      contents,
-      generationConfig: { temperature: 0.3, maxOutputTokens: 240 },
-    }),
-    signal: AbortSignal.timeout(15000),
+  // Tries the next model when Google's newest one is overloaded (services/gemini.js).
+  const payload = await require('./gemini').generate({
+    systemInstruction: { parts: [{ text: systemInstruction(context) }] },
+    contents,
+    generationConfig: { temperature: 0.3, maxOutputTokens: 240 },
   });
-
-  // Do not include provider response bodies because they can contain prompt
-  // echoes or implementation detail that should stay out of visitor output.
-  if (!response.ok) {
-    const error = new Error('Gemini request failed.');
-    error.statusCode = response.status;
-    throw error;
-  }
-
-  const payload = await response.json();
   const text = payload.candidates?.[0]?.content?.parts
     ?.map((part) => (typeof part.text === 'string' ? part.text : ''))
     .join('')
