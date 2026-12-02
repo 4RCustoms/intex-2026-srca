@@ -1,3 +1,9 @@
+<%# The 'classic' form-style editor for a page or post (/admin/pages/:id/classic). %>
+<%# The page builder (builder.ejs) replaced it as the main editor; this one stays as a %>
+<%# simpler fallback that works the same way: blocks are edited in a form, Save keeps %>
+<%# a draft, Publish makes it live and saves a version. public/js/admin-editor.js %>
+<%# builds the block forms from BLOCK_TYPES (services/cms/blocks.js); the server checks %>
+<%# every block again on save, so the script is a convenience, not the gatekeeper. %>
 <%- include('../../partials/top') %>
 <link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
 <% const isPost = kind.type === 'post'; %>
@@ -61,6 +67,8 @@
 
     <aside class="ed-side" aria-label="Search and sharing settings">
       <section class="ed-panel">
+        <%# SEO title, description, share image and 'hide from search engines'. These feed the %>
+        <%# page's meta tags and structured data (services/seo.js). %>
         <h2 class="ed-h2">Search and sharing</h2>
         <p class="admin-help">What Google and social media show for this <%= kind.one %>.</p>
 
@@ -144,6 +152,7 @@
 </form>
 
 <% if (!readOnly && entry.status === 'published') { %>
+<%# Unpublish keeps the draft and all versions; the page just stops being public. %>
 <form id="unpublish-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/unpublish" data-confirm="Unpublish this <%= kind.one %>? Visitors will no longer see it. Your draft is kept."><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
 <% } %>
 
@@ -175,6 +184,7 @@
   <p><button type="button" class="ed-btn" id="picker-close">Close</button></p>
 </dialog>
 
+<%# SortableJS (a vendored copy, no build step) lets staff drag blocks into a new order. %>
 <script src="/js/vendor/sortable.min.js?v=<%= assetVersion %>" defer></script>
 <script src="/js/admin-editor.js?v=<%= assetVersion %>" defer></script>
 <%- include('../../partials/bottom') %>

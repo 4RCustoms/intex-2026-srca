@@ -1,3 +1,7 @@
+<%# 'Today', the admin home (/admin, admins only; editors and viewers are sent to Pages). %>
+<%# The numbers are loaded once per request by routes/admin/workspaces.js (adminCounts), %>
+<%# which the sidebar badges also use, so this page runs no queries of its own. %>
+<%# This is the IS 403 'meaningful metric' a signed-in user sees. %>
 <%- include('../partials/top') %>
 <h1>Today</h1>
 <p class="admin-lead">Work waiting for staff attention. Counts come straight from the database.</p>
@@ -8,6 +12,7 @@
     <h2>New inquiries</h2>
     <p class="admin-number"><%= formatNumber(metrics.newInquiries) %></p>
   </a>
+  <%# Overdue = no staff reply after 5 business days (services/responseDeadline.js), a client requirement. %>
   <a class="admin-metric admin-metric--late" href="/admin/inquiries?overdue=1">
     <h2>No reply after 5 business days</h2>
     <p class="admin-number"><%= formatNumber(metrics.overdueInquiries) %></p>

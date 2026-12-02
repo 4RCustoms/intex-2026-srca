@@ -1,3 +1,7 @@
+<%# One blog post (/blog/:slug), drawn by routes/public/cms.js with services/cms/public.js %>
+<%# (renderEntry). Visitors get published_blocks; staff previewing get the draft, with %>
+<%# a 'Preview' bar (blocks/_preview.ejs). The featured photo must be a photo with %>
+<%# consent; a video or a photo without consent is simply left out. %>
 <%- include('../partials/top', { overHero: false }) %>
 <% if (preview && !locals.canvas) { %><%- include('../blocks/_preview') %><% } %>
 <% const photo = media[entry.featured_media_id] && media[entry.featured_media_id].kind !== 'video' ? media[entry.featured_media_id] : null; const when = entry.published_at || entry.created_at; %>

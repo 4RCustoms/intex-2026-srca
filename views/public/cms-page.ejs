@@ -1,3 +1,6 @@
+<%# Any page made in the page builder (/<slug>), drawn by routes/public/cms.js. The %>
+<%# blocks are drawn by blocks/_list.ejs. heroFirst: the page starts with a photo %>
+<%# header, which then supplies the h1 instead of the plain title below. %>
 <%- include('../partials/top', { overHero }) %>
 <% if (preview && !locals.canvas) { %><%- include('../blocks/_preview') %><% } %>
 <%# A page that does not start with a hero block gets its title as the h1. %>

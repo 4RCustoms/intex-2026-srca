@@ -1,3 +1,9 @@
+<%# Data Tables: add a record to one table (editors and admins; routes/admin/data.js). %>
+<%# The form is built from the table's column list in services/dataTables.js, so a %>
+<%# new column shows up here without editing this file. Each column's kind decides %>
+<%# the input: long text, a fixed list (select), a link to another table, a date, a number. %>
+<%# Errors are listed at the top with links to the field, and the field is marked %>
+<%# aria-invalid, so screen-reader users can find what to fix (WCAG). %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow"><a href="/admin/data?table=<%= table.name %>">← <%= table.label %></a></p>
 <h1>Add a record to <%= table.label %></h1>

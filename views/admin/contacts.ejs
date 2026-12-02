@@ -1,7 +1,13 @@
+<%# Contacts directory (/admin/contacts, admins only): one row per person who has %>
+<%# written to SR&C, matched by email, so a repeat submitter is one contact. %>
+<%# Drawn by routes/admin/contacts.js. Gets: contacts (with their inquiry types, %>
+<%# count and furthest stage), stages, inquiryTypes, filters, total, page, pages. %>
+<%# A contact's stage is worked out from their inquiries, not stored, so it can't drift. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow">Staff workspace · Contacts</p>
 <h1>Contacts</h1>
 <p class="admin-lead">Everyone who has written to SR&amp;C, one row per person. A person's stage is the furthest any of their inquiries has got. To change a person's details or status, open one of their inquiries.</p>
+<%# GET form: the search and stage filter live in the address, so the view can be shared. %>
 <form class="crm-filters crm-filters--contacts" action="/admin/contacts" method="get">
   <div class="crm-field">
     <label for="filter-q">Search</label>
@@ -23,6 +29,7 @@
 <% if (!contacts.length) { %><p class="admin-note"><%= filters.q || filters.stage ? 'No contacts match these filters.' : 'No one has written to SR&C yet.' %></p><% } %>
 <section class="crm-list" aria-label="Contacts">
   <% contacts.forEach((c) => { %>
+    <%# The whole row is one link, a big target for touch screens. Opening a contact is recorded in the audit log. %>
     <a class="crm-row" href="/admin/contacts/<%= c.contact_id %>">
       <span class="crm-row__person"><strong><%= c.full_name %></strong><% if (c.organization) { %><span><%= c.organization %></span><% } %></span>
       <span><%= (c.types || '').split(',').filter(Boolean).map((t) => inquiryTypes[t] || t).join(', ') || 'No inquiries' %></span>
@@ -33,6 +40,7 @@
   <% }) %>
 </section>
 <% if (pages > 1) { %>
+  <%# qs() rebuilds the address for another page while keeping the current filters. %>
   <% const qs = (p) => '?' + new URLSearchParams({ ...(filters.q ? { q: filters.q } : {}), ...(filters.stage ? { stage: filters.stage } : {}), page: String(p) }).toString(); %>
   <nav class="admin-note" aria-label="Pages">
     <% if (page > 1) { %><a href="/admin/contacts<%= qs(page - 1) %>">← Previous</a> · <% } %>Page <%= page %> of <%= pages %><% if (page < pages) { %> · <a href="/admin/contacts<%= qs(page + 1) %>">Next →</a><% } %>
