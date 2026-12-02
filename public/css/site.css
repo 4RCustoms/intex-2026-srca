@@ -724,7 +724,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 @media (min-width: 700px) { .aims { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .aims--row { grid-template-columns: repeat(4, 1fr); } }
 .aims--row { text-align: left; }
-.aims__intro, .aims__outro { max-width: 60ch; margin-inline: auto; }
 
 /* Line icons share one stroke style; color comes from the parent. */
 .icon { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -738,7 +737,6 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 /* Current partners: flip cards. The front shows the logo and name; the back
    says what the partner does. They turn on hover with a mouse, or when pressed. */
-.partners__hint { color: var(--slate); margin: 0 auto; }
 .partners { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); }
 .pcard {
   display: grid; width: 100%; min-height: 236px; padding: 0; border: 0; background: none;
@@ -1040,7 +1038,8 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .hero--scenic .hero__text { padding: calc(var(--header) + var(--s3)) var(--s2) var(--s6); }
 .hero--scenic .tiles, .hero--scenic .cards { margin-top: var(--s3); gap: var(--s2); text-align: left; }
 .hero--scenic .tile { background: var(--white); color: var(--ocean); border-radius: var(--radius); overflow: hidden; }
-.hero--scenic .tile .shot { border-radius: 0; margin: 0; aspect-ratio: 16 / 9; }
+/* A thin white edge around the photo, like the business cards (Brook, 2 Dec 2026). */
+.hero--scenic .tile .shot { border-radius: calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0; margin: 4px 4px 0; aspect-ratio: 16 / 9; }
 .hero--scenic .tile h3 { font-size: 1.25rem; margin: var(--s2) var(--s2) 4px; }
 .hero--scenic .tile p { font-size: 1rem; line-height: 1.4; margin: 0 var(--s2) var(--s1); }
 .hero--scenic .tile .arrow { margin: auto var(--s2) var(--s2); }
