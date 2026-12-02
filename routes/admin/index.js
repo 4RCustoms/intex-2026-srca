@@ -88,6 +88,7 @@ router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
 // Why: Give authenticated staff a route for consent records on public photos and stories.
 router.use('/admin/review', require('./review')); // Field reports waiting for approval.
 router.use('/admin/field-photos', require('./review').photos); // Photos sent from the field app, staff only.
+router.use('/admin/donations', require('./donations')); // Online gifts and the Give page switch.
 router.use('/admin/consent', require('./consent')); // Why: Keep media permission actions inside the private admin area.
 // Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
 router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.

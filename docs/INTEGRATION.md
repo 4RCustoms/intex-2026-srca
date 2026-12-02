@@ -166,6 +166,11 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Approving sets `field_entries.review_status = 'approved'`. That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
 - **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
 
+### Online donations
+- Built, off by default. Full detail in `docs/DONATIONS.md`.
+- `/give` (Stripe Checkout), `/give/thanks`, `POST /stripe/webhook` in `routes/public/give.js`; logic in `services/donations.js`; admin switch and gifts at `/admin/donations`.
+- Impact figures on the Give page come from approved field reports through `impactFacts()`. Do not type figures into the page.
+
 ### Story and photo consent
 - Staff review the catalog and field stories at `GET /admin/consent`; editor and admin roles can record permission or append a withdrawal event.
 - Migration `20261201_04_admin_media_consent` creates `media_consent_events` with row level security enabled and no public policies.

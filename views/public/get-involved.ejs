@@ -11,7 +11,12 @@
         <h2>Donors</h2>
         <p>Your gift goes to one of three areas of work. School fees have kept 977 children in school, 105 WASH stations now bring clean water to more than 450 people, and SRCA employs 110 local Solomon Islanders, including the crews who build those stations and repair homes.</p>
         <p>SRCA publishes how it spends what it receives, and each SRCA business reports its revenue and costs every month. Once a business covers its own costs, gifts move on to new work. <a href="/accountability">See where the money goes</a>.</p>
+        <%# The Give online button only shows once an admin turns donations on (/admin/donations). %>
+        <% if (locals.givingOpen) { %>
+        <p class="card__meta"><a class="button button--small" href="/give">Give Online</a> <a href="/contact?type=donor">or ask about giving</a></p>
+        <% } else { %>
         <p class="card__meta"><a class="button button--small" href="/contact?type=donor">Ask About Giving</a></p>
+        <% } %>
       </li>
       <li class="card">
         <h2>Universities</h2>

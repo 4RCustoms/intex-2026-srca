@@ -23,6 +23,7 @@
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
     "knex": "^3.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "stripe": "^23.2.0"
   }
 }

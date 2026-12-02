@@ -1,0 +1,58 @@
+<%- include('../partials/top') %>
+<% const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0 }); %>
+<p class="admin-eyebrow">Staff workspace · Donations</p>
+<h1>Donations</h1>
+<p class="admin-lead">Gifts made on the Give page through Stripe. Donors pay on Stripe's page; card and bank details never reach this site.</p>
+<% if (notice) { %><p class="admin-note" role="status"><%= notice %></p><% } %>
+
+<section class="don-panel" aria-labelledby="mode-title">
+  <h2 id="mode-title">Give page: <span class="don-mode don-mode--<%= mode %>"><%= { off: 'Off', test: 'Test mode', live: 'Live' }[mode] %></span></h2>
+  <p>
+    <% if (mode === 'off') { %>The Give button sends people to the inquiry form, as before.<% } %>
+    <% if (mode === 'test') { %><a href="/give" target="_blank" rel="noopener">The Give page</a> is open with Stripe test cards. No real money moves, and search engines do not list it.<% } %>
+    <% if (mode === 'live') { %><a href="/give" target="_blank" rel="noopener">The Give page</a> takes real gifts. Turned live by <%= checklistDone.by %> on <%= formatDate(checklistDone.at) %>.<% } %>
+  </p>
+  <p class="don-keys">Stripe keys on the server: <strong><%= keyKind ? (keyKind === 'live' ? 'live' : 'test') : 'none' %></strong> · Webhook: <strong><%= webhookSet ? 'set' : 'not set (gifts still record from the thank-you page)' %></strong></p>
+
+  <% if (isAdmin) { %>
+  <form class="don-form" method="post" action="/admin/donations/mode">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <fieldset>
+      <legend>Choose a mode</legend>
+      <label><input type="radio" name="mode" value="off" <%= chosen === 'off' ? 'checked' : '' %>> Off</label>
+      <label><input type="radio" name="mode" value="test" <%= chosen === 'test' ? 'checked' : '' %> <%= keyKind !== 'test' ? 'disabled' : '' %>> Test mode (demo)</label>
+      <label><input type="radio" name="mode" value="live" <%= chosen === 'live' ? 'checked' : '' %> <%= keyKind !== 'live' ? 'disabled' : '' %>> Live <% if (keyKind !== 'live') { %><span class="don-hint">(needs live Stripe keys)</span><% } %></label>
+    </fieldset>
+    <fieldset class="don-checklist">
+      <legend>Before going live</legend>
+      <% checklist.forEach(([key, text]) => { %>
+        <label><input type="checkbox" name="check_<%= key %>" value="yes" <%= checklistDone ? 'checked' : '' %>> <%= text %></label>
+      <% }) %>
+    </fieldset>
+    <button class="button admin-submit" type="submit">Save</button>
+  </form>
+  <% } else { %>
+  <p class="admin-note">Only an admin can change this.</p>
+  <% } %>
+</section>
+
+<h2>Gifts</h2>
+<% if (totals.length) { %>
+<dl class="don-totals">
+  <% totals.forEach((t) => { %>
+    <div><dt><%= t.frequency === 'monthly' ? 'Monthly payments' : 'One-time gifts' %><%= t.livemode ? '' : ' (test)' %></dt><dd><%= money(Number(t.cents)) %> <small><%= t.n %> payment<%= Number(t.n) === 1 ? '' : 's' %></small></dd></div>
+  <% }) %>
+</dl>
+<% } %>
+<% if (!gifts.length) { %><p class="admin-note">No gifts yet.</p><% } %>
+<ul class="don-list">
+  <% gifts.forEach((g) => { %>
+  <li class="don-row">
+    <strong><%= money(g.amount_cents) %><%= g.frequency === 'monthly' ? ' monthly' : '' %></strong>
+    <span><%= g.donor_name || 'Name not given' %><% if (g.donor_email) { %> · <%= g.donor_email %><% } %></span>
+    <span><%= formatDate(g.created_at) %><%= g.payment_method === 'us_bank_account' ? ' · bank transfer' : g.payment_method ? ' · ' + g.payment_method : '' %><%= g.livemode ? '' : ' · test' %></span>
+    <span><% if (g.inquiry_id) { %><a href="/admin/inquiries/<%= g.inquiry_id %>">In the CRM</a><% } else { %>Not in the CRM yet<% } %></span>
+  </li>
+  <% }) %>
+</ul>
+<%- include('../partials/bottom') %>

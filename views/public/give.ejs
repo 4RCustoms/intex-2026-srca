@@ -1,0 +1,114 @@
+<%- include('../partials/top') %>
+<%
+  const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 });
+  const amountList = amounts[frequency];
+  const custom = amountList.includes(amount) ? '' : amount;
+%>
+
+<section class="section give">
+  <div class="wrap give__grid">
+    <div class="give__story">
+      <p class="badge">Give</p>
+      <h1>Close the gap between need and opportunity</h1>
+      <p class="lead">School fees, clean water and a first job change what a family in the Solomon Islands can plan for. SRCA's local crews and field officers already do the work. Your gift pays for it.</p>
+    </div>
+
+    <%# On phones the form comes straight after the headline; the photos follow it. %>
+    <div class="give__photos">
+      <div class="give__pair">
+        <figure class="shot shot--labelled">
+          <%- include('../partials/img', { name: 'home-before', sizes: '(min-width: 960px) 25vw, 50vw', eager: true }) %>
+          <figcaption>Before</figcaption>
+        </figure>
+        <figure class="shot shot--labelled">
+          <%- include('../partials/img', { name: 'home-after', sizes: '(min-width: 960px) 25vw, 50vw' }) %>
+          <figcaption>After SRCA's crew</figcaption>
+        </figure>
+      </div>
+      <p class="give__caption">A home with rusted, buckled walls, and a home SRCA's crew rebuilt on stilts.</p>
+    </div>
+
+    <form class="give__form" action="/give/checkout" method="post" id="give-form"
+          data-facts="<%= JSON.stringify(facts) %>" data-amounts="<%= JSON.stringify(amounts) %>" data-ach="<%= achSuggest %>">
+      <% if (mode === 'test') { %><p class="give-test" role="note"><strong>Test mode:</strong> no real money is taken. Pay with card 4242 4242 4242 4242, any future date and any CVC.</p><% } %>
+      <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+
+      <fieldset class="give__freq">
+        <legend class="visually-hidden">How often</legend>
+        <label><input type="radio" name="frequency" value="monthly" <%= frequency === 'monthly' ? 'checked' : '' %>><span>Monthly <small>Goes furthest</small></span></label>
+        <label><input type="radio" name="frequency" value="once" <%= frequency === 'once' ? 'checked' : '' %>><span>One time</span></label>
+      </fieldset>
+
+      <fieldset class="give__amounts">
+        <legend class="visually-hidden">Amount in US dollars</legend>
+        <% amountList.forEach((a) => { %>
+          <label><input type="radio" name="amount" value="<%= a %>" <%= a === amount ? 'checked' : '' %>><span><%= money(a) %></span></label>
+        <% }) %>
+      </fieldset>
+      <label class="give__custom" for="custom_amount">Other amount (USD)</label>
+      <input class="give__custom-input" id="custom_amount" name="custom_amount" type="text" inputmode="decimal" autocomplete="off" placeholder="$" value="<%= custom %>">
+
+      <div class="give__impact" aria-live="polite" id="impact">
+        <p class="give__impact-title">What <span data-amount><%= money(amount) %><%= frequency === 'monthly' ? ' a month' : '' %></span> does</p>
+        <ul>
+          <% if (facts.termUsd) { %><li data-impact="school">Helps pay school terms for students in SRCA's programs.</li><% } %>
+          <% if (facts.smallestGap) { %><li data-impact="business">Helps <%= facts.smallestGap.name %> cover its costs while it grows.</li><% } %>
+        </ul>
+      </div>
+
+      <p class="give__ach" id="ach" hidden></p>
+
+      <button class="button give__submit" type="submit" id="give-submit">Continue to secure payment</button>
+      <p class="give__trust">Secure payment by Stripe. Card or US bank account, Apple Pay and Google Pay. Your card details never reach SRCA's site.<span data-monthly-note><%= frequency === 'monthly' ? ' Change or stop a monthly gift any time.' : '' %></span></p>
+    </form>
+  </div>
+</section>
+
+<section class="section section--ocean">
+  <div class="wrap">
+    <h2>What gifts have done so far</h2>
+    <%- include('../partials/results', {
+      figures: [
+        { label: 'People served', value: headline.peopleServed },
+        { label: 'Students enrolled', value: headline.studentsEnrolled },
+        { label: 'People employed by SRCA businesses', value: headline.peopleEmployed },
+        { label: 'Tuition paid (USD)', value: headline.tuitionPaidUsd },
+      ],
+      asOf: headline.asOf,
+    }) %>
+    <% if (facts.termUsd || facts.smallestGap) { %>
+    <p class="figures__note give__source">
+      How the estimates above are worked out:
+      <% if (facts.termUsd) { %>approved school reports average <%= money(facts.termUsd) %> in tuition per student per term.<% } %>
+      <% if (facts.smallestGap) { %><%= facts.businessesShort %> SRCA business<%= facts.businessesShort === 1 ? ' is' : 'es are' %> still short of covering monthly costs; <%= facts.smallestGap.name %> is short <%= money(facts.smallestGap.gapUsd) %> a month.<% } %>
+      Solomon dollars converted at <%= facts.rate %> to one US dollar.
+    </p>
+    <% } %>
+    <p class="actions"><a class="button button--small" href="/accountability">See where the money goes</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap give__faq">
+    <h2>Before you give</h2>
+    <details>
+      <summary>Is my gift tax-deductible in the US?</summary>
+      <p>Not yet. SRCA is a registered charitable trust in the Solomon Islands (<%= org.registration %>), and gifts to a charity outside the US are not tax-deductible there. If you need a US tax receipt, <a href="/contact?type=donor">ask about giving</a> and a staff member will talk it through.</p>
+    </details>
+    <details>
+      <summary>Can I change or stop a monthly gift?</summary>
+      <p>Yes, any time. Email <a href="mailto:<%= org.email %>"><%= org.email %></a> and we will change or stop it.</p>
+    </details>
+    <details>
+      <summary>Where does the money go?</summary>
+      <p>To SRCA's work in education, clean water, housing repair and new businesses. The <a href="/accountability">accountability page</a> explains how figures are checked, and every result on this site comes from field reports approved by SRCA staff.</p>
+    </details>
+    <details>
+      <summary>Giving a large amount?</summary>
+      <p>Choose <strong>US bank account</strong> on the payment page: a bank transfer costs SRCA much less in fees than a card. For gifts of stock or grants, <a href="/contact?type=funder">talk to us</a>.</p>
+    </details>
+  </div>
+</section>
+
+<script src="/js/give.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/bottom') %>
