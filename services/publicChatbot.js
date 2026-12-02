@@ -149,7 +149,24 @@ async function answer({ question, history }) {
   // Return a controlled failure instead of displaying an empty or malformed
   // model result as if it were a useful answer.
   if (!text || text.length > 2000) throw new Error('Gemini returned no usable answer.');
-  return text;
+  const clean = cleanAnswer(text);
+  if (!clean) throw new Error('Gemini returned no usable answer.');
+  return clean;
+}
+
+// Why: The page already shows replies as plain text, so markup cannot run.
+// This goes further, whatever a tricked model says: no HTML tags, no
+// markdown links, and no web address except SRCA's own site, so a visitor is
+// never pointed somewhere else by the "SRCA guide".
+const OWN_SITE = /^https?:\/\/(www\.)?solomonrise\.org(\/|$)/i;
+function cleanAnswer(text) {
+  return String(text)
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\[([^\]]*)\]\(([^)\s]*)\)/g, '$1')
+    .replace(/\b(?:https?:\/\/|www\.)[^\s<>"')]+/gi, (url) => (OWN_SITE.test(url) ? url : '(link removed)'))
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
 }
 
 // Give interested visitors a direct, optional giving path after asking about
@@ -173,4 +190,4 @@ function containsContactDetails(value) {
   return CONTACT_DETAILS.test(value);
 }
 
-module.exports = { answer, containsContactDetails, supportPathFor, validateHistory };
+module.exports = { answer, cleanAnswer, containsContactDetails, supportPathFor, validateHistory };
