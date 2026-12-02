@@ -43,6 +43,10 @@ const NAV = [
       questions: ['Can staff change the wording, or is it fixed in code?', 'Do failed emails need a retry button, or an alert to an admin?'],
     },
   },
+  // Why: Failed and new-browser sign-ins show who may be under attack, so only admins see them.
+  { group: 'Admin', label: 'Sign-in activity', path: '/admin/sign-ins', role: 'admin', built: true },
+  // Why: Ending another person's sessions is an admin power.
+  { group: 'Admin', label: 'Active sessions', path: '/admin/sessions', role: 'admin', built: true },
   { group: 'Admin', label: 'Staff Accounts', path: '/admin/users', role: 'admin', built: true },
   // Why: Decoy URL hits show how the site is probed, so only admins see them.
   { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },

@@ -128,6 +128,10 @@ One owner per folder (owners are assigned in Trello). Do not edit another owner'
 3. Open a pull request that names the Trello card. One teammate reviews. Anyone can merge.
 4. Never push straight to `main`.
 
+## If something looks wrong
+
+Follow [docs/INCIDENT_RESPONSE.md](docs/INCIDENT_RESPONSE.md): one page on what counts as an incident, the first 15 minutes, what not to do and who to tell.
+
 ## AI disclosure
 
 AI tools (Claude Code, Codex) are used for planning, code and documentation. The team reviews, tests and is responsible for everything here. A full statement goes in the final submission.

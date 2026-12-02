@@ -9,6 +9,8 @@
   <%# Why: Explain that the form uses both a password and an authenticator code. %>
   <p class="admin-lead">Enter your staff email, password and authenticator code.</p>
   <%# Why: Announce failures without revealing which sign-in factor was wrong. %>
+  <%# Why: Tell staff why they have to sign in again after an idle sign-out. %>
+  <% if (locals.notice) { %><p class="admin-note" role="status"><%= notice %></p><% } %>
   <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
   <%# Why: Submit all factors to the same-origin POST route over HTTPS in production. %>
   <form class="admin-form" action="/login" method="post" autocomplete="on">
@@ -23,10 +25,10 @@
     <input id="password" name="password" type="password" maxlength="1024" autocomplete="current-password" required>
     <%# Why: Give the second factor its own visible label. %>
     <label for="totp-code">Authenticator code</label>
-    <%# Why: Keep six-digit codes as text so a leading zero is preserved. %>
-    <input id="totp-code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-describedby="totp-help" required>
+    <%# Why: Text, so a leading zero is kept and a recovery code (letters and a dash) also fits. %>
+    <input id="totp-code" name="totp_code" type="text" pattern="[0-9]{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}" maxlength="11" autocomplete="one-time-code" aria-describedby="totp-help" required>
     <%# Why: Explain the expected code before an error occurs. %>
-    <p class="admin-help" id="totp-help">Use the current six-digit code from your authenticator app.</p>
+    <p class="admin-help" id="totp-help">Use the current six-digit code from your authenticator app. Lost your phone? Enter one of your recovery codes instead.</p>
     <%# Why: A trap field, the same as the contact form's. People never see it, screen readers skip it and Tab passes over it; bots that fill every field fill it, and the server refuses and records that attempt. %>
     <div class="hp" aria-hidden="true" inert>
       <label for="website">Leave this field empty</label>

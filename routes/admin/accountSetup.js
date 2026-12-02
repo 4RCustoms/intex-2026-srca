@@ -7,6 +7,7 @@ const QRCode = require('qrcode');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const accounts = require('../../services/staffAccounts');
+const recoveryCodes = require('../../services/recoveryCodes');
 
 const router = express.Router();
 
@@ -93,7 +94,11 @@ router.post('/account-setup/:token', setupLimit, async (req, res, next) => {
       return true;
     });
     if (!finished) return invalid(res);
-    res.render('admin/account-setup', { ...PAGE, state: 'done' });
+    // Why: New codes at every setup, shown once, so a lost phone never means a
+    // lost account. Setting up again replaces the old codes.
+    const codes = await recoveryCodes.issue(person.staff_user_id);
+    res.set('Cache-Control', 'no-store');
+    res.render('admin/account-setup', { ...PAGE, state: 'done', codes });
   } catch (err) {
     next(err);
   }

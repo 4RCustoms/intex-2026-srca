@@ -47,6 +47,8 @@ app.use(session({ // Keep session identity and role data out of client-controlle
   saveUninitialized: false, // Do not create cookies for visitors who have not signed in.
   cookie: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }, // Limit script access and keep staff sessions short-lived.
 })); // Finish session middleware setup before any route reads or writes session data.
+// Why: End staff sessions after 30 idle minutes or 8 hours (services/sessionTimeout.js), before the account is loaded.
+app.use(require('./services/sessionTimeout').middleware);
 
 app.use(async (req, res, next) => { // Load fresh role data so an admin's permission change takes effect on the next request.
   res.locals.user = null; // Keep public templates free of account data unless a valid staff session exists.
@@ -153,3 +155,6 @@ app.use((err, req, res, next) => {
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`SR&C site running on port ${port}`));
+// Why: Delete data past its retention period once a day (services/retention.js). Production only,
+// so a developer's local sample data is never removed by surprise.
+if (process.env.NODE_ENV === 'production') require('./services/retention').schedule();

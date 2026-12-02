@@ -5,6 +5,11 @@ const { randomBytes } = require('node:crypto'); // Generate unknown-account work
 const db = require('../../db/knex'); // Read staff accounts and admin overview counts from PostgreSQL.
 const staffAuth = require('../../services/staffAuth'); // Centralize password, TOTP and role checks.
 const decoys = require('../../services/decoys'); // Record sign-in attempts with a honey staff account.
+const signInAudit = require('../../services/signInAudit'); // Log failed and new-browser sign-ins for admins.
+const sessionTimeout = require('../../services/sessionTimeout'); // Start the idle and maximum session clocks at sign-in.
+const reauth = require('../../services/reauth'); // Signing in counts as confirming the password for 10 minutes.
+const recoveryCodes = require('../../services/recoveryCodes'); // One-time codes for staff who lost their authenticator.
+const lockout = require('../../services/loginLockout'); // Lock one account after repeated failures, from any address.
 
 // Limit repeated sign-in failures per network address while keeping successful users out of the lockout count.
 const loginLimit = rateLimit({ // Keep the sign-in endpoint's abuse control explicit and easy to review.
@@ -29,7 +34,7 @@ router.get('/login', (req, res) => { // Let logged-in staff return to the admin 
   res.set('Cache-Control', 'no-store'); // Keep the login response out of shared browser and proxy caches.
   // Why: A honey cookie that grants nothing; a changed value is recorded (services/decoys.js).
   res.cookie(decoys.HONEY_COOKIE.name, decoys.HONEY_COOKIE.value, { sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8 * 60 * 60 * 1000 });
-  res.render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: null, values: { email: '' } }); // Render only a generic, empty login form.
+  res.render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: null, values: { email: '' }, notice: req.query.timeout === '1' ? 'You were signed out after 30 minutes without activity, or 8 hours after signing in. Sign in again to continue.' : null }); // Render only a generic, empty login form.
 }); // Finish the no-store sign-in form route.
 
 // Verify email, password and authenticator code before generating a staff session.
@@ -60,12 +65,34 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     } catch { // Treat missing encryption keys and damaged secrets as failed authentication.
       matchedCounter = null; // Do not reveal whether the MFA secret could be decrypted.
     } // Finish handling decryption or malformed-code failures uniformly.
-    const authenticated = Boolean(!decoys.isHoneyAccount(email) && staffUser && staffUser.is_active && staffUser.totp_enabled && passwordMatches && matchedCounter); // Require an active account, password and enrolled MFA factor.
-    if (!authenticated) return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Use one message for every failed factor.
-    const consumedCodes = await db('staff_users').where({ staff_user_id: staffUser.staff_user_id, is_active: true, totp_enabled: true }).andWhere((query) => query.whereNull('last_totp_counter').orWhere('last_totp_counter', '<', matchedCounter)).update({ last_totp_counter: matchedCounter }); // Atomically reject authenticator codes already used for another login.
+    // Why: A recovery code is only tried when the password is right and the account usable,
+    // so a wrong guess never uses up one of the person's codes.
+    const usedRecoveryCode = Boolean(!matchedCounter && staffUser && passwordMatches && staffUser.is_active && staffUser.totp_enabled && !decoys.isHoneyAccount(email) && !lockout.isLocked(staffUser) && recoveryCodes.looksLike(code) && await recoveryCodes.consume(staffUser.staff_user_id, code));
+    const authenticated = Boolean(!decoys.isHoneyAccount(email) && staffUser && staffUser.is_active && staffUser.totp_enabled && passwordMatches && (matchedCounter || usedRecoveryCode)); // Require an active account, password and enrolled MFA factor.
+    // Why: A locked account is refused even with the right details. Only someone who gave
+    // every factor correctly is told it is locked, so a guesser learns nothing.
+    if (authenticated && lockout.isLocked(staffUser)) await signInAudit.recordFailure(staffUser, 'locked', req);
+    if (authenticated && lockout.isLocked(staffUser)) return res.status(423).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'This account is locked for a few minutes after too many failed sign-ins. Try again later, or ask an admin.', values: { email: email.slice(0, 254) } });
+    if (!authenticated) {
+      // Why: Count failures against a real, unlocked account; an email was sent to its owner if this one locked it.
+      if (staffUser && !lockout.isLocked(staffUser)) await lockout.recordFailure(staffUser);
+      // Why: Admins see which factor failed; the visitor still sees one message for all of them.
+      if (staffUser) await signInAudit.recordFailure(staffUser, !staffUser.is_active || !staffUser.totp_enabled ? 'inactive' : lockout.isLocked(staffUser) ? 'locked' : !passwordMatches ? 'password' : 'code', req);
+      return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Use one message for every failed factor.
+    }
+    // Why: A recovery code was already used up above; only authenticator codes need the replay check.
+    const consumedCodes = usedRecoveryCode ? 1 : await db('staff_users').where({ staff_user_id: staffUser.staff_user_id, is_active: true, totp_enabled: true }).andWhere((query) => query.whereNull('last_totp_counter').orWhere('last_totp_counter', '<', matchedCounter)).update({ last_totp_counter: matchedCounter }); // Atomically reject authenticator codes already used for another login.
+    if (consumedCodes !== 1) await signInAudit.recordFailure(staffUser, 'code_reused', req);
     if (consumedCodes !== 1) return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Treat an already-used code like any other sign-in failure.
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
+    sessionTimeout.start(req.session);
+    reauth.markConfirmed(req.session);
+    req.session.browser = signInAudit.browserLabel(req.get('user-agent')); // Why: Lets admins tell one person's sessions apart.
+    await lockout.recordSuccess(staffUser); // Why: A successful sign-in clears the failure count.
+    // Why: Each use of a recovery code is recorded, with how many are left, so admins can see it.
+    if (usedRecoveryCode) await db('staff_audit_events').insert({ staff_user_id: staffUser.staff_user_id, action: 'recovery_code_used', target_type: 'staff_user', target_key: String(staffUser.staff_user_id), details: { remaining: await recoveryCodes.remaining(staffUser.staff_user_id) } });
+    await signInAudit.checkDevice(req, res, staffUser); // Why: Log a sign-in from a browser this account has not used before.
     await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve())); // Persist the authenticated session before redirecting.
     res.redirect(res.locals.loginNext || '/admin'); // Send staff to the protected dashboard (or back to the field app) after both factors pass.
   } catch (error) { // Keep unexpected failures out of the public response.
@@ -86,6 +113,9 @@ router.post('/logout', staffAuth.requireRole('viewer'), (req, res, next) => { //
 router.use(require('./workspaces'));
 router.use('/admin/data', require('./data'));
 router.use('/admin/contacts', require('./contacts')); // People who have written to SRCA, one row each.
+router.use('/admin/confirm-password', require('./confirmPassword')); // Why: Password check before sensitive actions.
+router.use('/admin/sessions', require('./sessions')); // Why: Admins see who is signed in and can sign a person out everywhere.
+router.use('/admin/sign-ins', require('./signins')); // Why: Admins review failed and new-browser sign-ins.
 
 // The overview. The counts were loaded for the sidebar, so they are not
 // queried again here.

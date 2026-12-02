@@ -8,6 +8,11 @@
   <% } else if (state === 'done') { %>
     <h1 id="setup-title">You're all set</h1>
     <p class="admin-lead">Your password and authenticator are saved. Sign in with your email, your new password and a code from the authenticator app.</p>
+    <% if (typeof codes !== 'undefined' && codes.length) { %>
+    <h2>Save your recovery codes</h2>
+    <p>If you lose your phone, type one of these in the authenticator box instead. Each works once. Keep them somewhere private, such as a password manager or a printed copy. They will not be shown again.</p>
+    <ol class="recovery-codes"><% codes.forEach((c) => { %><li><code><%= c %></code></li><% }); %></ol>
+    <% } %>
     <p><a class="button admin-submit" href="/login">Sign in</a></p>
   <% } else { %>
     <h1 id="setup-title">Set up your account</h1>
