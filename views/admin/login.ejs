@@ -26,6 +26,11 @@
     <input id="totp-code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-describedby="totp-help" required>
     <%# Why: Explain the expected code before an error occurs. %>
     <p class="admin-help" id="totp-help">Use the current six-digit code from your authenticator app.</p>
+    <%# Why: A trap field, the same as the contact form's. People never see it, screen readers skip it and Tab passes over it; bots that fill every field fill it, and the server refuses and records that attempt. %>
+    <div class="hp" aria-hidden="true">
+      <label for="website">Leave this field empty</label>
+      <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+    </div>
     <%# Why: Make sign-in the single primary action on the page. %>
     <button class="button admin-submit" type="submit">Sign in</button>
   </form>
