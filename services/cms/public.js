@@ -41,8 +41,22 @@ async function mediaMap(ids) {
 
 const published = (type) => db('cms_entries as e').where({ 'e.type': type, 'e.status': 'published' }).whereNotNull('e.published_blocks');
 
+// What visitors see is the settings saved at publish time (published_meta),
+// not whatever the editor is drafting now. Rows from before that column
+// existed have none and fall back to their own fields.
+const LIVE_FIELDS = ['title', 'slug', 'seo_title', 'meta_description', 'social_media_id', 'noindex', 'excerpt', 'featured_media_id'];
+const live = (row) => {
+  const meta = row && row.published_meta;
+  if (!meta) return row;
+  const out = { ...row };
+  for (const key of LIVE_FIELDS) if (key in meta) out[key] = meta[key];
+  return out;
+};
+const liveSlug = (slug) => (query) => query.whereRaw("coalesce(e.published_meta->>'slug', e.slug) = ?", [slug]);
+
 async function loadPage(slug) {
-  return (await published('page').where('e.slug', slug).first()) || null;
+  const row = await liveSlug(slug)(published('page')).first();
+  return row ? live(row) : null;
 }
 
 // Adds each post's category list (one query for the whole list).
@@ -59,13 +73,13 @@ async function withCategories(posts) {
 async function loadPost(slug) {
   const post = await published('post')
     .leftJoin('staff_users as u', 'u.staff_user_id', 'e.author_staff_id')
-    .where('e.slug', slug)
+    .modify(liveSlug(slug))
     .select('e.*', 'u.full_name as author_name')
     .first();
-  return post ? (await withCategories([post]))[0] : null;
+  return post ? (await withCategories([live(post)]))[0] : null;
 }
 
-const postColumns = ['e.entry_id', 'e.slug', 'e.title', 'e.excerpt', 'e.featured_media_id', 'e.published_at', 'e.created_at'];
+const postColumns = ['e.entry_id', 'e.slug', 'e.title', 'e.excerpt', 'e.featured_media_id', 'e.published_at', 'e.created_at', 'e.published_meta'];
 const newestFirst = (query) => query.orderByRaw('e.published_at desc nulls last').orderBy('e.entry_id', 'desc');
 
 async function loadCategory(slug) {
@@ -82,18 +96,19 @@ async function listPosts({ page = 1, categoryId = null } = {}) {
   const { total } = await base().count({ total: '*' }).first();
   const pages = Math.max(1, Math.ceil(Number(total) / POSTS_PER_PAGE));
   const rows = await newestFirst(base().select(postColumns)).limit(POSTS_PER_PAGE).offset((page - 1) * POSTS_PER_PAGE);
-  return { posts: await withCategories(rows), page, pages, total: Number(total) };
+  return { posts: await withCategories(rows.map(live)), page, pages, total: Number(total) };
 }
 
 async function latestPosts(count, exceptId = null) {
   const query = published('post').select(postColumns).limit(count);
   if (exceptId) query.whereNot('e.entry_id', exceptId);
-  return withCategories(await newestFirst(query));
+  return withCategories((await newestFirst(query)).map(live));
 }
 
 // Published, indexable entries for the sitemap.
-function sitemapEntries() {
-  return db('cms_entries').where({ status: 'published', noindex: false }).whereNotNull('published_blocks').select('type', 'slug', 'updated_at').orderBy('entry_id');
+async function sitemapEntries() {
+  const rows = await db('cms_entries').where({ status: 'published' }).whereNotNull('published_blocks').select('type', 'slug', 'noindex', 'published_meta', 'updated_at').orderBy('entry_id');
+  return rows.map(live).filter((row) => !row.noindex).map(({ type, slug, updated_at }) => ({ type, slug, updated_at }));
 }
 
 // ---------- Rendering ----------

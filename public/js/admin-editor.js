@@ -675,7 +675,7 @@
     return fetch(data.saveUrl, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': data.csrf || '' },
       body: JSON.stringify(payloadFor(action)),
     }).then(function (res) {
       if (res.redirected || !/json/.test(res.headers.get('Content-Type') || '')) throw new Error('signed-out');

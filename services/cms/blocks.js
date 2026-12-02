@@ -150,7 +150,7 @@ const VIDEO = /^https:\/\/(www\.)?(youtube\.com\/watch\?v=[\w-]{6,}|youtu\.be\/[
 function cleanUrl(value) {
   const url = String(value || '').trim().slice(0, 500);
   if (!url) return '';
-  if (/^\/(?!\/)/.test(url) || /^https?:\/\/[^\s]+$/i.test(url) || /^mailto:[^\s]+$/i.test(url) || /^tel:[+\d\s()-]+$/i.test(url)) return url;
+  if (/^\/(?![\/\\])/.test(url) || /^https?:\/\/[^\s]+$/i.test(url) || /^mailto:[^\s]+$/i.test(url) || /^tel:[+\d\s()-]+$/i.test(url)) return url;
   return null; // invalid
 }
 

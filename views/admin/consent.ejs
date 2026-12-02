@@ -67,12 +67,12 @@
 <p class="consent-status"><strong>Status:</strong> <%= active ? 'Consent recorded' : photo.event ? 'Withdrawn' : 'Not recorded; hidden from public pages' %></p>
 <% if (active) { %>
 <%# Why: Allow editors to withdraw while viewers can still review the evidence. %>
-<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
+<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
 <%# Why: Show who and when for the latest permission decision. %>
 <p>Permission from <%= photo.event.consent_given_by %>, recorded <%= formatDate(photo.event.consent_recorded_at) %><% if (photo.event.includes_children) { %>; guardian <%= photo.event.guardian_name %>, recorded <%= formatDate(photo.event.guardian_consent_recorded_at) %><% } %>.</p>
 <% } else if (user.role === 'editor' || user.role === 'admin') { %>
 <%# Why: Require documented consent before the catalog image appears publicly. %>
-<form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/consent">
+<form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/consent"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <%# Why: Collect the person who gave permission rather than assuming it from the source folder. %>
 <label for="upload-consent-by-<%= photo.media_id %>">Consent given by</label><input id="upload-consent-by-<%= photo.media_id %>" name="consent_given_by" maxlength="120" required>
 <%# Why: Keep the permission date distinct from the date it was entered. %>

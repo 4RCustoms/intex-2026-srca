@@ -5,6 +5,8 @@ const multer = require('multer');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const media = require('../../services/cms/media');
+const audit = require('../../services/cms/audit');
+const csrf = require('../../services/csrf');
 
 const router = express.Router();
 const canEdit = staffAuth.requireRole('editor');
@@ -74,6 +76,8 @@ router.get('/picker.json', staffAuth.requireRole('viewer'), async (req, res, nex
 router.post('/upload', canEdit, (req, res, next) => {
   upload.single('photo')(req, res, async (uploadError) => {
     try {
+      // The upload form is read by multer, so the token is checked here, not in the shared check.
+      if (!csrf.verify(req)) return res.status(403).render('public/message', { title: 'Action not accepted', description: 'This action could not be checked.', noindex: true, heading: 'Action not accepted', body: 'This form was out of date or came from another site. Go back, reload the page and try again.' });
       const values = { alt_text: (req.body && req.body.alt_text) || '', shows_people: req.body && req.body.shows_people === 'yes' };
       if (uploadError) {
         const tooBig = uploadError.code === 'LIMIT_FILE_SIZE';
@@ -83,7 +87,8 @@ router.post('/upload', canEdit, (req, res, next) => {
       const details = readDetails(req.body);
       if (details.error) return renderLibrary(req, res, { status: 400, values, error: details.error });
       try {
-        await media.addPhoto({ buffer: req.file.buffer, originalName: req.file.originalname, altText: details.altText, showsPeople: details.showsPeople, staffId: req.staffUser.staff_user_id });
+        const added = await media.addPhoto({ buffer: req.file.buffer, originalName: req.file.originalname, altText: details.altText, showsPeople: details.showsPeople, staffId: req.staffUser.staff_user_id });
+        await audit(req, 'media_uploaded', 'media', added.media_id, { shows_people: details.showsPeople });
       } catch (error) {
         if (error instanceof media.UploadError) return renderLibrary(req, res, { status: 400, values, error: error.message });
         throw error;
@@ -102,8 +107,15 @@ router.post('/:id/edit', canEdit, async (req, res, next) => {
     const id = Number(req.params.id);
     const details = readDetails(req.body);
     if (details.error) return renderLibrary(req, res, { status: 400, error: details.error, errorId: id });
-    const changed = await db('cms_media').where({ media_id: id }).update({ alt_text: details.altText, shows_people: details.showsPeople });
-    if (!changed) return renderLibrary(req, res, { status: 404, error: 'That photo no longer exists.' });
+    const current = await db('cms_media').where({ media_id: id }).first('shows_people');
+    if (!current) return renderLibrary(req, res, { status: 404, error: 'That photo no longer exists.' });
+    // Saying a photo shows nobody switches off the consent check for it, so
+    // only an admin may do that to a photo already marked as showing people.
+    if (current.shows_people && !details.showsPeople && req.staffUser.role !== 'admin') {
+      return renderLibrary(req, res, { status: 403, errorId: id, error: 'Only an admin can mark a photo as not showing people. Ask an admin to check it.' });
+    }
+    await db('cms_media').where({ media_id: id }).update({ alt_text: details.altText, shows_people: details.showsPeople });
+    await audit(req, 'media_edited', 'media', id, { shows_people: details.showsPeople });
     res.redirect('/admin/media?notice=saved');
   } catch (error) { next(error); }
 });
@@ -117,6 +129,7 @@ router.post('/:id/delete', canEdit, async (req, res, next) => {
       const names = inUse.map((e) => `"${e.title}" (${TYPE_WORD[e.type] || e.type})`).join(', ');
       return renderLibrary(req, res, { status: 409, errorId: id, error: `This photo can't be deleted because it is used on: ${names}. Take it off ${inUse.length === 1 ? 'that page' : 'those pages'} first.` });
     }
+    await audit(req, 'media_deleted', 'media', id);
     res.redirect('/admin/media?notice=deleted');
   } catch (error) { next(error); }
 });

@@ -6,6 +6,7 @@ const path = require('node:path');
 const sharp = require('sharp');
 const db = require('../../db/knex');
 const { activeKeys, latestEvents } = require('../mediaConsent');
+const crypto = require('node:crypto');
 const { mediaIds } = require('./blocks');
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -13,7 +14,11 @@ const WIDTHS = [480, 960, 1600];
 const ALLOWED_FORMATS = ['jpeg', 'png', 'webp'];
 // Phone photos are 12 to 50 megapixels. Refuse anything far bigger so a tiny
 // file that unpacks into a huge picture cannot use up the server's memory.
-const MAX_PIXELS = 100e6;
+const MAX_PIXELS = 50e6;
+// One photo is processed at a time and nothing is cached, so a few uploads at
+// once cannot use up a small server's memory.
+sharp.concurrency(1);
+sharp.cache(false);
 const LOCAL_DIR = path.join(__dirname, '..', '..', 'public', 'uploads');
 
 // An error whose message is safe and kind enough to show to staff as it is.
@@ -105,6 +110,11 @@ async function makeVariants(buffer) {
 
 // Adds a photo to the library. Returns the new row.
 async function addPhoto({ buffer, originalName, altText, showsPeople, staffId }) {
+  // Behind the load balancer each server has its own disk, so a photo saved
+  // on one would be missing on the others. Online, photos need the shared bucket.
+  if (process.env.NODE_ENV === 'production' && !bucket()) {
+    throw new UploadError('Photo storage is not set up on this server yet, so photos cannot be added. Ask the person who runs the site to set MEDIA_BUCKET.');
+  }
   const variants = await makeVariants(buffer);
   const largest = variants[variants.length - 1];
   const storage = currentStorage();
@@ -120,7 +130,9 @@ async function addPhoto({ buffer, originalName, altText, showsPeople, staffId })
     shows_people: showsPeople,
     uploaded_by: staffId,
   }).returning('*');
-  const baseKey = `uploads/${row.media_id}`;
+  // The folder name is random, not the photo's number, so nobody can find a
+  // photo that has not been cleared for the public by counting upward.
+  const baseKey = `uploads/${crypto.randomBytes(16).toString('hex')}`;
   try {
     for (const v of variants) await putFile(storage, `${baseKey}/${v.width}.webp`, v.data);
     const [saved] = await db('cms_media').where({ media_id: row.media_id }).update({ base_key: baseKey }).returning('*');

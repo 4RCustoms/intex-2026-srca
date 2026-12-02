@@ -34,7 +34,7 @@
           <div class="ed-row-actions">
             <a class="ed-link-button" href="<%= kind.base %>/<%= row.entry_id %>"><%= canEdit ? 'Edit' : 'View' %><span class="sr-only"> <%= row.title %></span></a>
             <% if (canEdit) { %>
-              <form method="post" action="<%= kind.base %>/<%= row.entry_id %>/duplicate"><button class="ed-btn" type="submit">Duplicate<span class="sr-only"> <%= row.title %></span></button></form>
+              <form method="post" action="<%= kind.base %>/<%= row.entry_id %>/duplicate"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="ed-btn" type="submit">Duplicate<span class="sr-only"> <%= row.title %></span></button></form>
               <a class="ed-link-button ed-link-button--danger" href="<%= kind.base %>/<%= row.entry_id %>/delete">Delete<span class="sr-only"> <%= row.title %></span></a>
             <% } %>
           </div>

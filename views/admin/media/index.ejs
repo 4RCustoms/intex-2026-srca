@@ -8,7 +8,7 @@
 <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
 
 <% if (canEdit) { %>
-<form class="media-upload" method="post" action="/admin/media/upload" enctype="multipart/form-data">
+<form class="media-upload" method="post" action="/admin/media/upload" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <h2>Upload a photo</h2>
   <label class="media-drop" for="media-file">
     <span class="media-drop__big">Choose a photo</span>
@@ -52,7 +52,7 @@
       <% if (canEdit) { %>
       <details<%= here ? ' open' : '' %>>
         <summary>Edit description</summary>
-        <form class="consent-form" method="post" action="/admin/media/<%= p.media_id %>/edit">
+        <form class="consent-form" method="post" action="/admin/media/<%= p.media_id %>/edit"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <label for="alt-<%= p.media_id %>">Describe the photo for people who can't see it</label>
           <input id="alt-<%= p.media_id %>" name="alt_text" maxlength="200" required value="<%= p.alt_text %>">
           <label class="media-check" for="people-<%= p.media_id %>">
@@ -65,7 +65,7 @@
       <details<%= here ? ' open' : '' %>>
         <summary>Delete this photo</summary>
         <p class="media-help">A photo that is still used on a page or post cannot be deleted. This cannot be undone.</p>
-        <form method="post" action="/admin/media/<%= p.media_id %>/delete"><button class="admin-signout" type="submit">Yes, delete this photo</button></form>
+        <form method="post" action="/admin/media/<%= p.media_id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Yes, delete this photo</button></form>
       </details>
       <% } %>
     </div>

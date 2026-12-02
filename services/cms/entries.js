@@ -37,6 +37,9 @@ async function slugProblem(type, slug, ignoreId = 0) {
   if (reserved.has(slug)) return `"${slug}" is already used by the SRCA site. Choose a different address.`;
   const clash = await db('cms_entries').where({ type, slug }).whereNot({ entry_id: ignoreId }).first('entry_id');
   if (clash) return `Another ${type === 'page' ? 'page' : 'post'} already uses the address "${slug}". Choose a different one.`;
+  // An address another entry is still showing publicly is taken too, even if its draft moved on.
+  const live = await db('cms_entries').where({ type, status: 'published' }).whereNot({ entry_id: ignoreId }).whereRaw("published_meta->>'slug' = ?", [slug]).first('entry_id');
+  if (live) return `Another ${type === 'page' ? 'page' : 'post'} is still live at the address "${slug}". Choose a different one.`;
   return null;
 }
 
@@ -45,7 +48,10 @@ async function freeSlug(type, wanted) {
   const reserved = type === 'page' ? RESERVED_PAGE_SLUGS : RESERVED_POST_SLUGS;
   const base = slugify(wanted) || (type === 'page' ? 'new-page' : 'new-post');
   let slug = reserved.has(base) ? `${base}-${type}` : base;
-  for (let n = 2; await slugProblem(type, slug); n += 1) slug = `${base}-${n}`.slice(-120);
+  for (let n = 2; await slugProblem(type, slug); n += 1) {
+    const suffix = `-${n}`;
+    slug = `${base.slice(0, 120 - suffix.length).replace(/-+$/g, '')}${suffix}`;
+  }
   return slug;
 }
 
@@ -56,6 +62,19 @@ const snapshotOf = (row, blocks) => ({
   title: row.title,
   slug: row.slug,
   blocks,
+  seo_title: row.seo_title,
+  meta_description: row.meta_description,
+  social_media_id: row.social_media_id,
+  noindex: row.noindex,
+  excerpt: row.excerpt,
+  featured_media_id: row.featured_media_id,
+});
+
+// The settings visitors see. Copied when published, so changing a draft never
+// changes the live page's title, address, search text or noindex setting.
+const liveMeta = (row) => ({
+  title: row.title,
+  slug: row.slug,
   seo_title: row.seo_title,
   meta_description: row.meta_description,
   social_media_id: row.social_media_id,
@@ -99,11 +118,20 @@ async function create({ type, title, template, staffId }) {
   if (!['page', 'post'].includes(type)) throw new Error('Unknown entry type.');
   if (!cleanTitle) return { errors: [{ field: 'title', message: 'Enter a title.' }] };
   const blocks = type === 'page' ? blocksFor(template) : [];
-  const slug = await freeSlug(type, cleanTitle);
-  const [row] = await db('cms_entries')
-    .insert({ type, slug, title: cleanTitle, draft_blocks: json(blocks), author_staff_id: staffId || null })
-    .returning('entry_id');
-  return { entry: await get(row.entry_id) };
+  // Two people creating the same title at once can both see an address as free;
+  // the unique index refuses the second, which then simply takes the next one.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const slug = await freeSlug(type, cleanTitle);
+    try {
+      const [row] = await db('cms_entries')
+        .insert({ type, slug, title: cleanTitle, draft_blocks: json(blocks), author_staff_id: staffId || null })
+        .returning('entry_id');
+      return { entry: await get(row.entry_id) };
+    } catch (err) {
+      if (err.code !== '23505') throw err;
+    }
+  }
+  return { errors: [{ field: 'title', message: 'Could not find a free address. Try a different title.' }] };
 }
 
 const text = (value, max) => String(value == null ? '' : value).trim().slice(0, max);
@@ -215,6 +243,7 @@ async function publish(id, staffId) {
     await trx('cms_entries').where({ entry_id: entry.entry_id }).update({
       status: 'published',
       published_blocks: json(checked.blocks),
+      published_meta: json(liveMeta(entry)),
       published_at: entry.published_at || trx.fn.now(),
       updated_at: trx.fn.now(),
     });

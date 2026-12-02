@@ -4,6 +4,7 @@
 const express = require('express');
 const staffAuth = require('../../services/staffAuth');
 const entries = require('../../services/cms/entries');
+const audit = require('../../services/cms/audit');
 const { BLOCK_TYPES } = require('../../services/cms/blocks');
 const { TEMPLATES } = require('../../services/cms/templates');
 
@@ -102,6 +103,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
         return res.status(422).render('public/message', { title: 'Not saved', description: 'Fix the problems and try again.', noindex: true, heading: 'Not saved', body: result.errors.map((e) => e.message).join(' ') });
       }
       if (publishing) {
+        await audit(req, 'cms_published', kind.type, entry.entry_id);
         const to = `${kind.base}/${entry.entry_id}?notice=published`;
         return wantsJson ? res.json({ ok: true, redirect: to }) : res.redirect(to);
       }
@@ -116,6 +118,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
       const entry = await load(req, res, kind);
       if (!entry) return;
       await entries.unpublish(entry.entry_id);
+      await audit(req, 'cms_unpublished', kind.type, entry.entry_id);
       res.redirect(`${kind.base}/${entry.entry_id}?notice=unpublished`);
     } catch (err) { next(err); }
   });
@@ -135,6 +138,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
       if (!entry) return;
       const result = await entries.restore(entry.entry_id, asId(req.params.revisionId), req.staffUser.staff_user_id);
       if (result.notFound) return notFound(res);
+      await audit(req, 'cms_restored', kind.type, entry.entry_id, { version: result.version });
       res.redirect(`${kind.base}/${entry.entry_id}?notice=restored`);
     } catch (err) { next(err); }
   });
@@ -153,6 +157,7 @@ for (const [path, kind] of Object.entries(KINDS)) {
       const entry = await load(req, res, kind);
       if (!entry) return;
       await entries.remove(entry.entry_id);
+      await audit(req, 'cms_deleted', kind.type, entry.entry_id);
       res.redirect(`${kind.base}?notice=deleted`);
     } catch (err) { next(err); }
   });

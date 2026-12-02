@@ -10,6 +10,7 @@
   hadPublished: Boolean(entry.published_at),
   status: entry.status,
   saveUrl: `${kind.base}/${entry.entry_id}/save`,
+  csrf: csrfToken,
   previewUrl: `/admin/preview/${entry.entry_id}`,
   siteName: 'Solomon Rise & Care Association',
   livePrefix: isPost ? '/blog/' : '/',
@@ -30,7 +31,7 @@
 <% if (readOnly) { %><p class="ed-notice">You can look at this <%= kind.one %> but not change it. Ask an editor if something needs to change.</p><% } %>
 <% if (entry.status === 'published') { %><p class="admin-help">Changes to the title, address and search settings go live as soon as you save. Changes to the content stay in your draft until you press Publish.</p><% } %>
 
-<form id="editor-form" class="ed-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/save" novalidate>
+<form id="editor-form" class="ed-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/save" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="blocks_json" id="blocks-json" value="[]">
   <div class="ed-layout">
     <div class="ed-main">
@@ -143,7 +144,7 @@
 </form>
 
 <% if (!readOnly && entry.status === 'published') { %>
-<form id="unpublish-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/unpublish" data-confirm="Unpublish this <%= kind.one %>? Visitors will no longer see it. Your draft is kept."></form>
+<form id="unpublish-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/unpublish" data-confirm="Unpublish this <%= kind.one %>? Visitors will no longer see it. Your draft is kept."><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
 <% } %>
 
 <section class="ed-panel ed-history" aria-labelledby="history-h">
@@ -156,7 +157,7 @@
         <li>
           <span><strong>Version <%= r.version %></strong> &middot; <%= r.note || 'Saved' %><br><span class="ed-muted"><%= new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %><% if (r.author_name) { %> &middot; <%= r.author_name %><% } %></span></span>
           <% if (!readOnly) { %>
-          <form method="post" action="<%= kind.base %>/<%= entry.entry_id %>/restore/<%= r.revision_id %>" data-confirm="Restore version <%= r.version %>? It replaces your current draft. Anything you have not published is lost.">
+          <form method="post" action="<%= kind.base %>/<%= entry.entry_id %>/restore/<%= r.revision_id %>" data-confirm="Restore version <%= r.version %>? It replaces your current draft. Anything you have not published is lost."><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button type="submit" class="ed-btn">Restore<span class="sr-only"> version <%= r.version %></span></button>
           </form>
           <% } %>
