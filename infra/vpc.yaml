@@ -25,6 +25,8 @@ Resources:
         - Key: Name
           Value: srca-vpc
 
+  # The internet gateway gives the public subnets a route to the internet, so the
+  # load balancer can receive visitors and the app servers can reach Google and AWS APIs.
   InternetGateway:
     Type: AWS::EC2::InternetGateway
     DeletionPolicy: Retain
@@ -89,6 +91,10 @@ Resources:
         - Key: Name
           Value: srca-private-b
 
+  # Route tables. The public one sends 0.0.0.0/0 to the internet gateway; the
+  # private one has no internet route (no NAT gateway, to save about $33 a month),
+  # so the database cannot reach or be reached from the internet. The routes and
+  # subnet associations exist in AWS but sit outside this stack (see infra/README.md).
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
     DeletionPolicy: Retain
@@ -168,6 +174,9 @@ Resources:
         - IpProtocol: '-1'
           CidrIp: 0.0.0.0/0
 
+# Outputs: the IDs other parts of the setup use. Beanstalk's load balancer and
+# EC2 instances use the public subnets and their security groups; the RDS subnet
+# group uses the private subnets.
 Outputs:
   VpcId:
     Description: The SRCA VPC
