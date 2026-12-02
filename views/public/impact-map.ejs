@@ -1,15 +1,27 @@
 <%- include('../partials/top') %>
 
-<section class="section section--compact section--sky">
-  <div class="wrap">
-    <p class="label">Impact map</p>
-    <h1>Where SR&amp;C Works</h1>
-
+<%# On a computer the map fills the screen under the header, with the heading
+    and list of places in a card on the left and the chosen place in a card on
+    the right (Brook, 2 Dec 2026). On phones the heading, map, list and details
+    stack. Each place links to #its-slug, so even with scripts blocked the
+    details show the chosen place through :target. %>
+<section class="impact-full" aria-labelledby="map-heading">
     <% if (places.length) { %>
-    <%# Map on the left, details of the selected place on the right (below the
-        map on phones). Each place links to #its-slug, so even with scripts
-        blocked the panel shows the chosen place through :target. %>
     <div class="impact" data-impact>
+    <div class="impact__side">
+      <p class="label">Impact map</p>
+      <h1 id="map-heading">Where SR&amp;C Works</h1>
+      <p class="impact__intro">Select a place on the map or in the list.</p>
+      <%# The list also reaches places the drawing cannot show, such as Temotu. %>
+      <div class="place-pick">
+        <h2>Places</h2>
+        <ol>
+          <% places.forEach((place, i) => { %>
+          <li data-kind="<%= place.kind %>"><a href="#<%= place.slug %>" data-place="<%= place.slug %>"><%= titleCase(place.name) %></a></li>
+          <% }) %>
+        </ol>
+      </div>
+    </div>
     <figure class="map"<% if (mapsKey) { %> data-gmap data-key="<%= mapsKey %>"<% } %>>
       <%# The island outline is a cached image; only the markers are drawn
           here, so the page stays small on a slow connection. %>
@@ -41,16 +53,6 @@
     </figure>
 
     <aside class="place-panel" aria-label="Place details" data-place-panel>
-      <%# Shown until a place is chosen. The list also reaches places the
-          drawing cannot show, such as Temotu. %>
-      <div class="place-pick">
-        <h2>Select a Place</h2>
-        <ol>
-          <% places.forEach((place, i) => { %>
-          <li data-kind="<%= place.kind %>"><a href="#<%= place.slug %>" data-place="<%= place.slug %>"><%= titleCase(place.name) %></a></li>
-          <% }) %>
-        </ol>
-      </div>
       <%# Each place shows a photo from its area of work, taking turns through
           that area's photos so neighbouring places don't all match. %>
       <% const seen = {}; places.forEach((place, i) => {
@@ -60,7 +62,7 @@
       <article class="place-bio" id="<%= place.slug %>" tabindex="-1">
         <div class="place-bio__top">
           <p class="label"><%= place.kind === 'business' ? 'Business' : 'Project' %> · <a href="/our-work/<%= place.pillar_slug %>"><%= place.pillar_name %></a><% if (place.is_sample) { %> · Sample data<% } %></p>
-          <a class="place-bio__back" href="#" data-place-back>All places</a>
+          <a class="place-bio__back" href="#" data-place-back>Close</a>
         </div>
         <%- include('../partials/img', { name: shot, sizes: '(min-width: 960px) 420px, 100vw', cls: 'place-bio__photo' }) %>
         <h2><% if (place.kind === 'business') { %><a href="/businesses/<%= place.slug %>"><%= titleCase(place.name) %></a><% } else { %><%= titleCase(place.name) %><% } %></h2>
@@ -86,9 +88,12 @@
     }))).replace(/</g, '\\u003c') %></script>
     <% } %>
     <% } else { %>
-    <p>Places appear on the map once a field report for them has been approved.</p>
+    <div class="impact__side">
+      <p class="label">Impact map</p>
+      <h1 id="map-heading">Where SR&amp;C Works</h1>
+      <p>Places appear on the map once a field report for them has been approved.</p>
+    </div>
     <% } %>
-  </div>
 </section>
 
 <%- include('../partials/bottom') %>

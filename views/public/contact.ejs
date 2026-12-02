@@ -8,12 +8,13 @@
 %>
 
 <%# Like the home page: a landscape photo behind everything, with three
-    children cut out of their photo standing in the bottom-right corner, under
-    the office details (Brook, 2 Dec 2026). The form keeps its plain white panel. %>
+    children cut out of their photo in the bottom-right corner, overlapping the
+    form's empty lower corner (Brook, 2 Dec 2026). The form keeps its plain
+    white panel. %>
 <section class="section section--compact contact-scenic" data-hero>
   <div class="contact-scenic__bg"><%- include('../partials/img', { name: 'island-town', sizes: '100vw', eager: true }) %></div>
   <div class="wrap split">
-    <div class="contact-scenic__info">
+    <div>
       <p class="badge">Contact</p>
       <h1>Send an Inquiry</h1>
       <p class="lead">We reply by email within five working days.</p>
@@ -25,12 +26,12 @@
         <li><span>Email</span><a href="mailto:<%= org.email %>"><%= org.email %></a></li>
         <li><span>Registration</span>Charitable trust, <%= org.registration %></li>
       </ul>
-      <%- include('../partials/img', { name: 'kids-hammock-cutout', sizes: '280px', cls: 'contact-scenic__kids' }) %>
     </div>
 
     <%# A plain bordered panel with a title bar, square-ish corners and
         required-field marks, so the form reads like an official office form
         rather than a floating app card (Brook's call). %>
+    <div class="contact-scenic__formwrap">
     <form class="form form--official" method="post" action="/contact" novalidate aria-labelledby="inquiry-form-title">
       <div class="form__head">
         <h2 id="inquiry-form-title">Inquiry Form</h2>
@@ -175,6 +176,8 @@
       <button class="button" type="submit" id="send">Send Inquiry</button>
       </div>
     </form>
+    <%- include('../partials/img', { name: 'kids-hammock-cutout', sizes: '320px', cls: 'contact-scenic__kids' }) %>
+    </div>
   </div>
 </section>
 
