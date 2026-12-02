@@ -4,8 +4,7 @@
 <section class="hero" data-hero>
   <%- include('img', { name: photo, sizes: '100vw', eager: true }) %>
   <div class="hero__text">
-    <%- include('breadcrumbs', { tone: 'photo' }) %>
-    <h1><%= heading %></h1>
+    <h1><%= titleCase(heading) %></h1>
     <% if (locals.lead) { %><p class="lead"><%= lead %></p><% } %>
   </div>
 </section>

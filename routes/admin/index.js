@@ -77,6 +77,7 @@ router.post('/logout', staffAuth.requireRole('viewer'), (req, res, next) => { //
 // Sidebar data, then one page per staff area (see routes/admin/workspaces.js).
 router.use(require('./workspaces'));
 router.use('/admin/data', require('./data'));
+router.use('/admin/contacts', require('./contacts')); // People who have written to SRCA, one row each.
 
 // The overview. The counts were loaded for the sidebar, so they are not
 // queried again here.
