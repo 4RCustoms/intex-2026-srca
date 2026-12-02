@@ -8,9 +8,9 @@
 
 module.exports = {
   name: 'Solomon Rise & Care Association',
-  shortName: 'SRCA',
+  shortName: 'SR&C',
   // Spellings people may type into a search box.
-  alternateNames: ['SRCA', 'Solomon Rise and Care Association', 'Solomon Rise and Care', 'Solomon Rise & Care'],
+  alternateNames: ['SR&C', 'SRCA', 'Solomon Rise and Care Association', 'Solomon Rise and Care', 'Solomon Rise & Care'],
   tagline: 'Rising together, caring forever',
   foundingDate: '2025', // from the INTEX project brief
   registration: 'CT 134 of 2026, Charitable Trusts Act',

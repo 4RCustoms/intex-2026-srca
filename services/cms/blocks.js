@@ -110,14 +110,14 @@ const BLOCK_TYPES = {
     },
   },
   results: { label: 'Results numbers', hint: 'Live figures from approved field reports.', fields: {} },
-  businesses: { label: 'Our businesses', hint: 'Cards for each SRCA business, kept up to date automatically.', fields: {} },
-  map: { label: 'Impact map', hint: 'A link card to the map of where SRCA works.', fields: {} },
-  share: { label: 'Share panel', hint: 'Buttons to share SRCA on social media.', fields: {} },
+  businesses: { label: 'Our businesses', hint: 'Cards for each SR&C business, kept up to date automatically.', fields: {} },
+  map: { label: 'Impact map', hint: 'A link card to the map of where SR&C works.', fields: {} },
+  share: { label: 'Share panel', hint: 'Buttons to share SR&C on social media.', fields: {} },
   inquiry: {
     label: 'Contact call to action',
     hint: 'A box that sends people to the inquiry form, with the type already chosen.',
     fields: {
-      heading: { kind: 'text', label: 'Heading', max: 120, default: 'Talk to a person at SRCA' },
+      heading: { kind: 'text', label: 'Heading', max: 120, default: 'Talk to a person at SR&C' },
       inquiry_type: { kind: 'select', label: 'Who it is for', options: { '': 'Anyone', donor: 'Donors', funder: 'Funders', university: 'Universities', business: 'Businesses', volunteer: 'Volunteers' }, default: '' },
     },
   },

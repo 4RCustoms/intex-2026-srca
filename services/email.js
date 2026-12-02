@@ -2,7 +2,7 @@
 // notice to SRCA staff. Messages are plain text, so nothing a visitor types
 // can inject markup, and fixed subjects keep visitor text out of headers.
 
-const FROM = process.env.EMAIL_FROM || 'SRCA <no-reply@localhost>';
+const FROM = process.env.EMAIL_FROM || '"SR&C" <no-reply@localhost>';
 // Until the CRM has owners (staff accounts), every new inquiry goes to one
 // shared inbox. Left empty, no staff notice is sent.
 const STAFF_INBOX = process.env.STAFF_NOTIFY_EMAIL || '';
@@ -50,10 +50,10 @@ ${text}
 function autoReply(inquiry) {
   return {
     to: inquiry.email,
-    subject: 'We received your message to SRCA',
+    subject: 'We received your message to SR&C',
     text:
       `Hello ${inquiry.full_name},\n\n` +
-      'Thank you for writing to Solomon Rise & Care Association (SRCA). ' +
+      'Thank you for writing to Solomon Rise & Care Association (SR&C). ' +
       'A member of our staff will reply within five working days.\n\n' +
       'This is an automatic message. You do not need to answer it.\n\n' +
       'Solomon Rise & Care Association',
@@ -63,7 +63,7 @@ function autoReply(inquiry) {
 function staffNotice(inquiry, typeLabel) {
   return {
     to: STAFF_INBOX,
-    subject: 'New inquiry on the SRCA website',
+    subject: 'New inquiry on the SR&C website',
     text:
       `New inquiry #${inquiry.inquiry_id}\n\n` +
       `From: ${inquiry.full_name} <${inquiry.email}>\n` +
@@ -98,7 +98,7 @@ async function sendOwnerNotice(owner, inquiry, assignedBy) {
   try {
     await deliver({
       to: owner.email,
-      subject: 'An SRCA inquiry was assigned to you',
+      subject: 'An SR&C inquiry was assigned to you',
       text:
         `Hello ${owner.full_name},
 

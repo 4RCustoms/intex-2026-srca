@@ -38,7 +38,7 @@ router.get('/blog', (req, res, next) =>
     base: '/blog',
     heading: 'Blog',
     title: 'Blog',
-    description: 'News and stories from SRCA and the communities it works with in the Solomon Islands.',
+    description: 'News and stories from SR&C and the communities it works with in the Solomon Islands.',
     crumbs: [{ name: 'Blog', path: '/blog' }],
   })
 );
@@ -51,7 +51,7 @@ router.get('/blog/category/:slug', async (req, res, next) => {
     base,
     heading: category.name,
     title: `${category.name} | Blog`,
-    description: `SRCA blog posts about ${category.name.toLowerCase()}.`,
+    description: `SR&C blog posts about ${category.name.toLowerCase()}.`,
     crumbs: [{ name: 'Blog', path: '/blog' }, { name: category.name, path: base }],
     categoryId: category.category_id,
   });

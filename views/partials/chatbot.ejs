@@ -1,11 +1,11 @@
 <%# The "Ask SRCA" guide, on every public page (Jordan, 2026-12-01). A fixed
     launcher in the corner; the panel stays hidden until someone opens it. %>
-  <aside class="chatbot" data-chatbot aria-label="Ask SRCA">
+  <aside class="chatbot" data-chatbot aria-label="Ask SR&amp;C">
   <%# A real button supports keyboard and screen-reader users and reports the panel state. %>
   <button class="chatbot__launcher" type="button" data-chatbot-toggle aria-controls="chatbot-panel" aria-expanded="false">
     <%# The simple line icon follows the brand guide and stays decorative to assistive technology. %>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 5.75A2.75 2.75 0 0 1 6.75 3h10.5A2.75 2.75 0 0 1 20 5.75v7.5A2.75 2.75 0 0 1 17.25 16H11l-4.5 4v-4.15A2.75 2.75 0 0 1 4 13.25z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-    <span>Ask SRCA</span>
+    <span>Ask SR&amp;C</span>
   </button>
 
   <%# The panel is hidden until requested, leaving the homepage content unobstructed. %>
@@ -14,7 +14,7 @@
     <header class="chatbot__header">
       <div>
         <p class="chatbot__eyebrow">Public site guide</p>
-        <h2 id="chatbot-title">Ask about SRCA</h2>
+        <h2 id="chatbot-title">Ask about SR&amp;C</h2>
       </div>
       <%# Closing returns focus to the launcher so keyboard users do not lose their place. %>
       <button class="chatbot__close" type="button" data-chatbot-close aria-label="Close chat">Close</button>
@@ -26,15 +26,15 @@
     <%# The live region announces new answers without moving keyboard focus. %>
     <ol class="chatbot__messages" data-chatbot-messages aria-live="polite" aria-relevant="additions">
       <li class="chatbot__message chatbot__message--assistant">
-        <p>I can help you learn about SRCA’s history, values, work and public results. If you’re exploring a way to help, I can point you to the right place.</p>
+        <p>I can help you learn about SR&amp;C’s history, values, work and public results. If you’re exploring a way to help, I can point you to the right place.</p>
       </li>
     </ol>
 
     <%# Sample prompts help visitors start with public questions instead of private details. %>
     <div class="chatbot__prompts" role="group" aria-label="Suggested questions">
-      <button type="button" data-chatbot-prompt="How did SRCA begin?">How did SRCA begin?</button>
-      <button type="button" data-chatbot-prompt="What are SRCA’s core values?">What are the core values?</button>
-      <button type="button" data-chatbot-prompt="How can I support SRCA’s work?">How can I support the work?</button>
+      <button type="button" data-chatbot-prompt="How did SR&amp;C begin?">How did SR&amp;C begin?</button>
+      <button type="button" data-chatbot-prompt="What are SR&amp;C’s core values?">What are the core values?</button>
+      <button type="button" data-chatbot-prompt="How can I support SR&amp;C’s work?">How can I support the work?</button>
     </div>
 
     <%# A short input limit controls request size and keeps questions easy to scan. %>
