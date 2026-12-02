@@ -17,14 +17,15 @@ async function main() {
   const email = (await ask('Staff email to reset: ')).trim().toLowerCase();
   const staffUser = await db('staff_users').where({ email }).first();
   if (!staffUser) throw new Error('No staff account has that email.');
-  const what = (await ask('Reset what? (password / authenticator / both): ')).trim().toLowerCase();
-  if (!['password', 'authenticator', 'both'].includes(what)) throw new Error('Answer password, authenticator or both.');
+  // Why: "codes" only issues new recovery codes, e.g. for accounts made before codes existed.
+  const what = (await ask('Reset what? (password / authenticator / both / codes): ')).trim().toLowerCase();
+  if (!['password', 'authenticator', 'both', 'codes'].includes(what)) throw new Error('Answer password, authenticator, both or codes.');
 
   const changes = {
     // Why: Clear any lock, so the person can sign in straight away with the new details.
     failed_login_count: 0, failed_login_started_at: null, locked_until: null, updated_at: db.fn.now(),
   };
-  if (what !== 'authenticator') {
+  if (what === 'password' || what === 'both') {
     const password = await askHidden('New password (12+ characters): ');
     if (password !== await askHidden('Re-enter new password: ')) throw new Error('The two passwords do not match.');
     const weakness = passwordPolicy.check(password, { email, fullName: staffUser.full_name });
@@ -32,7 +33,7 @@ async function main() {
     changes.password_hash = await hashPassword(password);
   }
   let secret = null;
-  if (what !== 'password') {
+  if (what === 'authenticator' || what === 'both') {
     secret = generateTotpSecret();
     changes.totp_secret_ciphertext = encryptTotpSecret(secret);
     changes.totp_enabled = true;
