@@ -35,7 +35,7 @@ const pillarFigures = {
 // Why: Apply the current consent decision to every public photo partial.
 router.use(async (req, res, next) => { // Why: Resolve visibility before any public page renders an image.
   try { // Why: A database failure must not accidentally expose unverified media.
-    res.locals.activePhotoKeys = await mediaConsent.activeKeys('photo'); // Why: Only the newest consent event permits a photo to render.
+    res.locals.activePhotoKeys = await mediaConsent.visibleCatalogKeys(); // Supplied photos show unless staff withdrew them.
     next(); // Why: Continue after the visibility set is ready.
   } catch (error) { // Why: Keep unavailable consent data on the application's normal error path.
     next(error); // Why: Fail closed rather than rendering photos without consent state.
