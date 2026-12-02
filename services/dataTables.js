@@ -72,6 +72,21 @@ const TABLES = [
     ],
   },
   {
+    // Only totals reach the public site (services/accountability.js), and the
+    // table has no column for a name, so staff cannot type one in by mistake.
+    name: 'donations', label: 'Donations', pk: 'donation_id', editable: true, creatable: true, deletable: true,
+    note: 'Gifts received. Totals appear on the public Accountability page right away. Do not enter names here; givers are kept in Inquiries.',
+    columns: [
+      c('donation_id', 'id'),
+      c('received_on', 'date', { required: true }),
+      c('amount_usd', 'decimal', { required: true, min: 0.01, max: 10000000 }),
+      c('source_type', 'select', { required: true, choices: ['individual', 'foundation', 'business', 'government', 'other'] }),
+      c('pillar_id', 'link', { table: 'pillars' }),
+      c('is_sample', 'bool', { required: true, default: false }),
+      c('created_at', 'time'),
+    ],
+  },
+  {
     name: 'university_problems', label: 'University Problems', pk: 'problem_id', editable: true, creatable: true, deletable: true,
     note: 'Open problems on the public University project board.',
     columns: [

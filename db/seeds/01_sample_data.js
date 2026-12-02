@@ -6,7 +6,7 @@ const { randomUUID } = require('crypto');
 
 exports.seed = async (knex) => {
   await knex.raw(
-    'TRUNCATE university_problems, inquiry_support_types, inquiry_pillars, inquiries, contacts, field_entries, projects, pillars RESTART IDENTITY CASCADE'
+    'TRUNCATE donations, university_problems, inquiry_support_types, inquiry_pillars, inquiries, contacts, field_entries, projects, pillars RESTART IDENTITY CASCADE'
   );
 
   const pillars = await knex('pillars')
@@ -81,6 +81,24 @@ exports.seed = async (knex) => {
     // Pending entries must NOT appear in public numbers. This row proves it.
     entry('guadalcanal-school-kits', 'people_served', '2026-11-29', { people_served: 999 }, 'pending'),
     entry('guadalcanal-school-kits', 'school_report', '2026-11-29', { students_enrolled: 999, tuition_paid: 999999 }, 'pending'),
+  ]);
+
+  // Sample gifts for the Accountability dashboard. Amounts are invented and
+  // flagged is_sample, so the page labels them; givers are only a kind, never
+  // a name (see the donations migration).
+  const gift = (received_on, amount_usd, source_type, slug = null) => ({
+    received_on, amount_usd, source_type, pillar_id: slug ? pillarId[slug] : null, is_sample: true,
+  });
+  await knex('donations').insert([
+    gift('2025-09-15', 5000, 'foundation'),
+    gift('2025-11-03', 750, 'individual', 'education'),
+    gift('2026-01-20', 6000, 'foundation', 'basic-needs'),
+    gift('2026-03-08', 1200, 'business', 'job-creation'),
+    gift('2026-05-14', 400, 'individual'),
+    gift('2026-07-01', 4500, 'foundation', 'education'),
+    gift('2026-08-22', 250, 'individual', 'basic-needs'),
+    gift('2026-10-10', 2000, 'other', 'job-creation'),
+    gift('2026-11-05', 900, 'individual', 'education'),
   ]);
 
   await knex('university_problems').insert([

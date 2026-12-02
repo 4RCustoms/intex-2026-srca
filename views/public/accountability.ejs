@@ -46,22 +46,133 @@
   </div>
 </section>
 
-<section class="section section--compact" aria-label="Businesses and governance">
-  <div class="wrap acct-pair">
-    <div>
-      <h2>Businesses That Pay Their Own Way</h2>
-      <p>Each business reports its revenue and costs monthly. Once it covers its costs, gifts go to new work.</p>
-      <a class="arrow" href="/businesses">See each business's progress</a>
-      <%# The people behind the reports: every page has at least one photo. %>
-      <figure class="shot shot--wide shot--labelled acct__photo">
-        <%- include('../partials/img', { name: 'office-team', sizes: '(min-width: 768px) 50vw, 100vw' }) %>
-        <figcaption>SR&amp;C's team in Honiara</figcaption>
+<%
+  const usd = (n) => '$' + formatNumber(n);
+  // Bars are drawn against the largest value in their own chart, so each
+  // chart fills its width; the amount is always printed beside the bar.
+  const width = (value, list) => {
+    const max = Math.max(...list.map((x) => x.value));
+    return max ? Math.max(1, Math.round((value / max) * 100)) : 0;
+  };
+  const areaName = filters.pillarId ? titleCase(pillars.find((p) => p.pillar_id === filters.pillarId).name) : null;
+  const scope = [filters.year, areaName].filter(Boolean).join(', ') || 'All years and areas';
+  const hasData = stats.giftCount > 0 || stats.reportsApproved > 0;
+%>
+
+<%# The main feature: live totals from gifts staff enter (Data Tables) and
+    field reports they approve (Review Queue). Rendered on the server, with
+    filters as a plain GET form, so it works with scripts off. Each chart is a
+    table, so screen readers get the same numbers the bars show. %>
+<section class="section" id="dashboard" aria-labelledby="dash-heading">
+  <div class="wrap">
+    <p class="label">Live Figures</p>
+    <h2 id="dash-heading">Gifts and <span class="accent">Results</span></h2>
+    <p class="lead">These figures update as SR&amp;C staff record gifts and approve field reports. Only totals are shown; no giver is named.</p>
+
+    <form class="dash__filters" method="get" action="/accountability#dashboard">
+      <div class="field">
+        <label for="dash-year">Year</label>
+        <select id="dash-year" name="year">
+          <option value="">All years</option>
+          <% years.forEach((y) => { %><option value="<%= y %>"<%= filters.year === y ? ' selected' : '' %>><%= y %></option><% }) %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dash-area">Area of work</label>
+        <select id="dash-area" name="area">
+          <option value="">All areas</option>
+          <% pillars.forEach((p) => { %><option value="<%= p.slug %>"<%= filters.pillarId === p.pillar_id ? ' selected' : '' %>><%= titleCase(p.name) %></option><% }) %>
+        </select>
+      </div>
+      <button class="button" type="submit">Show Figures</button>
+    </form>
+
+    <p class="dash__scope">Showing: <strong><%= scope %></strong><% if (filters.pillarId) { %>. Gifts for general support are left out when one area is chosen.<% } %></p>
+    <% if (stats.sample) { %><p class="dash__sample"><span class="tag">Sample</span> Includes sample figures from test data, not SR&amp;C results.</p><% } %>
+
+    <% if (!hasData) { %>
+    <p class="dash__empty">No gifts or approved field reports for this choice yet.</p>
+    <% } else { %>
+    <dl class="dash__kpis">
+      <div><dt>Gifts received</dt><dd><%= usd(stats.giftsTotal) %></dd></div>
+      <div><dt>Number of gifts</dt><dd><%= formatNumber(stats.giftCount) %></dd></div>
+      <div><dt>People served</dt><dd><%= formatNumber(stats.peopleServed) %></dd></div>
+      <div><dt>Students enrolled</dt><dd><%= formatNumber(stats.studentsEnrolled) %></dd></div>
+      <div><dt>People employed</dt><dd><%= formatNumber(stats.peopleEmployed) %></dd></div>
+      <div><dt>Field reports approved</dt><dd><%= formatNumber(stats.reportsApproved) %></dd></div>
+    </dl>
+
+    <div class="dash__grid">
+      <% const charts = [
+        { title: filters.year ? `Gifts by Month, ${filters.year}` : 'Gifts by Year', head: filters.year ? 'Month' : 'Year', rows: stats.periods },
+        { title: 'Gifts by Area of Work', head: 'Area of work', rows: stats.areas.map((a) => ({ label: titleCase(a.name), value: a.gifts })) },
+        { title: 'Gifts by Kind of Giver', head: 'Kind of giver', rows: stats.sources },
+      ]; %>
+      <% charts.forEach((chart) => { %>
+      <figure class="dash__chart">
+        <figcaption><h3><%= chart.title %></h3></figcaption>
+        <% if (!chart.rows.some((r) => r.value > 0)) { %>
+        <p class="dash__empty">No gifts recorded for this choice.</p>
+        <% } else { %>
+        <table class="bars">
+          <thead class="sr-only"><tr><th scope="col"><%= chart.head %></th><th scope="col">Gifts in US dollars</th></tr></thead>
+          <tbody>
+            <% chart.rows.forEach((row) => { %>
+            <tr>
+              <th scope="row"><%= row.label %></th>
+              <td><span class="bars__cell"><span class="bars__track" aria-hidden="true"><span class="bars__bar" style="width: <%= width(row.value, chart.rows) %>%"></span></span><span class="bars__value"><%= usd(row.value) %></span></span></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% } %>
+      </figure>
+      <% }) %>
+
+      <figure class="dash__chart">
+        <figcaption><h3>Results by Area of Work</h3></figcaption>
+        <div class="dash__table">
+          <table>
+            <thead><tr><th scope="col">Area of work</th><th scope="col">Gifts</th><th scope="col">People served</th><th scope="col">Reports approved</th></tr></thead>
+            <tbody>
+              <% stats.areas.forEach((a) => { %>
+              <tr>
+                <th scope="row"><% if (a.slug) { %><a href="/our-work/<%= a.slug %>"><%= titleCase(a.name) %></a><% } else { %><%= titleCase(a.name) %><% } %></th>
+                <td><%= usd(a.gifts) %></td>
+                <td><% if (a.served === null) { %><span aria-hidden="true">–</span><span class="sr-only">Not applicable</span><% } else { %><%= formatNumber(a.served) %><% } %></td>
+                <td><% if (a.reports === null) { %><span aria-hidden="true">–</span><span class="sr-only">Not applicable</span><% } else { %><%= formatNumber(a.reports) %><% } %></td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <a class="arrow" href="/businesses">See each business's progress</a>
       </figure>
     </div>
+
+    <p class="dash__note"><% if (stats.asOf) { %>Latest gift or report: <%= formatDate(stats.asOf) %>. <% } %>Students enrolled and people employed use each project's latest approved report in the period. Tuition paid in this period: <%= usd(stats.tuitionPaidUsd) %> (converted from Solomon Islands dollars).</p>
+    <% } %>
+  </div>
+</section>
+
+<section class="section section--sky" id="annual-reports" aria-labelledby="reports-heading">
+  <div class="wrap acct-pair">
     <div>
-      <h2>Governance</h2>
+      <p class="label">Reporting</p>
+      <h2 id="reports-heading">Annual Reports</h2>
+      <p>SR&amp;C sends cash-based accounts to donors and authorities each month. Yearly reports will be listed here once they are published.</p>
+      <ul class="rows">
+        <li><h3>Annual Report <span class="tag">To come</span></h3><p>Not yet published.</p></li>
+      </ul>
+      <a class="arrow" href="/contact?type=funder">Ask for monthly accounts</a>
+    </div>
+    <div id="governance">
+      <p class="label">Oversight</p>
+      <h2>Governance Documents</h2>
       <ul class="rows">
         <li><h3><a href="/about#board">Board and Leadership</a></h3><p>Who governs SR&amp;C and their roles</p></li>
+        <li><h3>Charitable Trust Registration <span class="tag">To come</span></h3><p><%= org.registration %>. Certificate not yet published.</p></li>
+        <li><h3>Trust Deed or Constitution <span class="tag">To come</span></h3><p>Not yet published.</p></li>
         <li><h3><a href="/privacy">Privacy</a></h3><p>What this site collects and how it is used</p></li>
       </ul>
     </div>
