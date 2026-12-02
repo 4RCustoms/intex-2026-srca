@@ -2,16 +2,22 @@
 <p class="admin-eyebrow">Staff workspace · Contacts</p>
 <h1>Contacts</h1>
 <p class="admin-lead">Everyone who has written to SRCA, one row per person. A person's stage is the furthest any of their inquiries has got. To change a person's details or status, open one of their inquiries.</p>
-<form class="crm-filters" action="/admin/contacts" method="get">
-  <label for="filter-q">Search</label>
-  <input id="filter-q" name="q" type="search" maxlength="100" value="<%= filters.q %>" placeholder="Name, email or organization">
-  <label for="filter-stage">Stage</label>
-  <select id="filter-stage" name="stage">
-    <option value="">All stages</option>
-    <% Object.entries(stages).forEach(([value, label]) => { %><option value="<%= value %>"<%= filters.stage === value ? ' selected' : '' %>><%= label %></option><% }) %>
-  </select>
-  <button class="button admin-submit" type="submit">Filter contacts</button>
-  <a href="/admin/contacts">Clear filters</a>
+<form class="crm-filters crm-filters--contacts" action="/admin/contacts" method="get">
+  <div class="crm-field">
+    <label for="filter-q">Search</label>
+    <input id="filter-q" name="q" type="search" maxlength="100" value="<%= filters.q %>" placeholder="Name, email or organization">
+  </div>
+  <div class="crm-field">
+    <label for="filter-stage">Stage</label>
+    <select id="filter-stage" name="stage">
+      <option value="">All stages</option>
+      <% Object.entries(stages).forEach(([value, label]) => { %><option value="<%= value %>"<%= filters.stage === value ? ' selected' : '' %>><%= label %></option><% }) %>
+    </select>
+  </div>
+  <div class="crm-field crm-field--actions">
+    <button class="button admin-submit" type="submit">Filter contacts</button>
+    <a href="/admin/contacts">Clear filters</a>
+  </div>
 </form>
 <p class="admin-note"><%= formatNumber(total) %> <%= total === 1 ? 'person' : 'people' %><%= filters.q || filters.stage ? ' match these filters.' : '.' %></p>
 <% if (!contacts.length) { %><p class="admin-note"><%= filters.q || filters.stage ? 'No contacts match these filters.' : 'No one has written to SRCA yet.' %></p><% } %>
