@@ -1,0 +1,206 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  The SRCA production network, exactly as it runs today. This template was
+  written to match the live VPC so it could be imported into CloudFormation
+  without rebuilding anything. Every resource carries DeletionPolicy: Retain,
+  so deleting this stack leaves the running network alone.
+
+  Not managed by this stack, because CloudFormation cannot import them:
+  the internet gateway's attachment to the VPC, the routes inside the route
+  tables, and the subnet-to-route-table associations. They exist and work;
+  they are just outside the stack. See infra/README.md.
+
+Resources:
+
+  SrcaVpc:
+    Type: AWS::EC2::VPC
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      InstanceTenancy: default
+      Tags:
+        - Key: Name
+          Value: srca-vpc
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Tags:
+        - Key: Name
+          Value: srca-igw
+
+  # Public subnets: the internet-facing load balancer lives here.
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VpcId: !Ref SrcaVpc
+      CidrBlock: 10.20.0.0/20
+      AvailabilityZone: us-east-2a
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: srca-public-a
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VpcId: !Ref SrcaVpc
+      CidrBlock: 10.20.16.0/20
+      AvailabilityZone: us-east-2b
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: srca-public-b
+
+  # Private subnets: the PostgreSQL database lives here, across two AZs.
+  # They have no route to the internet, because there is no NAT gateway.
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VpcId: !Ref SrcaVpc
+      CidrBlock: 10.20.128.0/20
+      AvailabilityZone: us-east-2a
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: srca-private-a
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VpcId: !Ref SrcaVpc
+      CidrBlock: 10.20.144.0/20
+      AvailabilityZone: us-east-2b
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: srca-private-b
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VpcId: !Ref SrcaVpc
+      Tags:
+        - Key: Name
+          Value: srca-rt-public
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VpcId: !Ref SrcaVpc
+      Tags:
+        - Key: Name
+          Value: srca-rt-private
+
+  # Public entry point. Only the load balancer is reachable from the internet.
+  LoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      GroupName: srca-alb-sg
+      GroupDescription: Public HTTP/HTTPS to the load balancer
+      VpcId: !Ref SrcaVpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+
+  # App servers accept traffic from the load balancer only, on port 80.
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      GroupName: srca-app-sg
+      GroupDescription: App servers - port 80 from the ALB only
+      VpcId: !Ref SrcaVpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+
+  # The database accepts PostgreSQL from the app servers only, and is not
+  # reachable from the internet.
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      GroupName: srca-db-sg
+      GroupDescription: Postgres - port 5432 from the app servers only
+      VpcId: !Ref SrcaVpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref AppSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+
+Outputs:
+  VpcId:
+    Description: The SRCA VPC
+    Value: !Ref SrcaVpc
+    Export:
+      Name: srca-vpc-id
+
+  PublicSubnetIds:
+    Description: Public subnets, used by the Beanstalk load balancer
+    Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]]
+    Export:
+      Name: srca-public-subnet-ids
+
+  PrivateSubnetIds:
+    Description: Private subnets, used by the RDS subnet group
+    Value: !Join [',', [!Ref PrivateSubnetA, !Ref PrivateSubnetB]]
+    Export:
+      Name: srca-private-subnet-ids
+
+  LoadBalancerSecurityGroupId:
+    Description: Attached to the Beanstalk application load balancer
+    Value: !Ref LoadBalancerSecurityGroup
+    Export:
+      Name: srca-alb-sg-id
+
+  AppSecurityGroupId:
+    Description: Attached to the Beanstalk EC2 instances
+    Value: !Ref AppSecurityGroup
+    Export:
+      Name: srca-app-sg-id
+
+  DatabaseSecurityGroupId:
+    Description: Attached to the srca-db PostgreSQL instance
+    Value: !Ref DatabaseSecurityGroup
+    Export:
+      Name: srca-db-sg-id

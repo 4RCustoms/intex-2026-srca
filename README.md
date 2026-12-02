@@ -13,7 +13,9 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 **Real content now in the site** (from SRCA's company profile, founders bio, photos and logo, received 30 Nov): vision, mission, values, programs, who SRCA serves, founders, funding and oversight, legal registration, office address, phones and email. Projects, businesses and all figures are still sample data.
 
-**Not built yet:** field app, review queue, page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
+**Field app and review queue:** built, see `docs/FIELD_APP.md`.
+
+**Not built yet:** page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
 
 Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
 
@@ -50,7 +52,7 @@ Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/202
 - **Stack is what IS 403 taught:** Node, Express, EJS, Knex, PostgreSQL. No React, Next.js or Tailwind, so every team member can explain every part.
 - **No WordPress.** The classes require PostgreSQL and our own code. Staff edit pages through a draft/publish editor in admin instead. WordPress stays in the build-vs-buy comparison for the presentation.
 - **Hosting:** AWS Elastic Beanstalk, load balanced across two Availability Zones, PostgreSQL on RDS, credentials from Secrets Manager, HTTPS with HTTP redirect, VPC outside 10.10.0.0/16.
-- **Short name is "SRCA".** The team first chose "SR&C"; SRCA's own company profile and letterhead use "SRCA", so the site follows the client. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
+- **Short name on the site is "SR&C"** (Brook, 2 Dec 2026). SRCA's company profile and letterhead use "SRCA", which stays in code names, routes and the repo; visitor- and staff-facing text says SR&C. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
 - **Public chatbot:** Gemini Developer API free tier for answers from public site facts; visitor questions go to Google, are not stored by SRCA, and may be used by Google to improve its products. Giving stays person to person through the inquiry form.
 - **Running cost target:** under $200 a month.
 - **Search goal:** the site shows up on Google for "Solomon Rise and Care Association" by Friday. Bing is the fallback.
@@ -101,7 +103,7 @@ One owner per folder (owners are assigned in Trello). Do not edit another owner'
 |---|---|
 | `routes/public`, `views/public` | Public site |
 | `routes/admin`, `views/admin` | Admin area and CRM |
-| `routes/field`, `views/field`, `public/sw.js` | Field app |
+| `routes/field`, `views/field`, `public/field` | Field app |
 | `views/partials`, `public/css` | Shared layout and styles |
 | `db/` | Knex migrations, seeds, the SQL create-and-populate script |
 | `services/` | Email, AI, image resizing |

@@ -1,0 +1,180 @@
+<%- include('../../partials/top') %>
+<link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
+<% const isPost = kind.type === 'post'; %>
+<%# Everything the editor script needs, as data. "<" is escaped so text from the database cannot close the tag. %>
+<script type="application/json" id="editor-data"><%- JSON.stringify({
+  blockTypes,
+  blocks: entry.draft_blocks,
+  readOnly,
+  entryType: kind.type,
+  hadPublished: Boolean(entry.published_at),
+  status: entry.status,
+  saveUrl: `${kind.base}/${entry.entry_id}/save`,
+  csrf: csrfToken,
+  previewUrl: `/admin/preview/${entry.entry_id}`,
+  siteName: 'Solomon Rise & Care Association',
+  livePrefix: isPost ? '/blog/' : '/',
+}).replace(/</g, '\\u003c') %></script>
+
+<p class="admin-eyebrow"><a href="<%= kind.base %>">&larr; All <%= kind.Many.toLowerCase() %></a></p>
+<h1 class="ed-h1"><%= isPost ? 'Edit post' : 'Edit page' %></h1>
+
+<div class="ed-status">
+  <span class="ed-badge ed-badge--<%= entry.status %>" id="ed-status-badge"><%= entry.status === 'published' ? 'Published' : 'Draft' %></span>
+  <span class="ed-badge ed-badge--changes" id="ed-changes-badge"<% if (!entry.unpublished_changes) { %> hidden<% } %>>Changes not published yet</span>
+  <% if (entry.status === 'published') { %><a href="<%= kind.live(entry.slug) %>" target="_blank" rel="noopener">View live <%= kind.one %> (new tab)</a><% } %>
+</div>
+
+<%# One notice area: "Saved", "Published" and problems all appear here. %>
+<p class="ed-notice" id="ed-notice" role="status"<% if (!notice) { %> hidden<% } %>><%= notice || '' %></p>
+<div class="ed-error ed-error--summary" id="ed-summary" role="alert" tabindex="-1" hidden></div>
+<% if (readOnly) { %><p class="ed-notice">You can look at this <%= kind.one %> but not change it. Ask an editor if something needs to change.</p><% } %>
+<% if (entry.status === 'published') { %><p class="admin-help">Changes to the title, address and search settings go live as soon as you save. Changes to the content stay in your draft until you press Publish.</p><% } %>
+
+<form id="editor-form" class="ed-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/save" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="blocks_json" id="blocks-json" value="[]">
+  <div class="ed-layout">
+    <div class="ed-main">
+      <div class="ed-field">
+        <label for="f-title">Title</label>
+        <input id="f-title" name="title" maxlength="160" required value="<%= entry.title %>"<% if (readOnly) { %> disabled<% } %>>
+        <p class="ed-field-error" data-error-for="title" hidden></p>
+      </div>
+
+      <h2 class="ed-h2">Content</h2>
+      <p class="admin-help">Build the <%= kind.one %> from blocks, top to bottom. Use the arrows to move a block, or drag the handle.</p>
+      <p class="ed-sr-live sr-only" id="ed-live" aria-live="polite"></p>
+
+      <div id="ed-empty" class="ed-empty" hidden>
+        <h3>This <%= kind.one %> has no content yet</h3>
+        <p><% if (!readOnly) { %>Press <strong>+ Add block</strong> below and choose what to add first, such as a Heading or Text.<% } else { %>No blocks have been added yet.<% } %></p>
+      </div>
+      <ol id="block-list" class="ed-blocks"></ol>
+
+      <% if (!readOnly) { %>
+      <div class="ed-add">
+        <button type="button" class="ed-btn ed-btn--add ed-big" id="add-block-btn" aria-expanded="false" aria-controls="add-block-menu">+ Add block</button>
+        <div class="ed-add__menu" id="add-block-menu" hidden></div>
+      </div>
+      <% } %>
+    </div>
+
+    <aside class="ed-side" aria-label="Search and sharing settings">
+      <section class="ed-panel">
+        <h2 class="ed-h2">Search and sharing</h2>
+        <p class="admin-help">What Google and social media show for this <%= kind.one %>.</p>
+
+        <div class="ed-field">
+          <label for="f-slug">Address</label>
+          <div class="ed-slug"><span class="ed-slug__prefix"><%= isPost ? '/blog/' : '/' %></span><input id="f-slug" name="slug" maxlength="120" value="<%= entry.slug %>" autocomplete="off"<% if (readOnly) { %> disabled<% } %>></div>
+          <p class="admin-help">Lowercase letters, numbers and hyphens. It fills in from the title until you change it.</p>
+          <p class="ed-field-error" data-error-for="slug" hidden></p>
+        </div>
+
+        <div class="ed-field">
+          <label for="f-seo-title">Title tag</label>
+          <input id="f-seo-title" name="seo_title" maxlength="70" value="<%= entry.seo_title || '' %>" aria-describedby="seo-title-count"<% if (readOnly) { %> disabled<% } %>>
+          <p class="ed-count" id="seo-title-count" data-count-for="f-seo-title" data-limit="60"></p>
+          <p class="admin-help">The blue headline in Google. Leave empty to use the title.</p>
+          <p class="ed-field-error" data-error-for="seo_title" hidden></p>
+        </div>
+
+        <div class="ed-field">
+          <label for="f-meta">Meta description</label>
+          <textarea id="f-meta" name="meta_description" rows="3" maxlength="170" aria-describedby="meta-count"<% if (readOnly) { %> disabled<% } %>><%= entry.meta_description || '' %></textarea>
+          <p class="ed-count" id="meta-count" data-count-for="f-meta" data-limit="160"></p>
+          <p class="admin-help">One or two sentences under the headline in Google.</p>
+          <p class="ed-field-error" data-error-for="meta_description" hidden></p>
+        </div>
+
+        <div class="ed-field">
+          <span class="ed-label" id="social-label">Social image</span>
+          <div data-media-mount="social_media_id" data-value="<%= entry.social_media_id || '' %>" data-label="Photo shown when this is shared on social media"></div>
+        </div>
+
+        <div class="ed-field ed-check">
+          <input type="checkbox" id="f-noindex" name="noindex"<% if (entry.noindex) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
+          <label for="f-noindex">Hide from search engines</label>
+        </div>
+
+        <% if (isPost) { %>
+          <div class="ed-field">
+            <label for="f-excerpt">Excerpt</label>
+            <textarea id="f-excerpt" name="excerpt" rows="3" maxlength="300"<% if (readOnly) { %> disabled<% } %>><%= entry.excerpt || '' %></textarea>
+            <p class="admin-help">A short summary shown in the blog list.</p>
+            <p class="ed-field-error" data-error-for="excerpt" hidden></p>
+          </div>
+          <div class="ed-field">
+            <span class="ed-label">Featured image</span>
+            <div data-media-mount="featured_media_id" data-value="<%= entry.featured_media_id || '' %>" data-label="Featured image"></div>
+          </div>
+          <fieldset class="ed-field ed-cats">
+            <legend>Categories</legend>
+            <% categories.forEach((c) => { %>
+              <label class="ed-check-row"><input type="checkbox" name="category_ids" value="<%= c.category_id %>"<% if (entry.category_ids.includes(c.category_id)) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>> <%= c.name %></label>
+            <% }) %>
+            <% if (!readOnly) { %>
+              <label for="f-new-cat">Add a new category</label>
+              <input id="f-new-cat" name="new_category" maxlength="80">
+            <% } %>
+          </fieldset>
+        <% } %>
+
+        <div class="ed-google" aria-label="How this may look in Google">
+          <p class="ed-google__label">How it may look in Google</p>
+          <p class="ed-google__url" id="g-url"></p>
+          <p class="ed-google__title" id="g-title"></p>
+          <p class="ed-google__desc" id="g-desc"></p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <% if (!readOnly) { %>
+  <div class="ed-bar" role="group" aria-label="Save and publish">
+    <button type="submit" class="button ed-big" id="btn-save" data-action="draft">Save draft</button>
+    <button type="button" class="ed-btn ed-big" id="btn-preview">Preview</button>
+    <button type="submit" class="ed-btn ed-btn--solid ed-big" id="btn-publish" data-action="publish"><%= entry.status === 'published' ? 'Publish changes' : 'Publish' %></button>
+    <% if (entry.status === 'published') { %><button type="submit" form="unpublish-form" class="ed-btn ed-big">Unpublish</button><% } %>
+    <a class="ed-link-button ed-link-button--danger" href="<%= kind.base %>/<%= entry.entry_id %>/delete">Delete</a>
+  </div>
+  <% } else { %>
+  <div class="ed-bar"><a class="ed-btn ed-big" href="/admin/preview/<%= entry.entry_id %>" target="_blank">Preview</a></div>
+  <% } %>
+</form>
+
+<% if (!readOnly && entry.status === 'published') { %>
+<form id="unpublish-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/unpublish" data-confirm="Unpublish this <%= kind.one %>? Visitors will no longer see it. Your draft is kept."><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
+<% } %>
+
+<section class="ed-panel ed-history" aria-labelledby="history-h">
+  <h2 class="ed-h2" id="history-h">Version history</h2>
+  <% if (!revisions.length) { %>
+    <p>No versions yet. A version is saved each time you press Publish.</p>
+  <% } else { %>
+    <ul class="ed-versions">
+      <% revisions.forEach((r) => { %>
+        <li>
+          <span><strong>Version <%= r.version %></strong> &middot; <%= r.note || 'Saved' %><br><span class="ed-muted"><%= new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %><% if (r.author_name) { %> &middot; <%= r.author_name %><% } %></span></span>
+          <% if (!readOnly) { %>
+          <form method="post" action="<%= kind.base %>/<%= entry.entry_id %>/restore/<%= r.revision_id %>" data-confirm="Restore version <%= r.version %>? It replaces your current draft. Anything you have not published is lost."><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="ed-btn">Restore<span class="sr-only"> version <%= r.version %></span></button>
+          </form>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<%# The photo picker. A native dialog gives focus handling and Esc for free. %>
+<dialog id="picker" class="ed-picker" aria-labelledby="picker-h">
+  <h2 id="picker-h">Choose a photo</h2>
+  <p id="picker-msg" class="admin-help">Loading photos...</p>
+  <div id="picker-grid" class="ed-picker__grid"></div>
+  <p><button type="button" class="ed-btn" id="picker-close">Close</button></p>
+</dialog>
+
+<script src="/js/vendor/sortable.min.js?v=<%= assetVersion %>" defer></script>
+<script src="/js/admin-editor.js?v=<%= assetVersion %>" defer></script>
+<%- include('../../partials/bottom') %>

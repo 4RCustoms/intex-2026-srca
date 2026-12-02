@@ -1,24 +1,40 @@
 <%- include('../partials/top') %>
+<%
+  // SRCA asked that every business profile show four things: what it does,
+  // people employed, start date, and progress toward paying its own way. Each
+  // always shows; where there is no figure yet the page says so plainly
+  // instead of leaving the row out or showing a zero.
+  const pilot = business.stage === 'possible' ? 'possible pilot' : '6-month pilot';
+  const shot = businessPhotos[business.slug];
+%>
 
 <section class="section section--compact section--sky">
   <div class="wrap split">
     <div>
       <p class="badge"><a href="/businesses">Our businesses</a></p>
       <h1><%= titleCase(business.name) %></h1>
+      <h2 class="business__label">What It Does</h2>
       <p class="lead"><%= business.description %></p>
+      <%# An SRCA photo of related work until the business has its own
+          (services/photos.js forBusiness). %>
+      <% if (shot && locals.activePhotoKeys && activePhotoKeys.has(shot)) { %>
+      <figure class="shot shot--wide business__shot">
+        <%- include('../partials/img', { name: shot, sizes: '(min-width: 768px) 50vw, 100vw', eager: true }) %>
+      </figure>
+      <% } %>
     </div>
     <div>
       <h2>At a Glance</h2>
       <dl class="facts">
         <div><dt>Location</dt><dd><%= business.province %></dd></div>
-        <div><dt>Started</dt><dd><%= business.start_date ? formatDate(business.start_date) : 'Not yet: 6-month pilot' %></dd></div>
+        <div><dt>Start date</dt><dd><%= business.start_date ? formatDate(business.start_date) : 'Not started: ' + pilot %></dd></div>
+        <div><dt>People employed</dt><dd><%= business.reported_on ? formatNumber(business.employees) : 'None yet' %></dd></div>
         <% if (business.reported_on) { %>
-        <div><dt>People employed</dt><dd><%= formatNumber(business.employees) %></dd></div>
         <div><dt>Hours worked last month</dt><dd><%= formatNumber(business.hours_worked) %></dd></div>
         <% } %>
       </dl>
+      <h2>Progress Toward Paying Its Own Way</h2>
       <% if (business.costsCovered !== null) { %>
-      <h2>Paying Its Own Way</h2>
       <p><strong>Covers <%= business.costsCovered %>% of its costs</strong></p>
       <div class="meter" aria-hidden="true"><span style="width: <%= business.costsCovered %>%"></span></div>
       <%# Revenue and costs sit side by side so the whole profile fits one
@@ -27,11 +43,11 @@
         <div><dt>Revenue last month</dt><dd>SBD <%= formatNumber(business.monthly_revenue) %></dd></div>
         <div><dt>Costs last month</dt><dd>SBD <%= formatNumber(business.monthly_costs) %></dd></div>
       </dl>
-      <% } %>
-      <% if (business.reported_on) { %>
       <p class="figures__note">As of <%= formatDate(business.reported_on) %>.</p>
       <% } else { %>
-      <p class="figures__note">Figures appear here once a monthly report has been approved.</p>
+      <p><strong>No figures yet</strong></p>
+      <div class="meter" aria-hidden="true"><span style="width: 0%"></span></div>
+      <p class="figures__note"><%= business.reported_on ? 'The last monthly report had no costs to compare.' : 'The share of its costs it covers appears here once its first monthly report is approved.' %></p>
       <% } %>
     </div>
   </div>

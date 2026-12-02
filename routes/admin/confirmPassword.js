@@ -7,7 +7,7 @@ const lockout = require('../../services/loginLockout');
 const router = express.Router();
 
 const render = (res, next, error, status = 200) => res.status(status).render('admin/confirm-password', {
-  title: 'Confirm your password | SRCA staff', description: 'Confirm your password to continue.', noindex: true, next, error,
+  title: 'Confirm your password | SR&C staff', description: 'Confirm your password to continue.', noindex: true, next, error,
 });
 
 router.get('/', staffAuth.requireRole('viewer'), (req, res) => {

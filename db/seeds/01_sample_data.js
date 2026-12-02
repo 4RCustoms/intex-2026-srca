@@ -42,8 +42,11 @@ exports.seed = async (knex) => {
       // slides (November 2026). Names and plans are real; the provinces and
       // map points are placeholders (is_sample) until SRCA confirms sites.
       // They have no start date and no monthly figures yet: both are pilots.
-      { slug: 'cafe-shave-ice-shop', name: 'Café and Shave Ice Shop', kind: 'business', pillar_id: pillarId['job-creation'], province: 'Honiara', latitude: -9.4333, longitude: 159.95, start_date: null, is_sample: true, description: 'A 6-month pilot café and shave ice shop led by the SRCA women’s team, in a location outside the hotels.' },
-      { slug: 'farming-and-gardens', name: 'Farming and Gardens', kind: 'business', pillar_id: pillarId['job-creation'], province: 'Guadalcanal', latitude: -9.5, longitude: 160.05, start_date: null, is_sample: true, description: 'A 6-month pilot raising chickens and pigs and growing crops to sell in local markets, where demand for poultry is high.' },
+      // The HER Project is only a possible pilot (with World Vision), so its
+      // stage is 'possible'; Kirakira is a placeholder map point.
+      { slug: 'cafe-shave-ice-shop', name: 'Café and Shave Ice Shop', kind: 'business', stage: 'planned', pillar_id: pillarId['job-creation'], province: 'Honiara', latitude: -9.4333, longitude: 159.95, start_date: null, is_sample: true, description: 'A 6-month pilot café and shave ice shop led by the SR&C women’s team, in a location outside the hotels.' },
+      { slug: 'farming-and-gardens', name: 'Farming and Gardens', kind: 'business', stage: 'planned', pillar_id: pillarId['job-creation'], province: 'Guadalcanal', latitude: -9.5, longitude: 160.05, start_date: null, is_sample: true, description: 'A 6-month pilot raising chickens and pigs and growing crops to sell in local markets, where demand for poultry is high.' },
+      { slug: 'her-project', name: 'HER Project', kind: 'business', stage: 'possible', pillar_id: pillarId['job-creation'], province: 'Makira', latitude: -10.45, longitude: 161.92, start_date: null, is_sample: true, description: 'A possible pilot with World Vision: women make and sell reusable sanitary pads, alongside menstrual health education for girls.' },
       { slug: 'malaita-rain-tanks', name: 'Malaita rain tanks', kind: 'project', pillar_id: pillarId['basic-needs'], province: 'Malaita', latitude: -8.95, longitude: 160.75, start_date: '2025-05-12', is_sample: true, description: 'Rainwater tanks installed at village meeting houses and maintained by a local crew.' },
       { slug: 'guadalcanal-school-kits', name: 'Guadalcanal school kits', kind: 'project', pillar_id: pillarId['education'], province: 'Guadalcanal', latitude: -9.58, longitude: 160.15, start_date: '2025-07-01', is_sample: true, description: 'Books, uniforms and fees support so children start the school year ready.' },
     ])
@@ -64,10 +67,10 @@ exports.seed = async (knex) => {
     entry('guadalcanal-school-kits', 'story', '2026-11-12', { story_title: 'Ready on the first day', note: 'Kits handed out at three schools before the new term.' }),
     // Sample success stories. They name no one: real stories will need a
     // consent record before they are published.
-    entry('guadalcanal-school-kits', 'story', '2026-10-02', { story_title: 'Back in class after two years', note: 'A 13-year-old girl in north Guadalcanal stopped going to school when her family could not pay the fees. SRCA now pays her tuition and gave her a uniform and books. She started Form 1 this year and walks to school with her younger brother.' }),
+    entry('guadalcanal-school-kits', 'story', '2026-10-02', { story_title: 'Back in class after two years', note: 'A 13-year-old girl in north Guadalcanal stopped going to school when her family could not pay the fees. SR&C now pays her tuition and gave her a uniform and books. She started Form 1 this year and walks to school with her younger brother.' }),
     entry('malaita-rain-tanks', 'story', '2026-11-05', { story_title: 'Water at the meeting house', note: 'Families in Fiu used to carry water from a stream 40 minutes away. The new tank at the meeting house fills in the rainy season, and a local crew of four cleans the gutters and checks the tap each month.' }),
     // The pilots have no monthly figures yet; a planning visit puts each on the map.
-    entry('cafe-shave-ice-shop', 'visit', '2026-11-24', { note: 'Planning the 6-month pilot with the SRCA women’s team.' }),
+    entry('cafe-shave-ice-shop', 'visit', '2026-11-24', { note: 'Planning the 6-month pilot with the SR&C women’s team.' }),
     entry('farming-and-gardens', 'visit', '2026-11-26', { note: 'Planning the 6-month pilot: chickens, pigs and crops for local markets.' }),
     // Pending stories must NOT appear on the stories page.
     entry('farming-and-gardens', 'story', '2026-11-26', { story_title: 'Not yet approved', note: 'This story is waiting for review.' }, 'pending'),
