@@ -33,8 +33,11 @@
   <link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
   <%# Why: Keep staff-only layout rules out of public page downloads. %>
   <% if (locals.adminPage) { %><link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>"><% } %>
+  <%# Keep the chatbot's small style sheet on its one public page, not every admin and field request. %>
+  <% if (locals.chatbotPage) { %><link rel="stylesheet" href="/css/chatbot.css?v=<%= assetVersion %>"><% } %>
   <%# Marks the page as script-enabled before it paints, so scroll animations
       never flash. Without scripts everything is simply visible. %>
+  <%# Why: This exact script is allowed by its hash in services/securityHeaders.js. Changing it means updating that hash. %>
   <script>document.documentElement.classList.add('js')</script>
   <% if (locals.googleVerification) { %><meta name="google-site-verification" content="<%= googleVerification %>"><% } %>
   <% if (locals.bingVerification) { %><meta name="msvalidate.01" content="<%= bingVerification %>"><% } %>
@@ -62,14 +65,15 @@
 <%# Why: Use the public header only when this request is not in the staff area. %>
 <% } else { %>
 <%# One list of links feeds both the header bar and the phone menu, so the two
-    never drift apart. Our work and Our businesses sit under About us. Get
+    never drift apart. About us is a label, not a page: Our mission (the About
+    page), Our work and Our businesses sit under it. Get
     involved is left out because the yellow button already links there, and
     University projects is reached from the footer and the Get involved page. %>
 <%
   const navLinks = [
-    { href: '/about', label: 'About us', sub: [{ href: '/our-work', label: 'Our work' }, { href: '/businesses', label: 'Our businesses' }] },
-    { href: '/impact-map', label: 'Impact map' }, { href: '/accountability', label: 'Accountability' },
-    { href: '/contact', label: 'Contact us' },
+    { label: 'About Us', sub: [{ href: '/about', label: 'Our Mission' }, { href: '/our-work', label: 'Our Work' }, { href: '/businesses', label: 'Our Businesses' }] },
+    { href: '/impact-map', label: 'Impact Map' }, { href: '/accountability', label: 'Accountability' },
+    { href: '/contact', label: 'Contact Us' },
   ];
   const isHere = (href) => currentPath === href || currentPath.startsWith(href + '/');
 %>
@@ -84,23 +88,24 @@
     <ul>
       <% navLinks.forEach((link, i) => { const subHere = (link.sub || []).some((s) => isHere(s.href)); %>
       <li<% if (link.sub) { %> class="site-nav__group<%= subHere ? ' is-here' : '' %>"<% } %>>
-        <a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
         <% if (link.sub) { %>
-        <%# The arrow opens the sub-menu on touch screens and from the keyboard;
-            a mouse opens it by hovering. %>
+        <%# The label opens the sub-menu on click, tap or the keyboard; a mouse
+            also opens it by hovering. %>
         <button type="button" class="site-nav__toggle" aria-expanded="false" aria-controls="sub-<%= i %>" data-subnav>
-          <span class="sr-only">Show pages under <%= link.label %></span>
+          <%= link.label %>
           <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <ul class="site-nav__sub" id="sub-<%= i %>">
           <% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %>
         </ul>
+        <% } else { %>
+        <a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
         <% } %>
       </li>
       <% }) %>
     </ul>
   </nav>
-  <a class="button site-header__cta" href="/get-involved">Get involved</a>
+  <a class="button site-header__cta" href="/get-involved">Get Involved</a>
   <%# A link to #menu, so the menu opens even with scripts blocked. %>
   <a class="menu-button" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="menu-button__bars" d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="menu-button__x" d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -113,11 +118,11 @@
 <nav class="menu" id="menu" aria-label="Menu">
   <ul class="menu__links wrap">
     <% navLinks.forEach((link) => { %>
-    <li><a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+    <li><% if (link.sub) { %><span class="menu__label"><%= link.label %></span><% } else { %><a href="<%= link.href %>"<% if (isHere(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a><% } %>
       <% if (link.sub) { %><ul class="menu__sub"><% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %></ul><% } %>
     </li>
     <% }) %>
-    <li class="menu__cta"><a class="button" href="/get-involved">Get involved</a></li>
+    <li class="menu__cta"><a class="button" href="/get-involved">Get Involved</a></li>
   </ul>
   <%# Only needed when scripts are blocked; otherwise the Menu button closes it. %>
   <a class="menu__close" href="#" role="button" data-menu-close>Close menu</a>
@@ -128,6 +133,5 @@
 
 <%# Why: Apply phone-first staff sizing without changing public page layout. %>
 <main id="main"<% if (locals.adminPage) { %> class="admin-main<% if (locals.user) { %> admin-main--wide<% } %>"<% } %>>
-<%# Pages with a photo header show their breadcrumbs inside it. %>
-<%# Why: Staff pages have no public breadcrumb trail. %>
-<% if (!locals.adminPage && !locals.overHero) { %><%- include('breadcrumbs') %><% } %>
+<%# Visible breadcrumbs were removed at Brook's request; the route's crumbs
+    still feed the BreadcrumbList structured data in the head. %>

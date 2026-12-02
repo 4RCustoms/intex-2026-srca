@@ -14,6 +14,7 @@ The public site is the foundation. Admin, the CRM, the field app, email and AI a
 | Form rules | `services/inquiryForm.js` | Inquiry types, support types and server-side validation |
 | Staff authentication | `routes/admin/index.js`, `services/staffAuth.js` | Password plus TOTP sign-in, server-side role checks, session logout and staff overview |
 | Staff pages | `views/admin`, `public/css/admin.css` | Phone-first sign-in and admin overview using live queue counts |
+| Public chatbot | `services/publicChatbot.js`, `routes/public/index.js`, `public/js/chatbot.js` | Homepage answers from organization facts, pillars and sample public results through Gemini |
 | Database | `db/migrations`, `db/seeds` | Tables below, with labeled sample data |
 
 ## Run it
@@ -70,6 +71,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `staff_sessions` | `sid` | Server-side Express sessions shared by app instances through PostgreSQL. |
 | `media_consent_events` | `media_consent_event_id` | Append-only photo and story consent or withdrawal history, with staff author and guardian evidence where required. |
 | `staff_audit_events` | `staff_audit_event_id` | Staff-attributed export and change events; export logs store a row count without inquiry contact data. |
+| `security_decoy_events` | `decoy_event_id` | One row per request to a decoy URL: the decoy path, method and time. No IP, cookies, headers or request data. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
 
@@ -88,6 +90,16 @@ The staff account and session tables enable PostgreSQL row level security withou
 3. **Every render passes `title` and `description`.** Staff and field pages also pass `noindex: true`.
 4. **Use the CSS variables and existing classes** in `site.css` (`.wrap`, `.section`, `.split`, `.button`, `.badge`, `.lead`, `.statement`, `.shot`, `.field`, `.cards`, `.card`, `.tiles`, `.rows`, `.facts`, `.values`, `.tag`, `.error`). Add area-specific styles in your own file, `public/css/<area>.css`.
 5. **Shared files** (`app.js`, `top.ejs`, `bottom.ejs`, `site.css`, migrations): keep changes to a few lines and call them out in the PR.
+
+## Public homepage chatbot
+
+- The homepage widget posts to `POST /api/public-chat`; it does not use admin routes, inquiry tables, staff records, photos or field-entry details.
+- `services/publicChatbot.js` builds context from `services/org.js`, `services/programs.js`, public pillar names and summaries, and `services/results.js` headline figures. The figures are marked Sample because the public site currently labels them that way.
+- The server calls the Gemini Developer API with Node's built-in `fetch`. No browser key or extra package is needed. Set `GEMINI_API_KEY` in the server environment and optionally `GEMINI_MODEL` (default: `gemini-3.8-flash`); never put the key in a view or public JavaScript file.
+- The starter integration uses Google's free tier, subject to current rate limits and terms. Free-tier content may be used by Google to improve its products. The widget says this before visitors submit a question, and the privacy page repeats it.
+- SRCA does not save chat messages. The browser keeps at most six turns in memory for the current page only. The server limits requests to ten per 15 minutes and rejects obvious email addresses and phone numbers; the notice tells visitors not to enter personal information.
+- Giving remains person to person through the inquiry form. When a visitor asks about donations or giving, the guide may gently point to `/contact?type=donor`; it must not claim online checkout, tax treatment, or an unverified donation method.
+- If Gemini is unavailable or unconfigured, the page remains usable and the widget shows a plain retry/contact message. No extra database table or migration is required.
 
 ## Where each feature connects
 
@@ -124,11 +136,18 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Migration `20261201_05_admin_crm_export_audit` creates the audit table with row level security enabled and no public policies. Export audit details include the row count and staff ID, not contact fields.
 - Inquiry, contact, note and additional-contact edits are staff-attributed in `staff_audit_events`; inquiry details show a bounded change history without private message or contact values.
 - Migration `20261201_06_admin_crm_reversible_archive` adds archive timestamps and staff attribution to inquiries, notes and additional contacts. Editors can restore these rows; archiving an inquiry keeps its contact, notes and answers attached.
+- **No reply after 5 business days:** `services/responseDeadline.js` holds the rule. An inquiry is due on the 5th working day (Monday to Friday, UTC dates, no holidays) after the day it arrived, and is overdue once that day has ended while its status is still `new` and it is not archived. Moving the status past New is what records a first response. The list shows an "Overdue · no reply" tag and a filter, the detail page shows the due date, Today shows a count, and the CSV export follows the same filter. There is no new column: the rule reads `status` and `created_at` only.
 
 ### Email (auto-reply and staff notification)
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
+- Built: `/admin/contacts` lists everyone who has written to SRCA, one row per person, with a stage (the furthest any of their active inquiries has got), search and a stage filter. Read only; people and statuses are edited from their inquiry.
+- Built: staff can reply to an inquiry from its page (`/admin/inquiries/:id/reply`). "Draft with AI" (`services/replyDraft.js`, needs `GEMINI_API_KEY`) sends only the visitor message with emails and phones removed plus a first name to Gemini. Staff edit and send; nothing is auto-sent, and the sent text is saved as a staff note.
+- Built: when an editor assigns an inquiry to another staff member, `sendOwnerNotice` emails them a link (no visitor details). Links use `PUBLIC_BASE_URL`.
 - Built: `services/email.js` sends an auto-reply and a notice to the `STAFF_NOTIFY_EMAIL` inbox from `POST /contact`. A failed email is logged and does not lose the inquiry.
-- Still to do: the real send (only `deliver()` in `services/email.js` changes; today it writes to the server log), and notifying the inquiry's owner once staff accounts exist.
+- **Real sending uses AWS SES** (`@aws-sdk/client-sesv2`). It is off until `EMAIL_PROVIDER=ses` is set together with `AWS_REGION` and an `EMAIL_FROM` address that SES has verified. Otherwise `deliver()` writes the message to the server log (only the subject, in production), so local work needs no AWS account. A missing setting is reported once at start-up and never stops the site or an inquiry being saved.
+- SES uses the credentials of the server's AWS role, so there is no key to store. To turn it on in production, IS 404 needs to: verify the sender domain or address in SES in the same region, set SPF, DKIM and DMARC for `solomonrise.org`, ask AWS to move SES out of the sandbox (until then it only delivers to verified addresses), give the Beanstalk instance role `ses:SendEmail`, and set the three variables above on the environment.
+- A failed send is logged and does not lose the inquiry. In production the log has the error name only, because an AWS message can contain the visitor's address.
+- Still to do: notifying the inquiry's owner once the CRM has owners.
 
 ### AI triage and draft replies
 - Same connection point as email, or a button in the CRM. Put calls in `services/ai.js`.
@@ -153,6 +172,14 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Each event identifies the person who gave permission and the date staff recorded it. If children appear, the record also requires a guardian name and consent date.
 - The newest event controls public display. Photos without current consent render as unavailable, and direct image URLs are checked too; images are not cached so a withdrawal takes effect on the next request. Stories appear at `/stories` only when approved, non-sample and currently consented.
 - No supplied photo or sample story is treated as consent evidence. Staff must record real permission before an item becomes public.
+
+### Decoy URLs (honeypot)
+- `services/decoys.js` lists fixed addresses the site never uses but scanners try (`/wp-login.php`, `/.env`, `/phpmyadmin` and others). `routes/public/decoys.js`, mounted in `app.js` before every other router, saves a hit to `security_decoy_events`, then lets the request fall through to the normal "Page not found".
+- After 30 hits from one address in 15 minutes, further hits are not saved, so a scanner cannot flood the table. The limit is per app instance.
+- Admins see the last 7 days and the latest 50 hits at `GET /admin/security`.
+- Do not link to, list or add the decoy paths to `robots.txt` or the sitemap: that would advertise them. Never add a real route at one of these paths.
+- No alert is sent yet; once the email service is chosen, a hit can notify an admin.
+- Run `npm run migrate` after this merges (adds `security_decoy_events`, with row level security on).
 
 ### Impact map
 - `GET /impact-map`. Data comes from `results.mapPlaces()`: projects with at least one approved field entry. Approving an entry in the review queue is all it takes for a place to appear.
@@ -208,16 +235,44 @@ At launch:
 4. Check the home page in Google's Rich Results Test.
 5. Set `GOOGLE_MAPS_API_KEY` in Beanstalk so the impact map shows a Google map. The key must allow `https://solomonrise.org/*` and `https://www.solomonrise.org/*` in Google Cloud. Without a key, or if Google rejects it, the page keeps the built-in island drawing.
 
+## Production settings
+
+Beanstalk environment properties. **Required** ones break the site when missing: a missing `SESSION_SECRET` stopped the app starting and caused a four-minute outage on 2026-12-01. Secrets live in Secrets Manager (`srca/database/app`, `srca/app/secrets`) and are copied onto the environment; never in the repository.
+
+| Setting | Needed | What happens without it |
+|---|---|---|
+| `NODE_ENV=production` | Required | Development mode: no secure cookies, no caching |
+| `RDS_HOSTNAME`, `RDS_PORT`, `RDS_DB_NAME`, `RDS_USERNAME`, `RDS_PASSWORD` | Required | No database |
+| `SESSION_SECRET` (32+ characters) | Required | **The app refuses to start** |
+| `MFA_ENCRYPTION_KEY` (base64 of 32 bytes) | Required | Staff sign-in fails. Changing it later breaks every existing staff account's authenticator |
+| `SITE_URL`, `CANONICAL_HOST` | Required | Wrong links in the sitemap and emails; no redirect to one address |
+| `GOOGLE_MAPS_API_KEY` | Optional | Impact map shows the built-in island drawing |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional | No AI draft replies or chatbot answers |
+| `EMAIL_PROVIDER=ses`, `AWS_REGION`, `EMAIL_FROM`, `STAFF_NOTIFY_EMAIL`, `PUBLIC_BASE_URL` | Optional | Emails are written to the log instead of sent |
+| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
+| `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
+| `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |
+
+**Every pull request that reads a new setting says so** under a "Settings" line in its description, and says whether the app refuses to start without it.
+
+Before each deploy, list every setting the code reads and every startup check, and compare with the environment:
+
+```bash
+grep -rhoE "process\.env\.[A-Z_][A-Z0-9_]*" --include="*.js" --include="*.ejs" --exclude-dir=node_modules . | sed 's/process\.env\.//' | sort -u
+grep -rn "throw new Error" --include="*.js" app.js routes services knexfile.js
+```
+
 ## Deploying (Elastic Beanstalk, us-east-2)
 
 These files ship with the code and run on every deploy:
 
 | File | What it does |
 |---|---|
-| `.ebextensions/01-env.config` | Sets `NODE_ENV`, `SITE_URL`, `CANONICAL_HOST`, the `/health` check, and the `RDS_*` database settings, read from the Secrets Manager secret `srca/database/app` at deploy time |
+| `.ebextensions/01-env.config` | Sets `NODE_ENV`, `SITE_URL`, `CANONICAL_HOST` and the `/health` check. The `RDS_*` database settings are set on the environment itself from the Secrets Manager secret `srca/database/app`; see the comment in the file |
 | `.platform/hooks/prebuild/00_swap.sh` | Adds 2 GB of swap so `npm install` does not run out of memory on the t3.micro |
-| `.platform/hooks/postdeploy/01_migrate.sh` | Runs `npm run migrate` after each deploy. Seeds are never run automatically |
-| `.platform/nginx/conf.d/gzip.conf` | Compresses pages, CSS and JS before they are sent |
+| `.platform/hooks/postdeploy/01_migrate.sh` and `.platform/confighooks/postdeploy/01_migrate.sh` | Run `npm run migrate` after a code deploy and after a settings change. Keep the two identical. Seeds are never run automatically |
+
+Compression (gzip) happens in `app.js` with the `compression` middleware, not in nginx. Do not add an nginx gzip file: Beanstalk already sets gzip in its own server block, so a second one stops nginx starting (this caused a short outage on 2026-12-01).
 
 A new migration therefore reaches production on the next deploy with no extra step. To load sample data once, run `npm run seed` by hand (it resets the sample tables).
 

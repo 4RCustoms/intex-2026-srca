@@ -37,9 +37,11 @@ Text pairs that pass 4.5:1: ocean on white, sky, sand or sun; white on ocean or 
 ## Type
 
 - **One family: Outfit** (free, Google Fonts), weights 400 to 600. Fallback: Avenir Next, Segoe UI, Arial.
-- Headings are weight 500, tight line height, sentence case. One phrase in a heading may take the accent color (`<span class="accent">`).
+- Headings are weight 500, tight line height, title case (use `titleCase()` from `services/titleCase.js` for headings built from data). Navigation and buttons are title case too. One phrase in a heading may take the accent color (`<span class="accent">`).
+- Lists of three or more use the serial (Oxford) comma: "school, clean water, and jobs".
 - Body 17 to 18 px, line height 1.6, lines up to 66 characters.
 - Small uppercase labels (`.badge`) with a short sun-colored line before them.
+- No visible breadcrumbs; pages open straight on the label and heading.
 
 ## Photos
 
@@ -55,7 +57,9 @@ Text pairs that pass 4.5:1: ocean on white, sky, sand or sun; white on ocean or 
 Modeled on farmafrica.org, built with our own code and content.
 
 - **Home intro:** a question on a dark background; as the visitor scrolls, the "o" in "home" grows until the photo inside it fills the screen, then the headline fades in.
-- **Scroll reveal:** headings, cards and photos rise and fade in as they enter the screen. Numbers count up once.
+- **Scroll reveal:** headings, cards and photos rise and fade in as they enter the screen; photos settle from a slight zoom, and the highlighted phrase in a statement gets a sun underline that draws in. Numbers count up once.
+- **Mission panel (home):** a dark rounded panel over a photo, with people cut out of a photo standing in front of its lower edge. The photo drifts slower than the page and the people grow up from the bottom edge as it scrolls into view, their feet staying on it. Cut-outs are made with `tools/photos/cutout.swift`.
+- **Ring links:** a short link on a dark panel has a sun ring before it that fills in on hover (`.dot-link`).
 - **Header:** see-through over a photo with the white logo; turns into a white bar once scrolled past it.
 - **Menu:** a tab hangs from the top of the screen and opens a panel that slides down.
 - Everything works with scripts off, and all motion is skipped for visitors whose device asks for reduced motion.

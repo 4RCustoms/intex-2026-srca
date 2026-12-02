@@ -1,0 +1,29 @@
+// Security page: what the decoy URLs have caught. Admins only, because it
+// shows how the site is being probed.
+const express = require('express');
+const db = require('../../db/knex');
+const staffAuth = require('../../services/staffAuth');
+
+const router = express.Router();
+
+router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+  try {
+    // Why: A week is enough to see a pattern without loading every old row.
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [byPath, latest] = await Promise.all([
+      db('security_decoy_events').where('created_at', '>=', since).select('decoy_path').count({ hits: 'decoy_event_id' }).max({ last_hit: 'created_at' }).groupBy('decoy_path').orderBy('hits', 'desc'),
+      db('security_decoy_events').select('decoy_path', 'http_method', 'created_at').orderBy('created_at', 'desc').limit(50),
+    ]);
+    res.render('admin/security', {
+      title: 'Security | SRCA staff',
+      description: 'Requests caught by the decoy URLs.',
+      noindex: true,
+      byPath: byPath.map((row) => ({ ...row, hits: Number(row.hits) })),
+      latest,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

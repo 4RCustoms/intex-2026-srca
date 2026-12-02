@@ -4,7 +4,7 @@
   <li class="tile">
     <a href="/our-work/<%= pillar.slug %>">
       <% if (photo) { %><figure class="shot"><%- include('img', { name: photo, sizes: '(min-width: 700px) 33vw, 100vw' }) %></figure><% } %>
-      <<%= level %>><%= pillar.name %></<%= level %>>
+      <<%= level %>><%= titleCase(pillar.name) %></<%= level %>>
       <p><%= pillar.summary %></p>
       <span class="arrow">See <%= pillar.name.toLowerCase() %> work</span>
     </a>
