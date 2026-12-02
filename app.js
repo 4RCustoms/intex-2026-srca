@@ -144,3 +144,6 @@ app.use((err, req, res, next) => {
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`SRCA site running on port ${port}`));
+// Why: Delete data past its retention period once a day (services/retention.js). Production only,
+// so a developer's local sample data is never removed by surprise.
+if (process.env.NODE_ENV === 'production') require('./services/retention').schedule();

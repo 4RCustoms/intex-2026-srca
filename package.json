@@ -11,7 +11,8 @@
     "start": "node app.js",
     "dev": "node --watch app.js",
     "migrate": "knex migrate:latest",
-    "seed": "knex seed:run"
+    "seed": "knex seed:run",
+    "retention": "node tools/run-retention.js"
   },
   "dependencies": {
     "@aws-sdk/client-sesv2": "^3.1183.0",
