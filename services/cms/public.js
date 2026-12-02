@@ -7,7 +7,7 @@ const db = require('../../db/knex');
 const org = require('../org');
 const seo = require('../seo');
 const results = require('../results');
-const { validateBlocks, mediaIds } = require('./blocks');
+const { validateBlocks, mediaIds, BLOCK_TYPES } = require('./blocks');
 
 const SUFFIX = ` | ${org.name}`;
 const POSTS_PER_PAGE = 10;
@@ -126,8 +126,10 @@ const entryPath = (entry) => (entry.type === 'post' ? `/blog/${entry.slug}` : `/
 const absolute = (siteUrl, src) => (/^https?:\/\//i.test(src) ? src : siteUrl + src);
 
 // Draws one page or post. Used by the public routes and by the admin preview
-// (preview: true shows the draft and is never indexed).
-async function renderEntry(req, res, entry, { preview = false } = {}) {
+// (preview: true shows the draft and is never indexed). canvas: true is the
+// page builder's view of the draft: the same templates, with each block
+// wrapped so the builder can select, move and drop elements around it.
+async function renderEntry(req, res, entry, { preview = false, canvas = false } = {}) {
   const siteUrl = res.locals.siteUrl;
   const isPost = entry.type === 'post';
   // Blocks were cleaned when saved; cleaning again costs little and means text
@@ -199,6 +201,8 @@ async function renderEntry(req, res, entry, { preview = false } = {}) {
     videoEmbed,
     pageUrl: siteUrl + path,
     preview,
+    canvas,
+    blockTypes: BLOCK_TYPES,
   });
 }
 

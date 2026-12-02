@@ -1,5 +1,5 @@
 <%- include('../partials/top', { overHero }) %>
-<% if (preview) { %><%- include('../blocks/_preview') %><% } %>
+<% if (preview && !locals.canvas) { %><%- include('../blocks/_preview') %><% } %>
 <%# A page that does not start with a hero block gets its title as the h1. %>
 <% if (!heroFirst) { %>
 <section class="cms cms-title"><div class="wrap"><h1><%= entry.title %></h1></div></section>

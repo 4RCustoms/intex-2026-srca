@@ -40,9 +40,13 @@
   </div>
   </div>
 </footer>
+<%# The page builder shows this page in a frame and drives it itself, so the
+    site's own scripts and the chat stay out of it. %>
+<% if (!locals.canvas) { %>
 <%- include('chatbot') %>
 <script src="/js/site.js?v=<%= assetVersion %>" defer></script>
 <script src="/js/chatbot.js?v=<%= assetVersion %>" defer></script>
+<% } %>
 <%# Page scripts load here, after </main>: a script inside main would become its
     last child and take the bottom padding that keeps content clear of the
     footer's water (that is what hid the home page's Send an Inquiry button). %>
