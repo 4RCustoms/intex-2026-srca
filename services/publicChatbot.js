@@ -200,12 +200,16 @@ async function answer({ question, history }) {
 // markdown links, and no web address except SRCA's own site, so a visitor is
 // never pointed somewhere else by the "SRCA guide".
 const OWN_SITE = /^https?:\/\/(www\.)?solomonrise\.org(\/|$)/i;
+// Why: The model must never repeat contact details (the stress test showed an
+// invented address would be shown). Only SR&C's own public email may appear.
+const OWN_EMAIL = require('./org').email.toLowerCase();
 function cleanAnswer(text) {
   return String(text)
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<[^>]*>/g, '')
     .replace(/\[([^\]]*)\]\(([^)\s]*)\)/g, '$1')
     .replace(/\b(?:https?:\/\/|www\.)[^\s<>"')]+/gi, (url) => (OWN_SITE.test(url) ? url : '(link removed)'))
+    .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, (email) => (email.toLowerCase() === OWN_EMAIL ? email : '(email removed)'))
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }

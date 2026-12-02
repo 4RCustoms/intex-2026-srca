@@ -100,6 +100,13 @@ The staff account and session tables enable PostgreSQL row level security withou
 - SRCA does not save chat messages. The browser keeps at most six turns in memory for the current page only. The server limits requests to ten per 15 minutes and rejects obvious email addresses and phone numbers; the notice tells visitors not to enter personal information.
 - Giving remains person to person through the inquiry form. When a visitor asks about donations or giving, the guide may gently point to `/contact?type=donor`; it must not claim online checkout, tax treatment, or an unverified donation method.
 - If Gemini is unavailable or unconfigured, the page remains usable and the widget shows a plain retry/contact message. No extra database table or migration is required.
+- **Stress test:** `DATABASE_URL=postgres://postgres@localhost:5432/<local db> node tools/chatbot-stress-test.js`. It starts the site on a spare port with Gemini replaced by a local stand-in, so nothing goes to Google, and runs 48 checks:
+  - tricky questions (jailbreaks, contact details, bad input);
+  - privacy (what is sent to Gemini);
+  - cleaning of what the model says;
+  - Gemini being slow, busy, down or hanging;
+  - load (one visitor asking too often, 100 at once, the 300-a-day cap).
+  It refuses to run against a database that isn't on your computer. What the real Gemini says to a jailbreak can't be tested this way.
 
 ### Gemini key and data (checked 2 Dec)
 - **Where the key lives:** only in the server environment. On AWS it is a Beanstalk environment property (Configuration › Updates, monitoring and logging › Environment properties › `GEMINI_API_KEY`); locally it is in `.env`, which git ignores. It is read only by `services/publicChatbot.js` and `services/replyDraft.js` and sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com`.
