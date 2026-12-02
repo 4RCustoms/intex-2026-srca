@@ -1,0 +1,9 @@
+<%# Answers are plain text; a blank line starts a new paragraph. %>
+<section class="cms"><div class="wrap faq">
+  <% d.items.forEach((item) => { %>
+  <details>
+    <summary><%= item.question %></summary>
+    <% item.answer.split(/\n+/).filter(Boolean).forEach((line) => { %><p><%= line %></p><% }) %>
+  </details>
+  <% }) %>
+</div></section>

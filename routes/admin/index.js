@@ -18,9 +18,14 @@ const loginLimit = rateLimit({ // Keep the sign-in endpoint's abuse control expl
 // Create the staff router after its shared limit and services are ready.
 const router = express.Router(); // Keep admin routes mountable before the public-site fallback.
 
+// After sign-in, staff who came from the field app go back to it. Only this
+// one address is accepted, so the login page cannot send anyone elsewhere.
+const loginNext = (value) => (value === '/field/' ? '/field/' : null);
+
 // Render the sign-in form without caching credential fields or account details.
 router.get('/login', (req, res) => { // Let logged-in staff return to the admin page directly.
-  if (req.staffUser) return res.redirect('/admin'); // Avoid showing a redundant sign-in form to authenticated staff.
+  res.locals.loginNext = loginNext(req.query.next);
+  if (req.staffUser) return res.redirect(res.locals.loginNext || '/admin'); // Avoid showing a redundant sign-in form to authenticated staff.
   res.set('Cache-Control', 'no-store'); // Keep the login response out of shared browser and proxy caches.
   res.render('admin/login', { title: 'Staff sign in | SRCA', description: 'Sign in to SRCA staff tools.', noindex: true, error: null, values: { email: '' } }); // Render only a generic, empty login form.
 }); // Finish the no-store sign-in form route.
@@ -29,6 +34,7 @@ router.get('/login', (req, res) => { // Let logged-in staff return to the admin 
 router.post('/login', loginLimit, async (req, res, next) => { // Authenticate every factor on the server before granting access.
   try { // Route database or crypto errors through Express's normal error handler.
     res.set('Cache-Control', 'no-store'); // Prevent browsers from retaining a credential submission response.
+    res.locals.loginNext = loginNext(req.body.next);
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''; // Normalize the account name to match provisioning.
     const password = typeof req.body.password === 'string' ? req.body.password : ''; // Reject unexpected form types without coercing objects.
     const code = typeof req.body.totp_code === 'string' ? req.body.totp_code.trim() : ''; // Read only a scalar six-digit authenticator code.
@@ -59,7 +65,7 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
     await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve())); // Persist the authenticated session before redirecting.
-    res.redirect('/admin'); // Send staff to the protected dashboard after both factors pass.
+    res.redirect(res.locals.loginNext || '/admin'); // Send staff to the protected dashboard (or back to the field app) after both factors pass.
   } catch (error) { // Keep unexpected failures out of the public response.
     next(error); // Let the app's generic error handler record the technical failure.
   } // Finish the submitted-credential route after success or failure is resolved.
@@ -86,11 +92,17 @@ router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
 });
 
 // Why: Give authenticated staff a route for consent records on public photos and stories.
+router.use('/admin/review', require('./review')); // Field reports waiting for approval.
+router.use('/admin/field-photos', require('./review').photos); // Photos sent from the field app, staff only.
 router.use('/admin/consent', require('./consent')); // Why: Keep media permission actions inside the private admin area.
 // Keep inquiry detail handlers in their own file so the CRM can grow without mixing into sign-in logic.
 router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, notes, contacts, status and owner actions under the same staff prefix.
 // Why: Admins review what the decoy URLs caught (see services/decoys.js).
 router.use('/admin/security', require('./security'));
+
+router.use('/admin/media', require('./media')); // Photo library and uploads for pages and posts.
+// Pages, blog posts and their editor.
+router.use('/admin', require('./cms'));
 
 // Export the configured router for app.js to mount before public routes.
 module.exports = router; // Keep routing separate from the public-site implementation.

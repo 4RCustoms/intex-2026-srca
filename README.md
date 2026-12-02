@@ -13,7 +13,9 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 **Real content now in the site** (from SRCA's company profile, founders bio, photos and logo, received 30 Nov): vision, mission, values, programs, who SRCA serves, founders, funding and oversight, legal registration, office address, phones and email. Projects, businesses and all figures are still sample data.
 
-**Not built yet:** field app, review queue, page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
+**Field app and review queue:** built, see `docs/FIELD_APP.md`.
+
+**Not built yet:** page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
 
 Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
 
@@ -101,7 +103,7 @@ One owner per folder (owners are assigned in Trello). Do not edit another owner'
 |---|---|
 | `routes/public`, `views/public` | Public site |
 | `routes/admin`, `views/admin` | Admin area and CRM |
-| `routes/field`, `views/field`, `public/sw.js` | Field app |
+| `routes/field`, `views/field`, `public/field` | Field app |
 | `views/partials`, `public/css` | Shared layout and styles |
 | `db/` | Knex migrations, seeds, the SQL create-and-populate script |
 | `services/` | Email, AI, image resizing |

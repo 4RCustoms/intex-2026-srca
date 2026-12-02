@@ -35,13 +35,19 @@
       <a href="/contact">Contact</a>
       <a href="/privacy">Privacy</a>
     </nav>
-    <p class="site-footer__note">Registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype for INTEX 2026: map projects, businesses, stories, and area results are sample data.</p>
+    <%# The full name with "and" once in visible text: people search for it that way. %>
+    <p class="site-footer__note">Solomon Rise and Care Association (SRCA) is a registered charitable trust in the Solomon Islands (<%= org.registration %>). Student prototype for INTEX 2026: map projects, businesses, stories, and area results are sample data.</p>
   </div>
   </div>
 </footer>
+<%- include('chatbot') %>
 <script src="/js/site.js?v=<%= assetVersion %>" defer></script>
-<%# Load the assistant only where the public conversation is available. %>
-<% if (locals.chatbotPage) { %><script src="/js/chatbot.js?v=<%= assetVersion %>" defer></script><% } %>
+<script src="/js/chatbot.js?v=<%= assetVersion %>" defer></script>
+<%# Page scripts load here, after </main>: a script inside main would become its
+    last child and take the bottom padding that keeps content clear of the
+    footer's water (that is what hid the home page's Send an Inquiry button). %>
+<% if (locals.film) { %><script src="/js/film.js?v=<%= assetVersion %>" defer></script><% } %>
+<% if (locals.pageJs) { %><script src="/js/<%= pageJs %>.js?v=<%= assetVersion %>" defer></script><% } %>
 <%# Why: Stop rendering public footer elements once the admin-only branch ends. %>
 <% } %>
 </body>

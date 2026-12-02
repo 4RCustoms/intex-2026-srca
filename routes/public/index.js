@@ -8,6 +8,7 @@ const map = require('../../services/map');
 const sources = require('../../services/sources');
 const decoys = require('../../services/decoys'); // Why: robots.txt lists the robots trap path.
 const mediaConsent = require('../../services/mediaConsent'); // Why: Keep photos hidden unless staff recorded current permission.
+const cms = require('../../services/cms/public');
 const publicChatbot = require('../../services/publicChatbot');
 
 const router = express.Router();
@@ -36,7 +37,7 @@ const pillarFigures = {
 // Why: Apply the current consent decision to every public photo partial.
 router.use(async (req, res, next) => { // Why: Resolve visibility before any public page renders an image.
   try { // Why: A database failure must not accidentally expose unverified media.
-    res.locals.activePhotoKeys = await mediaConsent.activeKeys('photo'); // Why: Only the newest consent event permits a photo to render.
+    res.locals.activePhotoKeys = await mediaConsent.visibleCatalogKeys(); // Supplied photos show unless staff withdrew them.
     next(); // Why: Continue after the visibility set is ready.
   } catch (error) { // Why: Keep unavailable consent data on the application's normal error path.
     next(error); // Why: Fail closed rather than rendering photos without consent state.
@@ -59,11 +60,12 @@ router.get('/', async (req, res) => {
   // Home shows SRCA's fixed program totals, so it needs only the pillars.
   const pillars = await getPillars();
   res.render('public/home', {
+    film: require('../../services/film'), // story film hosted in S3
+    pageJs: 'more', // folds long parts away on phones (public/js/more.js)
     title: 'Solomon Rise & Care Association | Solomon Islands nonprofit',
     description:
       'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,
-    chatbotPage: true,
   });
 });
 
@@ -409,6 +411,7 @@ router.get('/sitemap.xml', async (req, res) => {
     '/university-projects',
     '/contact',
     '/privacy',
+    '/blog',
   ];
   // lastmod tells crawlers when to come back. Public numbers change whenever
   // a field entry is approved, so the newest approval date is used.
@@ -416,6 +419,9 @@ router.get('/sitemap.xml', async (req, res) => {
   const lastmod = latest.d ? new Date(latest.d).toISOString().slice(0, 10) : null;
   const urls = paths
     .map((p) => `  <url><loc>${res.locals.siteUrl}${p}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`)
+    // Pages and posts from the editor: published and not hidden from search.
+    // Their own edit date is the lastmod. Slugs are only a-z, 0-9 and hyphens, so they need no escaping.
+    .concat((await cms.sitemapEntries()).map((e) => `  <url><loc>${res.locals.siteUrl}${e.type === 'post' ? '/blog' : ''}/${e.slug}</loc><lastmod>${new Date(e.updated_at).toISOString().slice(0, 10)}</lastmod></url>`))
     .join('\n');
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`

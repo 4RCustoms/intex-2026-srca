@@ -28,6 +28,8 @@ PHOTOS = {
     'home-before': ('Home Repair - Before.JPG', [480, 900], 64),
     'home-after': ('Home Repair - After.JPG', [480, 900], 68),
     'home-construction': ('Home Construction.JPG', [480, 800], 64),
+    # The full photo behind the home page cut-out; used framed instead of the cut-out (2026-12-01).
+    'girl-baby': ('IMG_3522.JPG', [480, 800], 66),
     'work-crew': ('IMG_8953.HEIC', [480, 960, 1400], 64),
     'laying-pipe': ('IMG_8962.HEIC', [480, 800], 64),
     'business-class': ('Small business classes.JPG', [480, 960, 1400], 64),

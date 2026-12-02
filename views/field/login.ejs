@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#123C46">
+  <title>Sign in | SRCA Field Reports</title>
+  <link rel="manifest" href="/field/manifest.webmanifest">
+  <link rel="icon" href="/img/brand/icon-192.png">
+  <link rel="stylesheet" href="/field/field.css?v=<%= fieldVersion %>">
+</head>
+<body>
+  <header class="bar">
+    <a class="bar-home" href="/field/" aria-label="SRCA Field Reports, all reports">
+      <img src="/img/admin/mark-reverse.png" alt="" width="32" height="32">
+      <span>Field reports</span>
+    </a>
+  </header>
+  <main>
+    <h1>Sign in to send reports</h1>
+    <p class="muted">Use your SRCA staff email, password and authenticator code. This sign-in only works in the field app and lasts <%= Math.round(hours / 24) %> days.</p>
+    <% if (error) { %><div class="error-box" role="alert"><p><%= error %></p></div><% } %>
+    <form method="post" action="/field/login" autocomplete="on">
+      <label for="email">Staff email</label>
+      <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required value="<%= email %>">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required>
+      <label for="totp_code">Authenticator code</label>
+      <input id="totp_code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+      <div class="form-actions">
+        <button class="button" type="submit">Sign in</button>
+        <a class="link" href="/field/">Back to reports</a>
+      </div>
+    </form>
+  </main>
+  <script src="/field/login.js?v=<%= fieldVersion %>"></script>
+</body>
+</html>

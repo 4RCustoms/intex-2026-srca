@@ -8,7 +8,9 @@
   <% if (locals.noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= canonical %>"><% } %>
   <%# Link previews on Facebook, X, LinkedIn, WhatsApp and iMessage. A page can
       pass its own shareImage; otherwise the site-wide one is used. %>
-  <% const shareImage = siteUrl + (locals.shareImage || '/img/share/link-preview.jpg'); %>
+  <%# Editor photos may live on another host (a full address); built-in images are paths on this site. %>
+  <% const shareSrc = locals.shareImage || '/img/share/link-preview.jpg'; %>
+  <% const shareImage = /^https?:\/\//i.test(shareSrc) ? shareSrc : siteUrl + shareSrc; %>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en">
   <meta property="og:site_name" content="<%= org.name %>">
@@ -33,8 +35,8 @@
   <link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
   <%# Why: Keep staff-only layout rules out of public page downloads. %>
   <% if (locals.adminPage) { %><link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>"><% } %>
-  <%# Keep the chatbot's small style sheet on its one public page, not every admin and field request. %>
-  <% if (locals.chatbotPage) { %><link rel="stylesheet" href="/css/chatbot.css?v=<%= assetVersion %>"><% } %>
+  <%# The chatbot is on every public page; admin pages do not load it. %>
+  <% if (!locals.adminPage) { %><link rel="stylesheet" href="/css/chatbot.css?v=<%= assetVersion %>"><% } %>
   <%# Marks the page as script-enabled before it paints, so scroll animations
       never flash. Without scripts everything is simply visible. %>
   <%# Why: This exact script is allowed by its hash in services/securityHeaders.js. Changing it means updating that hash. %>
