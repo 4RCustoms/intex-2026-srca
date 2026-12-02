@@ -25,6 +25,7 @@ const photos = {
   'field-officers': { w: 800, h: 1067, widths: [480, 800], alt: 'Two SRCA field officers in blue uniform shirts' },
   'office-team': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'The SRCA office team, about seventeen people, gathered in their Honiara office' },
   founders: { w: 900, h: 1200, widths: [480, 900], alt: 'Corey and Janis Lindley with children and families beside a rainwater tank' },
+  'founders-portrait': { w: 800, h: 800, widths: [240, 480, 800], alt: 'Corey and Janis Lindley smiling, with the sea and islands behind them' },
   // Cut out of its photo (transparent background) by tools/photos/cutout.swift
   // for the home mission panel, not by build.py.
   'girl-baby': { w: 800, h: 1067, widths: [480, 800], alt: 'A smiling girl holding a sleeping baby' },

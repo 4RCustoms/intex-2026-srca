@@ -30,7 +30,7 @@
   // The five leadership seats. Only the founders are published so far, so the
   // other four show an empty photo spot and "Name to come" until SRCA confirms.
   const leaders = [
-    { role: 'Founders', name: org.founders, photo: 'founders' },
+    { role: 'Founders', name: org.founders, photo: 'founders-portrait' },
     { role: 'Board chair' },
     { role: 'Treasurer' },
     { role: 'Secretary' },
@@ -68,9 +68,10 @@
   </div>
 </section>
 
-<section class="section section--sand" id="founders" aria-labelledby="founders-heading">
+<%# A landscape crop and tight padding keep this band short (Brook's call). %>
+<section class="section section--compact section--sand" id="founders" aria-labelledby="founders-heading">
   <div class="wrap split split--even">
-    <figure class="shot shot--tall"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
+    <figure class="shot founders__shot"><%- include('../partials/img', { name: 'founders', sizes: '(min-width: 700px) 45vw, 100vw' }) %></figure>
     <div>
       <h2 id="founders-heading">Our Founders</h2>
       <p class="lead">Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance.</p>
