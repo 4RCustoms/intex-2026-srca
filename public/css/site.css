@@ -915,8 +915,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 /* Business profile on dark blue (Brook, 2 Dec 2026): figures in sun on soft
    tiles. Pale text on the ocean is above 7:1, sun about 6.5:1. */
-main > .business-dark { min-height: calc(100svh - var(--header)); padding-bottom: calc(var(--s6) + var(--wave)); }
-.business-dark .badge { color: var(--white); }
+main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + var(--s6)); padding-bottom: calc(var(--s6) + var(--wave)); }
+.business-dark__back { margin: 0 0 var(--s2); }
 .business-dark .business__label { color: var(--sun); }
 .business-dark .figures__note { color: #D5E8E4; }
 .business-dark h2:not(.business__label) { font-size: 1.375rem; margin: var(--s4) 0 var(--s2); }
@@ -1005,7 +1005,6 @@ main > .business-dark { min-height: calc(100svh - var(--header)); padding-bottom
 .form--official .field input[type="text"], .form--official .field input[type="email"], .form--official .field input[type="tel"], .form--official .field select, .form--official .field textarea { border: 1px solid var(--slate); border-radius: 4px; padding: 10px 12px; }
 .form--official .field input:focus, .form--official .field select:focus, .form--official .field textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
 .form--official .field label, .form--official .field legend { font-size: 0.9375rem; font-weight: 600; }
-.form--official .button { border-radius: 4px; }
 .contact-office { font-size: 1.375rem; margin: var(--s3) 0 0; }
 
 /* With Blog or More in the header (links added from the page builder), the
@@ -1025,6 +1024,12 @@ main > .business-dark { min-height: calc(100svh - var(--header)); padding-bottom
 .hero--full h1 { max-width: none; margin-bottom: var(--s1); }
 .hero--full .lead { margin-inline: auto; }
 .hero--full .actions { justify-content: center; }
+/* Shorter openings for inner pages (views/partials/page-hero.ejs): the same
+   centred title and shade as the full-screen pages, at about half a screen. */
+.hero--page { min-height: 46vh; align-items: center; text-align: center; }
+.hero--page h1 { max-width: none; margin-bottom: var(--s1); }
+.hero--page .lead { margin-inline: auto; max-width: 60ch; }
+.hero--page .hero__text { padding: calc(var(--header) + var(--s6)) var(--s2) var(--s6); }
 .hero__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sun); margin: 0 0 var(--s1); }
 .hero__statement { font-size: 1.25rem; line-height: 1.35; font-weight: 500; max-width: 62ch; margin: 0 auto; }
 .hero__aims { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); font-size: 0.9375rem; line-height: 1.4; }

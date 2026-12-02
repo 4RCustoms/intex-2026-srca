@@ -1,4 +1,4 @@
-<%- include('../partials/top') %>
+<%- include('../partials/top', { overHero: true }) %>
 <%
   // SRCA asked that every business profile show four things: what it does,
   // people employed, start date, and progress toward paying its own way. Each
@@ -23,10 +23,12 @@
   const peak = Math.max(1, ...reports.map((r) => Number(r.monthly_revenue || 0)));
 %>
 
-<section class="section section--ocean business-dark" aria-labelledby="business-heading">
+<%# data-hero lets the header sit see-through over the dark blue, like the
+    pages with a photo opening. %>
+<section class="section section--ocean business-dark" data-hero aria-labelledby="business-heading">
   <div class="wrap split">
     <div>
-      <p class="badge"><a href="/businesses">Our businesses</a></p>
+      <p class="business-dark__back"><a class="arrow--back" href="/businesses">All businesses</a></p>
       <h1 id="business-heading"><%= titleCase(business.name) %></h1>
       <p class="business-dark__where"><%= business.province %><% if (pillar) { %> · <a href="/our-work/<%= pillar.slug %>"><%= titleCase(pillar.name) %></a><% } %></p>
       <h2 class="business__label">What It Does</h2>

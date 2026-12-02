@@ -1,9 +1,7 @@
 <%# Why: Use the public site's shared head and footer for the consented story list. %>
-<%- include('../partials/top') %>
-<%# Why: Give the story page one descriptive heading. %>
-<h1>Stories from SR&amp;C's work</h1>
-<%# Why: Explain that stories appear only after staff review and consent. %>
-<p class="lead">These stories have been reviewed by staff and shared with permission.</p>
+<%- include('../partials/top', { overHero: true }) %>
+<%# Why: Same page opening as the other inner pages; the lead explains that stories appear only after staff review and consent. %>
+<%- include('../partials/page-hero', { photo: 'classroom', heading: "Stories from SR&C's Work", lead: 'These stories have been reviewed by staff and shared with permission.' }) %>
 <% if (stories.length) { %>
 <%# Why: Group each approved update into a readable page section. %>
 <section class="section" aria-label="Stories">
@@ -24,7 +22,7 @@
 </section>
 <% } else { %>
 <%# Why: Avoid implying there are publishable stories when none have current consent. %>
-<p class="wrap">There are no stories available to share right now.</p>
+<section class="section section--sky"><p class="wrap">There are no stories available to share right now.</p></section>
 <% } %>
 <%# Why: Close the site's shared public layout. %>
 <%- include('../partials/bottom') %>

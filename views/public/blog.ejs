@@ -1,11 +1,6 @@
-<%- include('../partials/top', { overHero: false }) %>
-<section class="cms cms-title">
-  <div class="wrap">
-    <h1><%= heading %></h1>
-    <% if (!locals.categoryPage) { %><p class="lead">News and stories from SR&amp;C and the communities it works with.</p><% } %>
-  </div>
-</section>
-<section class="cms">
+<%- include('../partials/top', { overHero: true }) %>
+<%- include('../partials/page-hero', { photo: 'office-team', heading, lead: locals.categoryPage ? '' : 'News and stories from SR&C and the communities it works with.' }) %>
+<section class="cms section--sky">
   <div class="wrap">
     <% if (posts.length) { %>
     <%- include('../blocks/_posts', { posts, level: 'h2' }) %>

@@ -1,16 +1,5 @@
-<%- include('../partials/top') %>
-
-<section class="section section--sky">
-  <div class="wrap split">
-    <div>
-      <p class="label">Our work</p>
-      <h1>Success Stories</h1>
-    </div>
-    <div>
-      <p class="lead">Short stories from SR&amp;C field staff about the people behind the numbers.</p>
-    </div>
-  </div>
-</section>
+<%- include('../partials/top', { overHero: true }) %>
+<%- include('../partials/page-hero', { photo: 'water-tank-crew', heading: 'Success Stories', lead: 'Short stories from SR&C field staff about the people behind the numbers.' }) %>
 
 <% pillars.forEach((pillar, i) => { %>
 <section class="section<%= i % 2 === 1 ? ' section--mist' : '' %>" id="<%= pillar.slug %>" aria-labelledby="<%= pillar.slug %>-heading">

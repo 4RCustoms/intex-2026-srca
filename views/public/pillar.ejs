@@ -2,17 +2,13 @@
   const shots = pillarPhotos[pillar.slug] || [];
   const program = programs[pillar.slug];
 %>
-<%- include('../partials/top', { overHero: shots.length > 0 }) %>
-<% if (shots.length) { %>
+<%- include('../partials/top', { overHero: true }) %>
 <%- include('../partials/page-hero', { photo: shots[0], heading: pillar.name, lead: program ? program.intro : pillar.summary }) %>
-<% } else { %>
-<section class="section"><div class="wrap"><h1><%= titleCase(pillar.name) %></h1><p class="lead"><%= pillar.summary %></p></div></section>
-<% } %>
 
 <%# Two bands instead of four, so a pillar page takes about two screens:
     what SRCA does with its results beside it, then projects with further
     reading underneath (Brook's call). %>
-<section class="section section--compact" aria-labelledby="does-heading">
+<section class="section section--compact section--sand" aria-labelledby="does-heading">
   <div class="wrap work">
     <div class="work__intro">
       <h2 id="does-heading">What SR&amp;C Does</h2>
