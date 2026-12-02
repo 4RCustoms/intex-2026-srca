@@ -75,7 +75,7 @@ router.get('/stories', async (req, res) => { // Why: Give approved stories a pub
     mediaConsent.activeKeys('story'), // Why: Require a current consent event for each story.
   ]); // Why: Finish both independent lookups before rendering.
   const stories = rows.filter((story) => activeStoryKeys.has(String(story.entry_id))); // Why: Hide stories with no current permission or a later withdrawal.
-  res.render('public/stories', { crumbs: [{ name: 'Stories', path: '/stories' }], title: 'Stories | Solomon Rise & Care Association', description: 'Stories shared by SRCA with current consent.', stories }); // Why: Render only approved stories with current permission.
+  res.render('public/stories', { crumbs: [{ name: 'Stories', path: '/stories' }], title: 'Stories | Solomon Rise & Care Association', description: 'Stories shared by SR&C with current consent.', stories }); // Why: Render only approved stories with current permission.
 }); // Why: Finish registering the public story page.
 
 // ---------- Pages ----------
@@ -88,7 +88,7 @@ router.get('/', async (req, res) => {
     pageJs: 'more', // folds long parts away on phones (public/js/more.js)
     title: 'Solomon Rise & Care Association | Solomon Islands nonprofit',
     description:
-      'Solomon Rise & Care Association (SRCA) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
+      'Solomon Rise & Care Association (SR&C) is a charitable association in the Solomon Islands working on education, clean water and shelter, and job creation.',
     pillars,
   });
 });
@@ -114,14 +114,14 @@ const publicChatDailyCap = rateLimit({
   keyGenerator: () => 'all-visitors',
   standardHeaders: false,
   legacyHeaders: false,
-  message: { error: 'The chat assistant has answered all the questions it can today. Please explore the site or contact SRCA.' },
+  message: { error: 'The chat assistant has answered all the questions it can today. Please explore the site or contact SR&C.' },
 });
 
 router.post('/api/public-chat', publicChatLimiter, publicChatDailyCap, express.json({ limit: '8kb' }), async (req, res) => {
   // The API key stays on the server; the homepage can still render if setup
   // is unfinished, but the endpoint never pretends an offline reply is AI.
   if (!process.env.GEMINI_API_KEY) {
-    return res.status(503).json({ error: 'The chat assistant is not set up yet. You can still explore the site or contact SRCA.' });
+    return res.status(503).json({ error: 'The chat assistant is not set up yet. You can still explore the site or contact SR&C.' });
   }
 
   // Bound each request before forwarding it so a public visitor cannot use
@@ -157,7 +157,7 @@ router.get('/about', (req, res) => {
   res.render('public/about', {
     crumbs: [{ name: 'Our mission', path: '/about' }],
     title: 'Our mission | Solomon Rise & Care Association',
-    description: 'Who SRCA is, how it started in 2025, who leads it, its legal status and its partners.',
+    description: 'Who SR&C is, how it started in 2025, who leads it, its legal status and its partners.',
   });
 });
 
@@ -165,7 +165,7 @@ router.get('/our-work', async (req, res) => {
   res.render('public/work', {
     crumbs: [{ name: 'Our work', path: '/our-work' }],
     title: 'Our work | Solomon Rise & Care Association',
-    description: 'The three areas SRCA works in: education, basic human needs, and job creation.',
+    description: 'The three areas SR&C works in: education, basic human needs, and job creation.',
     pillars: await getPillars(),
   });
 });
@@ -202,7 +202,7 @@ router.get('/businesses', async (req, res) => {
   res.render('public/businesses', {
     crumbs: [{ name: 'Our businesses', path: '/businesses' }],
     title: 'Our businesses | Solomon Rise & Care Association',
-    description: 'The small businesses SRCA runs to create jobs, with people employed and start dates.',
+    description: 'The small businesses SR&C runs to create jobs, with people employed and start dates.',
     businesses: await results.businesses(),
   });
 });
@@ -229,7 +229,7 @@ router.get('/impact-map', async (req, res) => {
   res.render('public/impact-map', {
     crumbs: [{ name: 'Impact map', path: '/impact-map' }],
     title: 'Impact map | Solomon Rise & Care Association',
-    description: 'Where SRCA projects and businesses are in the Solomon Islands, with results from approved field reports.',
+    description: 'Where SR&C projects and businesses are in the Solomon Islands, with results from approved field reports.',
     places,
     mapSize: { width: map.WIDTH, height: map.HEIGHT },
     // With a key the page swaps in a Google map. Without one, or if Google
@@ -243,7 +243,7 @@ router.get('/accountability', async (req, res) => {
   res.render('public/accountability', {
     crumbs: [{ name: 'Accountability', path: '/accountability' }],
     title: 'Accountability | Solomon Rise & Care Association',
-    description: 'How SRCA is registered and funded, how it reports and approves spending, and who governs it.',
+    description: 'How SR&C is registered and funded, how it reports and approves spending, and who governs it.',
     pillars: await getPillars(), // the last step of the money graphic
   });
 });
@@ -258,7 +258,7 @@ router.get('/university-projects', async (req, res) => {
   res.render('public/university-projects', {
     crumbs: [{ name: 'Get involved', path: '/get-involved' }, { name: 'University projects', path: '/university-projects' }],
     title: 'University project board | Solomon Rise & Care Association',
-    description: 'Open problems from SRCA field work that university student teams can apply to solve.',
+    description: 'Open problems from SR&C field work that university student teams can apply to solve.',
     problems,
   });
 });
@@ -270,7 +270,7 @@ router.get('/success-stories', async (req, res) => {
   res.render('public/success-stories', {
     crumbs: [{ name: 'Our work', path: '/our-work' }, { name: 'Success stories', path: '/success-stories' }],
     title: 'Success stories | Solomon Rise & Care Association',
-    description: 'Short stories from SRCA field staff about people in education, clean water and jobs.',
+    description: 'Short stories from SR&C field staff about people in education, clean water and jobs.',
     pillars: pillars.map((pillar) => ({ ...pillar, stories: stories.filter((st) => st.pillar_slug === pillar.slug) })),
   });
 });
@@ -279,7 +279,7 @@ router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', {
     crumbs: [{ name: 'Get involved', path: '/get-involved' }],
     title: 'Get involved | Solomon Rise & Care Association',
-    description: 'How donors, universities and businesses can work with SRCA.',
+    description: 'How donors, universities and businesses can work with SR&C.',
   });
 });
 
@@ -287,7 +287,7 @@ router.get('/privacy', (req, res) => {
   res.render('public/privacy', {
     crumbs: [{ name: 'Privacy', path: '/privacy' }],
     title: 'Privacy | Solomon Rise & Care Association',
-    description: 'What information SRCA collects through this site and how it is used.',
+    description: 'What information SR&C collects through this site and how it is used.',
   });
 });
 
@@ -297,7 +297,7 @@ async function renderContact(res, values, errors = {}) {
   res.status(Object.keys(errors).length ? 422 : 200).render('public/contact', {
     crumbs: [{ name: 'Contact', path: '/contact' }],
     title: 'Contact | Solomon Rise & Care Association',
-    description: 'Send SRCA an inquiry about giving, partnering or volunteering.',
+    description: 'Send SR&C an inquiry about giving, partnering or volunteering.',
     pillars: await getPillars(),
     form,
     values,
@@ -435,7 +435,7 @@ router.get('/contact/thanks', (req, res) => {
     description: 'Your message was received.',
     noindex: true,
     heading: 'Thank you. We have your message.',
-    body: 'A member of SRCA staff will reply by email within five working days.',
+    body: 'A member of SR&C staff will reply by email within five working days.',
   });
 });
 

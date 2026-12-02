@@ -13,7 +13,7 @@
       <p class="badge">Contact</p>
       <h1>Send an Inquiry</h1>
       <p class="lead">We reply by email within five working days.</p>
-      <h2 class="contact-office">SRCA Office, Honiara</h2>
+      <h2 class="contact-office">SR&amp;C Office, Honiara</h2>
       <ul class="contact-list">
         <li><span>Visit</span><%= org.address.street %>, <%= org.address.locality %>, <%= org.country %></li>
         <li><span>Post</span><%= org.address.postal %>, <%= org.country %></li>
@@ -57,7 +57,7 @@
           time; without JavaScript all three show as one page and still send. %>
       <div class="step" data-step="About you">
       <div class="<%= cls('inquiry_type') %>">
-        <label for="inquiry_type">I am contacting SRCA as <span class="req" aria-hidden="true">*</span></label>
+        <label for="inquiry_type">I am contacting SR&amp;C as <span class="req" aria-hidden="true">*</span></label>
         <select id="inquiry_type" name="inquiry_type" required<%- describe('inquiry_type') %>>
           <option value="">Choose one</option>
           <% Object.entries(form.INQUIRY_TYPES).forEach(([value, label]) => { %>
@@ -159,11 +159,11 @@
       </div>
 
       <div class="field">
-        <label class="check"><input type="checkbox" name="newsletter_opt_in"<%= v.newsletter_opt_in ? ' checked' : '' %>> Send me SRCA updates by email</label>
+        <label class="check"><input type="checkbox" name="newsletter_opt_in"<%= v.newsletter_opt_in ? ' checked' : '' %>> Send me SR&amp;C updates by email</label>
       </div>
 
       <div class="<%= cls('consent_to_contact') %>">
-        <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SRCA may store this information and contact me about my inquiry. See the <a href="/privacy">privacy page</a>.</label>
+        <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SR&amp;C may store this information and contact me about my inquiry. See the <a href="/privacy">privacy page</a>.</label>
         <% if (has('consent_to_contact')) { %><p class="error" id="consent_to_contact-error"><%= errors.consent_to_contact %></p><% } %>
       </div>
 

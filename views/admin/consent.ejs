@@ -5,7 +5,7 @@
 <%# Why: Give permission records a clear page heading. %>
 <h1>Story and photo consent</h1>
 <%# Why: Explain that media stays hidden until permission is recorded. %>
-<p class="admin-lead">Photos SRCA supplied for the website are shown unless you withdraw them. Stories, and photos uploaded later, appear only once consent is recorded here.</p>
+<p class="admin-lead">Photos SR&amp;C supplied for the website are shown unless you withdraw them. Stories, and photos uploaded later, appear only once consent is recorded here.</p>
 <%# Why: Announce form results and validation feedback to assistive technology. %>
 <% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
 <%# Why: Separate the static image catalog from field stories. %>
@@ -22,7 +22,7 @@
 <%# Why: Preserve the catalog's existing alt text as factual review context. %>
 <p><%= photo.alt %></p>
 <%# Why: Display the current state without relying on color alone. %>
-<p class="consent-status"><strong>Status:</strong> <%= active ? 'Shown; consent recorded' : photo.event ? 'Withdrawn; hidden from public pages' : 'Shown; supplied by SRCA for the website' %></p>
+<p class="consent-status"><strong>Status:</strong> <%= active ? 'Shown; consent recorded' : photo.event ? 'Withdrawn; hidden from public pages' : 'Shown; supplied by SR&C for the website' %></p>
 <% if (shown) { %>
 <%# Why: Allow editors to withdraw while viewers can still review the evidence. %>
 <% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
