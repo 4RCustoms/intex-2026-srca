@@ -42,6 +42,7 @@ PHOTOS = {
     'island-reef': ('vicki-garside-ejU8BDQbBk8-unsplash.jpg', [800, 1200, 1600], 62),
     'beach-canoe': ('r0229-oke-zopsHUaoe3U-unsplash.jpg', [800, 1200, 1600], 62),
     'coast-aerial': ('gilly-tanabose-o7oV-rGy53Y-unsplash.jpg', [800, 1200, 1600], 62),
+    'stilt-houses': ('snapsaga-CTLGSQfOcu0-unsplash.jpg', [800, 1200, 1600], 62),
     'village-visit': ('EC204BE1-A513-4E1D-B9CA-C657BDBD2599.JPG', [480, 960, 1200, 1600], 64),
 }
 
