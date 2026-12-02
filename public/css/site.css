@@ -1029,7 +1029,6 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .hero--page h1 { max-width: none; margin-bottom: var(--s1); }
 .hero--page .lead { margin-inline: auto; max-width: 60ch; }
 .hero--page .hero__text { padding: calc(var(--header) + var(--s6)) var(--s2) var(--s6); }
-.hero__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 var(--s1); }
 .hero__statement { font-size: 1.25rem; line-height: 1.35; font-weight: 500; max-width: 62ch; margin: 0 auto; }
 .hero__aims { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); font-size: 0.9375rem; line-height: 1.4; }
 .hero__aims strong { display: block; }
