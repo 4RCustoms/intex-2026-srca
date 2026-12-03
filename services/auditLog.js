@@ -21,6 +21,7 @@ const LABELS = {
   crm_additional_contact_archived: 'Archived an additional contact',
   crm_additional_contact_restored: 'Restored an additional contact',
   crm_reply_sent: 'Sent an email reply',
+  crm_reply_drafted: 'Made an AI draft reply',
   cms_published: 'Published a page or post',
   cms_unpublished: 'Unpublished a page or post',
   cms_deleted: 'Deleted a page or post',

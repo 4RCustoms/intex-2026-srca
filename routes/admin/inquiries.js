@@ -11,7 +11,7 @@ const replyDraft = require('../../services/replyDraft'); // Why: AI first drafts
 const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
 const router = express.Router(); // Mount these routes below the authenticated admin prefix.
 const statuses = { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner_donor: 'Partner/Donor', closed: 'Closed' }; // Match the existing database enum and Trello wording.
-const auditLabels = { crm_inquiry_updated: 'Inquiry updated', crm_contact_updated: 'Main contact updated', crm_inquiry_archived: 'Inquiry archived', crm_inquiry_restored: 'Inquiry restored', crm_reply_sent: 'Reply emailed', crm_note_added: 'Staff note added', crm_note_updated: 'Staff note updated', crm_note_archived: 'Staff note archived', crm_note_restored: 'Staff note restored', crm_contact_added: 'Additional contact added', crm_additional_contact_updated: 'Additional contact updated', crm_additional_contact_archived: 'Additional contact archived', crm_additional_contact_restored: 'Additional contact restored' }; // Why: Show clear staff-facing labels for recorded CRM actions.
+const auditLabels = { crm_inquiry_updated: 'Inquiry updated', crm_contact_updated: 'Main contact updated', crm_inquiry_archived: 'Inquiry archived', crm_inquiry_restored: 'Inquiry restored', crm_reply_sent: 'Reply emailed', crm_reply_drafted: 'AI draft made', crm_note_added: 'Staff note added', crm_note_updated: 'Staff note updated', crm_note_archived: 'Staff note archived', crm_note_restored: 'Staff note restored', crm_contact_added: 'Additional contact added', crm_additional_contact_updated: 'Additional contact updated', crm_additional_contact_archived: 'Additional contact archived', crm_additional_contact_restored: 'Additional contact restored' }; // Why: Show clear staff-facing labels for recorded CRM actions.
 const recordId = (value) => /^\d+$/u.test(value || '') && Number.isSafeInteger(Number(value)) ? Number(value) : null; // Reject malformed IDs before querying.
 const filterValue = (value) => typeof value === 'string' ? value : ''; // Why: Ignore arrays and objects supplied through crafted query strings.
 const hasActiveInquiry = async (trx, inquiryId) => Boolean(await trx('inquiries').where({ inquiry_id: inquiryId }).whereNull('archived_at').first('inquiry_id')); // Why: Keep child edits unavailable while their inquiry is archived.
@@ -116,7 +116,7 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
     // Why: Masked copies only for display; the IDs used above are unchanged.
     const [shownInquiry] = maskContact.rows(req.staffUser.role, [inquiry], { contact_email: 'email', contact_phone: 'phone' });
     const shownContacts = maskContact.rows(req.staffUser.role, additionalContacts, { email: 'email', phone: 'phone' });
-    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
+    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1', aiReady: replyDraft.available(), emailOff: process.env.NODE_ENV === 'production' && !emailReady() }); // aiReady and emailOff: the reply box on this page says so when AI drafts or email are off. // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
   } // Finish loading the requested inquiry record.
@@ -187,13 +187,17 @@ router.post('/:id/draft', requireRole('editor'), async (req, res, next) => {
   try {
     const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
-    if (!replyDraft.available()) return showReply(res, inquiry, { error: 'AI drafting is not switched on.' });
+    // Why: The button sits in the reply form, so a subject the person already typed is kept.
+    const subject = typeof req.body.subject === 'string' && req.body.subject.trim() ? req.body.subject.replace(/[\r\n]+/g, ' ').trim().slice(0, 150) : undefined;
+    const kept = { ...(subject ? { subject } : {}), body: typeof req.body.body === 'string' ? req.body.body.slice(0, 4000) : '' };
+    if (!replyDraft.available()) return showReply(res, inquiry, { ...kept, error: 'AI drafts are not switched on.' });
     try {
       const body = await replyDraft.draft({ firstName: inquiry.contact_name.split(' ')[0], typeKey: inquiry.inquiry_type, typeLabel: form.INQUIRY_TYPES[inquiry.inquiry_type] || 'Other', message: inquiry.message });
-      return showReply(res, inquiry, { body, note: 'AI draft below. Read it and change anything before sending.' });
+      await db('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_reply_drafted', target_type: 'inquiry', target_key: String(inquiry.inquiry_id), details: {} }); // Why: Records that AI was asked, not what it wrote.
+      return showReply(res, inquiry, { ...kept, body, note: 'AI draft below. Read it and change anything before sending.' });
     } catch (err) {
       console.error('Reply draft failed:', err.statusCode || err.name); // Why: Provider errors can echo the visitor's words.
-      return showReply(res, inquiry, { error: 'The AI draft could not be made. You can write the reply yourself.' });
+      return showReply(res, inquiry, { ...kept, error: 'The AI draft could not be made. You can write the reply yourself.' });
     }
   } catch (error) { next(error); }
 });

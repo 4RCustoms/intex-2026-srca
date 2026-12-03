@@ -1,4 +1,4 @@
-<%# Reply by email to one inquiry (editors and admins; routes/admin/inquiries.js). %>
+<%# Reply by email to one inquiry (admins; routes/admin/inquiries.js). %>
 <%# Staff write the reply, or press 'Draft with AI' (services/replyDraft.js, Google %>
 <%# Gemini) and edit the draft. Nothing is ever sent automatically: only the Send %>
 <%# button sends, through services/email.js (AWS SES in production). The sent text is %>
@@ -6,8 +6,8 @@
 <%# accepted it. emailOff is true on the live site while email is not switched on: %>
 <%# the page then says nothing was sent, and no note is written. %>
 <%- include('../partials/top') %>
-<p class="admin-eyebrow"><a href="/admin/inquiries/<%= inquiry.inquiry_id %>">← Back to the inquiry</a></p>
-<h1>Reply to <%= inquiry.contact_name %></h1>
+<p class="inq-crumb"><a href="/admin/inquiries">Inquiries</a> / <a href="/admin/inquiries/<%= inquiry.inquiry_id %>">#<%= inquiry.inquiry_id %></a> / Reply</p>
+<h1 class="admin-title">Reply to <%= inquiry.contact_name %></h1>
 <% if (emailOff) { %>
 <p class="admin-error" role="alert">Email is not switched on. Send your reply from your own mailbox to <strong><%= inquiry.contact_email %></strong>, then add a note on the inquiry.</p>
 <% } else { %>
@@ -15,25 +15,28 @@
 <% } %>
 <% if (note) { %><p class="crm-notice" role="status"><%= note %></p><% } %>
 <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
-<section class="admin-panel admin-panel--plain">
-  <%# The visitor's own words, escaped, so nothing they typed can run as HTML here. %>
-  <h2>Their message</h2>
-  <p class="admin-note"><%= inquiry.message %></p>
-</section>
-<form class="admin-form admin-form--wide" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label for="reply-subject">Subject</label>
-  <input id="reply-subject" name="subject" type="text" maxlength="150" value="<%= subject %>" required>
-  <label for="reply-body">Your reply</label>
-  <textarea id="reply-body" name="body" rows="12" maxlength="4000" required><%= body %></textarea>
-  <p class="admin-help">Replies are plain text.</p>
-  <button class="button admin-submit" type="submit">Send reply</button>
-</form>
-<% if (aiReady) { %>
-<form action="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <button class="button" type="submit">Draft with AI</button>
-  <p class="admin-help">Sends only their message, with email addresses and phone numbers removed, and their first name to Google Gemini. Replaces the text above.</p>
-</form>
-<% } else { %>
-<p class="admin-help">AI drafting is not switched on.</p>
-<% } %>
+<div class="inq-two">
+  <section class="inq-card" aria-labelledby="reply-heading">
+    <h2 id="reply-heading">Your reply</h2>
+    <form class="admin-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="reply-subject">Subject</label>
+      <input id="reply-subject" name="subject" type="text" maxlength="150" value="<%= subject %>" required>
+      <label for="reply-body">Message</label>
+      <textarea id="reply-body" name="body" rows="14" maxlength="4000" required><%= body %></textarea>
+      <div class="inq-actions">
+        <button class="button admin-submit inq-btn" type="submit">Send reply</button>
+        <%# Why: The same form posts to the draft route, so the subject typed so far is kept. Disabled, not hidden, when AI is off. %>
+        <button class="admin-signout inq-ai" type="submit" formaction="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" formnovalidate<% if (!aiReady) { %> disabled aria-describedby="ai-off"<% } %>><%= body ? 'Draft again with AI' : 'Draft with AI' %></button>
+      </div>
+      <% if (!aiReady) { %><p class="admin-help" id="ai-off">AI drafts are not switched on.</p>
+      <%# Why: Staff should know what leaves the building before they press the button. %>
+      <% } else { %><p class="admin-help">The AI is given their message and first name only. A new draft replaces the text in the box.</p><% } %>
+    </form>
+  </section>
+  <section class="inq-card" aria-labelledby="their-heading">
+    <%# The visitor's own words, escaped, so nothing they typed can run as HTML here. %>
+    <h2 id="their-heading">Their message</h2>
+    <p class="crm-message"><%= inquiry.message %></p>
+  </section>
+</div>
 <%- include('../partials/bottom') %>

@@ -63,7 +63,21 @@
     <% if (canEdit) { %>
     <section class="inq-card" aria-labelledby="reply-heading">
       <h2 id="reply-heading">Reply by email</h2>
-      <p><a class="button" href="/admin/inquiries/<%= inquiry.inquiry_id %>/reply">Write a reply</a></p>
+      <%# Nothing is sent until a person presses Send. "Draft with AI" (services/replyDraft.js) only fills the box on the %>
+      <%# reply screen, where the person reads and changes the text first. The same form posts to either route. %>
+      <% if (emailOff) { %><p class="admin-error" role="alert">Email is not switched on. Send your reply from your own mailbox to <strong><%= inquiry.contact_email %></strong>, then add a note below.</p><% } %>
+      <form class="admin-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="reply-subject">Subject</label>
+        <input id="reply-subject" name="subject" type="text" maxlength="150" value="Re: your message to SR&amp;C" required>
+        <label for="reply-body">Your reply to <%= inquiry.contact_email %></label>
+        <textarea id="reply-body" name="body" rows="7" maxlength="4000" required placeholder="Hello <%= firstName %>,"></textarea>
+        <div class="inq-actions">
+          <button class="button admin-submit inq-btn" type="submit">Send reply</button>
+          <%# Why: formnovalidate, because the box is empty when a draft is asked for. Disabled (not hidden) when AI is off, so staff can see the feature exists. %>
+          <button class="admin-signout inq-ai" type="submit" formaction="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" formnovalidate<% if (!aiReady) { %> disabled aria-describedby="ai-off"<% } %>>Draft with AI</button>
+        </div>
+        <% if (!aiReady) { %><p class="admin-help" id="ai-off">AI drafts are not switched on.</p><% } %>
+      </form>
     </section>
     <% } %>
 

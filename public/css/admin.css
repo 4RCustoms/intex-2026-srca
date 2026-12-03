@@ -833,3 +833,10 @@ th.dt-rn { z-index: 3; }
   .admin-app .inq-two { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); }
   .admin-app .inq-two--even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.admin-app .inq-log { max-height: 340px; overflow-y: auto; }
+/* Reply box: Send and "Draft with AI" side by side, the same height. */
+.admin-app .inq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.admin-app .inq-actions .inq-btn { margin: 0; }
+.admin-app .inq-ai { min-height: 40px; padding: 8px 16px; border-color: var(--teal); color: var(--teal); font-size: 15px; font-weight: 600; }
+.admin-app .inq-ai:hover:not(:disabled) { background: var(--teal); color: var(--white); }
+.admin-app .inq-ai:disabled { border-color: var(--rule); color: var(--slate); cursor: not-allowed; }
