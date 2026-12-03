@@ -3,6 +3,9 @@
 <%# from its setup link and active flag, and isSelf), roles, roleLabels, values, notice, error. %>
 <%# Every action here is a small POST form with the _csrf token, and every change is %>
 <%# written to the audit log. Nobody is ever deleted: deactivating keeps their name in the log. %>
+<%# Field employees (role "employee") use the field app only. They have no setup link: an %>
+<%# admin types their password in "Add a field employee" or "Reset password". officeRoles %>
+<%# is the role list without employee, for the setup-link form. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
 <h1>Staff Accounts</h1>
@@ -36,7 +39,23 @@
       <%# Deactivate signs the person out everywhere at once (their sessions are deleted). %>
       <td class="staff-actions">
         <% if (s.is_active) { %>
+          <% if (s.role === 'employee') { %>
+          <%# A field employee has no setup link. The admin types a new password here; saving it %>
+          <%# signs out every phone of theirs. <details> keeps the boxes closed without any script. %>
+          <details class="staff-reset">
+            <summary class="admin-signout">Reset password</summary>
+            <form class="admin-form crm-form" action="/admin/users/<%= s.staff_user_id %>/password" method="post" autocomplete="off">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label for="pw-<%= s.staff_user_id %>">New password for <%= s.full_name %></label>
+              <input id="pw-<%= s.staff_user_id %>" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
+              <label for="pw2-<%= s.staff_user_id %>">Type it again</label>
+              <input id="pw2-<%= s.staff_user_id %>" name="password_confirm" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
+              <button class="button admin-submit" type="submit">Save new password</button>
+            </form>
+          </details>
+          <% } else { %>
           <form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/setup-link" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit"><%= s.totp_enabled ? 'Reset link' : 'New setup link' %></button></form>
+          <% } %>
           <% if (!s.isSelf) { %><form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/deactivate" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Deactivate</button></form><% } %>
         <% } else { %>
           <form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/reactivate" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Turn back on</button></form>
@@ -49,22 +68,44 @@
 </div>
 
 <div class="staff-columns">
+<div>
 <section class="admin-panel crm-panel" aria-labelledby="new-staff">
-  <h2 id="new-staff">Add someone</h2>
+  <h2 id="new-staff">Add office staff</h2>
   <p class="admin-help">You get a one-time link to send them. They choose their own password and set up their authenticator app. The link works once, for <%= setupHours %> hours.</p>
   <%# Adding someone never asks for a password: the server makes a one-time link, valid %>
   <%# 24 hours, and shows it once (users-link.ejs). Only a SHA-256 hash of it is stored. %>
   <form class="admin-form crm-form" action="/admin/users" method="post">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label for="new-name">Name</label>
-    <input id="new-name" name="full_name" maxlength="120" required value="<%= values.full_name || '' %>">
+    <input id="new-name" name="full_name" maxlength="120" required value="<%= values.role === 'employee' ? '' : (values.full_name || '') %>">
     <label for="new-email">Email</label>
-    <input id="new-email" name="email" type="email" maxlength="254" required value="<%= values.email || '' %>">
+    <input id="new-email" name="email" type="email" maxlength="254" required value="<%= values.role === 'employee' ? '' : (values.email || '') %>">
     <label for="new-role">Role</label>
-    <select id="new-role" name="role"><% roles.forEach((r) => { %><option value="<%= r %>"<%= (values.role || 'viewer') === r ? ' selected' : '' %>><%= roleLabels[r] %></option><% }) %></select>
+    <select id="new-role" name="role"><% officeRoles.forEach((r) => { %><option value="<%= r %>"<%= (officeRoles.includes(values.role) ? values.role : 'viewer') === r ? ' selected' : '' %>><%= roleLabels[r] %></option><% }) %></select>
     <button class="button admin-submit" type="submit">Create account and get link</button>
   </form>
 </section>
+
+<section class="admin-panel crm-panel" aria-labelledby="new-field">
+  <h2 id="new-field">Add a field employee</h2>
+  <p class="admin-help">For staff who record visits on a phone. They sign in to the field app with this email and password, and nothing else. You choose the password and tell them yourself. It is not emailed or shown again.</p>
+  <%# Same address as the form above, with role fixed to employee. The password boxes %>
+  <%# always come back empty after an error: the server never sends a password back. %>
+  <form class="admin-form crm-form" action="/admin/users" method="post" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="role" value="employee">
+    <label for="field-name">Name</label>
+    <input id="field-name" name="full_name" maxlength="120" required value="<%= values.role === 'employee' ? (values.full_name || '') : '' %>">
+    <label for="field-email">Email</label>
+    <input id="field-email" name="email" type="email" maxlength="254" required value="<%= values.role === 'employee' ? (values.email || '') : '' %>">
+    <label for="field-password">Password (at least 12 characters)</label>
+    <input id="field-password" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
+    <label for="field-password2">Type it again</label>
+    <input id="field-password2" name="password_confirm" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
+    <button class="button admin-submit" type="submit">Create field account</button>
+  </form>
+</section>
+</div>
 
 <section class="admin-panel crm-panel" aria-labelledby="roles-title">
   <%# Plain-words summary of the rules enforced in routes/admin/workspaces.js and services/adminNav.js. %>
@@ -81,7 +122,8 @@
     </tbody>
   </table>
   </div>
-  <p class="admin-help">A role change, deactivation or reset applies at once: the person is signed out everywhere. To change your own password, use <a href="/admin/account">My account</a>.</p>
+  <p class="admin-help">A field employee can do none of this. They use the field app only: record visits and people served, and send them for review. Admins can use the field app too; editors and viewers cannot.</p>
+  <p class="admin-help">A role change, deactivation or reset applies at once: the person is signed out everywhere, phones included. An employee moved to an office role needs a setup link before they can sign in at /login. To change your own password, use <a href="/admin/account">My account</a>.</p>
 </section>
 </div>
 <%- include('../partials/bottom') %>
