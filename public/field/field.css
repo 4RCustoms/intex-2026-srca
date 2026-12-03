@@ -117,8 +117,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 /* A choice between two or three answers: whole-label tap targets, the
    radio itself hidden, the chosen one filled. */
-.seg { display: flex; flex-wrap: wrap; gap: .5rem; }
-.seg legend { width: 100%; }
+.seg { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
+/* Why: browsers ignore a legend's top margin, so the space sits on the fieldset. */
+.seg legend { width: 100%; margin-top: 0; }
 .seg label { flex: 1 1 8rem; margin: 0; font-weight: 400; cursor: pointer; }
 .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .seg span {
@@ -138,7 +139,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .chip button { width: 40px; height: 40px; border: 0; background: none; color: var(--red); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
 
 /* Materials and wages rows, and their totals */
-.rows { list-style: none; margin: 0 0 .7rem; padding: 0; display: grid; gap: .7rem; }
+.rows { list-style: none; margin: .6rem 0 .7rem; padding: 0; display: grid; gap: .7rem; }
 .row { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .1rem .8rem .3rem; }
 .row label { margin-top: .7rem; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; }
