@@ -1,0 +1,128 @@
+<%# The Give page (/give), drawn by routes/public/give.js only while online giving %>
+<%# is switched on; while it is off the route sends people to the inquiry form. %>
+<%# Gets: mode ('test' or 'live'), amounts, frequency, amount, achSuggest, error, %>
+<%# facts (results.givingFacts(): real projects only, null where there is no data) %>
+<%# and headline (results.headline()). No figure is typed into this page. %>
+<%- include('../partials/top') %>
+<%
+  const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 });
+  const amountList = amounts[frequency];
+  const custom = amountList.includes(amount) ? '' : amount;
+%>
+
+<section class="section give">
+  <div class="wrap give__grid">
+    <div class="give__story">
+      <p class="badge">Give</p>
+      <h1>Close the Gap Between Need and Opportunity</h1>
+      <p class="lead">School fees, clean water, and a first job change what a family in the Solomon Islands can plan for. SR&amp;C's local crews and field officers already do the work. Your gift pays for it.</p>
+    </div>
+
+    <%# On phones the form comes straight after the headline; the photos follow it. %>
+    <div class="give__photos">
+      <div class="give__pair">
+        <figure class="shot shot--labelled">
+          <%- include('../partials/img', { name: 'home-before', sizes: '(min-width: 960px) 25vw, 50vw', eager: true }) %>
+          <figcaption>Before</figcaption>
+        </figure>
+        <figure class="shot shot--labelled">
+          <%- include('../partials/img', { name: 'home-after', sizes: '(min-width: 960px) 25vw, 50vw' }) %>
+          <figcaption>After SR&amp;C's crew</figcaption>
+        </figure>
+      </div>
+      <p class="give__caption">A home with rusted, buckled walls, and a home SR&amp;C's crew rebuilt on stilts.</p>
+    </div>
+
+    <%# The form posts to this site, which opens Stripe Checkout. It works without %>
+    <%# scripts; public/js/give.js only adds the live amounts and estimates. %>
+    <form class="give__form" action="/give/checkout" method="post" id="give-form"
+          data-facts="<%= JSON.stringify(facts) %>" data-amounts="<%= JSON.stringify(amounts) %>" data-ach="<%= achSuggest %>">
+      <% if (mode === 'test') { %><p class="give-test" role="note"><strong>Test mode:</strong> no real money is taken. Pay with card 4242 4242 4242 4242, any future date and any CVC.</p><% } %>
+      <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+
+      <fieldset class="give__freq">
+        <legend class="sr-only">How often</legend>
+        <label><input type="radio" name="frequency" value="monthly" <%= frequency === 'monthly' ? 'checked' : '' %>><span>Monthly <small>Helps SR&amp;C plan ahead</small></span></label>
+        <label><input type="radio" name="frequency" value="once" <%= frequency === 'once' ? 'checked' : '' %>><span>One time</span></label>
+      </fieldset>
+
+      <fieldset class="give__amounts">
+        <legend class="sr-only">Amount in US dollars</legend>
+        <% amountList.forEach((a) => { %>
+          <label><input type="radio" name="amount" value="<%= a %>" <%= a === amount ? 'checked' : '' %>><span><%= money(a) %></span></label>
+        <% }) %>
+      </fieldset>
+      <label class="give__custom" for="custom_amount">Other amount (US dollars)</label>
+      <input class="give__custom-input" id="custom_amount" name="custom_amount" type="text" inputmode="decimal" autocomplete="off" placeholder="$" value="<%= custom %>">
+
+      <%# Estimates only when approved reports on real projects exist (facts). %>
+      <% if (facts.termUsd || facts.smallestGap) { %>
+      <div class="give__impact" aria-live="polite" id="impact">
+        <p class="give__impact-title">What <span data-amount><%= money(amount) %><%= frequency === 'monthly' ? ' a month' : '' %></span> does</p>
+        <ul>
+          <% if (facts.termUsd) { %><li>Helps pay school terms for students in SR&amp;C's programs.</li><% } %>
+          <% if (facts.smallestGap) { %><li>Helps <%= facts.smallestGap.name %> cover its costs while it grows.</li><% } %>
+        </ul>
+      </div>
+      <% } %>
+
+      <p class="give__ach" id="ach" hidden></p>
+
+      <button class="button give__submit" type="submit" id="give-submit">Continue to Secure Payment</button>
+      <p class="give__trust">Secure payment by Stripe. Card or US bank account, Apple Pay, and Google Pay. Your card details never reach SR&amp;C's site.<span data-monthly-note><%= frequency === 'monthly' ? ' Change or stop a monthly gift any time.' : '' %></span></p>
+    </form>
+  </div>
+</section>
+
+<%# Why: Figures from the labeled sample projects are not SR&C results, so the %>
+<%# band is left out until staff approve a report on a real project. %>
+<% if (headline.asOf && !headline.sample) { %>
+<section class="section section--ocean" aria-labelledby="give-results">
+  <div class="wrap">
+    <h2 id="give-results">What Gifts Have Done So Far</h2>
+    <%- include('../partials/results', {
+      figures: [
+        { label: 'People served', value: headline.peopleServed },
+        { label: 'Students enrolled', value: headline.studentsEnrolled },
+        { label: 'People employed by SR&C businesses', value: headline.peopleEmployed },
+        { label: 'Tuition paid (US dollars)', value: headline.tuitionPaidUsd },
+      ],
+      asOf: headline.asOf,
+    }) %>
+    <% if (facts.termUsd || facts.smallestGap) { %>
+    <p class="figures__note give__source">
+      How the estimates above are worked out:
+      <% if (facts.termUsd) { %>approved school reports average <%= money(facts.termUsd) %> in tuition per student per term.<% } %>
+      <% if (facts.smallestGap) { %><%= facts.businessesShort %> SR&amp;C business<%= facts.businessesShort === 1 ? ' is' : 'es are' %> still short of covering monthly costs; <%= facts.smallestGap.name %> is short <%= money(facts.smallestGap.gapUsd) %> a month.<% } %>
+      Solomon Islands dollars converted at <%= facts.rate %> to 1 US dollar.
+    </p>
+    <% } %>
+    <p class="actions"><a class="button button--small" href="/accountability">See Where the Money Goes</a></p>
+  </div>
+</section>
+<% } %>
+
+<section class="section" aria-labelledby="give-questions">
+  <div class="wrap give__faq">
+    <h2 id="give-questions">Before You Give</h2>
+    <details>
+      <summary>Will I get a receipt?</summary>
+      <%# Why no tax wording: whether a gift can be deducted is not settled for any country, so the page does not say either way. %>
+      <p>Yes. A payment receipt comes to your email. SR&amp;C is a registered charitable trust in the Solomon Islands (<%= org.registration %>). Tax rules differ by country, and this page does not give tax advice. If you need a particular kind of receipt, <a href="/contact?type=donor">ask about giving</a> first.</p>
+    </details>
+    <details>
+      <summary>Can I change or stop a monthly gift?</summary>
+      <p>Yes, any time. Email <a href="mailto:<%= org.email %>"><%= org.email %></a> and we will change or stop it.</p>
+    </details>
+    <details>
+      <summary>Where does the money go?</summary>
+      <p>To SR&amp;C's work in education, clean water, housing repair, and new businesses. The <a href="/accountability">Accountability page</a> shows where the money goes.</p>
+    </details>
+    <details>
+      <summary>Giving a large amount?</summary>
+      <p>Choose <strong>US bank account</strong> on the payment page: a bank transfer costs SR&amp;C much less in fees than a card. For gifts of stock or grants, <a href="/contact?type=funder">talk to us</a>.</p>
+    </details>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>

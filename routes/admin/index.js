@@ -156,6 +156,7 @@ router.use('/admin/account', require('./account'));
 router.use(require('./accountSetup'));
 
 router.use('/admin/media', require('./media')); // Photo library and uploads for pages and posts.
+router.use('/admin/giving', require('./giving')); // Online giving: the Give page switch and gifts made through it.
 // Pages, blog posts and their editor.
 router.use('/admin', require('./cms'));
 

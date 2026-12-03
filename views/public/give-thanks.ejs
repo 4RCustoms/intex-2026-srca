@@ -1,0 +1,21 @@
+<%# Shown after Stripe Checkout (/give/thanks), drawn by routes/public/give.js. %>
+<%# Gets: amount, monthly, processing (a bank transfer still on its way), firstName, testMode. %>
+<%- include('../partials/top') %>
+<% const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 }); %>
+<section class="section">
+  <div class="wrap narrow">
+    <% if (testMode) { %><p class="give-test" role="note"><strong>Test mode:</strong> no real money was taken.</p><% } %>
+    <p class="badge">Thank you</p>
+    <h1>Thank You<%= firstName ? ', ' + firstName : '' %></h1>
+    <% if (processing) { %>
+      <p class="lead">Your bank transfer of <strong><%= money(amount) %></strong> is on its way. Bank transfers take a few working days to arrive; Stripe will email you when it does.</p>
+    <% } else { %>
+      <p class="lead">Your <%= monthly ? 'monthly ' : '' %>gift of <strong><%= money(amount) %><%= monthly ? ' a month' : '' %></strong> has gone through. Your receipt is on its way to your email.</p>
+    <% } %>
+    <p class="actions">
+      <a class="button" href="/our-work">See the Work</a>
+      <a class="button button--plain" href="/accountability">Where the Money Goes</a>
+    </p>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

@@ -205,4 +205,37 @@ function stories() {
     .orderBy('e.entry_date', 'desc');
 }
 
-module.exports = { headline, spending, businesses, mapPlaces, stories, SBD_PER_USD };
+// What a gift pays for, in US dollars, for the Give page (routes/public/give.js).
+// Why only real projects: an estimate worked out from the labeled sample
+// projects would be an invented fact about SR&C. Until staff approve reports
+// on real projects each figure is null and the page shows no estimate.
+async function givingFacts() {
+  // The average cost of one student's term: tuition paid divided by students
+  // enrolled, across the same approved school reports.
+  const school = await db('field_entries as e')
+    .join('projects as p', 'p.project_id', 'e.project_id')
+    .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report', 'p.is_sample': false })
+    .whereNotNull('e.tuition_paid')
+    .where('e.students_enrolled', '>', 0)
+    .sum({ tuition: 'e.tuition_paid', students: 'e.students_enrolled' })
+    .first();
+  const termUsd = Number(school.students) ? Number(school.tuition) / Number(school.students) / SBD_PER_USD : null;
+
+  // Businesses not yet covering their costs: how much a month each is short,
+  // from its latest approved report. Smallest gap first.
+  const gaps = (await businesses())
+    .filter((b) => !b.is_sample && b.monthly_costs !== null && b.monthly_revenue !== null)
+    .map((b) => ({ name: b.name, gapUsd: (Number(b.monthly_costs) - Number(b.monthly_revenue)) / SBD_PER_USD }))
+    // Under one dollar rounds to nothing, and the page divides by this figure.
+    .filter((b) => b.gapUsd >= 1)
+    .sort((a, b) => a.gapUsd - b.gapUsd);
+
+  return {
+    termUsd: termUsd ? Math.round(termUsd * 100) / 100 : null,
+    smallestGap: gaps[0] ? { name: gaps[0].name, gapUsd: Math.round(gaps[0].gapUsd) } : null,
+    businessesShort: gaps.length,
+    rate: SBD_PER_USD,
+  };
+}
+
+module.exports = { headline, spending, businesses, mapPlaces, stories, givingFacts, SBD_PER_USD };

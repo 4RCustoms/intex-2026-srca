@@ -1,6 +1,6 @@
 # Database ERD
 
-Every table, column and relationship in the SR&C PostgreSQL database: 33 tables and 41 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
+Every table, column and relationship in the SR&C PostgreSQL database: 35 tables and 43 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
 
 How to read it:
 - **PK** primary key, **FK** foreign key, **UK** unique. A column marked "optional" may be empty; every other column is required.
@@ -228,6 +228,21 @@ erDiagram
     integer changed_by FK
     timestamptz created_at
   }
+  online_gifts {
+    integer online_gift_id PK
+    varchar_80 stripe_ref UK
+    varchar_80 stripe_session_id "optional"
+    varchar_80 stripe_subscription_id "optional"
+    text frequency
+    integer amount_cents
+    varchar_3 currency
+    varchar_30 payment_method "optional"
+    varchar_120 donor_name "optional"
+    varchar_254 donor_email "optional"
+    integer contact_id FK "optional"
+    boolean livemode
+    timestamptz created_at
+  }
   people {
     uuid person_id PK
     varchar_60 first_name
@@ -277,6 +292,12 @@ erDiagram
     varchar_60 photo_key PK
     boolean in_use
     boolean shows_people
+    integer updated_by FK "optional"
+    timestamptz updated_at
+  }
+  site_settings {
+    varchar_60 key PK
+    text value
     integer updated_by FK "optional"
     timestamptz updated_at
   }
@@ -385,6 +406,8 @@ erDiagram
   field_entries ||--o{ entry_people : "entry_id"
   people ||--o{ entry_people : "person_id"
   field_entries ||--o{ entry_materials : "entry_id"
+  contacts |o--o{ online_gifts : "contact_id"
   field_entries ||--o{ entry_wages : "entry_id"
   workers ||--o{ entry_wages : "worker_id"
+  staff_users |o--o{ site_settings : "updated_by"
 ```

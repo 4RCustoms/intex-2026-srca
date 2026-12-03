@@ -12,6 +12,7 @@ const canary = require('../../services/canary'); // Why: Notice the canary conta
 const mediaConsent = require('../../services/mediaConsent'); // Why: Keep photos hidden unless staff recorded current permission.
 const cms = require('../../services/cms/public');
 const publicChatbot = require('../../services/publicChatbot');
+const giving = require('../../services/giving');
 
 const router = express.Router();
 
@@ -69,6 +70,10 @@ router.use(async (req, res, next) => { // Why: Resolve visibility before any pub
     next(error); // Why: Fail closed rather than rendering photos without consent state.
   } // Why: Finish loading public photo permissions.
 }); // Why: Protect photo rendering on every route in this public router.
+
+// Online giving (Give page, Stripe Checkout and webhook). Switched off until
+// the server has Stripe keys and an admin turns it on at /admin/giving.
+router.use(require('./give'));
 
 // Why: Publish only approved field stories with current consent and no sample data.
 router.get('/stories', async (req, res) => { // Why: Give approved stories a public route that honors withdrawals.
@@ -311,8 +316,11 @@ router.get('/success-stories', async (req, res) => {
   });
 });
 
-router.get('/get-involved', (req, res) => {
+router.get('/get-involved', async (req, res) => {
   res.render('public/get-involved', {
+    // Why: The Give Online button shows only while online giving is on. With
+    // no Stripe key this reads no table; any failure counts as off.
+    givingOpen: (await giving.mode().catch(() => 'off')) !== 'off',
     crumbs: [{ name: 'Get involved', path: '/get-involved' }],
     title: 'Get involved | Solomon Rise & Care Association',
     description: 'How donors, universities and businesses can work with SR&C.',

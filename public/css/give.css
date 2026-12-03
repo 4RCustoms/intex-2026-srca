@@ -1,0 +1,68 @@
+/* Give page (views/public/give.ejs), loaded only there through pageCss.
+   Uses the site's colours, spacing and classes from site.css; only the form
+   and the estimate box are new. One action on the page: the Give button. */
+
+/* Test mode notice: sand with a sun edge, like the staff notices. */
+.give-test { margin: 0 0 var(--s2); padding: 10px 14px; border-left: 4px solid var(--sun); border-radius: 8px; background: var(--sand); color: var(--ocean); font-size: 0.875rem; }
+
+.give__grid { display: grid; gap: var(--s4); align-items: start; grid-template-areas: "story" "form" "photos"; }
+.give__story { grid-area: story; }
+.give__form { grid-area: form; }
+.give__photos { grid-area: photos; }
+@media (min-width: 960px) {
+  .give__grid { grid-template-columns: 1.1fr 0.9fr; grid-template-rows: auto 1fr; column-gap: var(--s8); row-gap: var(--s3); grid-template-areas: "story form" "photos form"; }
+  /* The form stays in view, below the header bar, while the story scrolls. */
+  .give__form { position: sticky; top: calc(var(--header) + var(--s3)); }
+}
+
+.give__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.give__pair .shot, .give__pair .photo-withheld { aspect-ratio: 4 / 3; }
+.give__caption { margin-top: 10px; color: var(--slate); font-size: 0.9375rem; }
+
+/* The same soft shadow as the header's drop-down panel. */
+.give__form { padding: var(--s3); border-radius: var(--radius); background: var(--white); box-shadow: 0 12px 32px rgba(18, 60, 70, 0.16); }
+.give__form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+/* Monthly / one time switch. The real radio button covers its label, unseen,
+   so the keyboard and screen readers still use it. */
+.give__freq { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 10px; background: var(--sky); }
+.give__freq label, .give__amounts label { position: relative; }
+.give__freq input, .give__amounts input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.give__freq span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; border-radius: 8px; color: var(--ocean); font-weight: 600; }
+.give__freq small { font-size: 0.75rem; font-weight: 500; }
+.give__freq input:checked + span { background: var(--ocean); color: var(--white); }
+.give__freq input:checked + span small { color: var(--sun); }
+/* The site's focus ring (sun with an ocean ring inside), drawn on the label. */
+.give__freq input:focus-visible + span, .give__amounts input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ocean); }
+
+/* Amount tiers */
+.give__amounts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+/* Outranks the fieldset reset above, which otherwise removed this gap. */
+.give__form .give__amounts { margin-top: var(--s3); }
+@media (min-width: 420px) { .give__amounts { grid-template-columns: repeat(4, 1fr); } }
+.give__amounts span { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 2px solid var(--rule); border-radius: 10px; color: var(--ocean); font-size: 1.25rem; font-weight: 600; }
+.give__amounts input:checked + span { border-color: var(--teal); background: var(--sky); }
+.give__custom { display: block; margin: var(--s2) 0 6px; font-size: 0.9375rem; font-weight: 500; }
+.give__custom-input { width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--rule); border-radius: 10px; color: var(--ocean); font: inherit; font-size: 1.125rem; }
+.give__custom-input:focus { border-color: var(--teal); }
+
+/* The estimate box: the numbers are the point, so they carry the colour. */
+.give__impact { margin-top: 20px; padding: var(--s2) 18px; border-radius: 10px; background: var(--ocean); color: var(--white); }
+.give__impact-title { margin: 0 0 var(--s1); font-weight: 600; }
+.give__impact ul { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+.give__impact li { position: relative; padding-left: 22px; line-height: 1.4; }
+.give__impact li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); }
+.give__impact strong { color: var(--sun); font-size: 1.125rem; }
+
+.give__ach { margin: 14px 0 0; padding: 12px 14px; border-left: 4px solid var(--sun); border-radius: 8px; background: var(--sand); color: var(--ocean); font-size: 0.9375rem; }
+
+.give__submit { width: 100%; margin-top: 18px; padding: 18px 26px; font-size: 1.1875rem; font-weight: 600; }
+.give__submit:disabled { opacity: 0.55; cursor: not-allowed; }
+.give__trust { margin: 12px 0 0; color: var(--slate); font-size: 0.875rem; text-align: center; }
+
+.give__source { max-width: 60ch; margin-top: var(--s2); }
+
+.give__faq { max-width: 46rem; }
+.give__faq details { padding: 14px 0; border-top: 1px solid var(--rule); }
+.give__faq summary { color: var(--ocean); font-weight: 600; cursor: pointer; }
+.give__faq details p { margin: 10px 0 0; }

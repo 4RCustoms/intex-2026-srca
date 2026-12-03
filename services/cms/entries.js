@@ -11,6 +11,7 @@ const RESERVED_PAGE_SLUGS = new Set([
   'admin', 'login', 'logout', 'about', 'our-work', 'businesses', 'impact-map', 'accountability',
   'get-involved', 'university-projects', 'contact', 'privacy', 'success-stories', 'stories', 'blog',
   'sitemap.xml', 'robots.txt', 'health', 'img', 'css', 'js', 'video', 'uploads',
+  'give', 'stripe', // the Give page and Stripe's webhook (routes/public/give.js)
 ]);
 // /blog/category/<slug> is a list page, so a post called "category" would be unreachable.
 const RESERVED_POST_SLUGS = new Set(['category']);

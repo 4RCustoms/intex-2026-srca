@@ -11,7 +11,7 @@
       <li class="card">
         <h2>Donors</h2>
         <p>Fund school fees, clean water and local jobs. <a href="/accountability">See where the money goes</a>.</p>
-        <p class="card__meta"><a class="button button--small" href="/contact?type=donor">Ask About Giving</a></p>
+        <%# Give Online shows only while online giving is switched on (/admin/giving). Kept on one line so the page is unchanged while it is off. %><p class="card__meta"><% if (locals.givingOpen) { %><a class="button button--small" href="/give">Give Online</a> <a href="/contact?type=donor">or ask about giving</a><% } else { %><a class="button button--small" href="/contact?type=donor">Ask About Giving</a><% } %></p>
       </li>
       <li class="card">
         <h2>Universities</h2>

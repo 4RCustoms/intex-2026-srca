@@ -1,0 +1,104 @@
+<%# Giving (/admin/giving, admins only). Drawn by routes/admin/giving.js, with the %>
+<%# rules in services/giving.js. Gets: mode (what the site really runs in: off, test %>
+<%# or live), chosen (what an admin picked), keyKind, keySet, webhookSet (only whether %>
+<%# each server setting is there, never a value), checklist, checklistDone, gifts, %>
+<%# totals, notice, error. Uses the classes the other staff pages use; no new CSS. %>
+<%- include('../partials/top') %>
+<%
+  const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0 });
+  const MODE = { off: { label: 'Off', pill: 'closed' }, test: { label: 'Test', pill: 'new' }, live: { label: 'Live', pill: 'partner_donor' } }[mode];
+  const keyNow = keyKind === 'live' ? 'A live key is set' : keyKind === 'test' ? 'A test key is set' : keySet ? 'Set, but it is not a Stripe secret key' : 'Not set';
+%>
+<h1 class="admin-title">Giving</h1>
+<p class="admin-lead">Online gifts through the Give page. Givers pay on Stripe's own page; card and bank details never reach this site.</p>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+
+<section class="admin-panel admin-panel--plain" aria-labelledby="giving-state">
+  <%# The word carries the state; the pill's colour only helps scanning. %>
+  <h2 id="giving-state">Online giving is <span class="crm-status crm-status--<%= MODE.pill %>"><%= MODE.label %></span></h2>
+  <% if (mode === 'off') { %>
+  <p>The public site has no Give page and no Give button. Anyone who opens <code>/give</code> is sent to the inquiry form, and no money can be taken.</p>
+  <% } else if (mode === 'test') { %>
+  <p><a href="/give">The Give page</a> is open with Stripe test cards. No real money moves, and search engines are told not to list it.</p>
+  <% } else { %>
+  <p><a href="/give">The Give page</a> takes real gifts. Turned live by <%= checklistDone.by %> on <%= formatDate(checklistDone.at) %>.</p>
+  <% } %>
+  <% if (chosen !== mode) { %><p class="admin-error" role="status">An admin chose <%= chosen === 'live' ? 'Live' : 'Test' %>, but the server has no matching Stripe key, so online giving stays off.</p><% } %>
+</section>
+
+<h2 id="giving-steps">What it takes to turn it on</h2>
+<p class="admin-lead">All of these must be done. Steps 1 and 2 are settings on the server; a developer adds them in the hosting console, following <code>docs/DONATIONS.md</code>. This page never shows their values.</p>
+<div class="dt-wrap staff-table staff-roles">
+<table class="dt-grid" aria-labelledby="giving-steps">
+  <thead><tr><th scope="col">Step</th><th scope="col">Who</th><th scope="col">Now</th></tr></thead>
+  <tbody>
+    <tr><td>1. Open a Stripe account for the organisation that will receive gifts, and put its secret key in the setting <code>STRIPE_SECRET_KEY</code>. A test key is for demos; a live key takes real money.</td><td>Developer</td><td><%= keyNow %></td></tr>
+    <tr><td>2. In Stripe, add this site's address <code>/stripe/webhook</code> as a webhook, and put its signing secret in the setting <code>STRIPE_WEBHOOK_SECRET</code>. Stripe uses it to tell this site about each payment.</td><td>Developer</td><td><%= webhookSet ? 'Set' : 'Not set' %></td></tr>
+    <tr><td>3. Choose Test or Live below. The choice must match the kind of key in step 1.</td><td>Admin</td><td><%= { off: 'Off', test: 'Test', live: 'Live' }[chosen] || 'Off' %></td></tr>
+    <tr><td>4. For Live only: tick the three checks below.</td><td>Admin</td><td><%= checklistDone ? `Confirmed by ${checklistDone.by} on ${formatDate(checklistDone.at)}` : 'Not confirmed' %></td></tr>
+  </tbody>
+</table>
+</div>
+
+<section class="admin-panel admin-panel--plain" aria-labelledby="giving-switch">
+  <h2 id="giving-switch">Switch</h2>
+  <form class="admin-form" method="post" action="/admin/giving/mode">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <fieldset class="crm-checklist">
+      <legend>Online giving</legend>
+      <label class="crm-check"><input type="radio" name="mode" value="off" <%= chosen === 'off' ? 'checked' : '' %>> Off</label>
+      <label class="crm-check"><input type="radio" name="mode" value="test" <%= chosen === 'test' ? 'checked' : '' %> <%= keyKind !== 'test' ? 'disabled' : '' %>> Test: a demo with Stripe test cards<% if (keyKind !== 'test') { %> (needs a test key, step 1)<% } %></label>
+      <label class="crm-check"><input type="radio" name="mode" value="live" <%= chosen === 'live' ? 'checked' : '' %> <%= keyKind !== 'live' ? 'disabled' : '' %>> Live: real gifts<% if (keyKind !== 'live') { %> (needs a live key, step 1)<% } %></label>
+    </fieldset>
+    <% if (keyKind === 'live') { %>
+    <fieldset class="crm-checklist">
+      <legend>Before choosing Live</legend>
+      <% checklist.forEach(([key, text]) => { %>
+      <label><input type="checkbox" name="check_<%= key %>" value="yes"> <%= text %></label>
+      <% }) %>
+    </fieldset>
+    <% } %>
+    <% if (keyKind) { %>
+    <button class="button admin-submit" type="submit">Save</button>
+    <% } else { %>
+    <p class="admin-help">Nothing to save yet. Test and Live open once step 1 is done.</p>
+    <% } %>
+  </form>
+</section>
+
+<h2 id="giving-gifts">Gifts made online</h2>
+<% if (!gifts.length) { %>
+<p class="admin-empty">No online gifts yet.</p>
+<% } else { %>
+<p class="admin-lead">These gifts are not added to the Accountability page. To count one there, add it on Data Tables under donations.</p>
+<div class="dt-wrap staff-table staff-roles">
+<table class="dt-grid" aria-label="Totals">
+  <thead><tr><th scope="col">Kind</th><th scope="col">Payments</th><th scope="col">Total</th></tr></thead>
+  <tbody>
+  <% totals.forEach((t) => { %>
+    <tr><td><%= t.frequency === 'monthly' ? 'Monthly payments' : 'One-time gifts' %><%= t.livemode ? '' : ' (test, no real money)' %></td><td><%= formatNumber(t.n) %></td><td><%= money(Number(t.cents)) %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<div class="dt-wrap staff-table">
+<table class="dt-grid" aria-labelledby="giving-gifts">
+  <thead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">How often</th><th scope="col">Giver</th><th scope="col">Email</th><th scope="col">Paid by</th><th scope="col">CRM</th></tr></thead>
+  <tbody>
+  <% gifts.forEach((g) => { %>
+    <tr>
+      <td><%= formatDate(g.created_at) %></td>
+      <td><%= money(g.amount_cents) %><%= g.livemode ? '' : ' (test)' %></td>
+      <td><%= g.frequency === 'monthly' ? 'Monthly' : 'One time' %></td>
+      <td><%= g.donor_name || 'Name not given' %></td>
+      <td><%= g.donor_email || '' %></td>
+      <td><%= g.payment_method === 'us_bank_account' ? 'Bank transfer' : g.payment_method === 'card' ? 'Card' : (g.payment_method || '') %></td>
+      <td><% if (g.inquiry_id) { %><a href="/admin/inquiries/<%= g.inquiry_id %>">Open inquiry</a><% } else { %>Not in the CRM<% } %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>
