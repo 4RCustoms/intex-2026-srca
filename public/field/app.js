@@ -1,5 +1,5 @@
-// The field app's screens: home, the two forms (Project Visit and People
-// Served), the "Saved" screen and the list of saved reports.
+// The field app's screens: Home, To send and My entries (the bottom tabs),
+// the two forms (Project Visit and People Served) and the "Saved" screen.
 // Everything is saved on the phone first (FieldStore, in store.js) and sent
 // by itself when there is signal. Staff never press a send button.
 
@@ -74,7 +74,7 @@
     const unsent = c.waiting + c.photos;
     const parts = [];
     let tone = 'ok';
-    if (c.fix) parts.push(`${plural(c.fix, 'report needs', 'reports need')} a fix. Open ${c.fix === 1 ? 'it' : 'them'} below.`);
+    if (c.fix) parts.push(`${plural(c.fix, 'report needs', 'reports need')} a fix. Open ${c.fix === 1 ? 'it' : 'them'} in To send.`);
     if (note) { parts.push(note); tone = 'busy'; }
     else if (!navigator.onLine || (unreachable && unsent)) {
       parts.push(c.waiting ? `No signal. ${plural(c.waiting, 'report', 'reports')} saved on this phone. ${c.waiting === 1 ? 'It sends' : 'They send'} when signal returns.`
@@ -194,15 +194,31 @@
     return `People served · ${who} · ${d.activity_kind === 'funded' ? money(d.amount) : 'service'}`;
   }
 
-  async function rowFor(entry) {
+  // A report with its photos and where it is in sending.
+  async function withStatus(entry) {
     const photos = await S.photosFor(entry.entry_id);
-    const status = S.statusOf(entry, photos);
+    return { entry, photos, status: S.statusOf(entry, photos) };
+  }
+
+  // Why a report or its photos have not gone yet, in one short line.
+  function reasonFor({ entry, photos }) {
+    const left = photos.filter((p) => p.state === 'waiting').length;
+    if (entry.state !== 'waiting' && !left) return '';
+    const what = entry.state === 'waiting' ? '' : `${plural(left, 'photo', 'photos')} still to send. `;
+    if (!navigator.onLine || unreachable) return `${what}No signal. ${entry.state === 'waiting' ? 'It sends' : 'They send'} when signal returns.`;
+    if (signedIn === false) return `${what}Sign in to send.`;
+    return `${what}${entry.state === 'waiting' ? 'It sends by itself.' : 'They send by themselves.'}`;
+  }
+
+  // One row of a list. `why` adds the reason line (the To send screen).
+  function rowFor(item, why) {
+    const { entry, photos, status } = item;
     const d = entry.data;
     const li = el('li');
     // Only a report still on this phone can be opened and changed.
-    const open = entry.state !== 'sent' && d.record_type;
-    const item = el(open ? 'a' : 'div', 'report');
-    if (open) item.href = `#/edit/${entry.entry_id}`;
+    const open = (entry.state === 'waiting' || entry.state === 'fix') && d.record_type;
+    const row = el(open ? 'a' : 'div', 'report');
+    if (open) row.href = `#/edit/${entry.entry_id}`;
     const thumb = (photos.find((p) => p.thumb) || {}).thumb;
     if (thumb) {
       const img = el('img');
@@ -210,17 +226,19 @@
       img.alt = '';
       img.width = 56;
       img.height = 56;
-      item.append(img);
-    } else item.classList.add('plain');
+      row.append(img);
+    } else row.classList.add('plain');
     const body = el('span', 'report-body');
     body.append(el('strong', '', (project(d.project_id) || {}).name || 'Project'));
     body.append(el('span', 'muted', `${summaryOf(d)} · ${shortDate(d.entry_date)}${photos.length ? ` · ${plural(photos.length, 'photo', 'photos')}` : ''}`));
     if (entry.error && entry.state === 'fix') body.append(el('span', 'report-error', entry.error));
     const failed = photos.find((p) => p.state === 'failed');
     if (failed && entry.state === 'sent') body.append(el('span', 'report-error', failed.error || 'A photo could not be sent.'));
-    item.append(body);
-    item.append(el('span', `tag tag-${status.key}`, status.label));
-    li.append(item);
+    const reason = why ? reasonFor(item) : '';
+    if (reason) body.append(el('span', 'report-why', reason));
+    row.append(body);
+    row.append(el('span', `tag tag-${status.key}`, status.label));
+    li.append(row);
     // A refused report from the old app cannot be opened in the new form.
     // Let staff clear it, or it would sit here for ever.
     if (entry.state === 'fix' && !d.record_type) {
@@ -242,7 +260,7 @@
     const sent = entry.state === 'sent';
     $('done-title').textContent = sent ? 'Sent to the office' : entry.state === 'fix' ? 'This report needs a fix' : 'Saved on this phone';
     $('done-text').textContent = sent ? 'It is waiting for review.' : entry.state === 'fix' ? 'Open it below, change it and save again.' : 'It sends by itself when there is signal.';
-    $('done-report').replaceChildren(await rowFor(entry));
+    $('done-report').replaceChildren(rowFor(await withStatus(entry)));
     const served = entry.data.record_type === 'served';
     $('done-again').href = served ? '#/served' : '#/visit';
     $('done-again').textContent = served ? 'Record more people served' : 'Record another visit';
@@ -252,13 +270,21 @@
   async function paint() {
     if (!editing) {
       const entries = (await S.allEntries()).sort((a, b) => b.saved_at.localeCompare(a.saved_at));
-      const rows = await Promise.all(entries.map(rowFor));
-      $('reports').replaceChildren(...rows);
-      $('recent').replaceChildren(...rows.slice(0, 3).map((r) => r.cloneNode(true)));
-      // cloneNode drops the Delete handler, so home sends staff to the full list for that.
-      $('recent').querySelectorAll('button').forEach((b) => b.remove());
+      const items = await Promise.all(entries.map(withStatus));
+      // To send: anything the phone has not finished sending, photos included.
+      // My entries: every report the office has.
+      const unsent = items.filter((x) => x.status.key !== 'sent');
+      const sent = items.filter((x) => x.entry.state === 'sent');
+      $('to-send').replaceChildren(...unsent.map((x) => rowFor(x, true)));
+      $('reports').replaceChildren(...sent.map((x) => rowFor(x)));
+      $('recent').replaceChildren(...items.slice(0, 3).map((x) => rowFor(x)));
       $('empty').hidden = entries.length > 0;
-      $('all-link').hidden = entries.length <= 3;
+      $('send-empty').hidden = unsent.length > 0;
+      $('entries-empty').hidden = sent.length > 0;
+      $('entries-note').hidden = sent.length === 0;
+      $('send-count').hidden = unsent.length === 0;
+      $('send-count').textContent = unsent.length;
+      $('tab-send').setAttribute('aria-label', unsent.length ? `To send, ${unsent.length} waiting` : 'To send');
       const done = location.hash.match(/^#\/done\/([0-9a-f-]{36})$/);
       if (done) await showDone(done[1]);
     }
@@ -854,9 +880,15 @@
 
   // ---------- Screens and start-up ----------
 
+  const VIEWS = ['home', 'send', 'saved', 'done', 'form'];
   function showView(name) {
     view = name;
-    ['home', 'saved', 'done', 'form'].forEach((v) => { $(`view-${v}`).hidden = v !== name; });
+    VIEWS.forEach((v) => { $(`view-${v}`).hidden = v !== name; });
+    // The tab for this screen is marked; a form or the Saved screen marks none.
+    ['home', 'send', 'saved'].forEach((v) => {
+      if (v === name) $(`tab-${v}`).setAttribute('aria-current', 'page');
+      else $(`tab-${v}`).removeAttribute('aria-current');
+    });
     window.scrollTo(0, 0);
   }
 
@@ -867,7 +899,8 @@
     const edit = hash.match(/^#\/edit\/([0-9a-f-]{36})$/);
     if (edit) return openForm(null, edit[1]);
     editing = null;
-    showView(/^#\/done\//.test(hash) ? 'done' : hash === '#/saved' ? 'saved' : 'home');
+    // #/saved is the old address of the list, kept for anyone who has it open.
+    showView(/^#\/done\//.test(hash) ? 'done' : hash === '#/send' ? 'send' : hash === '#/entries' || hash === '#/saved' ? 'saved' : 'home');
     await paint();
     if (view === 'done') $('done-title').focus();
   }

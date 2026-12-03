@@ -57,15 +57,21 @@
       <h2>Saved on this phone</h2>
       <p class="muted" id="empty">Nothing yet. Record a visit or people served, even with no signal.</p>
       <ul class="reports" id="recent"></ul>
-      <a class="link" href="#/saved" id="all-link" hidden>See all saved reports</a>
       <p class="foot"><span class="muted" id="who"></span> <button class="link" type="button" id="signout" hidden>Sign out</button></p>
     </section>
 
-    <%# Every report this phone still holds, newest first. %>
+    <%# To Send: reports and photos this phone still holds, each with where it is and why. %>
+    <section id="view-send" class="view" aria-labelledby="send-title" hidden>
+      <h1 id="send-title">To send</h1>
+      <p class="muted" id="send-empty">Nothing is waiting. Everything on this phone has been sent.</p>
+      <ul class="reports" id="to-send"></ul>
+    </section>
+
+    <%# My Entries: reports the office already has, newest first. %>
     <section id="view-saved" class="view" aria-labelledby="saved-title" hidden>
-      <a class="link back" href="#/">Back to home</a>
-      <h1 id="saved-title">Saved reports</h1>
-      <p class="muted">Sent reports stay here for 30 days. The office has them.</p>
+      <h1 id="saved-title">My entries</h1>
+      <p class="muted" id="entries-empty">No sent reports yet.</p>
+      <p class="muted" id="entries-note">Sent reports stay here for 30 days. The office has them.</p>
       <ul class="reports" id="reports"></ul>
     </section>
 
@@ -271,6 +277,24 @@
       </form>
     </section>
   </main>
+
+  <%# The three places in the app, always in reach of a thumb. The number on To send %>
+  <%# counts reports and photos this phone has not finished sending. %>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#/" id="tab-home">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>
+      Home
+    </a>
+    <a href="#/send" id="tab-send">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 6 9h4v7h4V9h4zM5 18h14v3H5z"/></svg>
+      To send
+      <span class="badge" id="send-count" hidden></span>
+    </a>
+    <a href="#/entries" id="tab-saved">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 5h3v3H4zm5 0h11v3H9zM4 10.5h3v3H4zm5 0h11v3H9zM4 16h3v3H4zm5 0h11v3H9z"/></svg>
+      My entries
+    </a>
+  </nav>
 
   <template id="material-template">
     <li class="row">
