@@ -942,3 +942,81 @@ th.dt-rn { z-index: 3; }
 .admin-app .uni-milestone .admin-signout { width: auto; justify-self: start; }
 .admin-app .uni-scoring td:first-child { min-width: 220px; }
 /* ---- University board: end ---- */
+/* ==== Impact, Reports, All entries, Emails, Menus (build/3dec-impact) ====
+   New screens from Kyle's admin-v2 sidebar. Everything for them is in this
+   one block. Bars are plain widths; there is no chart library. */
+.admin-app .impact-filters { margin-top: 6px; }
+.admin-app .impact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 14px 0 0; }
+.admin-app .impact-card { padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .impact-card h3 { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--slate); }
+.admin-app .impact-big { margin: 0 0 6px; }
+.admin-app .impact-big strong { margin-right: 4px; color: var(--ocean); font-size: 28px; font-weight: 600; }
+.admin-app .impact-facts, .admin-app .impact-bars { margin: 0; padding: 0; list-style: none; }
+.admin-app .impact-facts li { margin: 2px 0; color: var(--slate); font-size: 14px; }
+.admin-app .impact-bars li { margin: 8px 0; }
+.admin-app .impact-bars__row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.admin-app .impact-bar { display: block; height: 8px; margin-top: 4px; overflow: hidden; border-radius: 4px; background: var(--v2-line); }
+.admin-app .impact-bar i { display: block; height: 100%; border-radius: 4px; background: var(--teal); }
+.admin-app .impact-bar--trend i { background: var(--ocean); }
+.admin-app .impact-total { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.admin-app .impact-none { margin: 0; color: var(--slate); font-size: 14px; }
+.admin-app .impact-how { max-width: 880px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .impact-how summary { cursor: pointer; color: var(--ocean); font-weight: 600; }
+.admin-app .impact-how ul { margin: 10px 0 0; padding-left: 20px; color: var(--slate); }
+/* Reports: the summary sheet, on screen and on paper. */
+.admin-app .report-sheet { max-width: 880px; margin-top: 14px; padding: clamp(16px, 3vw, 32px); border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .report-sheet__head { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px solid var(--teal); }
+.admin-app .report-sheet__head h2 { margin: 0 0 2px; font-size: 24px; }
+.admin-app .report-sheet__head p { margin: 0; color: var(--slate); }
+.admin-app .report-sheet__org { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.admin-app .report-sheet h3 { margin: 22px 0 8px; }
+.admin-app .report-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.admin-app .report-totals div { padding: 12px 14px; border: 1px solid var(--v2-line); border-radius: 12px; }
+.admin-app .report-totals dt { color: var(--slate); font-size: 13px; }
+.admin-app .report-totals dd { margin: 2px 0 0; color: var(--ocean); font-size: 24px; font-weight: 600; }
+.admin-app .report-scroll { overflow-x: auto; }
+.admin-app .report-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-app .report-table th, .admin-app .report-table td { padding: 8px 10px; border-bottom: 1px solid var(--v2-line); text-align: left; vertical-align: top; }
+.admin-app .report-table th { color: var(--slate); font-size: 13px; font-weight: 600; }
+.admin-app .report-table .report-num { text-align: right; white-space: nowrap; }
+.admin-app .report-table__total td { font-weight: 600; }
+.admin-app .report-stories { margin: 0; padding-left: 20px; }
+.admin-app .report-stories span { color: var(--slate); font-size: 13px; }
+.admin-app .report-sheet__foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--v2-line); color: var(--slate); font-size: 13px; }
+.admin-app .report-other { max-width: 880px; margin-top: 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .report-other p { margin: 0 0 10px; color: var(--slate); }
+/* Paper: only the summary sheet, at full width, with no screen furniture. */
+@media print {
+  .admin-app:has(.report-sheet) .admin-nav, .admin-app:has(.report-sheet) .admin-topbar, .admin-body:has(.report-sheet) .skip,
+  .admin-app:has(.report-sheet) .admin-main--wide > :not(.report-sheet) { display: none !important; }
+  .admin-app:has(.report-sheet), .admin-app:has(.report-sheet) .admin-content, .admin-app:has(.report-sheet) .admin-main--wide { display: block; margin: 0; padding: 0; background: #fff; }
+  .admin-app .report-sheet { max-width: none; margin: 0; padding: 0; border: 0; }
+  .admin-app .report-sheet .admin-note { border: 1px solid #999; background: none; }
+  .admin-app .report-table tr, .admin-app .report-totals div { break-inside: avoid; }
+}
+/* All entries and Menus: the hidden labels for screen readers stay inside the scrolling table, so they cannot widen the page on a phone. */
+.admin-app .entries-wrap, .admin-app .menus-wrap { position: relative; }
+/* All entries: status in words with a colour behind them, as on Inquiries. */
+.admin-app .entries-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--v2-line); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.admin-app .entries-status--pending { background: var(--sand); color: #5C4306; }
+.admin-app .entries-status--approved { background: #D9F0E3; color: var(--v2-ok); }
+.admin-app .entries-status--late { background: #F9DDE0; color: var(--error); }
+/* Emails: the Wording tab, one box for each automatic message. */
+.admin-app .emails-wording { max-width: 760px; margin: 0 0 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .emails-wording h2 { margin: 0 0 10px; }
+.admin-app .emails-wording textarea { display: block; width: 100%; min-height: 200px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--v2-ink); font: inherit; line-height: 1.5; }
+.admin-app .emails-wording__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.admin-app .emails-wording__actions .admin-submit { width: auto; margin: 0; }
+/* Menus: a page list with two tick boxes, then the links that are always there. */
+.admin-app .menus-wrap { max-width: 880px; }
+.admin-app .menus-grid.dt-grid tbody th { position: static; height: 44px; padding: 0 12px; border-right: 0; border-bottom: 1px solid var(--v2-line); background: none; color: var(--v2-ink); font-size: 15px; font-weight: 500; letter-spacing: 0; text-align: left; text-transform: none; white-space: normal; }
+.admin-app .menus-grid.dt-grid tbody th a { text-decoration: underline; text-underline-offset: 3px; }
+.admin-app .menus-address { color: var(--slate); font-size: 13px; font-weight: 400; }
+.admin-app .menus-tick { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; }
+.admin-app .menus-tick input { width: 20px; height: 20px; accent-color: var(--teal); }
+.admin-app .menus-save { width: auto; margin: 12px 0 0; }
+.admin-app .menus-fixed { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; max-width: 880px; }
+.admin-app .menus-fixed section { padding: 16px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .menus-fixed h3 { margin: 0 0 8px; }
+.admin-app .menus-fixed ul { margin: 0; padding-left: 18px; }
+.admin-app .menus-fixed li { margin: 3px 0; }

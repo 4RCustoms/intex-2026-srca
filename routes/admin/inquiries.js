@@ -210,7 +210,7 @@ router.post('/:id/reply', requireRole('editor'), async (req, res, next) => {
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
     if (!subject || subject.length > 150 || !body || body.length > 4000) return showReply(res, inquiry, { subject, body, error: 'Add a subject (up to 150 characters) and a reply (up to 4,000).' });
     let mail; // Why: Only a message SES accepted may be recorded as sent.
-    try { mail = await deliver({ to: inquiry.contact_email, subject, text: body }); } catch (err) {
+    try { mail = await deliver({ to: inquiry.contact_email, subject, text: body, kind: 'staff_reply', inquiryId }); } catch (err) {
       console.error(`Reply failed for inquiry ${inquiryId}: ${err.name}`);
       const permanent = ['MessageRejected', 'MailFromDomainNotVerifiedException', 'AccountSuspendedException', 'SendingPausedException', 'AccessDeniedException', 'CredentialsProviderError'].includes(err && err.name); // Why: These fail the same way every time, so "try again" would waste staff time.
       return showReply(res, inquiry, { subject, body, error: permanent ? 'The email was not sent and trying again will not help. Your text is kept here. Send it from your own mailbox, then add a note on the inquiry.' : 'The email was not sent. Your text is kept here. Try again in a minute.' });

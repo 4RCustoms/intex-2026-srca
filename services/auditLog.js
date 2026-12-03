@@ -8,6 +8,8 @@ const db = require('../db/knex');
 const LABELS = {
   crm_csv_export: 'Exported inquiries to CSV',
   audit_log_export: 'Downloaded the audit log',
+  impact_report_export: 'Downloaded an impact report',
+  email_wording_changed: 'Changed the wording of an automatic email',
   crm_inquiry_updated: 'Edited an inquiry',
   crm_inquiry_archived: 'Archived an inquiry',
   crm_inquiry_restored: 'Restored an inquiry',
@@ -26,6 +28,7 @@ const LABELS = {
   cms_unpublished: 'Unpublished a page or post',
   cms_deleted: 'Deleted a page or post',
   cms_restored: 'Restored a page or post',
+  cms_menu_changed: 'Changed a page in the menus',
   media_uploaded: 'Uploaded a photo or video',
   media_edited: 'Edited a photo or video',
   media_deleted: 'Deleted a photo or video',

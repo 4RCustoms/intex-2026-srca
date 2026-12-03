@@ -1,0 +1,100 @@
+<%# Reports (/admin/reports, admins). Drawn by routes/admin/reports.js. %>
+<%# A summary to share with donors: totals from approved field entries (services/results.js), %>
+<%# the projects they cover and a few approved story titles. No person's name is on this page. %>
+<%# "Print or save as PDF" uses the print rules at the end of admin.css: only .report-sheet prints. %>
+<%# Gets: choice (period, pillars, projects, years, covers, coversLabel), report (totals, projects), %>
+<%# stories, query (the same filters for the CSV link), sbd, madeOn. %>
+<%- include('../partials/top') %>
+<h1>Reports</h1>
+<p class="admin-lead">Summaries for donors, funders and the board.</p>
+
+<form class="dt-toolbar audit-filters impact-filters" action="/admin/reports" method="get">
+  <label for="r-year">Year</label>
+  <select id="r-year" name="year"><option value="">All time</option><% choice.years.forEach((y) => { %><option value="<%= y %>"<%= choice.period.raw.year === String(y) ? ' selected' : '' %>><%= y %></option><% }) %></select>
+  <label for="r-from">Or from</label>
+  <input id="r-from" name="from" type="date" value="<%= choice.period.raw.from %>">
+  <label for="r-to">to</label>
+  <input id="r-to" name="to" type="date" value="<%= choice.period.raw.to %>">
+  <label for="r-covers">Pillar or project</label>
+  <select id="r-covers" name="covers">
+    <option value="">All pillars</option>
+    <optgroup label="Pillars"><% choice.pillars.forEach((p) => { %><option value="pillar:<%= p.pillar_id %>"<%= choice.covers === `pillar:${p.pillar_id}` ? ' selected' : '' %>><%= p.name %></option><% }) %></optgroup>
+    <optgroup label="Projects"><% choice.projects.forEach((p) => { %><option value="project:<%= p.project_id %>"<%= choice.covers === `project:${p.project_id}` ? ' selected' : '' %>><%= p.name %></option><% }) %></optgroup>
+  </select>
+  <button class="admin-signout" type="submit">Create summary</button>
+  <% if (query) { %><a class="dt-clear" href="/admin/reports">Clear</a><% } %>
+  <span class="dt-grow"></span>
+  <%# Shown by public/js/admin-print.js, so the button is never there without a script to run it. %>
+  <button class="admin-signout" type="button" data-print hidden>Print or save as PDF</button>
+  <a class="button" href="/admin/reports/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
+</form>
+
+<% const t = report.totals; %>
+<article class="report-sheet">
+  <header class="report-sheet__head">
+    <p class="report-sheet__org">Solomon Rise &amp; Care Association</p>
+    <h2>Impact summary</h2>
+    <p><%= choice.coversLabel %> · <%= choice.period.label %></p>
+  </header>
+  <% if (t.sample) { %><p class="admin-note">Sample figures. No report on a real project is approved for this choice yet.</p><% } %>
+
+  <% if (!t.approvedReports) { %>
+    <p class="admin-empty">No approved reports for this choice. Pick another period, pillar or project.</p>
+  <% } else { %>
+  <dl class="report-totals">
+    <div><dt>People served</dt><dd><%= formatNumber(t.peopleServed) %></dd></div>
+    <div><dt>Reports approved</dt><dd><%= formatNumber(t.approvedReports) %></dd></div>
+    <% if (t.studentsEnrolled) { %><div><dt>Students enrolled</dt><dd><%= formatNumber(t.studentsEnrolled) %></dd></div><% } %>
+    <% if (t.businesses) { %><div><dt>People employed</dt><dd><%= formatNumber(t.peopleEmployed) %></dd></div><% } %>
+    <% if (t.spendingTotal) { %><div><dt>Spending (SBD)</dt><dd><%= sbd(t.spendingTotal) %></dd></div><% } %>
+  </dl>
+
+  <% if (t.spendingTotal) { %>
+  <h3>Spending by category</h3>
+  <table class="report-table">
+    <thead><tr><th scope="col">Category</th><th scope="col" class="report-num">SBD</th></tr></thead>
+    <tbody>
+      <% t.spending.forEach((s) => { %><tr><td><%= s.label %></td><td class="report-num"><%= sbd(s.amount) %></td></tr><% }) %>
+      <tr class="report-table__total"><td>Total</td><td class="report-num"><%= sbd(t.spendingTotal) %></td></tr>
+    </tbody>
+  </table>
+  <% } %>
+
+  <% if (t.businesses) { %>
+  <h3>Business progress</h3>
+  <p><%= formatNumber(t.peopleEmployed) %> people employed across <%= formatNumber(t.businesses) %> <%= t.businesses === 1 ? 'business' : 'businesses' %>. Money in SBD <%= sbd(t.moneyIn) %>, money out SBD <%= sbd(t.moneyOut) %>, from the latest month reported by each.</p>
+  <% } %>
+
+  <h3>Projects covered</h3>
+  <div class="report-scroll">
+  <table class="report-table">
+    <thead><tr><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col" class="report-num">Reports approved</th><th scope="col" class="report-num">People served</th><th scope="col" class="report-num">Spending (SBD)</th></tr></thead>
+    <tbody>
+      <% report.projects.forEach((p) => { %>
+        <tr><td><%= p.name %><% if (p.is_sample) { %> (sample)<% } %></td><td><%= p.pillar_name %></td><td class="report-num"><%= formatNumber(p.reports) %></td><td class="report-num"><%= formatNumber(p.figures.peopleServed) %></td><td class="report-num"><%= sbd(p.figures.spendingTotal) %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+  </div>
+
+  <% if (stories.length) { %>
+  <h3>Stories</h3>
+  <ul class="report-stories">
+    <% stories.forEach((s) => { %><li><%= s.story_title %> <span><%= s.project_name %>, <%= formatDate(s.entry_date) %></span></li><% }) %>
+  </ul>
+  <% } %>
+  <% } %>
+
+  <footer class="report-sheet__foot">Counted from field reports approved by SR&amp;C staff<% if (t.asOf) { %>, up to <%= formatDate(t.asOf) %><% } %>. Made on <%= formatDate(madeOn) %>.</footer>
+</article>
+
+<% if (user.role === 'admin') { %>
+<section class="report-other">
+  <h2>Inquiry export</h2>
+  <p>All inquiries as a spreadsheet. Every export is logged.</p>
+  <a class="admin-signout" href="/admin/inquiries/export.csv">Export CSV</a>
+</section>
+<% } %>
+<%# Staff pages load their own script here (the shared pageJs slot is for public pages). %>
+<script src="/js/admin-print.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/bottom') %>

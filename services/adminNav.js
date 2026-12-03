@@ -16,8 +16,13 @@
 // editors and viewers to the first one. Keep viewer-level areas below it.
 const NAV = [
   { group: 'Overview', label: 'Today', path: '/admin', role: 'admin', built: true },
+  // Why: Impact sits above Pages in this list, and homeFor() sends editors and viewers to the first area they may open, so both rows are for admins.
+  { group: 'Impact', label: 'Overview by pillar', path: '/admin/impact', role: 'admin', built: true },
+  { group: 'Impact', label: 'Reports', path: '/admin/reports', role: 'admin', built: true },
   { group: 'People', label: 'Inquiries', path: '/admin/inquiries', role: 'admin', count: 'newInquiries', built: true },
   { group: 'People', label: 'Contacts', path: '/admin/contacts', role: 'admin', built: true },
+  // Why: The list shows the addresses of people who wrote in, so admins only.
+  { group: 'People', label: 'Emails', path: '/admin/emails', role: 'admin', built: true },
   { group: 'Field Work', label: 'Review Queue', path: '/admin/review', role: 'admin', count: 'pendingEntries', built: true },
   // Why: Consent records name children and guardians, so admins only.
   { group: 'Field Work', label: 'Consent', path: '/admin/consent', role: 'admin', built: true },
@@ -25,9 +30,12 @@ const NAV = [
   { group: 'Programs', label: 'Projects', path: '/admin/projects', role: 'editor', built: true },
   { group: 'Programs', label: 'Businesses', path: '/admin/businesses', role: 'editor', built: true },
   // (University board goes here.)
+  { group: 'Field Work', label: 'Story consent', path: '/admin/consent', role: 'admin', built: true },
+  { group: 'Field Work', label: 'All entries', path: '/admin/entries', role: 'admin', built: true },
   { group: 'Website', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
   { group: 'Website', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
   { group: 'Website', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
+  { group: 'Website', label: 'Menus', path: '/admin/menus', role: 'viewer', built: true }, // Header and footer links. Viewers look; editors and admins change.
   // Why: The switch for the public Give page, and gifts with givers' names, so admins only.
   { group: 'Website', label: 'Giving', path: '/admin/giving', role: 'admin', built: true },
   // Why: Editors score applications (Kyle's design); the rest of the area is for admins (routes/admin/university.js). Listed after Pages so editors still land on Pages.
