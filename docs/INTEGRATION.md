@@ -70,6 +70,8 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
 | `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`, `school_report`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. `school_report` entries carry `students_enrolled` (latest report per project counts) and `tuition_paid` in SBD (every report adds up); the Education page shows both, with tuition converted to US dollars at the fixed `SBD_PER_USD` rate in `services/results.js`. Approved `story` entries with a `story_title` appear on `/success-stories`, which only the pillar pages link to. |
 | `donations` | `donation_id` | Gifts received: `received_on`, `amount_usd`, `source_type` (`individual`, `foundation`, `business`, `government`, `other`) and an optional `pillar_id` (empty means general support). No name or contact column, on purpose: givers stay in the CRM. Admins add rows on the admin Data Tables page; the public Accountability dashboard shows totals only. |
+| `online_gifts` | `online_gift_id` | Gifts paid on the Give page through Stripe (`docs/DONATIONS.md`). `stripe_ref` is Stripe's payment id and is unique, so a gift is saved once. Holds the giver's name and email; shown only at `/admin/giving`. Empty while online giving is off. Not the same as `donations`. |
+| `site_settings` | `key` | Key and value settings an admin changes: `giving_mode` (`off`, `test`, `live`) and `giving_live_checklist`. |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
@@ -275,6 +277,14 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 - The dashboard (`services/accountability.js`) reads the database on every visit: gifts from `donations` and APPROVED `field_entries` only. Filters are GET parameters (`year`, `area` = pillar slug); values not on offer are ignored. It shows totals only, never a single gift with a giver. Page styles are in `public/css/accountability.css`, loaded through the `pageCss` render option in `top.ejs`.
 - The annual report, registration certificate and trust deed are placeholders marked "To come" until SR&C supplies them.
 
+### Online giving (Stripe)
+- Built, **switched off**. Full detail, and the steps to turn it on, in `docs/DONATIONS.md`.
+- `/give` (Stripe Checkout), `/give/thanks` and `POST /stripe/webhook` in `routes/public/give.js`; logic in `services/giving.js`; the switch and the gifts at `/admin/giving` (admins only, sidebar group Website).
+- Off means: no Stripe key on the server, or no admin has chosen Test or Live. Then `/give` redirects to `/contact?type=donor`, no page links to it, and the security headers are the same as before. With no key, `giving.mode()` reads no table.
+- Gifts paid online go in `online_gifts`, **not** `donations`. They are not added to the Accountability totals.
+- Estimates on the Give page come from approved field reports on real projects through `results.givingFacts()`. Do not type figures into the page.
+- `services/securityHeaders.js` allows `https://checkout.stripe.com` in `form-action` on the Give page only, and only while giving is on.
+
 ### Donor update, receipts
 - Not started. Each gets its own route and views by the rules above.
 
@@ -335,7 +345,8 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `STAFF_NOTIFY_EMAIL` = `info@solomonrise.org` | Optional | No notice to a shared inbox when an inquiry arrives |
 | `PUBLIC_BASE_URL` | Optional | Links in staff emails use `SITE_URL` |
 | `CANARY_CONTACT_EMAIL` | Optional | No canary contact; the Security page says "Not set up" (`services/canary.js`, `tools/add-canary-contact.js`) |
-| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
+| `STRIPE_SECRET_KEY` | Optional | Online giving stays off: no Give page, no Give button, `/give` redirects to the inquiry form (`docs/DONATIONS.md`). A key alone does not turn it on; an admin also chooses Test or Live at `/admin/giving` |
+| `STRIPE_WEBHOOK_SECRET` | Optional | `/stripe/webhook` is a 404, so Stripe cannot report payments. Only matters once giving is on |
 | `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
 | `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |
 
