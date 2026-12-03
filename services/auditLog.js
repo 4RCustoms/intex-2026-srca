@@ -69,6 +69,9 @@ const LABELS = {
   business_updated: 'Edited a business profile',
 };
 
+// Form labels for the fields a Projects or Businesses edit names.
+const PROJECT_FIELDS = { pillar_id: 'pillar', kind: 'type', province: 'place', latitude: 'map point', longitude: 'map point', is_sample: 'sample' };
+
 // The "What" filter. Each is a test on the action code.
 const CATEGORIES = {
   exports: { label: 'Exports and downloads', where: (q) => q.where('action', 'like', '%export%') },
@@ -134,7 +137,7 @@ function describe(row, names) {
   else if (details.row_count !== undefined) more = `${details.row_count} rows`;
   else if (details.filters) more = `Filters: ${details.filters}`;
   else if (details.device) more = String(details.device); // Which phone signed in or was ended.
-  else if (details.changed) more = `${details.name}: changed ${Object.keys(details.changed).join(', ').replace(/_/g, ' ')}`; // Projects and Businesses edits.
+  else if (details.changed) more = `${details.name}: changed ${[...new Set(Object.keys(details.changed).map((k) => PROJECT_FIELDS[k] || k.replace(/_/g, ' ')))].join(', ')}`; // Projects and Businesses edits.
   else if (row.target_type === 'project' && details.name) more = String(details.name);
   return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
 }
