@@ -196,7 +196,8 @@ router.post('/:id/reply', requireRole('editor'), async (req, res, next) => {
     let mail; // Why: Only a message SES accepted may be recorded as sent.
     try { mail = await deliver({ to: inquiry.contact_email, subject, text: body }); } catch (err) {
       console.error(`Reply failed for inquiry ${inquiryId}: ${err.name}`);
-      return showReply(res, inquiry, { subject, body, error: 'The email was not sent. Your text is kept here. Try again in a minute.' });
+      const permanent = ['MessageRejected', 'MailFromDomainNotVerifiedException', 'AccountSuspendedException', 'SendingPausedException', 'AccessDeniedException', 'CredentialsProviderError'].includes(err && err.name); // Why: These fail the same way every time, so "try again" would waste staff time.
+      return showReply(res, inquiry, { subject, body, error: permanent ? 'The email was not sent and trying again will not help. Your text is kept here. Send it from your own mailbox, then add a note on the inquiry.' : 'The email was not sent. Your text is kept here. Try again in a minute.' });
     }
     // Why: With email off the message only reaches the server log. On the live site that must not leave a "sent" note; on a developer's machine the log is the inbox, so the flow carries on.
     if (!(mail && mail.sent) && process.env.NODE_ENV === 'production') return showReply(res, inquiry, { subject, body, error: 'Nothing was sent: email is not switched on. Your text is kept here.' });

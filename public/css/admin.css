@@ -658,7 +658,9 @@ th.dt-rn { z-index: 3; }
 @media (min-width: 901px) {
   .admin-app .admin-nav { width: 252px; }
   .admin-app .admin-nav__link { min-height: 38px; }
-  .admin-app .admin-topbar { position: sticky; top: 0; z-index: 6; }
+  /* Why: Not on the classic page editor. Its side panel sticks 16px from the
+     top (admin-editor.css) and a stuck bar would cover the panel's heading. */
+  .admin-app .admin-content:not(:has(> .admin-main--wide > link[href*="admin-editor"])) > .admin-topbar { position: sticky; top: 0; z-index: 6; }
 }
 
 /* Type scale: smaller, tighter text and headings for dense staff screens.
@@ -746,7 +748,10 @@ th.dt-rn { z-index: 3; }
 /* Accounts and Active sessions: the Reset password boxes and the Field phones table. */
 .admin-app .staff-reset > summary { cursor: pointer; }
 .admin-app .staff-reset[open] > summary { margin-bottom: 8px; }
-.admin-app .staff-reset .admin-form { width: 260px; max-width: 100%; }
+/* Why: The form takes the width the Actions column already has, so opening it
+   never widens the table; the buttons stack when a laptop screen is short of room. */
+.admin-app .staff-actions { white-space: normal; }
+.admin-app .staff-reset .admin-form { width: 0; min-width: 100%; max-width: none; }
 .admin-app .staff-phones-title { margin-top: 20px; }
 /* Review Queue: space above the people list and the spending tables. */
 .admin-app .review-item .dt-wrap { margin-top: 10px; }

@@ -192,7 +192,7 @@ Start step 8 first: AWS takes about a day to answer.
 8. **Leave the sandbox.** SES > Account dashboard > Request production access. Mail type: Transactional. Website: `https://solomonrise.org`. Say what we send: an automatic reply to people who use the contact form, staff replies to those people, and account notices to our own staff; low volume; bounces and complaints go to the account suppression list.
 9. **While still in the sandbox,** SES delivers only to verified addresses. Every address at `solomonrise.org` counts once the domain is verified. Each outside address (teammates, graders, a test visitor) must be verified one by one: SES > Identities > Create identity > Email address, then that person clicks the link AWS sends. Sending to anyone else fails with `MessageRejected`, and the site says the email was not sent.
 10. **Permission.** IAM > Roles > the Beanstalk instance role > inline policy `srca-ses-send`. It must allow the action `ses:SendEmail` and nothing else. Resource: `arn:aws:ses:us-east-2:<account id>:identity/*` while in the sandbox, because SES then also checks the recipient's identity. After production access it can be narrowed to `arn:aws:ses:us-east-2:<account id>:identity/solomonrise.org`. If SES has a default configuration set, add `arn:aws:ses:us-east-2:<account id>:configuration-set/*`.
-11. **Beanstalk settings.** Add these environment properties on `srca-prod` (values in the table below): `EMAIL_PROVIDER`, `AWS_REGION`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `STAFF_NOTIFY_EMAIL`, `PUBLIC_BASE_URL`. Saving restarts the app.
+11. **Beanstalk settings.** Add these environment properties on `srca-prod`: `EMAIL_PROVIDER=ses`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (values in the table below), and `STAFF_NOTIFY_EMAIL=info@solomonrise.org` if the shared inbox should get a notice for each new inquiry. `AWS_REGION` and `PUBLIC_BASE_URL` can be left out: the region defaults to `us-east-2` and links use `SITE_URL`. Saving restarts the app.
 
 #### Checking email
 
@@ -203,7 +203,7 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 1. Open `/contact` on the live site and send a message with the email `success@simulator.amazonses.com`.
 2. Sign in at `/login`, open that inquiry and press Reply. The page must not show "Email is not switched on".
 3. Write a line and press Send reply. You land back on the inquiry and a note starting "Emailed a reply to" is there.
-4. In the Beanstalk logs (`web.stdout.log`) there is no line starting `[email] not sent`. A line with `AccessDeniedException` means step 10 is wrong; `MessageRejected` means the sender is not verified yet.
+4. In the Beanstalk logs (`web.stdout.log`) there is no line starting `[email] not sent`. A line with `AccessDeniedException` means step 10 is wrong; `MessageRejected` means the sender or the recipient is not verified; in the sandbox it is usually the recipient (step 9).
 5. Assign an inquiry to a colleague whose address is verified. They get the notice, and pressing Reply in their mail program addresses `info@solomonrise.org`.
 6. Archive the test inquiry.
 - Still to do: notifying the inquiry's owner once the CRM has owners.
@@ -332,7 +332,7 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `EMAIL_FROM` = `Solomon Rise & Care <info@solomonrise.org>` | Needed for email | Email stays off even with `EMAIL_PROVIDER=ses` |
 | `EMAIL_REPLY_TO` = `info@solomonrise.org` | Optional | Answers go to the sender address |
 | `AWS_REGION` = `us-east-2` | Optional | Email uses `us-east-2` anyway |
-| `STAFF_NOTIFY_EMAIL` | Optional | No notice to a shared inbox when an inquiry arrives |
+| `STAFF_NOTIFY_EMAIL` = `info@solomonrise.org` | Optional | No notice to a shared inbox when an inquiry arrives |
 | `PUBLIC_BASE_URL` | Optional | Links in staff emails use `SITE_URL` |
 | `CANARY_CONTACT_EMAIL` | Optional | No canary contact; the Security page says "Not set up" (`services/canary.js`, `tools/add-canary-contact.js`) |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |

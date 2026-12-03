@@ -584,7 +584,7 @@
     await showStrip();
     // Why no look-behind in the split: iPhones before iOS 16.4 cannot read
     // one, and the whole app would fail to start.
-    if (entry.state === 'fix' && entry.error) showErrors(entry.error.replace(/\.\s+/g, '.\n').split('\n'), 'The office could not accept this report:');
+    if (entry.state === 'fix' && entry.error) showErrors(entry.error.replace(/\.\s+/g, '.\n').split('\n'), 'This report needs a fix:');
   }
 
   // Lists problems at the top of the form and moves focus there, so the

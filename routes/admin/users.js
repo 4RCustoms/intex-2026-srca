@@ -90,6 +90,7 @@ async function showLink(req, res, person, token, isNew) {
     isNew,
     link,
     emailed,
+    emailOff: typeof email.ready !== 'function' || !email.ready(), // Why: "Not switched on" and "SES refused it" send the admin to different places.
     hours: accounts.SETUP_LINK_HOURS,
   });
 }

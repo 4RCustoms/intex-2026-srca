@@ -480,7 +480,7 @@ const mail = typeof email.sendAccountEmail === 'function'
   : { sent: false };
 ```
 
-`views/admin/users-link.ejs` gets `emailed` (true or false) and says either "We also emailed this link to …" or "Email is not switched on. Copy the link and send it yourself." The on-screen link always stays.
+`views/admin/users-link.ejs` gets `emailed` and `emailOff` (each true or false) and says one of three things: "We also emailed this link to …", "Email is not switched on. Copy the link and send it yourself." when email is off, or "The email was not sent. Copy the link and send it yourself." when email is on and the message was refused or failed. The on-screen link always stays.
 
 ### Sign-in page block (P4)
 
