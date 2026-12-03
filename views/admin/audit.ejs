@@ -18,7 +18,7 @@
   <input id="a-from" name="from" type="date" value="<%= filters.from %>">
   <label for="a-to">To</label>
   <input id="a-to" name="to" type="date" value="<%= filters.to %>">
-  <button class="admin-signout" type="submit">Show</button>
+  <button class="button admin-submit" type="submit">Show</button>
   <% if (query) { %><a class="dt-clear" href="/admin/security/audit">Clear</a><% } %>
   <span class="dt-grow"></span>
   <%# The CSV uses the same filters. Downloading it is itself written to the log, and %>

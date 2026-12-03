@@ -16,7 +16,7 @@
   <% if (sort) { %><input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>"><% } %>
   <label class="sr-only" for="dt-find">Find a record</label>
   <input id="dt-find" class="dt-find" type="search" name="q" value="<%= q %>" placeholder="Find a record" maxlength="100">
-  <button class="admin-signout" type="submit">Find</button>
+  <button class="button admin-submit" type="submit">Find</button>
   <% if (q) { %><a class="dt-clear" href="/admin/data?table=<%= table.name %>">Clear</a><% } %>
   <details class="dt-fields">
     <summary class="admin-signout">Fields</summary>

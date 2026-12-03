@@ -50,7 +50,7 @@
   <% }) %>
   <% if (filters.sort !== 'date') { %><input type="hidden" name="sort" value="<%= filters.sort %>"><% } %>
   <% if (filters.dir) { %><input type="hidden" name="dir" value="<%= filters.dir %>"><% } %>
-  <button class="admin-signout" type="submit">Search</button>
+  <button class="button admin-submit" type="submit">Search</button>
   <% if (filters.q || filters.kind || filters.people || filters.use || filters.source) { %><a class="dt-clear" href="/admin/media">Clear</a><% } %>
 </form>
 <p class="admin-help" role="status"><%= items.length === total ? `${total} items` : `${items.length} of ${total} items` %>.</p>
