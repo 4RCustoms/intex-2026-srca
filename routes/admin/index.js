@@ -159,6 +159,7 @@ router.use('/admin/media', require('./media')); // Photo library and uploads for
 router.use('/admin/giving', require('./giving')); // Online giving: the Give page switch and gifts made through it.
 router.use('/admin/impact', require('./impact')); // Impact: what each pillar adds up to, from approved entries.
 router.use('/admin/reports', require('./reports')); // Impact: summaries to share with donors, with a CSV.
+router.use('/admin/entries', require('./entries')); // Field Work: every field entry, with filters. Read only.
 // Pages, blog posts and their editor.
 router.use('/admin', require('./cms'));
 

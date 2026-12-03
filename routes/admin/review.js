@@ -44,12 +44,15 @@ function recordFigures(e) {
 // figures and photos. Admins only in practice (the gate in workspaces.js).
 router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
-    const status = STATUSES[req.query.status] ? req.query.status : 'pending';
+    // All entries (/admin/entries) opens one report here: ?entry=<id> shows that report alone, on the tab for its status.
+    const one = UUID.test(String(req.query.entry || '')) ? await db('field_entries').where({ entry_id: String(req.query.entry).toLowerCase() }).first('entry_id', 'review_status') : null;
+    const status = one ? one.review_status : STATUSES[req.query.status] ? req.query.status : 'pending';
     const entries = await db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
       .leftJoin('staff_users as s', 's.staff_user_id', 'e.recorded_by')
       .leftJoin('staff_users as sender', 'sender.staff_user_id', 'e.sent_by')
       .where('e.review_status', status)
+      .modify((q) => { if (one) q.where('e.entry_id', one.entry_id); })
       .select('e.*', 'p.name as project_name', 's.full_name as recorded_by_name', 'sender.full_name as sent_by_name')
       .orderBy([{ column: 'e.entry_date', order: status === 'pending' ? 'asc' : 'desc' }, { column: 'e.created_at', order: 'asc' }])
       .limit(100);
