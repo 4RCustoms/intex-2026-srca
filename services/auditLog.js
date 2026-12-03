@@ -61,6 +61,20 @@ const LABELS = {
   data_insert: 'Added a Data Tables row',
   data_update: 'Edited a Data Tables value',
   data_delete: 'Deleted a Data Tables row',
+  // University board (routes/admin/university.js).
+  university_problem_added: 'Added a university problem',
+  university_problem_updated: 'Edited a university problem',
+  university_score_added: 'Scored a university application',
+  university_score_changed: 'Changed a university score',
+  university_application_approved: 'Approved a university team',
+  university_application_declined: 'Marked a university team not selected',
+  university_application_withdrawn: 'Marked a university team withdrawn',
+  university_application_reopened: 'Reopened a university application',
+  university_milestone_added: 'Added a funding milestone',
+  university_milestone_removed: 'Removed a funding milestone',
+  university_report_recorded: 'Recorded a progress report',
+  university_funding_released: 'Recorded a funding release',
+  university_release_reversed: 'Undid a funding release',
 };
 
 // The "What" filter. Each is a test on the action code.
