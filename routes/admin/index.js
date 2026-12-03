@@ -11,6 +11,7 @@ const sessionTimeout = require('../../services/sessionTimeout'); // Start the id
 const reauth = require('../../services/reauth'); // Signing in counts as confirming the password for 10 minutes.
 const recoveryCodes = require('../../services/recoveryCodes'); // One-time codes for staff who lost their authenticator.
 const lockout = require('../../services/loginLockout'); // Lock one account after repeated failures, from any address.
+const accounts = require('../../services/staffAccounts'); // Which roles may use the admin side at all.
 
 // Limit repeated sign-in failures per network address while keeping successful users out of the lockout count.
 const loginLimit = rateLimit({ // Keep the sign-in endpoint's abuse control explicit and easy to review.
@@ -38,6 +39,9 @@ router.get('/login', (req, res) => { // Let logged-in staff return to the admin 
   res.render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: null, values: { email: '' }, notice: req.query.timeout === '1' ? 'You were signed out after 30 minutes without activity, or 8 hours after signing in. Sign in again to continue.' : null }); // Render only a generic, empty login form.
 }); // Finish the no-store sign-in form route.
 
+// Why: Field staff are told to "sign in"; send that address to the real page.
+router.get('/signin', (req, res) => res.redirect(302, '/login'));
+
 // Verify email, password and authenticator code before generating a staff session.
 router.post('/login', loginLimit, async (req, res, next) => { // Authenticate every factor on the server before granting access.
   try { // Route database or crypto errors through Express's normal error handler.
@@ -60,6 +64,14 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     if (email.length > 254 || password.length > 1024) return res.status(400).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Enter your staff email, password and authenticator code.', values: { email: email.slice(0, 254) } }); // Bound submitted input before database and crypto work.
     const staffUser = email ? await db('staff_users').where({ email }).first() : null; // Look up the staff identity without exposing whether it exists.
     const passwordMatches = staffUser ? await staffAuth.verifyPassword(password, staffUser.password_hash) : await staffAuth.hashPassword(randomBytes(32).toString('hex')).then(() => false); // Spend comparable password-hash work for unknown emails.
+    // Why: A field employee never gets an admin session, even if the account still has an
+    // authenticator from an earlier role. With the right password they are pointed to the
+    // field app; this is not a guess, so it does not count towards a lockout. A wrong
+    // password, a locked or a switched-off account takes the normal failure path below.
+    if (staffUser && !accounts.canUseAdmin(staffUser.role) && passwordMatches && staffUser.is_active && !lockout.isLocked(staffUser)) {
+      await signInAudit.recordFailure(staffUser, 'field_only', req);
+      return res.status(403).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'This account is for the field app only. Open the field app to sign in.', values: { email: email.slice(0, 254) } });
+    }
     let matchedCounter = null; // Default to denying MFA when a secret cannot be read.
     try { // Make malformed ciphertext fail closed while preserving a generic login error.
       const secret = staffUser?.totp_secret_ciphertext ? staffAuth.decryptTotpSecret(staffUser.totp_secret_ciphertext) : 'JBSWY3DPEHPK3PXP'; // Use a public dummy factor when the account is unknown.

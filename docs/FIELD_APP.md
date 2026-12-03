@@ -4,26 +4,32 @@ An installable web app at **/field/** for SRCA staff on low-cost Android phones.
 
 ## What staff can record
 
-| Report | Figures | Feeds |
-|---|---|---|
-| Project visit | a note (required) | review only |
-| People served | people served | home and pillar totals |
-| Business report | workers, hours, money in, money out (SBD) | business pages |
-| School report | students enrolled, tuition paid (SBD) | Education page |
-| Story | title, the story, who agreed to share it | success stories (after consent) |
+Two records (the full rules are in `docs/FIELD_APP_V2.md`):
 
-Each report can also carry a GPS location (works without signal, needs open sky) and up to 6 photos. A photo marked "shows people" asks who gave permission, and a guardian when children are in it; that becomes a normal consent event (`target_key` `field:<photo_id>`).
+| Record | What it holds | Feeds |
+|---|---|---|
+| Project Visit | status (on track, needs attention, complete), a short update, photos. On a business: optional monthly numbers (workers, hours, money in, money out, SBD) | review; business pages from the monthly numbers |
+| People Served | named people from the saved list, or a headcount; a service, or money spent. Education project: school fees or school supplies and an amount. Any other project: materials rows and wages rows, added up by the server. A receipt photo | home and pillar totals; spending totals on the Review Queue |
+
+Either record can carry a story ("Share as a story"), which waits for review as its own row.
+
+Each record can also carry a GPS location (works without signal, needs open sky) and up to 6 photos. A photo marked "shows people" asks who gave permission, and a guardian when children are in it; that becomes a normal consent event (`target_key` `field:<photo_id>`). A receipt photo never shows on a public page and carries no consent.
+
+Names of people served are private: only a signed-in field account gets the list, and the Review Queue shows names to admins only.
+
+Reports saved by the old app (five report types) still send and are still accepted.
 
 ## How it works
 
-- `routes/field/index.js`: the app page, service worker, manifest and the API.
+- `routes/field/index.js`: the app page, service worker, manifest and the API. `routes/field/auth.js`: sign-in, sign-out, "who am I".
+- `services/fieldPeople.js`: saving a Project Visit or People Served record with its people, workers and spending rows.
 - `views/field/app.ejs`: the app's single page (no shared layout, no web fonts).
 - `public/field/store.js`: reports and photos in IndexedDB, and sending. Loaded by the page and by the service worker.
 - `public/field/app.js`: the list and form screens.
 - `views/field/sw.js`: keeps the app on the phone; sends in the background when Android allows it. Served at `/field/sw.js` so it only controls `/field/` and never touches the public site. Its cache name is a hash of the app's files, so phones only re-download when the app actually changed.
 - `services/fieldEntries.js`: the server-side checks, and metadata removal for photos.
 - `routes/admin/review.js`, `views/admin/review.ejs`: the Review Queue and staff-only photo URLs.
-- Migration `20261203_01_field_app.js`: `recorded_by`, `recorded_at` on `field_entries`; new `field_photos` table.
+- Migration `20261203_01_field_app.js`: `recorded_by`, `recorded_at` on `field_entries`; new `field_photos` table. Migrations `20261208_01` to `_03`: the employee role, phone details on `field_sessions`, and the tables `people`, `workers`, `entry_people`, `entry_materials`, `entry_wages`.
 
 **No duplicates:** the phone makes each report's and photo's ID when staff press Save. The server ignores an ID it already has, so a retried send changes nothing.
 
@@ -31,33 +37,54 @@ Each report can also carry a GPS location (works without signal, needs open sky)
 
 **Photos:** shrunk on the phone to 1280 px JPEG (about 70–200 KB). Drawing them on a canvas drops location and camera data; the server removes metadata blocks again. Photos are stored in PostgreSQL (`field_photos.bytes`) because Beanstalk instances are replaced on each deploy. Move them to S3 if volume grows.
 
-**Sign-in (separate from admin):** staff sign in at `/field/login` with their usual email, password and authenticator code. That starts a field-only sign-in (`services/fieldSessions.js`, table `field_sessions`):
+**Sending is automatic.** There is no Send button. The app sends when it opens, when signal returns, when it comes back to the front, right after Save, once a minute while something waits, and in the background when Android allows it.
+
+**Sign-in (separate from admin):** field staff sign in at `/field/login` with email and password only. There is no authenticator code in the field app. That starts a field-only sign-in (`services/fieldSessions.js`, `routes/field/auth.js`, table `field_sessions`):
+- only **Field employee** and **Admin** accounts can sign in. An editor or viewer is refused. A field employee can never sign in at `/login`;
 - its own cookie, `srca.field`, sent only to `/field` addresses, so it can never open admin, and the admin session is not accepted by the field app;
-- it lasts 72 hours from sign-in and is not extended by use. If it expires, reports stay on the phone and the app shows "Sign in to send";
+- one sign-in per phone. It lasts 400 days and is renewed whenever the app talks to the server, so in practice it does not end on its own;
+- it ends when the person signs out, or when an admin deactivates the person, changes their role, resets their password, or presses **End this phone** on Active sessions. Reports stay on the phone and the app shows "Sign in to send";
 - only a hash of the token is stored.
-Any active staff account can send reports (they all go to review). Approving needs editor or admin.
+
+**Field employee accounts:** an admin adds one on **Accounts** ("Add a field employee") and types the starting password, then tells the person. **Reset password** in their row sets a new one and signs out their phones. Office accounts (admin, editor, viewer) keep the setup link.
+
+**Who recorded it:** the phone stamps each saved report with the person signed in at the time (`recorded_by`). The server always sets `sent_by` from the sign-in that sent it. The Review Queue shows both when they differ.
 
 **Sign-out:** the Sign out button sends anything waiting, says if a report still could not be sent ("1 report has not been sent yet. It stays on this phone and will be sent the next time someone signs in here. Sign out?"), and ends the sign-in on the server. **Nothing saved on the phone is deleted** (Megan, 2 Dec 2026): reports, photos and the project list stay in IndexedDB. Offline, the phone remembers the sign-out and finishes it with the server before sending anything once there is signal.
 
-Known trade-off: reports don't record who made them on the phone; the server stamps `recorded_by` from whoever is signed in when they are sent. On a phone shared by two staff, one person's unsent reports could be sent under the next person's name. Megan chose this over deleting unsent reports.
-
 ## API
 
-| Method | Path | Auth | Notes |
-|---|---|---|---|
-| GET | `/field/api/projects` | none | Same projects the public site lists; the phone keeps a copy |
-| GET | `/field/api/me` | staff | 401 if signed out |
-| POST | `/field/api/entries` | staff | JSON. 201 saved, 200 already had it, 400 `{ errors }` |
-| PUT | `/field/api/photos/:photoId?entry_id=…` | staff | JPEG body, 4 MB max. 404 means send the report first |
+Signed out, every address below answers `401 { "error": "Sign in to send reports." }`.
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/field/login` | Form: email, password. 303 to `/field/` |
+| POST | `/field/logout` | 204. Safe to repeat |
+| GET | `/field/api/me` | `{ staff_user_id, name, role }`. Sends the cookie again |
+| GET | `/field/api/projects` | Projects with `pillar_slug` and `is_business`; the phone keeps a copy |
+| GET | `/field/api/people`, `/field/api/workers` | The saved lists for the pickers |
+| POST | `/field/api/entries` | JSON, 256 KB max. 201 saved, 200 already had it, 400 `{ errors }` |
+| PUT | `/field/api/photos/:photoId?entry_id=…&kind=photo|receipt` | JPEG body, 4 MB max. 404 means send the report first |
+
+## Getting the app
+
+- Any phone: open `https://solomonrise.org/field/` and press **Install app** (Android) or Share, then "Add to Home Screen" (iPhone).
+- Android download: `GET /field/app.apk` sends `public/field/app.apk` as `SRC-Field.apk`. The file is in the repo (1.5 MB, version 1.0.0, Android 7 and newer). It is a Trusted Web Activity built with Bubblewrap 1.27.0 from `twa-manifest.json` values: package `org.solomonrise.field`, start `/field/`. The signing key is kept outside the repo by Jordan; every later version must be signed with the same key. Its fingerprint is the default in `routes/field/index.js`, so `/.well-known/assetlinks.json` answers with no setting. Until it is there, the address opens `/field/`, so the link on the sign-in page never breaks.
+
+## Checking it
+
+`node tools/field-v2-check.js` runs the whole flow against a local server and a throwaway local database (see the top of the file).
 
 ## Demo (the acceptance test)
 
-1. On a phone (or Chrome), open `https://solomonrise.org/field/`, sign in, and press **Install app**.
+1. On a phone (or Chrome), open `https://solomonrise.org/field/`, sign in with a field employee account, and press **Install app**.
 2. Turn on airplane mode. Record 10 reports, each with a photo.
-3. Turn airplane mode off. The strip shows "Sending…" then "All reports sent."
+3. Turn airplane mode off. The reports send on their own; the strip ends on "All 10 reports are sent."
 4. In admin, open **Review Queue**: all 10 are there with photos. Approve one and its figures appear on the public site.
 
 Tested locally on 2026-12-01: 10 reports with photos saved with the server stopped, all 10 arrived after restart with 10 photos, two extra sends at the same moment created no duplicates.
+
+Tested locally on 2026-12-02 (v2): `tools/field-v2-check.js` passes against a development and a production-shaped server. The phone's own `store.js`, run under node with no signal and then with signal, sent 14 saved reports to the real server in one run with no duplicates. Not yet run on a real phone: the service worker (opening with no signal, background sending), the Android install prompt, the camera and GPS.
 
 ## Getting it into the Google Play Store (later)
 
@@ -70,5 +97,6 @@ The app is already a Play Store-ready web app (installable, works offline, has a
 
 ## Not built yet
 
+- "Approved" or "returned by the office" shown on the phone, and a forgot-password page (an admin resets it).
 - Editing a report after it has been sent, and the conflict screen (two people editing the same record). Today a sent report cannot be changed on the phone, so nothing can be overwritten.
 - Field photos are not yet listed on the admin consent screen or used on public pages.

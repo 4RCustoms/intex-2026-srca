@@ -6,7 +6,16 @@
 <h1><%= isNew ? 'Account created' : 'New setup link' %></h1>
 <section class="admin-panel admin-panel--plain" aria-labelledby="link-title">
   <h2 id="link-title">Send this link to <%= person.full_name %></h2>
-  <p>Send it to <strong><%= person.email %></strong> yourself, by email or text. It works once, for <%= hours %> hours. This page is the only time it is shown.</p>
+  <%# emailed is true only when the email service accepted the message (routes/admin/users.js). %>
+  <%# The link stays on screen either way, in case the email never arrives. %>
+  <% if (emailed) { %>
+  <p>We also emailed this link to <strong><%= person.email %></strong>. It works once, for <%= hours %> hours. This page is the only time it is shown.</p>
+  <% } else if (emailOff) { %>
+  <p>Email is not switched on. Copy the link and send it to <strong><%= person.email %></strong> yourself. It works once, for <%= hours %> hours. This page is the only time it is shown.</p>
+  <% } else { %>
+  <%# Email is on but the message was refused or could not be sent; the server log has the reason. %>
+  <p>The email was not sent. Copy the link and send it to <strong><%= person.email %></strong> yourself. It works once, for <%= hours %> hours. This page is the only time it is shown.</p>
+  <% } %>
   <label class="sr-only" for="setup-link">Setup link</label>
   <%# Read-only box so the admin can select and copy the whole link in one go. %>
   <input id="setup-link" class="staff-link" type="text" readonly value="<%= link %>">

@@ -5,7 +5,9 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
-const { ENTRY_TYPES, UUID } = require('../../services/fieldEntries');
+const { ENTRY_TYPES, UUID, RECORD_LABELS, VISIT_STATUSES, SPENDING_TYPES } = require('../../services/fieldEntries');
+const fieldPeople = require('../../services/fieldPeople');
+const results = require('../../services/results');
 
 const router = express.Router();
 const STATUSES = { pending: 'Waiting for review', approved: 'Approved', rejected: 'Rejected' };
@@ -14,6 +16,29 @@ const FIGURES = {
   monthly_revenue: 'Money in (SBD)', monthly_costs: 'Money out (SBD)',
   students_enrolled: 'Students enrolled', tuition_paid: 'Tuition paid (SBD)',
 };
+const count = (n) => Number(n || 0).toLocaleString('en-US');
+const sbd = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const monthName = (d) => new Date(d).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// The figures shown for a Project Visit or People Served record. Reports
+// from the old app have no record_type and keep the plain FIGURES list.
+function recordFigures(e) {
+  const out = [];
+  if (e.record_type === 'visit') {
+    if (e.visit_status) out.push({ label: 'Status', value: VISIT_STATUSES[e.visit_status] });
+    if (e.entry_type === 'business_metrics') {
+      if (e.business_month) out.push({ label: 'Numbers for', value: monthName(e.business_month) });
+      for (const key of ['employees', 'hours_worked']) if (e[key] !== null) out.push({ label: FIGURES[key], value: count(e[key]) });
+      for (const key of ['monthly_revenue', 'monthly_costs']) if (e[key] !== null) out.push({ label: FIGURES[key], value: sbd(e[key]) });
+    }
+    return out;
+  }
+  if (e.served_mode === 'headcount') out.push({ label: 'People served', value: `About ${count(e.people_served)} ${Number(e.people_served) === 1 ? 'person' : 'people'} (headcount)` });
+  if (e.served_mode === 'named') out.push({ label: 'People served', value: `${count(e.people.length)} named` });
+  if (e.spending_type) out.push({ label: `${SPENDING_TYPES[e.spending_type]} (SBD)`, value: sbd(e.amount) });
+  else if (e.activity_kind === 'funded') out.push({ label: 'Total spent (SBD)', value: sbd(e.amount) });
+  return out;
+}
 
 // The Review Queue list for one status tab (pending by default), with each report's
 // figures and photos. Admins only in practice (the gate in workspaces.js).
@@ -23,21 +48,39 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
     const entries = await db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
       .leftJoin('staff_users as s', 's.staff_user_id', 'e.recorded_by')
+      .leftJoin('staff_users as sender', 'sender.staff_user_id', 'e.sent_by')
       .where('e.review_status', status)
-      .select('e.*', 'p.name as project_name', 's.full_name as recorded_by_name')
+      .select('e.*', 'p.name as project_name', 's.full_name as recorded_by_name', 'sender.full_name as sent_by_name')
       .orderBy([{ column: 'e.entry_date', order: status === 'pending' ? 'asc' : 'desc' }, { column: 'e.created_at', order: 'asc' }])
       .limit(100);
     const photos = entries.length
-      ? await db('field_photos').whereIn('entry_id', entries.map((e) => e.entry_id)).select('photo_id', 'entry_id', 'width', 'height', 'shows_people').orderBy('created_at')
+      ? await db('field_photos').whereIn('entry_id', entries.map((e) => e.entry_id)).select('photo_id', 'entry_id', 'width', 'height', 'shows_people', 'kind').orderBy('created_at')
       : [];
+    // Names of people served are private. They are read from the database
+    // only for an admin; any other role gets P-0142 numbers and counts.
+    const showNames = req.staffUser.role === 'admin';
+    await fieldPeople.addReviewDetails(entries, { names: showNames });
     for (const entry of entries) {
-      entry.photos = photos.filter((p) => p.entry_id === entry.entry_id);
-      entry.figures = Object.entries(FIGURES).filter(([key]) => entry[key] !== null && entry[key] !== undefined).map(([key, label]) => ({ label, value: Number(entry[key]).toLocaleString('en-US') }));
+      // A receipt sits under its own heading, apart from photos that could go on a page.
+      entry.receipts = photos.filter((p) => p.entry_id === entry.entry_id && p.kind === 'receipt');
+      entry.photos = photos.filter((p) => p.entry_id === entry.entry_id && p.kind !== 'receipt');
+      entry.heading = entry.record_type
+        ? RECORD_LABELS[entry.record_type === 'visit' && entry.entry_type === 'business_metrics' ? 'visit_monthly' : entry.record_type]
+        : (ENTRY_TYPES[entry.entry_type] || {}).label || entry.entry_type;
+      entry.figures = entry.record_type
+        ? recordFigures(entry)
+        : Object.entries(FIGURES).filter(([key]) => entry[key] !== null && entry[key] !== undefined).map(([key, label]) => ({ label, value: count(entry[key]) }));
+    }
+    // One line of totals on the Approved tab: what the approved reports add up to.
+    let totals = null;
+    if (status === 'approved') {
+      const [people, money] = await Promise.all([results.headline(), results.spending()]);
+      totals = { peopleNamed: count(people.peopleNamed), peopleHeadcount: count(people.peopleHeadcount), schoolFees: sbd(money.schoolFees), schoolSupplies: sbd(money.schoolSupplies), rawMaterials: sbd(money.rawMaterials), wages: sbd(money.wages) };
     }
     res.set('Cache-Control', 'no-store');
     res.render('admin/review', {
       title: 'Review Queue | SR&C staff', description: 'Approve or reject field reports.', noindex: true,
-      entries, status, statuses: STATUSES, entryTypes: ENTRY_TYPES,
+      entries, status, statuses: STATUSES, entryTypes: ENTRY_TYPES, showNames, totals, sbd,
       canDecide: ['editor', 'admin'].includes(req.staffUser.role),
       notice: req.query.notice === 'approved' ? 'Report approved. Public numbers now include it.' : req.query.notice === 'rejected' ? 'Report rejected.' : null,
     });

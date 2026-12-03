@@ -8,7 +8,7 @@ const staffAuth = require('../../services/staffAuth');
 const router = express.Router();
 
 // Why: Plain words for the fixed reason codes saved by services/signInAudit.js.
-const REASONS = { password: 'Wrong password', code: 'Wrong or expired authenticator code', code_reused: 'Authenticator code already used', locked: 'Account locked', inactive: 'Account disabled' };
+const REASONS = { password: 'Wrong password', code: 'Wrong or expired authenticator code', code_reused: 'Authenticator code already used', locked: 'Account locked', inactive: 'Account disabled', field_only: 'Field account tried the admin sign-in', field_role: 'Office account tried the field app' };
 
 router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
   try {

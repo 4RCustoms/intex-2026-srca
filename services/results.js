@@ -17,7 +17,11 @@ function latestBusinessMetrics() {
     .distinctOn('e.project_id')
     .select('e.project_id', 'e.employees', 'e.hours_worked', 'e.monthly_revenue', 'e.monthly_costs', 'e.entry_date')
     .where({ 'e.review_status': 'approved', 'e.entry_type': 'business_metrics' })
-    .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
+    // Newest month the numbers are for, not newest visit: staff can enter an
+    // older month late. Reports from the old app have no month, so their
+    // visit date stands in. The last two columns settle ties the same way
+    // every time.
+    .orderByRaw("e.project_id, COALESCE(e.business_month, date_trunc('month', e.entry_date)::date) DESC, e.entry_date DESC, e.created_at DESC");
 }
 
 // A school reports how many students are enrolled each term. As with
@@ -35,11 +39,25 @@ function latestSchoolReports() {
 async function headline(pillarId) {
   const scope = (query) => (pillarId ? query.where('p.pillar_id', pillarId) : query);
 
-  const served = await scope(
+  // People counted by headcount. Reports from the old app have no
+  // served_mode, so IS DISTINCT FROM keeps them here (a plain <> would drop
+  // every one of them, because null is not equal to anything).
+  const headcount = await scope(
     db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
       .where({ 'e.review_status': 'approved', 'e.entry_type': 'people_served' })
+      .whereRaw("e.served_mode IS DISTINCT FROM 'named'")
       .sum({ total: 'e.people_served' })
+      .first()
+  );
+
+  // People recorded by name. One person on five records counts once.
+  const named = await scope(
+    db('entry_people as ep')
+      .join('field_entries as e', 'e.entry_id', 'ep.entry_id')
+      .join('projects as p', 'p.project_id', 'e.project_id')
+      .where({ 'e.review_status': 'approved', 'e.served_mode': 'named' })
+      .countDistinct({ total: 'ep.person_id' })
       .first()
   );
 
@@ -58,11 +76,15 @@ async function headline(pillarId) {
       .first()
   );
 
-  // Tuition is money paid each term, so every approved report adds to it.
+  // Tuition is money paid each term, so every approved report adds to it:
+  // old School reports, and School fees on a People Served record. Other row
+  // types are left out on purpose. Data Tables lets an admin type
+  // tuition_paid on any row, and such a row has never counted.
   const tuition = await scope(
     db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
-      .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report' })
+      .where('e.review_status', 'approved')
+      .where((q) => q.where('e.entry_type', 'school_report').orWhere('e.spending_type', 'school_fees'))
       .sum({ total: 'e.tuition_paid' })
       .first()
   );
@@ -87,13 +109,40 @@ async function headline(pillarId) {
 
   return {
     sample: Number(real.n) === 0,
-    peopleServed: Number(served.total || 0),
+    peopleServed: Number(named.total || 0) + Number(headcount.total || 0),
+    peopleNamed: Number(named.total || 0),
+    peopleHeadcount: Number(headcount.total || 0),
     peopleEmployed: Number(employed.total || 0),
     businesses: Number(employed.businesses || 0),
     studentsEnrolled: Number(enrolled.total || 0),
     tuitionPaidUsd: Math.round(Number(tuition.total || 0) / SBD_PER_USD),
     asOf: asOf.date,
   };
+}
+
+// Money spent, by category, from approved People Served records. In Solomon
+// Islands dollars. Shown on the Review Queue; no public page reads it yet.
+async function spending(pillarId) {
+  const approved = (query) => {
+    query.join('projects as p', 'p.project_id', 'e.project_id').where('e.review_status', 'approved');
+    return pillarId ? query.where('p.pillar_id', pillarId) : query;
+  };
+  const byType = await approved(db('field_entries as e'))
+    .whereNotNull('e.spending_type')
+    .groupBy('e.spending_type')
+    .select('e.spending_type')
+    .sum({ total: 'e.amount' });
+  const materials = await approved(db('entry_materials as m').join('field_entries as e', 'e.entry_id', 'm.entry_id'))
+    // Each line rounded to cents first, as the Review Queue shows it.
+    .sum({ total: db.raw('ROUND(m.quantity * m.unit_price, 2)') })
+    .first();
+  const wages = await approved(db('entry_wages as w').join('field_entries as e', 'e.entry_id', 'w.entry_id'))
+    .sum({ total: 'w.amount' })
+    .first();
+  const of = (type) => Number((byType.find((r) => r.spending_type === type) || {}).total || 0);
+  const cents = (n) => Math.round(Number(n || 0) * 100) / 100;
+  const out = { schoolFees: cents(of('school_fees')), schoolSupplies: cents(of('school_supplies')), rawMaterials: cents(materials.total), wages: cents(wages.total) };
+  return { ...out, total: cents(out.schoolFees + out.schoolSupplies + out.rawMaterials + out.wages) };
 }
 
 // Share of last month's costs that the business paid from its own revenue,
@@ -156,4 +205,4 @@ function stories() {
     .orderBy('e.entry_date', 'desc');
 }
 
-module.exports = { headline, businesses, mapPlaces, stories, SBD_PER_USD };
+module.exports = { headline, spending, businesses, mapPlaces, stories, SBD_PER_USD };

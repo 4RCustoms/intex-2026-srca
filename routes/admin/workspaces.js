@@ -7,6 +7,7 @@ const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const { NAV, LEVEL, navFor, roleFor, homeFor } = require('../../services/adminNav');
 const { overdueIds } = require('../../services/responseDeadline');
+const { canUseAdmin } = require('../../services/staffAccounts');
 
 const router = express.Router();
 
@@ -16,6 +17,9 @@ router.use('/admin', (req, res, next) => {
   if (!req.staffUser) return next();
   const path = (req.baseUrl + req.path).replace(/\/+$/, '') || '/admin';
   const role = req.staffUser.role;
+  // Why: A field-only account has no place in the list of admin levels, and
+  // "undefined < 3" is false, so without this line it would be let through to /admin.
+  if (!canUseAdmin(role)) return res.status(403).render('public/message', { title: 'Access denied', description: 'This staff account cannot open that page.', noindex: true, heading: 'Access denied', body: 'Ask an administrator if you need access to this page.' });
   if (path === '/admin' && LEVEL[role] < LEVEL.admin) return res.redirect(homeFor(role));
   if (path === '/admin') return next();
   return staffAuth.requireRole(roleFor(path))(req, res, next);

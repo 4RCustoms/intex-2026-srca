@@ -32,6 +32,13 @@ const LABELS = {
   media_switched_off: 'Switched a photo or video off',
   field_entry_approved: 'Approved a field entry',
   field_entry_rejected: 'Rejected a field entry',
+  // Why: These three are the names the Review Queue really writes (routes/admin/review.js).
+  field_entry_approve: 'Approved a field entry',
+  field_entry_reject: 'Rejected a field entry',
+  field_entry_reopen: 'Reopened a field entry',
+  field_entry_uploaded: 'Sent a field report',
+  field_entry_photo_uploaded: 'Sent a field photo',
+  field_names_added: 'Added people or workers from a field report',
   staff_created: 'Created a staff account',
   staff_role_changed: 'Changed a staff role',
   staff_deactivated: 'Deactivated a staff account',
@@ -39,7 +46,10 @@ const LABELS = {
   staff_setup_link_issued: 'Made a setup or reset link',
   staff_setup_completed: 'Finished account setup',
   staff_password_changed: 'Changed their own password',
+  staff_password_reset: 'Reset a field password',
   sessions_ended: 'Signed out everywhere',
+  field_session_ended: 'Ended a field sign-in',
+  sign_in_field: 'Signed in to the field app',
   // Why: Written by the sign-in and CRM view audit PRs (#60, #68, #70), so they read well once merged.
   sign_in_failed: 'Failed sign-in',
   sign_in_new_device: 'Signed in from a new browser',
@@ -61,7 +71,7 @@ const CATEGORIES = {
   field: { label: 'Field entries', where: (q) => q.where('action', 'like', 'field\\_entry\\_%') },
   views: { label: 'Records opened', where: (q) => q.where('action', 'like', '%\\_viewed') },
   signins: { label: 'Sign-ins', where: (q) => q.where((w) => w.where('action', 'like', 'sign\\_in\\_%').orWhereIn('action', ['recovery_code_used', 'access_reset'])) },
-  staff: { label: 'Staff accounts', where: (q) => q.where((w) => w.where('action', 'like', 'staff\\_%').orWhere('action', 'sessions_ended')) },
+  staff: { label: 'Staff accounts', where: (q) => q.where((w) => w.where('action', 'like', 'staff\\_%').orWhereIn('action', ['sessions_ended', 'field_session_ended'])) },
 };
 
 // Plain words for an action code, or the code made readable if it has no label yet.
@@ -116,6 +126,7 @@ function describe(row, names) {
   else if (details.role) more = `Role: ${details.role}`;
   else if (details.row_count !== undefined) more = `${details.row_count} rows`;
   else if (details.filters) more = `Filters: ${details.filters}`;
+  else if (details.device) more = String(details.device); // Which phone signed in or was ended.
   return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
 }
 

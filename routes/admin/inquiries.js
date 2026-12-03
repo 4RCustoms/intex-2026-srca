@@ -6,7 +6,7 @@ const { requireRole } = require('../../services/staffAuth'); // Require a staff 
 const maskContact = require('../../services/maskContact'); // Viewers see contact emails and phones partly hidden.
 const viewAudit = require('../../services/viewAudit'); // Record who opened which record.
 const reauth = require('../../services/reauth'); // Why: Ask for the password again before the CSV export.
-const { sendOwnerNotice, deliver } = require('../../services/email');
+const { sendOwnerNotice, deliver, ready: emailReady } = require('../../services/email');
 const replyDraft = require('../../services/replyDraft'); // Why: AI first drafts that staff edit before sending. // Why: Email a newly assigned owner.
 const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
 const router = express.Router(); // Mount these routes below the authenticated admin prefix.
@@ -163,7 +163,7 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
 
 // Reply to the person who wrote. Staff always read and send the text themselves.
 const loadForReply = (inquiryId) => db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').where('i.inquiry_id', inquiryId).whereNull('i.archived_at').select('i.inquiry_id', 'i.inquiry_type', 'i.message', 'c.full_name as contact_name', 'c.email as contact_email').first();
-const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SR&C`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SR&C', body: '', note: '', error: '', ...extra });
+const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SR&C`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SR&C', body: '', note: '', error: '', emailOff: process.env.NODE_ENV === 'production' && !emailReady(), ...extra }); // Why: emailOff tells staff before they write that nothing can be sent.
 router.get('/:id/reply', requireRole('editor'), async (req, res, next) => {
   try {
     const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
@@ -193,10 +193,14 @@ router.post('/:id/reply', requireRole('editor'), async (req, res, next) => {
     const inquiry = inquiryId && await loadForReply(inquiryId);
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
     if (!subject || subject.length > 150 || !body || body.length > 4000) return showReply(res, inquiry, { subject, body, error: 'Add a subject (up to 150 characters) and a reply (up to 4,000).' });
-    try { await deliver({ to: inquiry.contact_email, subject, text: body }); } catch (err) {
+    let mail; // Why: Only a message SES accepted may be recorded as sent.
+    try { mail = await deliver({ to: inquiry.contact_email, subject, text: body }); } catch (err) {
       console.error(`Reply failed for inquiry ${inquiryId}: ${err.name}`);
-      return showReply(res, inquiry, { subject, body, error: 'The email could not be sent. Your text is kept here; try again.' });
+      const permanent = ['MessageRejected', 'MailFromDomainNotVerifiedException', 'AccountSuspendedException', 'SendingPausedException', 'AccessDeniedException', 'CredentialsProviderError'].includes(err && err.name); // Why: These fail the same way every time, so "try again" would waste staff time.
+      return showReply(res, inquiry, { subject, body, error: permanent ? 'The email was not sent and trying again will not help. Your text is kept here. Send it from your own mailbox, then add a note on the inquiry.' : 'The email was not sent. Your text is kept here. Try again in a minute.' });
     }
+    // Why: With email off the message only reaches the server log. On the live site that must not leave a "sent" note; on a developer's machine the log is the inbox, so the flow carries on.
+    if (!(mail && mail.sent) && process.env.NODE_ENV === 'production') return showReply(res, inquiry, { subject, body, error: 'Nothing was sent: email is not switched on. Your text is kept here.' });
     await db.transaction(async (trx) => {
       await trx('inquiry_notes').insert({ inquiry_id: inquiryId, author_user_id: req.staffUser.staff_user_id, body: `Emailed a reply to ${inquiry.contact_email}:\n\n${body}` }); // Why: Keep what was sent with the record.
       await trx('inquiries').where({ inquiry_id: inquiryId, status: 'new' }).update({ status: 'contacted' }); // Why: A reply means first contact has happened.

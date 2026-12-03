@@ -24,7 +24,9 @@ const NUMBERS = {
   tuition_paid: { label: 'Tuition paid', max: 100000000, money: true },
 };
 
-const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+// Why strip the NUL character: PostgreSQL refuses it in text, which would be a
+// server error the phone retries for ever.
+const text = (value, max) => (typeof value === 'string' ? value.replace(/\u0000/g, '').trim().slice(0, max) : '');
 
 function number(key, value, errors) {
   if (value === undefined || value === null || value === '') return null;
@@ -40,7 +42,17 @@ function number(key, value, errors) {
 function isoDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? null : d;
+  // Why compare back: JavaScript turns 31 February into March, and the
+  // database then refuses the date as written.
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : d;
+}
+
+// When the phone says the report was saved. A time before 2000 or more than
+// a day and a half ahead is a broken clock, so the server's time is used.
+function recordedTime(value) {
+  const d = typeof value === 'string' ? new Date(value) : new Date(NaN);
+  const t = d.getTime();
+  return Number.isNaN(t) || t < Date.UTC(2000, 0, 1) || t > Date.now() + 36 * 60 * 60 * 1000 ? new Date() : d;
 }
 
 // Returns { row, consent, errors }. `row` is ready for field_entries;
@@ -67,8 +79,7 @@ function checkEntry(body, projectIds) {
     entry_date: b.entry_date,
     note: text(b.note, 2000) || null,
   };
-  const recordedAt = new Date(b.recorded_at);
-  row.recorded_at = Number.isNaN(recordedAt.getTime()) ? new Date() : recordedAt;
+  row.recorded_at = recordedTime(b.recorded_at);
 
   // Location is optional. Only accept a real coordinate pair.
   const lat = Number(b.latitude);
@@ -163,4 +174,277 @@ async function reencodeJpeg(jpeg) {
   }
 }
 
-module.exports = { ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg, reencodeJpeg };
+// ---------------------------------------------------------------------------
+// The two-record app: Project Visit and People Served (docs/FIELD_APP_V2.md,
+// section C). A body with a record_type is checked here; a body without one
+// is from the old app and still goes through checkEntry above.
+
+// Headings for the Review Queue, by which form made the row.
+const RECORD_LABELS = { visit: 'Project visit', visit_monthly: 'Project visit with monthly numbers', served: 'People served' };
+const VISIT_STATUSES = { on_track: 'On track', needs_attention: 'Needs attention', complete: 'Complete' };
+const SPENDING_TYPES = { school_fees: 'School fees', school_supplies: 'School supplies' };
+// No single amount is stored above this, so numeric(12,2) can never overflow.
+const MAX_MONEY = 100000000;
+const MAX_PEOPLE = 200;
+const MAX_ROWS = 30;
+const NOT_ON_LIST = {
+  person: 'A person on this report is not on the saved list. Open the report and choose them again.',
+  worker: 'A worker on this report is not on the saved list. Open the report and choose them again.',
+};
+
+const cents = (n) => Math.round(n * 100) / 100;
+const list = (value) => (Array.isArray(value) ? value : []);
+const uuid = (value) => (typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null);
+const SLACK_MS = 36 * 60 * 60 * 1000; // covers phones in a time zone ahead of the server
+
+// A number from min to max, or null. `above` means it must be more than min
+// once rounded to cents: 0.004 is stored as 0.00, so it is not "more than 0".
+function between(value, min, max, { whole = false, above = false } = {}) {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean' || typeof value === 'object') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max || (above && cents(n) <= min) || (whole && !Number.isInteger(n))) return null;
+  return n;
+}
+
+// People the phone added since it last reached the server. Returns the rows
+// that are fit to save and the problems with the rest. A repeat send saves
+// the good rows and ignores the problems (check 2a), so both are returned.
+function checkNewPeople(value, fallbackDate) {
+  const errors = [];
+  const rows = new Map();
+  if (list(value).length > MAX_PEOPLE) errors.push(`A report can add up to ${MAX_PEOPLE} new people. Save the rest on another report.`);
+  for (const raw of list(value).slice(0, MAX_PEOPLE)) {
+    const p = raw && typeof raw === 'object' ? raw : {};
+    const personId = uuid(p.person_id);
+    const firstName = text(p.first_name, 60);
+    const familyName = text(p.family_name, 80);
+    const consentBy = text(p.consent_by, 120);
+    const ageOk = p.age_group === 'adult' || p.age_group === 'child';
+    if (!personId) errors.push('A new person has no valid ID. Remove them from the report and add them again.');
+    if (!firstName || !familyName) errors.push('Write the first name and the family or village name of each new person.');
+    if (!ageOk) errors.push('Choose adult or child for each new person.');
+    if (!consentBy) errors.push('Write who agreed to their name being recorded.');
+    if (!personId || !firstName || !familyName || !ageOk || !consentBy || rows.has(personId)) continue;
+    // Consent cannot be dated in the future; fall back to the day of the record.
+    const consentAt = isoDate(p.consent_at);
+    const consentDay = consentAt && consentAt.getTime() <= Date.now() + SLACK_MS ? p.consent_at : fallbackDate;
+    rows.set(personId, { person_id: personId, first_name: firstName, family_name: familyName, age_group: p.age_group, consent_given_by: consentBy, consent_given_at: consentDay });
+  }
+  return { rows: [...rows.values()], errors };
+}
+
+// Paid workers the phone added. Same shape as checkNewPeople.
+function checkNewWorkers(value) {
+  const errors = [];
+  const rows = new Map();
+  if (list(value).length > MAX_ROWS) errors.push(`A report can add up to ${MAX_ROWS} new workers.`);
+  for (const raw of list(value).slice(0, MAX_ROWS)) {
+    const w = raw && typeof raw === 'object' ? raw : {};
+    const workerId = uuid(w.worker_id);
+    const fullName = text(w.full_name, 120);
+    if (!workerId) errors.push('A new worker has no valid ID. Remove them from the report and add them again.');
+    if (!fullName) errors.push('Write the name of each new worker.');
+    if (workerId && fullName && !rows.has(workerId)) rows.set(workerId, { worker_id: workerId, full_name: fullName });
+  }
+  return { rows: [...rows.values()], errors };
+}
+
+// The people and workers a body names, so the caller can look them up before
+// checkRecord runs. Only well-formed IDs are returned.
+function referencedIds(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  return {
+    people: [...new Set(list(b.people).map(uuid).filter(Boolean))],
+    workers: [...new Set(list(b.wages).map((w) => uuid(w && w.worker_id)).filter(Boolean))],
+  };
+}
+
+// Checks one Project Visit or People Served record.
+//   project: { project_id, kind, pillar_slug } or null when the ID is unknown
+//   knownPeople, knownWorkers: Sets of IDs already on the server
+// Returns { errors, row, people, materials, wages, peopleNew, workersNew, story }.
+// `row` is ready for field_entries (without recorded_by, sent_by and status).
+// Fields that belong to the other record type are never copied into it.
+function checkRecord(body, { project, knownPeople, knownWorkers }) {
+  const errors = [];
+  const b = body && typeof body === 'object' ? body : {};
+  const entryId = uuid(b.entry_id);
+  if (!entryId) return { errors: ['The report has no valid ID. Delete it and record it again.'] };
+  const isVisit = b.record_type === 'visit';
+  const isServed = b.record_type === 'served';
+  if (!isVisit && !isServed) errors.push('Choose what to record: a project visit or people served.');
+  if (!project) errors.push('Choose a project.');
+
+  // A report can be from the past (sent late), but not from the future.
+  const date = isoDate(b.entry_date);
+  const dateOk = Boolean(date) && date.getTime() <= Date.now() + SLACK_MS && date.getUTCFullYear() >= 2020;
+  if (!dateOk) errors.push('Enter the date of the visit or report.');
+  const entryDate = dateOk ? b.entry_date : new Date().toISOString().slice(0, 10);
+
+  const row = {
+    entry_id: entryId,
+    project_id: project ? project.project_id : null,
+    record_type: isVisit ? 'visit' : 'served',
+    entry_date: entryDate,
+    recorded_at: recordedTime(b.recorded_at),
+    note: text(b.note, 2000) || null,
+    extra_note: text(b.extra_note, 2000) || null,
+  };
+
+  // Location is optional. Only a real coordinate pair is kept.
+  const lat = Number(b.latitude);
+  const lng = Number(b.longitude);
+  if (b.latitude != null && b.longitude != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0)) {
+    row.latitude = Math.round(lat * 1e6) / 1e6;
+    row.longitude = Math.round(lng * 1e6) / 1e6;
+  }
+
+  const newPeople = checkNewPeople(b.people_new, entryDate);
+  const newWorkers = checkNewWorkers(b.workers_new);
+  errors.push(...newPeople.errors, ...newWorkers.errors);
+  const peopleOk = new Set([...knownPeople, ...newPeople.rows.map((p) => p.person_id)]);
+  const workersOk = new Set([...knownWorkers, ...newWorkers.rows.map((w) => w.worker_id)]);
+
+  let people = [];
+  let materials = [];
+  let wages = [];
+
+  if (isVisit) {
+    row.entry_type = 'visit';
+    if (VISIT_STATUSES[b.visit_status]) row.visit_status = b.visit_status;
+    else errors.push('Choose how the project is doing: on track, needs attention or complete.');
+    if (!row.note) errors.push('Write a short update about the visit.');
+
+    // Monthly numbers turn the row into a business report, so the business
+    // pages and the map read it with no change (services/results.js).
+    if (b.monthly !== undefined && b.monthly !== null) {
+      const m = typeof b.monthly === 'object' ? b.monthly : {};
+      if (project && project.kind !== 'business') errors.push('Monthly numbers are only for a business.');
+      const now = new Date();
+      const match = typeof m.month === 'string' ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(m.month) : null;
+      const monthOk = match && Number(match[1]) >= 2020 && Number(match[1]) * 12 + Number(match[2]) <= now.getUTCFullYear() * 12 + now.getUTCMonth() + 2;
+      if (!monthOk) errors.push('Choose the month the numbers are for. It cannot be later than next month.');
+      const workers = between(m.workers, 0, 10000, { whole: true });
+      const hours = between(m.hours, 0, 1000000, { whole: true });
+      const moneyIn = between(m.money_in, 0, MAX_MONEY);
+      const moneyOut = between(m.money_out, 0, MAX_MONEY);
+      if (workers === null) errors.push('Workers must be a whole number from 0 to 10,000.');
+      if (hours === null) errors.push('Hours worked must be a whole number from 0 to 1,000,000.');
+      if (moneyIn === null) errors.push('Money in must be a number from 0 to 100,000,000.');
+      if (moneyOut === null) errors.push('Money out must be a number from 0 to 100,000,000.');
+      row.entry_type = 'business_metrics';
+      row.business_month = monthOk ? `${m.month}-01` : null;
+      row.employees = workers;
+      row.hours_worked = hours;
+      row.monthly_revenue = moneyIn === null ? null : cents(moneyIn);
+      row.monthly_costs = moneyOut === null ? null : cents(moneyOut);
+    }
+  }
+
+  if (isServed) {
+    row.entry_type = 'people_served';
+    if (b.served_mode === 'named') {
+      row.served_mode = 'named';
+      const given = list(b.people);
+      const ids = [...new Set(given.map(uuid).filter(Boolean))];
+      if (!ids.length) errors.push('Choose at least one person, or record a headcount.');
+      if (ids.length > MAX_PEOPLE) errors.push(`A report can name up to ${MAX_PEOPLE} people. Save the rest on another report.`);
+      if (given.some((p) => !uuid(p)) || ids.some((p) => !peopleOk.has(p))) errors.push(NOT_ON_LIST.person);
+      people = ids;
+      // The count on the row is how many names are on this record.
+      row.people_served = ids.length;
+    } else if (b.served_mode === 'headcount') {
+      row.served_mode = 'headcount';
+      row.people_served = between(b.headcount, 1, 100000, { whole: true });
+      if (row.people_served === null) errors.push('Headcount must be a whole number from 1 to 100,000.');
+    } else {
+      errors.push('Choose named people or a headcount.');
+    }
+
+    if (b.activity_kind === 'service') {
+      row.activity_kind = 'service';
+      if (!row.note) errors.push('Describe the activity.');
+    } else if (b.activity_kind === 'funded') {
+      row.activity_kind = 'funded';
+      if (project && project.pillar_slug === 'education') {
+        // Education money is school fees or school supplies, one amount.
+        if (SPENDING_TYPES[b.spending_type]) row.spending_type = b.spending_type;
+        else errors.push('Choose school fees or school supplies.');
+        const amount = between(b.amount, 0, MAX_MONEY, { above: true });
+        if (amount === null) errors.push('Amount must be more than 0 and at most 100,000,000.');
+        else row.amount = cents(amount);
+        // School fees also feed "Tuition paid" on the public pages.
+        if (row.spending_type === 'school_fees' && amount !== null) row.tuition_paid = row.amount;
+      } else {
+        // Any other project: rows of materials bought and wages paid. The
+        // total is added up here; an amount sent by the phone is ignored.
+        if (!row.note) errors.push('Describe what the money did.');
+        const seenMaterials = new Set();
+        for (const raw of list(b.materials).slice(0, MAX_ROWS)) {
+          const m = raw && typeof raw === 'object' ? raw : {};
+          const materialId = uuid(m.material_id);
+          const item = text(m.item, 120);
+          const quantity = between(m.quantity, 0, 1000000, { above: true });
+          const unitPrice = between(m.unit_price, 0, MAX_MONEY);
+          if (!materialId) errors.push('A materials row has no valid ID. Remove the row and add it again.');
+          if (!item) errors.push('Write what was bought on each materials row.');
+          if (quantity === null) errors.push('Quantity must be more than 0 and at most 1,000,000.');
+          if (unitPrice === null) errors.push('Price each must be a number from 0 to 100,000,000.');
+          if (!materialId || !item || quantity === null || unitPrice === null || seenMaterials.has(materialId)) continue;
+          seenMaterials.add(materialId);
+          materials.push({ material_id: materialId, entry_id: entryId, item, quantity: cents(quantity), unit_price: cents(unitPrice) });
+        }
+        const seenWages = new Set();
+        for (const raw of list(b.wages).slice(0, MAX_ROWS)) {
+          const w = raw && typeof raw === 'object' ? raw : {};
+          const wageId = uuid(w.wage_id);
+          const workerId = uuid(w.worker_id);
+          const hours = between(w.hours, 0, 10000, { above: true });
+          const amount = between(w.amount, 0, MAX_MONEY);
+          if (!wageId) errors.push('A wages row has no valid ID. Remove the row and add it again.');
+          if (!workerId || !workersOk.has(workerId)) errors.push(NOT_ON_LIST.worker);
+          if (hours === null) errors.push('Hours must be more than 0 and at most 10,000.');
+          if (amount === null) errors.push('Wages paid must be a number from 0 to 100,000,000.');
+          if (!wageId || !workerId || !workersOk.has(workerId) || hours === null || amount === null || seenWages.has(wageId)) continue;
+          seenWages.add(wageId);
+          wages.push({ wage_id: wageId, entry_id: entryId, worker_id: workerId, hours: cents(hours), amount: cents(amount) });
+        }
+        if (list(b.materials).length > MAX_ROWS || list(b.wages).length > MAX_ROWS) errors.push(`A report can have up to ${MAX_ROWS} materials rows and ${MAX_ROWS} wages rows.`);
+        if (!list(b.materials).length && !list(b.wages).length) errors.push('Add at least one materials or wages row.');
+        // Each line is rounded to cents, then added: the same sum the phone
+        // and the Review Queue show.
+        const total = cents(materials.reduce((sum, m) => sum + cents(m.quantity * m.unit_price), 0) + wages.reduce((sum, w) => sum + w.amount, 0));
+        // Thirty rows at the row limits would not fit in the amount column.
+        if (total > MAX_MONEY) errors.push('The total is too large. Check the amounts.');
+        else row.amount = total;
+      }
+    } else {
+      errors.push('Choose a service or funded support.');
+    }
+  }
+
+  // "Share as a story" makes a second row with its own ID, reviewed on its
+  // own, so approving a visit never publishes a story.
+  let story = null;
+  if (b.story !== undefined && b.story !== null) {
+    const s = typeof b.story === 'object' ? b.story : {};
+    const storyId = uuid(s.story_id);
+    const title = text(s.title, 120);
+    const storyText = text(s.text, 2000);
+    const consentBy = text(s.consent_by, 120);
+    if (!storyId || storyId === entryId) errors.push('The story has no valid ID. Remove the story and add it again.');
+    if (!title) errors.push('Story title is required.');
+    if (!storyText) errors.push('Write the story.');
+    story = {
+      row: { entry_id: storyId, project_id: row.project_id, entry_type: 'story', entry_date: entryDate, recorded_at: row.recorded_at, story_title: title, note: storyText, parent_entry_id: entryId, latitude: row.latitude, longitude: row.longitude },
+      consent: consentBy ? { consent_given_by: consentBy, consent_recorded_at: entryDate } : null,
+    };
+  }
+
+  return { errors: [...new Set(errors)], row, people, materials, wages, peopleNew: newPeople.rows, workersNew: newWorkers.rows, story };
+}
+
+module.exports = {
+  ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg, reencodeJpeg,
+  RECORD_LABELS, VISIT_STATUSES, SPENDING_TYPES, checkRecord, checkNewPeople, checkNewWorkers, referencedIds,
+};

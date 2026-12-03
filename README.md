@@ -113,7 +113,7 @@ One owner per folder (owners are assigned in Trello). Do not edit another owner'
 ## Still open
 
 - AWS account, region and who has console access
-- Whether DNS moves from Network Solutions to Route 53 (recommended: the bare domain cannot point at a Beanstalk load balancer otherwise)
+- DNS for `solomonrise.org` is in Route 53. The `info@solomonrise.org` mailbox stays at Network Solutions. The zone has no MX, SPF or DMARC records yet, so that mailbox cannot receive and our email is not trusted until someone adds them: the checklist is in `docs/INTEGRATION.md` under "Email"
 - Which logo direction is final, and adding the files to this repo
 - Whose server-side Gemini API key will be used
 - Which external API satisfies IS 403

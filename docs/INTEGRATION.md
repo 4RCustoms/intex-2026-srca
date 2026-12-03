@@ -165,11 +165,47 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Connect in `routes/public/index.js`, in `POST /contact`, right after the transaction and before the redirect.
 - Built: `/admin/contacts` lists everyone who has written to SRCA, one row per person, with a stage (the furthest any of their active inquiries has got), search and a stage filter. Read only; people and statuses are edited from their inquiry.
 - Built: staff can reply to an inquiry from its page (`/admin/inquiries/:id/reply`). "Draft with AI" (`services/replyDraft.js`, needs `GEMINI_API_KEY`) sends only the visitor message with emails and phones removed plus a first name to Gemini. Staff edit and send; nothing is auto-sent, and the sent text is saved as a staff note.
-- Built: when an editor assigns an inquiry to another staff member, `sendOwnerNotice` emails them a link (no visitor details). Links use `PUBLIC_BASE_URL`.
+- Built: when an editor assigns an inquiry to another staff member, `sendOwnerNotice` emails them a link (no visitor details). Links use `PUBLIC_BASE_URL`, or `SITE_URL` when that is empty.
 - Built: `services/email.js` sends an auto-reply and a notice to the `STAFF_NOTIFY_EMAIL` inbox from `POST /contact`. A failed email is logged and does not lose the inquiry.
-- **Real sending uses AWS SES** (`@aws-sdk/client-sesv2`). It is off until `EMAIL_PROVIDER=ses` is set together with `AWS_REGION` and an `EMAIL_FROM` address that SES has verified. Otherwise `deliver()` writes the message to the server log (only the subject, in production), so local work needs no AWS account. A missing setting is reported once at start-up and never stops the site or an inquiry being saved.
-- SES uses the credentials of the server's AWS role, so there is no key to store. To turn it on in production, IS 404 needs to: verify the sender domain or address in SES in the same region, set SPF, DKIM and DMARC for `solomonrise.org`, ask AWS to move SES out of the sandbox (until then it only delivers to verified addresses), give the Beanstalk instance role `ses:SendEmail`, and set the three variables above on the environment.
-- A failed send is logged and does not lose the inquiry. In production the log has the error name only, because an AWS message can contain the visitor's address.
+- Built: `sendAccountEmail({ to, fullName, kind, link })` emails a staff member about their account. `kind: 'setup_link'` carries the one-time setup link; `kind: 'field_ready'` gives the field app address and says an admin will give them the password. It never throws, never carries a password, and answers `{ sent: true }` only when SES accepted the message. `routes/admin/users.js` calls it.
+- **Real sending uses AWS SES** (`@aws-sdk/client-sesv2`, `SendEmail`). It is off until `EMAIL_PROVIDER=ses` is set together with an `EMAIL_FROM` address that SES has verified. The region is `AWS_REGION`, or `us-east-2` when that is not set. Otherwise `deliver()` writes the message to the server log (only the subject, in production), so local work needs no AWS account. A missing setting is reported once at start-up and never stops the site or an inquiry being saved.
+- **Sender and replies:** every email is from `EMAIL_FROM` and carries `EMAIL_REPLY_TO` as its Reply-To. Live values: `Solomon Rise & Care <info@solomonrise.org>` and `info@solomonrise.org`.
+- **The site never says "sent" when nothing was sent.** `deliver()` answers `{ sent: true }` only when SES accepted the message, `{ sent: false }` when email is off, and throws when SES refused. `ready()` says whether email is switched on. On the live site the inquiry reply page shows "Email is not switched on" before staff write, and after Send it says nothing was sent, keeps the text, and writes no note and no audit row. On a developer's machine the message is printed in the terminal and the note is still written, so the flow can be tried without AWS.
+- **When SES fails:** a throttle or a passing fault gets one more try after 0.4 seconds, and no more. A refusal (`MessageRejected`, which in the sandbox means the recipient is not verified) is not tried again. The log line is `[email] not sent: <plain reason> (<error name>)`. It never holds the AWS message text, because that can contain the recipient's address.
+- SES uses the credentials of the server's AWS role, so there is no key to store.
+
+#### Turning email on in AWS (checklist)
+
+Everything is in region **us-east-2**. DNS for `solomonrise.org` is a Route 53 hosted zone, so every record below goes there. A public lookup on 2 Dec 2026 showed no MX, no SPF and no DMARC record on the domain. The `info@solomonrise.org` mailbox is hosted by Network Solutions.
+
+Start step 8 first: AWS takes about a day to answer.
+
+1. **Domain identity.** SES > Identities > Create identity > Domain `solomonrise.org`, Easy DKIM, RSA 2048.
+2. **DKIM.** SES shows three CNAME records (`<token>._domainkey.solomonrise.org` pointing at `<token>.dkim.amazonses.com`). Add all three in Route 53; the "Publish DNS records to Route 53" button does it. Wait until the identity says Verified.
+3. **Custom MAIL FROM.** On the same identity set the MAIL FROM domain to `mail.solomonrise.org`, with "Use default MAIL FROM domain" if the MX is missing. Add the two records SES shows:
+   - MX `mail.solomonrise.org` → `10 feedback-smtp.us-east-2.amazonses.com`
+   - TXT `mail.solomonrise.org` → `"v=spf1 include:amazonses.com ~all"`
+4. **Mailbox MX on the root domain.** Without these, `info@solomonrise.org` receives nothing, and nobody sees replies or bounce notices. Sign in to Network Solutions, open the mail settings for the mailbox, and copy the MX host names and priorities it lists. Add them in Route 53 as one MX record set on `solomonrise.org`. Take the values from Network Solutions; do not guess them.
+5. **Root SPF.** One TXT record on `solomonrise.org`, and only one: `"v=spf1 include:<the SPF host Network Solutions gives> include:amazonses.com ~all"`. A second SPF record on the same name breaks both.
+6. **DMARC.** TXT `_dmarc.solomonrise.org` → `"v=DMARC1; p=none; rua=mailto:info@solomonrise.org"`. Start at `p=none` to watch reports. Tighten it later, once the reports show our mail passing.
+7. **Check receiving.** Send a message from a personal mailbox to `info@solomonrise.org` and see it arrive.
+8. **Leave the sandbox.** SES > Account dashboard > Request production access. Mail type: Transactional. Website: `https://solomonrise.org`. Say what we send: an automatic reply to people who use the contact form, staff replies to those people, and account notices to our own staff; low volume; bounces and complaints go to the account suppression list.
+9. **While still in the sandbox,** SES delivers only to verified addresses. Every address at `solomonrise.org` counts once the domain is verified. Each outside address (teammates, graders, a test visitor) must be verified one by one: SES > Identities > Create identity > Email address, then that person clicks the link AWS sends. Sending to anyone else fails with `MessageRejected`, and the site says the email was not sent.
+10. **Permission.** IAM > Roles > the Beanstalk instance role > inline policy `srca-ses-send`. It must allow the action `ses:SendEmail` and nothing else. Resource: `arn:aws:ses:us-east-2:<account id>:identity/*` while in the sandbox, because SES then also checks the recipient's identity. After production access it can be narrowed to `arn:aws:ses:us-east-2:<account id>:identity/solomonrise.org`. If SES has a default configuration set, add `arn:aws:ses:us-east-2:<account id>:configuration-set/*`.
+11. **Beanstalk settings.** Add these environment properties on `srca-prod`: `EMAIL_PROVIDER=ses`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (values in the table below), and `STAFF_NOTIFY_EMAIL=info@solomonrise.org` if the shared inbox should get a notice for each new inquiry. `AWS_REGION` and `PUBLIC_BASE_URL` can be left out: the region defaults to `us-east-2` and links use `SITE_URL`. Saving restarts the app.
+
+#### Checking email
+
+Without AWS: `services/email.js` exports `useClientForTest(client)`, which swaps SES for a stand-in with a `send(command)` function. A test script sets `EMAIL_PROVIDER=ses` and a real-looking `EMAIL_FROM`, calls it, and can then make the stand-in succeed, throw `MessageRejected`, or throw `ThrottlingException` once. The app itself never calls it.
+
+After a deploy, with the settings above in place (this works in the sandbox too; the simulator address needs no verifying and costs nothing):
+
+1. Open `/contact` on the live site and send a message with the email `success@simulator.amazonses.com`.
+2. Sign in at `/login`, open that inquiry and press Reply. The page must not show "Email is not switched on".
+3. Write a line and press Send reply. You land back on the inquiry and a note starting "Emailed a reply to" is there.
+4. In the Beanstalk logs (`web.stdout.log`) there is no line starting `[email] not sent`. A line with `AccessDeniedException` means step 10 is wrong; `MessageRejected` means the sender or the recipient is not verified; in the sandbox it is usually the recipient (step 9).
+5. Assign an inquiry to a colleague whose address is verified. They get the notice, and pressing Reply in their mail program addresses `info@solomonrise.org`.
+6. Archive the test inquiry.
 - Still to do: notifying the inquiry's owner once the CRM has owners.
 
 ### AI triage and draft replies
@@ -179,6 +215,8 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Field app
 - Built. Full detail in `docs/FIELD_APP.md`.
+- Version 2 (two records, email-and-password sign-in, the Field employee role): the contract is `docs/FIELD_APP_V2.md`. Run `npm run migrate` after it merges (migrations `20261208_01` to `_03`).
+- `GET /field/app.apk` is answered in `app.js`, before the static files: it sends `public/field/app.apk` as a download, or opens `/field/` while that file is missing.
 - Lives at `/field/` (`routes/field/index.js`). The service worker is served at `/field/sw.js` from `views/field/sw.js`, not `public/sw.js`, so it only controls the field app and never caches public pages.
 - `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body (up to 4 MB). The server checks the JPEG structure (`cleanJpeg`), then decodes it and writes a fresh JPEG with sharp (`reencodeJpeg`, no metadata, 50-megapixel limit) before storing it in `field_photos`. Anything that fails either step gets "This photo could not be read."
 - New entries are always `review_status = 'pending'` and carry `recorded_by` and `recorded_at`.
@@ -203,7 +241,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 - Do not link to the decoy paths or add them to the sitemap. The one exception is `ROBOTS_TRAP_PATH` (`/staff-archive`), listed as `Disallow` in `robots.txt` on purpose: search engines obey it and never visit, so a hit means a bot mined robots.txt. Never add a real route at any decoy path.
 - Honey staff accounts (`admin@` and `administrator@solomonrise.org`): a sign-in attempt with one is refused with the usual message and recorded as `/login (honey staff account)`. `tools/create-staff-user.js` refuses to create them.
 - `/login` has a hidden `website` field, like the contact form. If it is filled, sign-in is refused and recorded as `/login (hidden field filled)`.
-- No alert is sent yet; once the email service is chosen, a hit can notify an admin.
+- `services/decoyAlerts.js` emails active admins when decoy hits pass its limit, at most once every 15 minutes, and only when email is switched on (see Email).
 - Run `npm run migrate` after this merges (adds `security_decoy_events`, with row level security on).
 
 ### Impact map
@@ -290,7 +328,12 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `GOOGLE_MAPS_API_KEY` | Optional | Impact map shows the built-in island drawing |
 | `CANARY_WEBHOOK_SECRET` | Optional | Uses of the canary AWS key are not received; `/hooks/canarytoken/...` is a 404 (`routes/public/canaryHook.js`) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional | No AI draft replies or chatbot answers |
-| `EMAIL_PROVIDER=ses`, `AWS_REGION`, `EMAIL_FROM`, `STAFF_NOTIFY_EMAIL`, `PUBLIC_BASE_URL` | Optional | Emails are written to the log instead of sent |
+| `EMAIL_PROVIDER=ses` | Optional | No email is sent. The reply page says so and writes no "sent" note |
+| `EMAIL_FROM` = `Solomon Rise & Care <info@solomonrise.org>` | Needed for email | Email stays off even with `EMAIL_PROVIDER=ses` |
+| `EMAIL_REPLY_TO` = `info@solomonrise.org` | Optional | Answers go to the sender address |
+| `AWS_REGION` = `us-east-2` | Optional | Email uses `us-east-2` anyway |
+| `STAFF_NOTIFY_EMAIL` = `info@solomonrise.org` | Optional | No notice to a shared inbox when an inquiry arrives |
+| `PUBLIC_BASE_URL` | Optional | Links in staff emails use `SITE_URL` |
 | `CANARY_CONTACT_EMAIL` | Optional | No canary contact; the Security page says "Not set up" (`services/canary.js`, `tools/add-canary-contact.js`) |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
 | `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |

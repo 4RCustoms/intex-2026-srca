@@ -2,7 +2,9 @@
 <%# here as 'pending'. Drawn by routes/admin/review.js. Only APPROVED reports feed the %>
 <%# public results, pillar pages and impact map (services/results.js), so nothing a %>
 <%# field worker types reaches the public site until a person checks it. %>
-<%# Gets: entries (with figures and photos), statuses, status, entryTypes, canDecide, notice. %>
+<%# Gets: entries (each with heading, figures, photos, receipts, people, materials, wages), %>
+<%# statuses, status, entryTypes, canDecide, notice, showNames (admins only), totals %>
+<%# (Approved tab only) and sbd (money with two decimals). %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow">Staff workspace · Review Queue</p>
 <h1>Review Queue</h1>
@@ -16,6 +18,11 @@
   <% }) %>
 </nav>
 
+<%# What the approved reports add up to. Spending is in Solomon Islands dollars. %>
+<% if (totals) { %>
+  <p class="admin-note">Approved so far: <%= totals.peopleNamed %> named people · <%= totals.peopleHeadcount %> by headcount · school fees SBD <%= totals.schoolFees %> · school supplies SBD <%= totals.schoolSupplies %> · raw materials SBD <%= totals.rawMaterials %> · wages SBD <%= totals.wages %></p>
+<% } %>
+
 <% if (!entries.length) { %>
   <p class="admin-note"><%= status === 'pending' ? 'Nothing is waiting for review.' : 'No reports here yet.' %></p>
 <% } %>
@@ -25,7 +32,7 @@
   <li class="review-item">
     <div class="review-head">
       <strong><%= e.project_name %></strong>
-      <span><%= (entryTypes[e.entry_type] || {}).label || e.entry_type %> · <%= formatDate(e.entry_date) %></span>
+      <span><%= e.heading %> · <%= formatDate(e.entry_date) %></span>
     </div>
     <% if (e.story_title) { %><p class="review-title"><%= e.story_title %></p><% } %>
     <% if (e.figures.length) { %>
@@ -33,7 +40,60 @@
         <% e.figures.forEach((f) => { %><div><dt><%= f.label %></dt><dd><%= f.value %></dd></div><% }) %>
       </dl>
     <% } %>
+    <%# On a new record the note can reach the public map once approved, so the label says so: %>
+    <%# a reviewer should not approve an update that names a person. extra_note never goes public. %>
+    <% if (e.note && e.record_type) { %><p class="review-meta">Update (can show on the public map)</p><% } %>
     <% if (e.note) { %><p class="review-note"><%= e.note %></p><% } %>
+    <% if (e.extra_note) { %><p class="review-meta">Other notes (office only)</p><p class="review-note"><%= e.extra_note %></p><% } %>
+
+    <%# People named on the record. Names are private: only an admin gets them (the route %>
+    <%# never loads them for anyone else). Other roles see the P-0142 numbers. %>
+    <% if (e.people && e.people.length) { %>
+      <p class="review-meta"><%= e.people.length %> <%= e.people.length === 1 ? 'person' : 'people' %> on this record</p>
+      <% if (showNames) { %>
+        <ul>
+          <% e.people.forEach((p) => { %><li><%= p.first_name %> <%= p.family_name %> (<%= p.age_group %>, <%= p.label %>)</li><% }) %>
+        </ul>
+      <% } else { %>
+        <p><%= e.people.map((p) => p.label).join(', ') %></p>
+      <% } %>
+    <% } %>
+
+    <%# Spending lines on a funded record outside Education: materials bought and wages paid. %>
+    <% if (e.materials && e.materials.length) { %>
+      <div class="dt-wrap staff-table">
+      <table class="dt-grid" aria-label="Raw materials">
+        <thead><tr><th scope="col">Raw material</th><th scope="col">Quantity</th><th scope="col">Price each (SBD)</th><th scope="col">Line total (SBD)</th></tr></thead>
+        <tbody>
+          <% e.materials.forEach((m) => { %><tr><td><%= m.item %></td><td><%= Number(m.quantity).toLocaleString('en-US') %></td><td><%= sbd(m.unit_price) %></td><td><%= sbd(m.line_total) %></td></tr><% }) %>
+          <tr><th scope="row" colspan="3">Materials total</th><td><strong><%= sbd(e.materialsTotal) %></strong></td></tr>
+        </tbody>
+      </table>
+      </div>
+    <% } %>
+    <% if (e.wages && e.wages.length) { %>
+      <div class="dt-wrap staff-table">
+      <table class="dt-grid" aria-label="Wages">
+        <thead><tr><th scope="col">Worker</th><th scope="col">Hours</th><th scope="col">Wages paid (SBD)</th></tr></thead>
+        <tbody>
+          <% e.wages.forEach((w) => { %><tr><td><%= w.full_name %></td><td><%= Number(w.hours).toLocaleString('en-US') %></td><td><%= sbd(w.amount) %></td></tr><% }) %>
+          <tr><th scope="row" colspan="2">Wages total</th><td><strong><%= sbd(e.wagesTotal) %></strong></td></tr>
+        </tbody>
+      </table>
+      </div>
+    <% } %>
+
+    <%# Receipts are kept apart from other photos: they are proof of spending, never for a page. %>
+    <% if (e.receipts && e.receipts.length) { %>
+      <p class="review-meta">Receipt</p>
+      <div class="review-photos">
+        <% e.receipts.forEach((p) => { %>
+          <a href="/admin/field-photos/<%= p.photo_id %>" target="_blank" rel="noopener">
+            <img src="/admin/field-photos/<%= p.photo_id %>" alt="Receipt for <%= e.project_name %>" width="<%= p.width %>" height="<%= p.height %>" loading="lazy">
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
     <% if (e.photos.length) { %>
       <div class="review-photos">
         <% e.photos.forEach((p) => { %>
@@ -46,8 +106,10 @@
       </div>
     <% } %>
     <%# Who recorded it and where: the GPS position links to OpenStreetMap so a reviewer can check the place. %>
+    <%# sent_by is the sign-in that sent it; it differs from recorded_by when a shared phone %>
+    <%# changed hands before it found signal. %>
     <p class="review-meta">
-      Recorded by <%= e.recorded_by_name || 'unknown' %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %>
+      Recorded by <%= e.recorded_by_name || 'unknown' %><% if (e.sent_by && e.sent_by !== e.recorded_by) { %> · sent from <%= e.sent_by_name || 'another account' %>'s sign-in<% } %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %>
     </p>
     <%# Editors and admins decide; viewers only look. Each button posts to %>
     <%# /admin/review/:id/approve|reject|reopen and is recorded in the audit log. %>

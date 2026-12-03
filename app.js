@@ -13,6 +13,7 @@
 // security headers, compression, static files, form parsing, the staff session,
 // the canonical-address redirect, shared template values, then the routers.
 require('dotenv').config();
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const session = require('express-session'); // Use server-side sessions so the browser cookie carries only an opaque identifier.
@@ -51,6 +52,17 @@ const staticMaxAge = process.env.NODE_ENV === 'production' ? '7d' : 0;
 // already compressed, so the library skips them.
 app.use(require('compression')());
 app.use('/img/photos', require('./routes/public/photos')); // Why: Check permission before the general static server can serve an image directly.
+// The Android app download. Before the static server, so the phone saves it
+// under a plain name. The file is added by hand; until then the link opens
+// the web app, so it never breaks.
+app.get('/field/app.apk', (req, res) => {
+  const apk = path.join(__dirname, 'public', 'field', 'app.apk');
+  if (!fs.existsSync(apk)) return res.redirect(302, '/field/');
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/vnd.android.package-archive');
+  res.set('Content-Disposition', 'attachment; filename="SRC-Field.apk"');
+  res.sendFile(apk);
+});
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 app.use(session({ // Keep session identity and role data out of client-controlled cookies.
