@@ -387,6 +387,28 @@ async function main() {
   const shown = (await results.businesses()).find((b) => b.project_id === business.project_id);
   check('an older month entered on a later visit does not replace the newer month', res.status === 201 && (await row(body.entry_id)).review_status === 'approved' && shown.employees === 7, `employees ${shown.employees}`);
 
+  console.log('\nPlace in words (when GPS could not be read)');
+  const placeWords = `Behind the clinic, Check${stamp}`;
+  body = common(uuid(), other.project_id, { record_type: 'visit', visit_status: 'on_track', note: 'No GPS under the trees.', place_text: `  ${placeWords}  `, story: { story_id: uuid(), title: 'Place check', text: 'A story from the same visit.' } });
+  const placeId = body.entry_id;
+  const placeStoryId = body.story.story_id;
+  res = await send(body);
+  check('place_text is saved, trimmed', res.status === 201 && (await row(placeId)).place_text === placeWords, `status ${res.status}`);
+  check('the story row does not carry the place', (await row(placeStoryId)).place_text === null);
+  body = common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 4, activity_kind: 'service', note: 'Long place.', place_text: 'x'.repeat(300) });
+  res = await send(body);
+  check('a place longer than 200 characters is cut to 200', res.status === 201 && (await row(body.entry_id)).place_text.length === 200);
+  check('a report with no place_text (an older app) still saves, with none', (await row(ids.visit)).place_text === null && (await row(ids.old)).place_text === null);
+  res = await admin.get('/admin/review');
+  check('the Review Queue shows the place beside the location', res.status === 200 && res.text.includes(`Place: ${placeWords}`));
+  for (const id of [placeId, placeStoryId]) await admin.post(`/admin/review/${id}/approve`, { form: { _csrf: csrf } });
+  let leaked = false;
+  for (const page of ['/', '/impact-map', '/accountability', '/stories']) {
+    res = await new Client().get(page);
+    if (res.text.includes(placeWords)) leaked = true;
+  }
+  check('once approved, the place is on no public page', !leaked && (await row(placeId)).review_status === 'approved');
+
   // Reset password after the admin's own password check has gone stale.
   await db.raw("UPDATE staff_sessions SET sess = jsonb_set(sess::jsonb, '{passwordConfirmedAt}', '1')::json");
   const stalePassword = crypto.randomBytes(18).toString('base64url');

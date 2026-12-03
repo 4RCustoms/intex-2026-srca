@@ -80,6 +80,9 @@ function checkEntry(body, projectIds) {
     note: text(b.note, 2000) || null,
   };
   row.recorded_at = recordedTime(b.recorded_at);
+  // Where they were, in words, when GPS could not be read. Office only.
+  const placeText = text(b.place_text, 200);
+  if (placeText) row.place_text = placeText;
 
   // Location is optional. Only accept a real coordinate pair.
   const lat = Number(b.latitude);
@@ -289,6 +292,9 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
     recorded_at: recordedTime(b.recorded_at),
     note: text(b.note, 2000) || null,
     extra_note: text(b.extra_note, 2000) || null,
+    // Where they were, in words, when GPS could not be read. Office only:
+    // it is not copied to a story row and no public page reads it.
+    place_text: text(b.place_text, 200) || null,
   };
 
   // Location is optional. Only a real coordinate pair is kept.

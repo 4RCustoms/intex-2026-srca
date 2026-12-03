@@ -254,6 +254,11 @@
           <%# GPS is added only when staff press the button (the phone asks permission), never silently. %>
           <button class="button-secondary" type="button" id="place-add">Add my location</button>
           <button class="link" type="button" id="place-clear" hidden>Remove location</button>
+          <%# Shown only when GPS could not be read. Office only, never public. %>
+          <div id="place-typed" hidden>
+            <label for="place_text">Where are you? (village, street or building)</label>
+            <input id="place_text" name="place_text" type="text" maxlength="200" autocomplete="off">
+          </div>
         </fieldset>
 
         <%# A story is sent with the report but reviewed on its own in the office. %>

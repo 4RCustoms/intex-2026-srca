@@ -119,11 +119,12 @@
       </div>
     <% } %>
     <%# Who recorded it and where: the GPS position links to OpenStreetMap so a reviewer can check the place. %>
+    <%# place_text is what staff typed when GPS could not be read. Office only, never public. %>
     <%# sent_by is the sign-in that sent it; it differs from recorded_by when a shared phone %>
     <%# changed hands before it found signal. %>
     <p class="review-meta review-block">
       <%# A report saved before the field app kept who recorded it has no name to show. %>
-      <% if (e.recorded_by_name) { %>Recorded by <%= e.recorded_by_name %><% } else { %>Recorded by: not known<% } %><% if (e.sent_by && e.sent_by !== e.recorded_by) { %> · sent from <%= e.sent_by_name || 'another account' %>'s sign-in<% } %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %>
+      <% if (e.recorded_by_name) { %>Recorded by <%= e.recorded_by_name %><% } else { %>Recorded by: not known<% } %><% if (e.sent_by && e.sent_by !== e.recorded_by) { %> · sent from <%= e.sent_by_name || 'another account' %>'s sign-in<% } %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %><% if (e.place_text) { %> · Place: <%= e.place_text %><% } %>
     </p>
     <%# Editors and admins decide; viewers only look. Each button posts to %>
     <%# /admin/review/:id/approve|reject|reopen and is recorded in the audit log. %>

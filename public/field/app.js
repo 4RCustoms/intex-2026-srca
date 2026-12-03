@@ -19,7 +19,7 @@
   let people = [];
   let workers = [];
   let me = null; // { staff_user_id, name, role } from the last time the server answered
-  let editing = null; // { entry, type, photos, removed, receipt, people, place, wageRow } while the form is open
+  let editing = null; // { entry, type, photos, removed, receipt, people, place, placeFailed, wageRow } while the form is open
   let signedIn = null; // true, false, or null when unknown (no signal yet)
   let asked = false; // true once the first send has finished, whatever it found
   let sending = false;
@@ -522,6 +522,8 @@
     $('place-text').textContent = place ? `Added: ${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}${place.accuracy ? ` (within ${Math.round(place.accuracy)} m)` : ''}` : 'Not added.';
     $('place-add').textContent = place ? 'Update location' : 'Add my location';
     $('place-clear').hidden = !place;
+    // The text box is for when GPS could not be read. It stays once used.
+    $('place-typed').hidden = !(editing.placeFailed || $('place_text').value.trim());
   }
 
   function showReceipt() {
@@ -602,6 +604,7 @@
     $('entry_date').value = d.entry_date;
     $('note').value = d.note || '';
     $('extra_note').value = d.extra_note || '';
+    $('place_text').value = d.place_text || '';
     form.elements.visit_status.value = d.visit_status || '';
     form.elements.served_mode.value = d.served_mode || 'named';
     form.elements.activity_kind.value = d.activity_kind || 'service';
@@ -658,6 +661,8 @@
 
     const data = { entry_id: editing.entry.entry_id, record_type: type, project_id: p ? p.project_id : null, entry_date: date, note, extra_note: $('extra_note').value.trim() };
     if (editing.place) Object.assign(data, editing.place);
+    const typedPlace = $('place_text').value.trim();
+    if (typedPlace && !$('place-typed').hidden) data.place_text = typedPlace;
     const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
     const amountOk = (v) => Number.isFinite(v) && v >= 0 && v <= MAX_MONEY;
 
@@ -807,18 +812,28 @@
   $('np-save').addEventListener('click', savePerson);
   $('np-cancel').addEventListener('click', () => { $('person-new').hidden = true; });
 
+  // GPS could not be read (location off, no fix in time, no GPS at all):
+  // one short line, and a box to write the place instead.
+  function placeFailed() {
+    if (!editing) return;
+    editing.placeFailed = true;
+    showPlace();
+    $('place-text').textContent = 'Your location could not be read. Write where you are.';
+    $('place_text').focus();
+  }
   $('place-add').addEventListener('click', () => {
-    if (!navigator.geolocation) { $('place-text').textContent = 'This phone cannot share its location.'; return; }
-    $('place-text').textContent = 'Finding your location… this can take a minute outdoors.';
+    if (!navigator.geolocation) { placeFailed(); return; }
+    $('place-text').textContent = 'Finding your location…';
     // GPS works without signal; it only needs a view of the sky.
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (!editing) return;
         editing.place = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy };
+        editing.placeFailed = false;
         showPlace();
       },
-      (err) => { $('place-text').textContent = err.code === 1 ? 'Location is turned off for this app. Allow it in the phone settings.' : 'Could not find your location. Try again outside.'; },
-      { enableHighAccuracy: true, timeout: 60000, maximumAge: 120000 }
+      placeFailed,
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 120000 }
     );
   });
   $('place-clear').addEventListener('click', () => { editing.place = null; showPlace(); });
