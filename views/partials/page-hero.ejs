@@ -1,10 +1,12 @@
-<%# Photo header for an inner page. Pass: photo (key in services/photos.js),
-    heading, lead (optional). The page must include top with { overHero: true }
-    so the site header sits see-through on top of it. %>
-<section class="hero" data-hero>
-  <%- include('img', { name: photo, sizes: '100vw', eager: true }) %>
+<%# Opening for an inner page, in the same style as the full-screen scenic
+    pages but shorter: a centred title over a photo under an even shade, or
+    over plain ocean blue when there is no photo. Pass: heading, lead
+    (optional), photo (optional key in services/photos.js). The page must
+    include top with { overHero: true } so the photo starts under the header. %>
+<section class="hero hero--scenic hero--page"<% if (locals.photo) { %> data-hero<% } %> aria-labelledby="page-heading">
+  <% if (locals.photo) { %><%- include('img', { name: photo, sizes: '100vw', eager: true }) %><% } %>
   <div class="hero__text">
-    <h1><%= titleCase(heading) %></h1>
+    <h1 id="page-heading"><%= titleCase(heading) %></h1>
     <% if (locals.lead) { %><p class="lead"><%= lead %></p><% } %>
   </div>
 </section>

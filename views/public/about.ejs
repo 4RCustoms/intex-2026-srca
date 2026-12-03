@@ -19,11 +19,11 @@
   // BYU IS Students slides (November 2026). Only founding and registration
   // have dates in those sources, so the other points are named, not dated.
   const history = [
-    { when: '2025', title: 'SR&C is founded', text: 'Corey and Janis Lindley start SR&C, with local Solomon Islander citizens, to meet the needs they saw while serving an 18-month Church mission in the Solomon Islands.' },
+    { when: '2025', title: 'SR&C is founded', text: 'Corey and Janis Lindley start SR&C with local Solomon Islanders.' },
     { when: 'Microloans', title: '600+ microloans', text: 'SR&C lends to Church members who had taken the Church’s Starting and Growing a Business class, so they can start small businesses.' },
     { when: 'Lesson', title: 'What the loans taught', text: 'Most of those businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs.' },
     { when: 'New model', title: 'A job first, then a business', text: 'SR&C now employs 110 local people, including the crews who build WASH stations and repair homes, so people learn to hold a job before starting their own.', href: '/our-work/job-creation' },
-    { when: '2026', title: 'Registered as a charitable trust', text: `SR&C is registered as a charitable trust (${org.registration}).` },
+    { when: '2026', title: 'Registered as a charitable trust', text: 'SR&C becomes a registered charitable trust in the Solomon Islands.' },
     { when: 'Next', title: 'SR&C-owned businesses', text: 'Two 6-month pilots: a café and shave ice shop led by the SR&C women’s team, and farming and gardens for local markets.', href: '/our-work/job-creation' },
   ];
 %>
@@ -34,7 +34,6 @@
   <%- include('../partials/img', { name: 'island-reef', sizes: '100vw', eager: true }) %>
   <div class="hero__text">
     <h1 id="mission-heading">Our Mission</h1>
-    <h2 class="hero__label">Vision and Mission</h2>
     <p class="hero__statement"><%= org.vision %></p>
     <ul class="hero__aims">
       <li><strong>Education support</strong> From nursery to Form 7, so every child has the chance to learn and grow.</li>
@@ -50,7 +49,6 @@
 <section class="section section--compact section--ocean values-band" aria-labelledby="values-heading">
   <div class="wrap center">
     <h2 id="values-heading">Core Values</h2>
-    <p class="aims__outro">The mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
     <%# All five in one short row on a computer, wrapping on a phone. %>
     <ul class="values-row">
       <% org.values.forEach(([name, meaning]) => { %>
@@ -64,7 +62,7 @@
     Brook sent for it. Only the founders are published so far; the board chair,
     treasurer, secretary and country director in Honiara are named here once
     SR&C confirms them. %>
-<section class="section section--compact section--sand" id="founders" aria-labelledby="founders-heading">
+<section class="section section--compact" id="founders" aria-labelledby="founders-heading">
   <div class="wrap leaders">
     <figure class="leaders__shot"><%- include('../partials/img', { name: 'founders-portrait', sizes: '(min-width: 800px) 360px, 80vw' }) %></figure>
     <div>
@@ -139,7 +137,6 @@
 <section class="section section--sky" aria-labelledby="partners-heading">
   <div class="wrap center">
     <h2 id="partners-heading">Current Partners</h2>
-    <p class="partners__hint">Select a partner to see what they do.</p>
     <ul class="partners">
       <% partners.forEach((p) => { %>
       <li>

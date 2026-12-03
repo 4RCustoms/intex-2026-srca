@@ -91,9 +91,9 @@
 %>
 <%# Header: logo left, links across the middle, one button right. On narrow
     screens the links fold into the Menu button, which drops a list below the
-    bar. Over a hero photo it is
-    see-through with the white logo; once the visitor scrolls (or on pages with
-    no hero) it becomes a white bar. %>
+    bar. It is navy with the white logo; over a photo opening it is
+    see-through so the photo shows behind it, and turns navy again once the
+    photo has scrolled past (Brook, 3 Dec 2026). %>
 <header class="site-header<%= (siteMenu.blog || siteMenu.header.length) ? ' site-header--more' : '' %>" data-header>
   <a class="site-header__logo" href="/#vision"><span class="sr-only"><%= org.name %>, home</span></a>
   <nav class="site-nav" aria-label="Main">
