@@ -1,0 +1,25 @@
+<%# University board, Applications tab. Drawn by routes/admin/university.js. %>
+<%# Gets: apps (team, university, problem, scores, average, status), notice, error. %>
+<%- include('../../partials/top') %>
+<%- include('_head') %>
+<% if (!apps.length) { %>
+<p class="admin-empty">No applications yet. Teams apply from the project board on the website.</p>
+<% } else { %>
+<div class="dt-wrap staff-table staff-roles">
+<table class="dt-grid" aria-label="Applications">
+  <thead><tr><th scope="col">Team</th><th scope="col">University</th><th scope="col">Problem</th><th scope="col">Average score</th><th scope="col">Decision</th></tr></thead>
+  <tbody>
+  <% apps.forEach((a) => { const s = uni.APPLICATION_STATUS[a.status]; %>
+    <tr>
+      <td><a href="/admin/university/applications/<%= a.application_id %>"><strong><%= a.team_name %></strong></a></td>
+      <td><%= a.university %></td>
+      <td><%= a.problem_title %></td>
+      <td><% if (a.average === null) { %>Not scored<% } else { %><%= a.average %> of <%= uni.MAX_TOTAL %> (<%= a.scores.length %> <%= a.scores.length === 1 ? 'reviewer' : 'reviewers' %>)<% } %></td>
+      <td><span class="crm-status crm-status--<%= s.pill %>"><%= s.label %></span></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../../partials/bottom') %>

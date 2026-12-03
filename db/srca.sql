@@ -2811,3 +2811,416 @@ ALTER TABLE "public"."field_entry_corrections" ENABLE ROW LEVEL SECURITY;
 -- So "knex migrate:latest" on a database loaded from this file does not run them again.
 INSERT INTO "public"."knex_migrations" ("name", "batch", "migration_time") VALUES ('20261210_01_field_a_place_text.js', 1, CURRENT_TIMESTAMP);
 INSERT INTO "public"."knex_migrations" ("name", "batch", "migration_time") VALUES ('20261210_01_field_b_corrections.js', 1, CURRENT_TIMESTAMP);
+
+--
+-- University board (migration 20261210_03_university_board.js), appended 3 Dec 2026:
+-- university_applications, university_scores, university_milestones,
+-- university_progress_reports, with the three sample applications from
+-- db/seeds/01_sample_data.js. The next run of tools/export-sql.js folds these
+-- into the script above.
+--
+
+--
+-- Name: university_applications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."university_applications" (
+    "application_id" integer NOT NULL,
+    "problem_id" integer NOT NULL,
+    "team_name" character varying(160) NOT NULL,
+    "university" character varying(160) NOT NULL,
+    "contact_name" character varying(120) NOT NULL,
+    "contact_email" character varying(254) NOT NULL,
+    "members" "text" NOT NULL,
+    "proposal" "text" NOT NULL,
+    "status" "text" DEFAULT 'to_score'::"text" NOT NULL,
+    "decision_note" "text",
+    "inquiry_id" integer,
+    "is_sample" boolean DEFAULT false NOT NULL,
+    "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "decided_by" integer,
+    "decided_at" timestamp with time zone,
+    CONSTRAINT "university_applications_status_check" CHECK (("status" = ANY (ARRAY['to_score'::"text", 'approved'::"text", 'declined'::"text", 'withdrawn'::"text"])))
+);
+
+
+--
+-- Name: university_applications_application_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE "public"."university_applications_application_id_seq"
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: university_applications_application_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE "public"."university_applications_application_id_seq" OWNED BY "public"."university_applications"."application_id";
+
+
+--
+-- Name: university_milestones; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."university_milestones" (
+    "milestone_id" integer NOT NULL,
+    "application_id" integer NOT NULL,
+    "title" character varying(160) NOT NULL,
+    "due_on" "date",
+    "amount_cents" integer NOT NULL,
+    "status" "text" DEFAULT 'planned'::"text" NOT NULL,
+    "released_by" integer,
+    "released_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT "university_milestones_amount_cents_check" CHECK (("amount_cents" > 0)),
+    CONSTRAINT "university_milestones_status_check" CHECK (("status" = ANY (ARRAY['planned'::"text", 'report_received'::"text", 'released'::"text"])))
+);
+
+
+--
+-- Name: university_milestones_milestone_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE "public"."university_milestones_milestone_id_seq"
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: university_milestones_milestone_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE "public"."university_milestones_milestone_id_seq" OWNED BY "public"."university_milestones"."milestone_id";
+
+
+--
+-- Name: university_progress_reports; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."university_progress_reports" (
+    "report_id" integer NOT NULL,
+    "milestone_id" integer NOT NULL,
+    "summary" "text" NOT NULL,
+    "submitted_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "received_by" integer
+);
+
+
+--
+-- Name: university_progress_reports_report_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE "public"."university_progress_reports_report_id_seq"
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: university_progress_reports_report_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE "public"."university_progress_reports_report_id_seq" OWNED BY "public"."university_progress_reports"."report_id";
+
+
+--
+-- Name: university_scores; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."university_scores" (
+    "score_id" integer NOT NULL,
+    "application_id" integer NOT NULL,
+    "reviewer_id" integer NOT NULL,
+    "fit_score" smallint NOT NULL,
+    "feasibility_score" smallint NOT NULL,
+    "skills_score" smallint NOT NULL,
+    "cost_score" smallint NOT NULL,
+    "comment" "text",
+    "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT "university_scores_cost_score_check" CHECK ((("cost_score" >= 1) AND ("cost_score" <= 5))),
+    CONSTRAINT "university_scores_feasibility_score_check" CHECK ((("feasibility_score" >= 1) AND ("feasibility_score" <= 5))),
+    CONSTRAINT "university_scores_fit_score_check" CHECK ((("fit_score" >= 1) AND ("fit_score" <= 5))),
+    CONSTRAINT "university_scores_skills_score_check" CHECK ((("skills_score" >= 1) AND ("skills_score" <= 5)))
+);
+
+
+--
+-- Name: university_scores_score_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE "public"."university_scores_score_id_seq"
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: university_scores_score_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE "public"."university_scores_score_id_seq" OWNED BY "public"."university_scores"."score_id";
+
+
+--
+-- Name: university_applications application_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_applications" ALTER COLUMN "application_id" SET DEFAULT "nextval"('"public"."university_applications_application_id_seq"'::"regclass");
+
+
+--
+-- Name: university_milestones milestone_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_milestones" ALTER COLUMN "milestone_id" SET DEFAULT "nextval"('"public"."university_milestones_milestone_id_seq"'::"regclass");
+
+
+--
+-- Name: university_progress_reports report_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_progress_reports" ALTER COLUMN "report_id" SET DEFAULT "nextval"('"public"."university_progress_reports_report_id_seq"'::"regclass");
+
+
+--
+-- Name: university_scores score_id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_scores" ALTER COLUMN "score_id" SET DEFAULT "nextval"('"public"."university_scores_score_id_seq"'::"regclass");
+
+
+--
+-- Data for Name: university_applications; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO "public"."university_applications" ("application_id", "problem_id", "team_name", "university", "contact_name", "contact_email", "members", "proposal", "status", "decision_note", "inquiry_id", "is_sample", "created_at", "decided_by", "decided_at") VALUES (1, 1, 'Sample Team Alpha', 'Sample University', 'Sample Contact One', 'team-alpha@example.org', 'Four final-year civil engineering students and a faculty adviser.', 'Sample application. Build and test three filter designs from parts sold in Auki, then write a one-page build guide for local crews.', 'to_score', NULL, NULL, true, '2026-12-03 11:54:49.822835-07', NULL, NULL);
+INSERT INTO "public"."university_applications" ("application_id", "problem_id", "team_name", "university", "contact_name", "contact_email", "members", "proposal", "status", "decision_note", "inquiry_id", "is_sample", "created_at", "decided_by", "decided_at") VALUES (2, 1, 'Sample Team Beta', 'Sample Institute of Technology', 'Sample Contact Two', 'team-beta@example.org', 'Three mechanical engineering students.', 'Sample application. Model first-flush volumes for typical roof sizes and design one filter with no moving parts.', 'to_score', NULL, NULL, true, '2026-12-03 11:54:49.822835-07', NULL, NULL);
+INSERT INTO "public"."university_applications" ("application_id", "problem_id", "team_name", "university", "contact_name", "contact_email", "members", "proposal", "status", "decision_note", "inquiry_id", "is_sample", "created_at", "decided_by", "decided_at") VALUES (3, 2, 'Sample Team Gamma', 'Sample State University', 'Sample Contact Three', 'team-gamma@example.org', 'Two agribusiness students and two data analytics students.', 'Sample application. Compare a year of market prices with growing costs and recommend five crops for the pilot gardens.', 'to_score', NULL, NULL, true, '2026-12-03 11:54:49.822835-07', NULL, NULL);
+
+
+--
+-- Data for Name: university_milestones; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: university_progress_reports; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: university_scores; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Name: university_applications_application_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('"public"."university_applications_application_id_seq"', 3, true);
+
+
+--
+-- Name: university_milestones_milestone_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('"public"."university_milestones_milestone_id_seq"', 1, false);
+
+
+--
+-- Name: university_progress_reports_report_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('"public"."university_progress_reports_report_id_seq"', 1, false);
+
+
+--
+-- Name: university_scores_score_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('"public"."university_scores_score_id_seq"', 1, false);
+
+
+--
+-- Name: university_applications university_applications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_applications"
+    ADD CONSTRAINT "university_applications_pkey" PRIMARY KEY ("application_id");
+
+
+--
+-- Name: university_milestones university_milestones_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_milestones"
+    ADD CONSTRAINT "university_milestones_pkey" PRIMARY KEY ("milestone_id");
+
+
+--
+-- Name: university_progress_reports university_progress_reports_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_progress_reports"
+    ADD CONSTRAINT "university_progress_reports_pkey" PRIMARY KEY ("report_id");
+
+
+--
+-- Name: university_scores university_scores_application_id_reviewer_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_scores"
+    ADD CONSTRAINT "university_scores_application_id_reviewer_id_unique" UNIQUE ("application_id", "reviewer_id");
+
+
+--
+-- Name: university_scores university_scores_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_scores"
+    ADD CONSTRAINT "university_scores_pkey" PRIMARY KEY ("score_id");
+
+
+--
+-- Name: university_applications_problem_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "university_applications_problem_id_index" ON "public"."university_applications" USING "btree" ("problem_id");
+
+
+--
+-- Name: university_applications_status_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "university_applications_status_index" ON "public"."university_applications" USING "btree" ("status");
+
+
+--
+-- Name: university_milestones_application_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "university_milestones_application_id_index" ON "public"."university_milestones" USING "btree" ("application_id");
+
+
+--
+-- Name: university_progress_reports_milestone_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "university_progress_reports_milestone_id_index" ON "public"."university_progress_reports" USING "btree" ("milestone_id");
+
+
+--
+-- Name: university_applications university_applications_decided_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_applications"
+    ADD CONSTRAINT "university_applications_decided_by_foreign" FOREIGN KEY ("decided_by") REFERENCES "public"."staff_users"("staff_user_id");
+
+
+--
+-- Name: university_applications university_applications_inquiry_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_applications"
+    ADD CONSTRAINT "university_applications_inquiry_id_foreign" FOREIGN KEY ("inquiry_id") REFERENCES "public"."inquiries"("inquiry_id") ON DELETE SET NULL;
+
+
+--
+-- Name: university_applications university_applications_problem_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_applications"
+    ADD CONSTRAINT "university_applications_problem_id_foreign" FOREIGN KEY ("problem_id") REFERENCES "public"."university_problems"("problem_id");
+
+
+--
+-- Name: university_milestones university_milestones_application_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_milestones"
+    ADD CONSTRAINT "university_milestones_application_id_foreign" FOREIGN KEY ("application_id") REFERENCES "public"."university_applications"("application_id") ON DELETE CASCADE;
+
+
+--
+-- Name: university_milestones university_milestones_released_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_milestones"
+    ADD CONSTRAINT "university_milestones_released_by_foreign" FOREIGN KEY ("released_by") REFERENCES "public"."staff_users"("staff_user_id");
+
+
+--
+-- Name: university_progress_reports university_progress_reports_milestone_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_progress_reports"
+    ADD CONSTRAINT "university_progress_reports_milestone_id_foreign" FOREIGN KEY ("milestone_id") REFERENCES "public"."university_milestones"("milestone_id") ON DELETE CASCADE;
+
+
+--
+-- Name: university_progress_reports university_progress_reports_received_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_progress_reports"
+    ADD CONSTRAINT "university_progress_reports_received_by_foreign" FOREIGN KEY ("received_by") REFERENCES "public"."staff_users"("staff_user_id");
+
+
+--
+-- Name: university_scores university_scores_application_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_scores"
+    ADD CONSTRAINT "university_scores_application_id_foreign" FOREIGN KEY ("application_id") REFERENCES "public"."university_applications"("application_id") ON DELETE CASCADE;
+
+
+--
+-- Name: university_scores university_scores_reviewer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY "public"."university_scores"
+    ADD CONSTRAINT "university_scores_reviewer_id_foreign" FOREIGN KEY ("reviewer_id") REFERENCES "public"."staff_users"("staff_user_id");
+
+
+--
+-- Name: university_applications; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."university_applications" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: university_milestones; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."university_milestones" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: university_progress_reports; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."university_progress_reports" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: university_scores; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE "public"."university_scores" ENABLE ROW LEVEL SECURITY;

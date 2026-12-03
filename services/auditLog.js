@@ -71,6 +71,20 @@ const LABELS = {
   project_reopened: 'Marked a project as active again',
   project_deleted: 'Deleted a project',
   business_updated: 'Edited a business profile',
+  // University board (routes/admin/university.js).
+  university_problem_added: 'Added a university problem',
+  university_problem_updated: 'Edited a university problem',
+  university_score_added: 'Scored a university application',
+  university_score_changed: 'Changed a university score',
+  university_application_approved: 'Approved a university team',
+  university_application_declined: 'Marked a university team not selected',
+  university_application_withdrawn: 'Marked a university team withdrawn',
+  university_application_reopened: 'Reopened a university application',
+  university_milestone_added: 'Added a funding milestone',
+  university_milestone_removed: 'Removed a funding milestone',
+  university_report_recorded: 'Recorded a progress report',
+  university_funding_released: 'Recorded a funding release',
+  university_release_reversed: 'Undid a funding release',
 };
 
 // Form labels for the fields a Projects or Businesses edit names.

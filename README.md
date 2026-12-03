@@ -9,7 +9,7 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 ## Status
 
-**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), homepage Gemini guide grounded in public organization facts, pillars and sample results, inquiry form saving to PostgreSQL, staff login with MFA and roles, CRM inquiry queue and details with notes and contacts, filters, admin CSV export, reversible CRM archives and audit history, decoy URLs that record bot probes on an admin Security page, headline results calculated from approved field entries, an Accountability dashboard with year and area filters that reads gifts and approved field reports live, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
+**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board with a team application form, Contact, Privacy), a staff University board (problems, applications, scoring by reviewers, milestones, progress reports and funding release records), homepage Gemini guide grounded in public organization facts, pillars and sample results, inquiry form saving to PostgreSQL, staff login with MFA and roles, CRM inquiry queue and details with notes and contacts, filters, admin CSV export, reversible CRM archives and audit history, decoy URLs that record bot probes on an admin Security page, headline results calculated from approved field entries, an Accountability dashboard with year and area filters that reads gifts and approved field reports live, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
 
 **Built 3 Dec (staff admin, Programs):** Projects (list with field activity, add, edit, mark finished, delete when nothing is linked) and Businesses (latest approved figures per business, edit the public profile). See docs/INTEGRATION.md.
 
@@ -17,7 +17,7 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 **Field app and review queue:** built, see `docs/FIELD_APP.md`.
 
-**Not built yet:** page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
+**Not built yet:** page editor, email, admin AI triage and draft replies, AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
 
 Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
 
@@ -81,7 +81,7 @@ Everything in the client's wishlist is marked "build". Work goes in this order s
 - Accountability page
 
 **3. Last, if time allows**
-- University project board (applications, rubric scoring, milestone funding)
+- University project board (applications, rubric scoring, milestone funding): built, see `docs/INTEGRATION.md`
 - Field app conflict screen (show both versions, staff choose)
 - AI donor update from approved entries
 - Receipts pages with QuickBooks (our own idea; the client has not asked for it)

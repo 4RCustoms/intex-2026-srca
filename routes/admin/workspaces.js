@@ -39,6 +39,7 @@ router.use('/admin', async (req, res, next) => {
     ]);
     res.locals.adminNav = navFor(req.staffUser.role);
     res.locals.adminCounts = { newInquiries: Number(inquiries.n), overdueInquiries: overdue.length, pendingEntries: Number(entries.n), approvedEntries: Number(approved.n) };
+    res.locals.adminCounts.uniToScore = Number((await db('university_applications').where({ status: 'to_score' }).count({ n: 'application_id' }).first()).n); // University board: applications waiting for scores.
     next();
   } catch (err) {
     next(err);

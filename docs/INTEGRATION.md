@@ -73,6 +73,10 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `online_gifts` | `online_gift_id` | Gifts paid on the Give page through Stripe (`docs/DONATIONS.md`). `stripe_ref` is Stripe's payment id and is unique, so a gift is saved once. Holds the giver's name and email; shown only at `/admin/giving`. Empty while online giving is off. Not the same as `donations`. |
 | `site_settings` | `key` | Key and value settings an admin changes: `giving_mode` (`off`, `test`, `live`) and `giving_live_checklist`. |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
+| `university_applications` | `application_id` | A team's application for one problem. `status`: `to_score`, `approved`, `declined`, `withdrawn`. `inquiry_id` links the inquiry saved with it. `decided_by`, `decided_at`, `decision_note`. |
+| `university_scores` | `score_id` | One row per reviewer per application (unique). `fit_score`, `feasibility_score`, `skills_score`, `cost_score`, each 1 to 5, and a `comment`. |
+| `university_milestones` | `milestone_id` | Funding stages for an approved team: `title`, `due_on`, `amount_cents`, `status` (`planned`, `report_received`, `released`), `released_by`, `released_at`. |
+| `university_progress_reports` | `report_id` | A progress report recorded against a milestone: `summary`, `submitted_at`, `received_by`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
 | `inquiry_pillars` | (`inquiry_id`, `pillar_id`) | Multi-select answers |
@@ -259,8 +263,14 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 - No map library. The islands are a static image, `public/img/solomon-islands.svg`; `services/map.js` turns latitude and longitude into a position on it. Change both together if the frame changes.
 
 ### University project board
-- `GET /university-projects` lists rows from `university_problems`. "Apply" opens the inquiry form with the type, area, support type and a message outline filled in (`/contact?type=university&problem=<slug>`).
-- Still to build in admin: adding and closing problems, an applications table, rubric scoring by reviewers, milestones with funding released at each, and progress reports.
+- `GET /university-projects` lists rows from `university_problems`. "Apply" opens the application form for that problem: `/university-projects/apply?problem=<slug>` (`routes/public/university.js`, checks in `services/university.js`).
+- An application is saved in one transaction as a `university_applications` row and an inquiry of type `university` (linked by `inquiry_id`), so the team is also in Inquiries and gets the same auto-reply and staff notice as the contact form. Same protections as the contact form (5 posts per 15 minutes, hidden field, time trap), plus a refusal when the `Origin` header is another site.
+- Staff area: `/admin/university` (`routes/admin/university.js`, views in `views/admin/university/`), sidebar group "Programs", with a count of applications to score. Tabs: Problems, Applications, Scoring, Funding and reports. Editors and admins may open it and score; only admins add or edit problems, decide, add milestones, record progress reports and record or undo a release, and only admins see the team's contact details. Viewers cannot open it.
+- Scoring: four criteria, 1 to 5 each (`CRITERIA` in `services/university.js`): fit with the need, feasibility, team skills, cost and timeline. One `university_scores` row per reviewer per application; a reviewer may change it until a decision. The average shown is the mean of the reviewers' totals out of 20.
+- Decision: Approve, Decline (shown as "Not selected") or Team withdrew, each with a note. Approving moves an open problem to `team_selected`. A decided application with no milestones can be reopened for scoring.
+- Funding: `university_milestones` hold an amount in whole US cents (`amount_cents`, like `online_gifts`). Statuses `planned`, `report_received`, `released` are shown as Pending, Due, Released. "Release funding" is refused unless a `university_progress_reports` row exists for that milestone. The site records funding; it never moves money. Undoing a release needs a reason and writes its own audit row; the first release row stays.
+- Every change writes a `staff_audit_events` row (`university_*` actions) in the same transaction.
+- Check: `node tools/university-check.js` against a local server (see its header).
 
 ### Page editing (page builder, drafts, publish, history)
 - Built. Staff add pages and blog posts at `/admin/pages` and `/admin/posts`. Content is a list of blocks stored in `cms_entries` (`docs/CMS_SPEC.md`); the block types and their checks live in `services/cms/blocks.js`, and each type is drawn by `views/blocks/<type>.ejs`.

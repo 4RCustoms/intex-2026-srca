@@ -426,3 +426,69 @@ erDiagram
   staff_users ||--o{ field_entry_corrections : "sent_by"
   staff_users |o--o{ field_entry_corrections : "decided_by"
 ```
+
+## University board (added 3 Dec 2026)
+
+Four tables from migration `20261210_03_university_board.js`. They are shown here on their own; the next run of `tools/export-erd.js` folds them into the diagram above. `university_problems`, `inquiries` and `staff_users` are in the diagram above.
+
+```mermaid
+erDiagram
+  university_applications {
+    integer application_id PK
+    integer problem_id FK
+    varchar_160 team_name
+    varchar_160 university
+    varchar_120 contact_name
+    varchar_254 contact_email
+    text members
+    text proposal
+    text status
+    text decision_note "optional"
+    integer inquiry_id FK "optional"
+    boolean is_sample
+    timestamptz created_at
+    integer decided_by FK "optional"
+    timestamptz decided_at "optional"
+  }
+  university_scores {
+    integer score_id PK
+    integer application_id FK
+    integer reviewer_id FK
+    smallint fit_score
+    smallint feasibility_score
+    smallint skills_score
+    smallint cost_score
+    text comment "optional"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  university_milestones {
+    integer milestone_id PK
+    integer application_id FK
+    varchar_160 title
+    date due_on "optional"
+    integer amount_cents
+    text status
+    integer released_by FK "optional"
+    timestamptz released_at "optional"
+    timestamptz created_at
+  }
+  university_progress_reports {
+    integer report_id PK
+    integer milestone_id FK
+    text summary
+    timestamptz submitted_at
+    integer received_by FK "optional"
+  }
+  university_problems ||--o{ university_applications : "problem_id"
+  inquiries |o--o{ university_applications : "inquiry_id"
+  staff_users |o--o{ university_applications : "decided_by"
+  university_applications ||--o{ university_scores : "application_id"
+  staff_users ||--o{ university_scores : "reviewer_id"
+  university_applications ||--o{ university_milestones : "application_id"
+  staff_users |o--o{ university_milestones : "released_by"
+  university_milestones ||--o{ university_progress_reports : "milestone_id"
+  staff_users |o--o{ university_progress_reports : "received_by"
+```
+
+`university_scores` allows one row per reviewer per application (unique on `application_id`, `reviewer_id`); each score is 1 to 5. `status` values: applications `to_score`, `approved`, `declined`, `withdrawn`; milestones `planned`, `report_received`, `released`.

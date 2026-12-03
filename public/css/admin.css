@@ -925,3 +925,20 @@ th.dt-rn { z-index: 3; }
 /* ---- Review Queue: a correction sent from the field app (3 Dec field build) ---- */
 .review-correction { border-left: 4px solid #EBAA3A; padding-left: .8rem; }
 .review-correction td { white-space: pre-line; overflow-wrap: anywhere; }
+/* ---- University board (views/admin/university/*): start ---- */
+.admin-app .uni-actions { margin: 0 0 14px; }
+.admin-app .uni-actions .admin-submit, .admin-app .uni-inline { display: inline-flex; width: auto; min-height: 40px; margin: 0; padding: 8px 16px; font-size: 15px; }
+.admin-app .uni-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.admin-app .uni-row-actions form, .admin-app .uni-milestone form { margin: 0; }
+.admin-app .uni-totals { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0 0 12px; }
+.admin-app .uni-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.admin-app .uni-buttons .admin-submit { width: auto; margin: 0; padding: 0 20px; }
+.admin-app .uni-milestone { display: grid; gap: 10px; }
+.admin-app .uni-milestone h3, .admin-app .uni-milestone p { margin: 0; }
+.admin-app .uni-scoring select { min-height: 36px; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 8px; background: var(--white); font: inherit; }
+.admin-app .uni-scoring td { height: 52px; }
+.admin-app .uni-row-actions .admin-signout, .admin-app .uni-scoring .admin-signout { min-height: 32px; padding: 2px 12px; font-size: 14px; }
+.admin-app .uni-row-actions { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+.admin-app .uni-milestone .admin-signout { width: auto; justify-self: start; }
+.admin-app .uni-scoring td:first-child { min-width: 220px; }
+/* ---- University board: end ---- */

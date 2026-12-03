@@ -106,4 +106,14 @@ exports.seed = async (knex) => {
     { slug: 'pilot-market-plan', title: 'What to raise and grow for local markets', pillar_id: pillarId['job-creation'], project_id: projectId['farming-and-gardens'], posted_on: '2026-11-09', is_sample: true, skills: 'Agriculture, business planning, data analysis', description: 'Use local market prices to plan how many chickens and pigs and which crops the farming pilot should start with.' },
     { slug: 'school-attendance-records', title: 'Paper attendance records teachers will keep', pillar_id: pillarId['education'], project_id: projectId['guadalcanal-school-kits'], posted_on: '2026-11-16', is_sample: true, skills: 'Education, information systems', description: 'Design a simple attendance sheet and monthly summary that teachers can fill in quickly and staff can enter in the field app.' },
   ]);
+
+  // Sample applications on the university board (staff area /admin/university),
+  // so the Applications and Scoring tabs have something to show. The table is
+  // emptied by the TRUNCATE above, through university_problems.
+  const problemId = Object.fromEntries((await knex('university_problems').select('problem_id', 'slug')).map((r) => [r.slug, r.problem_id]));
+  await knex('university_applications').insert([
+    { problem_id: problemId['rain-tank-first-flush'], team_name: 'Sample Team Alpha', university: 'Sample University', contact_name: 'Sample Contact One', contact_email: 'team-alpha@example.org', is_sample: true, members: 'Four final-year civil engineering students and a faculty adviser.', proposal: 'Sample application. Build and test three filter designs from parts sold in Auki, then write a one-page build guide for local crews.' },
+    { problem_id: problemId['rain-tank-first-flush'], team_name: 'Sample Team Beta', university: 'Sample Institute of Technology', contact_name: 'Sample Contact Two', contact_email: 'team-beta@example.org', is_sample: true, members: 'Three mechanical engineering students.', proposal: 'Sample application. Model first-flush volumes for typical roof sizes and design one filter with no moving parts.' },
+    { problem_id: problemId['pilot-market-plan'], team_name: 'Sample Team Gamma', university: 'Sample State University', contact_name: 'Sample Contact Three', contact_email: 'team-gamma@example.org', is_sample: true, members: 'Two agribusiness students and two data analytics students.', proposal: 'Sample application. Compare a year of market prices with growing costs and recommend five crops for the pilot gardens.' },
+  ]);
 };

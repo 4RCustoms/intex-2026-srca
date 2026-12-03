@@ -1,0 +1,35 @@
+<%# University board, Problems tab (/admin/university). Drawn by routes/admin/university.js. %>
+<%# Gets: problems (with pillar_name and applications), canManage (admins), notice, error. %>
+<%- include('../../partials/top') %>
+<%- include('_head') %>
+<% if (canManage) { %><p class="uni-actions"><a class="button admin-submit" href="/admin/university/problems/new">Add a problem</a></p><% } %>
+<% if (!problems.length) { %>
+<p class="admin-empty"><%= canManage ? 'No problems yet. Add the first one.' : 'No problems yet.' %></p>
+<% } else { %>
+<div class="dt-wrap staff-table staff-roles">
+<table class="dt-grid" aria-label="Problems">
+  <thead><tr><th scope="col">Problem</th><th scope="col">Pillar</th><th scope="col">Status</th><th scope="col">Applications</th><% if (canManage) { %><th scope="col">Actions</th><% } %></tr></thead>
+  <tbody>
+  <% problems.forEach((p) => { const s = uni.PROBLEM_STATUS[p.status]; %>
+    <tr>
+      <td><strong><%= p.title %></strong></td>
+      <td><%= p.pillar_name %></td>
+      <td><span class="crm-status crm-status--<%= s.pill %>"><%= s.label %></span></td>
+      <td><%= formatNumber(p.applications) %></td>
+      <% if (canManage) { %>
+      <td class="uni-row-actions">
+        <a href="/admin/university/problems/<%= p.problem_id %>/edit">Edit<span class="sr-only"> <%= p.title %></span></a>
+        <form method="post" action="/admin/university/problems/<%= p.problem_id %>/status">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="status" value="<%= p.status === 'closed' ? 'open' : 'closed' %>">
+          <button class="admin-signout" type="submit"><%= p.status === 'closed' ? 'Open' : 'Close' %><span class="sr-only"> <%= p.title %></span></button>
+        </form>
+      </td>
+      <% } %>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../../partials/bottom') %>
