@@ -156,13 +156,25 @@ router.put('/field/api/photos/:photoId', requireStaff, express.raw({ type: 'imag
     const jpeg = outline && (await reencodeJpeg(outline));
     if (!jpeg) return res.status(400).json({ errors: ['This photo could not be read. Take it again.'] });
 
-    const entry = await db('field_entries').where({ entry_id: entryId.toLowerCase() }).first('entry_id', 'entry_date');
+    const entry = await db('field_entries').where({ entry_id: entryId.toLowerCase() }).first('entry_id', 'entry_date', 'sent_by', 'recorded_by', 'review_status');
     // The phone sends the report again, then this photo.
     if (!entry) return res.status(404).json({ errors: ['Send the report first.'] });
 
+    // A photo the server already has: answer as before, so a retry after the
+    // review does not turn a sent photo into a failed one on the phone.
+    const have = await db('field_photos').where({ photo_id: photoId.toLowerCase() }).first('photo_id');
+    if (have) return res.status(200).json({ photo_id: photoId, duplicate: true });
+    // Why: a receipt is proof of spending. Nobody else may add one to a
+    // report, and nothing is added after the office has reviewed it, so what
+    // was approved is what the record shows. 400, not 404: the phone stops
+    // retrying on 400.
+    const me = req.staffUser.staff_user_id;
+    if (entry.sent_by !== me && entry.recorded_by !== me) return res.status(400).json({ errors: ['This photo belongs to another person\'s report. It was not added.'] });
+    if (entry.review_status !== 'pending') return res.status(400).json({ errors: ['This report was already reviewed. The photo was not added.'] });
+
     // A stuck retry loop on a phone must not fill the database.
     const already = Number((await db('field_photos').where({ entry_id: entry.entry_id }).count('* as n').first()).n);
-    if (already >= MAX_PHOTOS_PER_ENTRY && !(await db('field_photos').where({ photo_id: photoId.toLowerCase() }).first('photo_id'))) return res.status(400).json({ errors: [`A report can have up to ${MAX_PHOTOS_PER_ENTRY} photos.`] });
+    if (already >= MAX_PHOTOS_PER_ENTRY) return res.status(400).json({ errors: [`A report can have up to ${MAX_PHOTOS_PER_ENTRY} photos.`] });
 
     const entryDate = new Date(entry.entry_date).toISOString().slice(0, 10);
     // A receipt never shows people and is never offered for a public page,
@@ -191,6 +203,17 @@ router.put('/field/api/photos/:photoId', requireStaff, express.raw({ type: 'imag
 router.get('/field/api/people', requireStaff, async (req, res, next) => {
   try {
     res.json(await records.listPeople());
+  } catch (error) {
+    next(error);
+  }
+});
+
+// IDs (no names) of people the office took off the list, so a phone that
+// added one of them drops the name too. A separate address on purpose: a
+// phone still running the older app reads every row of /people as a person.
+router.get('/field/api/people/removed', requireStaff, async (req, res, next) => {
+  try {
+    res.json(await records.listRemovedPeople());
   } catch (error) {
     next(error);
   }
