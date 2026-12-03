@@ -368,16 +368,43 @@ if (steps.length > 1) {
 }
 
 // "Share our message" panels (views/partials/share.ejs): the footer card, and
-// a page builder share block when a page has one. The Share button copies the
-// site link and says so in the status line, which screen readers announce.
-document.querySelectorAll('[data-share-copy]').forEach((button) => {
+// a page builder share block when a page has one. On a phone the button opens
+// the phone's own share sheet with this page's address and title. Anywhere
+// else it copies the address and the button itself says "Link copied", with
+// the same words in the status line for screen readers.
+document.querySelectorAll('[data-share]').forEach((button) => {
   const status = button.closest('.share__buttons').parentElement.querySelector('.share__status');
-  button.addEventListener('click', async (e) => {
-    e.preventDefault();
-    const url = button.href;
+  const label = button.querySelector('[data-share-label]');
+  const url = button.href;
+  // Why "coarse pointer": a laptop browser may also offer a share sheet, but
+  // the team asked for it on phones; on a computer copying is quicker.
+  const sheet = Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches;
+  const idle = sheet ? 'Share' : 'Copy link';
+  label.textContent = idle;
+  let timer;
+  button.addEventListener('click', async (event) => {
+    event.preventDefault();
+    if (sheet) {
+      try {
+        await navigator.share({ title: button.dataset.shareTitle, url });
+        return;
+      } catch (error) {
+        // The visitor closed the sheet: nothing to do. Any other failure
+        // falls through to copying the link.
+        if (error.name === 'AbortError') return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(url);
+      button.classList.add('is-copied');
+      label.textContent = 'Link copied';
       status.textContent = 'Link copied.';
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        button.classList.remove('is-copied');
+        label.textContent = idle;
+        status.textContent = '';
+      }, 4000);
     } catch {
       status.textContent = 'Copy this link: ' + url;
     }

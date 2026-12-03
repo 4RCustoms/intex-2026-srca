@@ -1,14 +1,18 @@
 <%#
   "Share our message" panel. Pass `url` (the page to share; defaults to this
-  page) and optionally `heading`. Pass `compact: true` for the small card in
-  the footer.
+  page), optionally `shareTitle` (defaults to the page title) and `heading`.
+  Pass `compact: true` for the small card in the footer.
 
-  One Share button that copies the link (Brook, 2 Dec 2026: one simple button
-  rather than a button for each social network). The link to the page is the
-  button's href, so without JavaScript it still leads somewhere useful; with
-  JavaScript a press copies the link and says so (public/js/site.js).
+  One Share button, then plain links for Facebook, X and WhatsApp (team
+  review, 3 Dec 2026). On a phone the button opens the phone's own share
+  sheet; elsewhere it copies the link and says so (public/js/site.js). The
+  three links are ordinary addresses on those sites, so nothing of theirs
+  loads here: no scripts, no cookies, no tracking. Without JavaScript the
+  links still work and the button leads to the page itself.
 %>
 <% const shareUrl = locals.url || canonical; %>
+<% const shareTitle = locals.shareTitle || title; %>
+<% const u = encodeURIComponent(shareUrl); const t = encodeURIComponent(shareTitle); %>
 <% if (locals.compact) { %>
 <div class="share-card" aria-labelledby="share-heading">
   <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
@@ -18,11 +22,17 @@
     <h2 id="share-heading"><%= titleCase(locals.heading || 'Help for free: share our message') %></h2>
 <% } %>
     <div class="share__buttons">
-      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="<%= shareUrl %>" data-share-copy>
+      <a class="button<%= locals.compact ? ' button--small' : '' %>" href="<%= shareUrl %>" data-share data-share-title="<%= shareTitle %>">
         <svg class="icon share__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M8 11H5.5v10h13V11H16"/></svg>
-        Share
+        <span data-share-label>Share</span>
       </a>
     </div>
+    <p class="share__more">
+      <span>Or share on</span>
+      <a href="https://www.facebook.com/sharer/sharer.php?u=<%= u %>" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://x.com/intent/post?text=<%= t %>&amp;url=<%= u %>" target="_blank" rel="noopener">X</a>
+      <a href="https://wa.me/?text=<%= encodeURIComponent(shareTitle + ' ' + shareUrl) %>" target="_blank" rel="noopener">WhatsApp</a>
+    </p>
     <p class="share__status" role="status" aria-live="polite"></p>
 <% if (locals.compact) { %>
 </div>

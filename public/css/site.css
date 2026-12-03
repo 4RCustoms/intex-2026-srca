@@ -457,7 +457,7 @@ html:not(.js) .place-panel:has(.place-bio:target) { display: block; }
 
 /* Share panel */
 .share__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: var(--s3); }
-.share__status { margin: var(--s2) auto 0; min-height: 1.6em; font-weight: 600; }
+.share__status { margin: var(--s2) auto 0; min-height: 1.6em; font-weight: 600; overflow-wrap: anywhere; }
 /* The footer's share card. */
 .share-card { margin-top: var(--s3); padding: var(--s3); border: 1px solid #35616B; border-radius: var(--radius); }
 .share-card h2 { font-size: 1.25rem; color: var(--white); margin-bottom: var(--s1); }
@@ -467,6 +467,12 @@ html:not(.js) .place-panel:has(.place-bio:target) { display: block; }
 .share__buttons .share__icon { width: 18px; height: 18px; stroke-width: 2; }
 .share__buttons .button { display: inline-flex; align-items: center; gap: 8px; }
 .share-card .share__status { margin: var(--s1) 0 0; min-height: 0; color: var(--white); }
+/* After a press the button itself says "Link copied", in teal, for four seconds. */
+.share__buttons .button.is-copied, .share-card .share__buttons .button.is-copied { background: var(--teal); color: var(--white); }
+/* Plain links to the three networks, under the button. */
+.share__more { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px var(--s2); margin: var(--s2) auto 0; font-size: 0.9375rem; }
+.share__more a { padding: 6px 0; }
+.share-card .share__more { justify-content: flex-start; margin: var(--s1) 0 0; }
 
 /* Home page: tighter sections and shorter photos, for less scrolling. */
 .section.section--tight, .results.section--tight { padding: var(--s6) 0; }
