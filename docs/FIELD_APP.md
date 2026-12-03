@@ -69,7 +69,7 @@ Signed out, every address below answers `401 { "error": "Sign in to send reports
 ## Getting the app
 
 - Any phone: open `https://solomonrise.org/field/` and press **Install app** (Android) or Share, then "Add to Home Screen" (iPhone).
-- Android download: `GET /field/app.apk` sends `public/field/app.apk` as `SRC-Field.apk`. The file is added by hand. Until it is there, the address opens `/field/`, so the link on the sign-in page never breaks.
+- Android download: `GET /field/app.apk` sends `public/field/app.apk` as `SRC-Field.apk`. The file is in the repo (1.5 MB, version 1.0.0, Android 7 and newer). It is a Trusted Web Activity built with Bubblewrap 1.27.0 from `twa-manifest.json` values: package `org.solomonrise.field`, start `/field/`. The signing key is kept outside the repo by Jordan; every later version must be signed with the same key. Its fingerprint is the default in `routes/field/index.js`, so `/.well-known/assetlinks.json` answers with no setting. Until it is there, the address opens `/field/`, so the link on the sign-in page never breaks.
 
 ## Checking it
 

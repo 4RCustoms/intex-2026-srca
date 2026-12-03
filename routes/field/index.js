@@ -73,11 +73,17 @@ router.get('/field/manifest.webmanifest', (req, res) => {
   }));
 });
 
+const APK_CERT_SHA256 = '28:F6:A0:7C:2D:E6:05:AC:82:E3:34:81:E0:A9:B9:54:DE:FF:BE:13:42:ED:D8:FA:D5:35:52:75:03:E2:94:C4';
+
 // Proves to Android that the Play Store app and this site belong together,
 // so the app opens without a browser address bar. Only answers once the
 // signing certificate is known (see docs/FIELD_APP.md).
 router.get('/.well-known/assetlinks.json', (req, res, next) => {
-  const fingerprint = process.env.ANDROID_CERT_SHA256;
+  // Why a default: the fingerprint is public (it is inside every copy of the
+  // app), and without it the downloaded app shows a browser bar. It belongs
+  // to the key that signed public/field/app.apk. Set ANDROID_CERT_SHA256 to
+  // add the Play Store's key later (comma-separated).
+  const fingerprint = process.env.ANDROID_CERT_SHA256 || APK_CERT_SHA256;
   if (!fingerprint) return next();
   res.json([{
     relation: ['delegate_permission/common.handle_all_urls'],
