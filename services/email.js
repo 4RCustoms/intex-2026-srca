@@ -84,7 +84,7 @@ async function deliver({ to, subject, text }) {
         await ses.send(new SendEmailCommand(message));
       }
     } catch (err) {
-      console.error(`[email] not sent: ${whyItFailed(err)} (${(err && err.name) || 'Error'}). Subject: "${subject}"`);
+      console.error(`[email] not sent: ${whyItFailed(err)} (${(err && err.name) || 'Error'})`);
       throw err;
     }
     return { sent: true };

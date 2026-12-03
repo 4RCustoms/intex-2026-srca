@@ -199,7 +199,7 @@ router.post('/:id/reply', requireRole('editor'), async (req, res, next) => {
       return showReply(res, inquiry, { subject, body, error: 'The email was not sent. Your text is kept here. Try again in a minute.' });
     }
     // Why: With email off the message only reaches the server log. On the live site that must not leave a "sent" note; on a developer's machine the log is the inbox, so the flow carries on.
-    if (!(mail && mail.sent) && process.env.NODE_ENV === 'production') return showReply(res, inquiry, { subject, body });
+    if (!(mail && mail.sent) && process.env.NODE_ENV === 'production') return showReply(res, inquiry, { subject, body, error: 'Nothing was sent: email is not switched on. Your text is kept here.' });
     await db.transaction(async (trx) => {
       await trx('inquiry_notes').insert({ inquiry_id: inquiryId, author_user_id: req.staffUser.staff_user_id, body: `Emailed a reply to ${inquiry.contact_email}:\n\n${body}` }); // Why: Keep what was sent with the record.
       await trx('inquiries').where({ inquiry_id: inquiryId, status: 'new' }).update({ status: 'contacted' }); // Why: A reply means first contact has happened.
