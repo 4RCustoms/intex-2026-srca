@@ -866,6 +866,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 /* A short link with a ring before it that fills in on hover. */
 .dot-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s2); font-weight: 500; color: var(--white); text-decoration: none; }
+/* Why: the site-wide a:hover turns links ocean, which is the panel's own colour. */
+.dot-link:hover, .dot-link:focus-visible { color: var(--white); }
 .dot-link::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--sun); border-radius: 50%; transition: background-color 200ms; }
 .dot-link:hover::before, .dot-link:focus-visible::before { background: var(--sun); }
 
