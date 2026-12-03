@@ -442,7 +442,10 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
         // Wages, materials and other costs of running a business are not
         // help given to people. They go on a Business record, so they are
         // never stored on (or counted with) People Served.
-        errors.push('On this project, People Served can only record a service. Record wages, materials and other costs on a Business record.');
+        // Only a business has a Business record to point to.
+        errors.push(project.kind === 'business'
+          ? 'On this project, People Served can only record a service. Record wages, materials and other costs on a Business record.'
+          : 'On this project, People Served can only record a service.');
       }
     } else {
       errors.push('Choose a service or funded support.');

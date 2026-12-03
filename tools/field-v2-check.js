@@ -528,9 +528,9 @@ async function main() {
   const mapB0 = (await results.mapPlaces()).map((p) => [p.project_id, Number(p.people_served || 0)]);
   n0 = await snapshot();
   res = await send(common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 3, activity_kind: 'funded', note: 'Roof.', materials: [mat(2, 50)] }));
-  check('People Served with materials is refused with a sentence that points to a Business record', res.status === 400 && res.json.errors.some((e) => /Business record/.test(e)), res.text.slice(0, 200));
+  check('People Served with materials is refused; off a business the sentence does not point to a Business record', res.status === 400 && res.json.errors.includes('On this project, People Served can only record a service.'), res.text.slice(0, 200));
   res = await send(common(uuid(), business.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 3, activity_kind: 'funded', note: 'Pay.', wages: [{ wage_id: uuid(), worker_id: P.worker, hours: 4, amount: 80 }] }));
-  check('People Served with wages is refused, even on a business', res.status === 400 && res.json.errors.some((e) => /Business record/.test(e)), res.text.slice(0, 200));
+  check('People Served with wages is refused on a business, pointing to a Business record', res.status === 400 && res.json.errors.some((e) => /Business record/.test(e)), res.text.slice(0, 200));
   res = await send(bizRecord({ materials: [mat(1, 1)], project_id: other.project_id }));
   check('a Business record on a project that is not a business is refused', res.status === 400 && res.json.errors.includes('A business record is only for a business project.'));
   res = await send(bizRecord({}));

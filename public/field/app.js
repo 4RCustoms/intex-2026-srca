@@ -746,7 +746,7 @@
         if (!data.spending_type) errors.push('Choose what the money was for.');
         if (!(data.amount > 0) || data.amount > MAX_MONEY) errors.push('Enter the amount.');
       } else if (p) {
-        errors.push('Money spent here can only be school fees or supplies. Record business costs on a Business record.');
+        errors.push(isBusiness(p) ? 'Money spent here can only be school fees or supplies. Record business costs on a Business record.' : 'Money spent can only be school fees or supplies, on an Education project.');
       }
     }
 

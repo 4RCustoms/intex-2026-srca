@@ -672,7 +672,7 @@ Same body as section C, same order of checks, same transaction, same `field_entr
 
 ### People Served and Project Visit change
 
-- People Served, `activity_kind: "funded"` on a project that is not Education: 400 `On this project, People Served can only record a service. Record wages, materials and other costs on a Business record.` (check 17 is gone). Education is unchanged. `materials` and `wages` sent with a service or an Education record are ignored, as before. So a People Served record can no longer carry wages or materials.
+- People Served, `activity_kind: "funded"` on a project that is not Education: 400 `On this project, People Served can only record a service. Record wages, materials and other costs on a Business record.` on a business, and only the first sentence on any other project, which has no Business record (check 17 is gone). Education is unchanged. `materials` and `wages` sent with a service or an Education record are ignored, as before. So a People Served record can no longer carry wages or materials.
 - Project Visit: the app no longer asks for monthly numbers. The server still accepts `monthly` on a visit (check 10), because a phone still on the earlier app may hold such a report; refusing it would leave it stuck as "Needs a fix" with no way to fix it on that app. A visit saved with monthly numbers that is opened again on the new app still shows them.
 
 ### Old phones and old rows
