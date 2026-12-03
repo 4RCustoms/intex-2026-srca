@@ -29,12 +29,10 @@ const NAV = [
   { group: 'Admin', label: 'Accounts', path: '/admin/users', role: 'admin', built: true },
   // Everyone changes their own password here, so every role sees it.
   { group: 'Admin', label: 'My account', path: '/admin/account', role: 'viewer', built: true },
-  // Why: Failed and new-browser sign-ins show who may be under attack, so only admins see them.
-  { group: 'Admin', label: 'Sign-in activity', path: '/admin/sign-ins', role: 'admin', built: true },
-  // Why: Ending another person's sessions is an admin power.
-  { group: 'Admin', label: 'Active sessions', path: '/admin/sessions', role: 'admin', built: true },
-  // Why: Decoy URL hits show how the site is probed, so only admins see them. The audit log is a tab on this page.
-  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
+  // Why: Decoy URL hits show how the site is probed, so only admins see them. The audit log, Sign-in activity and
+  // Active sessions are tabs on this page (team review, 3 Dec 2026). Their own addresses still work and are not
+  // listed here, so roleFor() below keeps them admin-only; `also` lights this row while one of them is open.
+  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true, also: ['/admin/sign-ins', '/admin/sessions'] },
   // Why: Last, because editing raw tables is the rare job.
   { group: 'Admin', label: 'Data Tables', path: '/admin/data', role: 'admin', built: true },
 ];

@@ -18,7 +18,7 @@ router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
       .select('a.action', 'a.details', 'a.created_at', 's.full_name', 's.email')
       .orderBy('a.created_at', 'desc')
       .limit(100);
-    res.render('admin/signins', { title: 'Sign-in activity | SR&C staff', description: 'Failed and new-browser staff sign-ins.', noindex: true, events, reasons: REASONS });
+    res.render('admin/signins', { title: 'Sign-in activity | Security | SR&C staff', description: 'Failed and new-browser staff sign-ins.', noindex: true, events, reasons: REASONS });
   } catch (err) {
     next(err);
   }

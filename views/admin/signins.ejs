@@ -3,7 +3,7 @@
 <%# Sign-in activity (admins only; routes/admin/signins.js): failed sign-ins and sign-ins %>
 <%# from a new browser, written by services/signInAudit.js at the login form. Ten %>
 <%# failures lock the account for a while (services/loginLockout.js). %>
-<h1>Sign-in activity</h1>
+<%- include('partials/security-tabs', { tab: 'signins' }) %>
 <%# Why: Staff need to know what an entry means before they react to one. %>
 <p class="admin-lead">If one person has many failures, or a new browser nobody recognises, reset their password.</p>
 <% if (events.length) { %>

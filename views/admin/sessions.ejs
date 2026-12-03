@@ -6,7 +6,7 @@
 <%# once, on every server behind the load balancer. It also ends their field phones. %>
 <%# Field phones (p.phones) come from field_sessions: one row per phone signed in to the %>
 <%# field app, each with its own End button. A field sign-in does not run out on its own. %>
-<h1>Active sessions</h1>
+<%- include('partials/security-tabs', { tab: 'sessions' }) %>
 <%# Why: Say when to use the button before anyone presses it. %>
 <p class="admin-lead">If a laptop or phone is lost, sign that person out here.</p>
 <% if (ended) { %><p class="admin-note" role="status">Those sessions have ended.</p><% } %>

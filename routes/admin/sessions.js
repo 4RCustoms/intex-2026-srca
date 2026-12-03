@@ -50,7 +50,7 @@ router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
       }
       person.phones.push(phone);
     }
-    res.render('admin/sessions', { title: 'Active sessions | SR&C staff', description: 'Staff who are signed in now.', noindex: true, people, ended: req.query.ended === '1' });
+    res.render('admin/sessions', { title: 'Active sessions | Security | SR&C staff', description: 'Staff who are signed in now.', noindex: true, people, ended: req.query.ended === '1' });
   } catch (err) {
     next(err);
   }
