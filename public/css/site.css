@@ -1025,7 +1025,7 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .hero--scenic .tiles, .hero--scenic .cards { margin-top: var(--s3); gap: var(--s2); text-align: left; }
 .hero--scenic .tile { background: var(--white); color: var(--ocean); border-radius: var(--radius); overflow: hidden; }
 /* A thin white edge around the photo, like the business cards (Brook, 2 Dec 2026). */
-.hero--scenic .tile .shot { border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0; margin: 2px 2px 0; aspect-ratio: 16 / 9; }
+.hero--scenic .tile .shot { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; margin: 1px 1px 0; aspect-ratio: 16 / 9; }
 .hero--scenic .tile h3 { font-size: 1.25rem; margin: var(--s2) var(--s2) 4px; }
 .hero--scenic .tile p { font-size: 1rem; line-height: 1.4; margin: 0 var(--s2) var(--s1); }
 .hero--scenic .tile .arrow { margin: auto var(--s2) var(--s2); }
