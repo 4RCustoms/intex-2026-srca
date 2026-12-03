@@ -61,6 +61,10 @@ main > :last-child { padding-bottom: calc(var(--s8) + var(--wave)); }
 /* A full-screen opening that ends the page (Our Businesses, Get Involved) only
    needs room for the wave, not the extra gap below it, so its cards sit closer to Our Work's spacing (Brook, 3 Dec 2026). */
 main > .hero--full:last-child { padding-bottom: var(--wave); }
+/* Our Businesses: the opening is a full screen plus the wave's height, so the
+   cards are centred in the first screen and the wave only shows after
+   scrolling (Brook, 3 Dec 2026). */
+main > .hero--past-wave:last-child { min-height: calc(100vh + var(--wave)); min-height: calc(100svh + var(--wave)); }
 
 .badge, .label {
   display: inline-block; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
@@ -91,9 +95,21 @@ main > .hero--full:last-child { padding-bottom: var(--wave); }
 .site-header {
   position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: var(--header);
   display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 var(--s2);
-  /* Always solid dark blue, on every page and at every scroll position (Brook, 2 Dec 2026). */
+  /* Navy on pages without a photo opening (Brook, 3 Dec 2026). */
   background: var(--ocean);
+  transition: background-color 300ms;
 }
+/* Over a photo opening the bar is see-through, so it matches the page behind
+   it. site.js adds .is-clear only on pages with a photo opening (data-hero)
+   and takes it off once the photo has scrolled past.
+   Why the shade: a light photo behind white menu text drops it below 4.5:1
+   (WCAG 1.4.3), so the top of the photo is darkened. It runs past the bar so
+   there is no hard bottom edge. */
+.site-header.is-clear { background: transparent; }
+.site-header.is-clear::before { content: ""; position: absolute; inset: 0 0 -50%; z-index: -1; pointer-events: none; background: linear-gradient(rgba(8, 32, 38, 0.6), rgba(8, 32, 38, 0.35) 66%, rgba(8, 32, 38, 0)); }
+/* With the phone menu open the bar is navy, so it joins the list below. */
+.menu-open .site-header.is-clear { background: var(--ocean); }
+.menu-open .site-header.is-clear::before { display: none; }
 .site-header__logo { width: 164px; height: 52px; background: url(/img/brand/logo-white.webp) left center / contain no-repeat; flex: none; }
 /* Menu button for phones and tablets: a plain icon button at the right of the bar. */
 .menu-button {

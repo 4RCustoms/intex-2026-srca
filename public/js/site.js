@@ -6,6 +6,19 @@ const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)').ma
 const clamp = (n) => Math.min(1, Math.max(0, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 
+// ---------- Header: see-through over a photo opening, navy once scrolled past it ----------
+const header = document.querySelector('[data-header]');
+const hero = document.querySelector('[data-hero]');
+if (header && hero) {
+  const setSolid = () => {
+    // Navy when the photo's bottom edge has passed under the header.
+    header.classList.toggle('is-clear', hero.getBoundingClientRect().bottom >= header.offsetHeight + 8);
+  };
+  window.addEventListener('scroll', setSolid, { passive: true });
+  window.addEventListener('resize', setSolid);
+  setSolid();
+}
+
 // ---------- Menu panel ----------
 // The Menu button is a real link to #menu, so it works without this script. Here we
 // add what a link cannot: no jump in the page, Escape to close, and focus
