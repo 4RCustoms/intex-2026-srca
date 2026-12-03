@@ -79,12 +79,10 @@ function correctionRows(e, fields) {
 // figures and photos. Admins only in practice (the gate in workspaces.js).
 router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
-    const status = STATUSES[req.query.status] ? req.query.status : 'pending';
-    const load = () => db('field_entries as e')
     // All entries (/admin/entries) opens one report here: ?entry=<id> shows that report alone, on the tab for its status.
     const one = UUID.test(String(req.query.entry || '')) ? await db('field_entries').where({ entry_id: String(req.query.entry).toLowerCase() }).first('entry_id', 'review_status') : null;
     const status = one ? one.review_status : STATUSES[req.query.status] ? req.query.status : 'pending';
-    const entries = await db('field_entries as e')
+    const load = () => db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
       .leftJoin('staff_users as s', 's.staff_user_id', 'e.recorded_by')
       .leftJoin('staff_users as sender', 'sender.staff_user_id', 'e.sent_by')
@@ -92,7 +90,6 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
       .select('e.*', 'p.name as project_name', 's.full_name as recorded_by_name', 'sender.full_name as sent_by_name');
     let entries = await load()
       .modify((q) => { if (one) q.where('e.entry_id', one.entry_id); })
-      .select('e.*', 'p.name as project_name', 's.full_name as recorded_by_name', 'sender.full_name as sent_by_name')
       .orderBy([{ column: 'e.entry_date', order: status === 'pending' ? 'asc' : 'desc' }, { column: 'e.created_at', order: 'asc' }])
       .limit(100);
     // Corrections from the phone that are still waiting, counted per tab. A
@@ -103,7 +100,7 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
     waiting.forEach((w) => { correctionCounts[w.review_status] = (correctionCounts[w.review_status] || 0) + 1; });
     const withCorrection = new Set(waiting.filter((w) => w.review_status === status).map((w) => w.entry_id));
     const missing = [...withCorrection].filter((id) => !entries.some((e) => e.entry_id === id));
-    if (missing.length) entries.push(...await load().whereIn('e.entry_id', missing));
+    if (missing.length && !one) entries.push(...await load().whereIn('e.entry_id', missing));
     entries = [...entries.filter((e) => withCorrection.has(e.entry_id)), ...entries.filter((e) => !withCorrection.has(e.entry_id))];
     const corrections = await fieldPeople.pendingCorrections([...withCorrection]);
     const photos = entries.length
