@@ -2767,3 +2767,47 @@ ALTER TABLE "public"."workers" ENABLE ROW LEVEL SECURITY;
 --
 
 
+--
+-- Added by hand on 3 Dec 2026 (field app build), after the generated dump above.
+-- Migrations 20261210_01_field_a_place_text.js and 20261210_01_field_b_corrections.js.
+-- The next run of tools/export-sql.js folds this into the dump.
+--
+
+-- Where a field report was made, in words, when GPS could not be read. Office only.
+ALTER TABLE "public"."field_entries" ADD COLUMN "place_text" character varying(200);
+
+-- Corrections to a field report the office already has. A correction waits
+-- here until an editor accepts or dismisses it in the Review Queue.
+CREATE TABLE "public"."field_entry_corrections" (
+    "correction_id" "uuid" NOT NULL,
+    "entry_id" "uuid" NOT NULL,
+    "sent_by" integer NOT NULL,
+    "fields" "jsonb" NOT NULL,
+    "status" "text" DEFAULT 'pending'::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "decided_by" integer,
+    "decided_at" timestamp with time zone,
+    CONSTRAINT "field_entry_corrections_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'accepted'::"text", 'dismissed'::"text"])))
+);
+
+ALTER TABLE ONLY "public"."field_entry_corrections"
+    ADD CONSTRAINT "field_entry_corrections_pkey" PRIMARY KEY ("correction_id");
+
+CREATE INDEX "field_entry_corrections_entry_id_index" ON "public"."field_entry_corrections" USING "btree" ("entry_id");
+
+CREATE INDEX "field_entry_corrections_status_index" ON "public"."field_entry_corrections" USING "btree" ("status");
+
+ALTER TABLE ONLY "public"."field_entry_corrections"
+    ADD CONSTRAINT "field_entry_corrections_entry_id_foreign" FOREIGN KEY ("entry_id") REFERENCES "public"."field_entries"("entry_id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."field_entry_corrections"
+    ADD CONSTRAINT "field_entry_corrections_sent_by_foreign" FOREIGN KEY ("sent_by") REFERENCES "public"."staff_users"("staff_user_id");
+
+ALTER TABLE ONLY "public"."field_entry_corrections"
+    ADD CONSTRAINT "field_entry_corrections_decided_by_foreign" FOREIGN KEY ("decided_by") REFERENCES "public"."staff_users"("staff_user_id");
+
+ALTER TABLE "public"."field_entry_corrections" ENABLE ROW LEVEL SECURITY;
+
+-- So "knex migrate:latest" on a database loaded from this file does not run them again.
+INSERT INTO "public"."knex_migrations" ("name", "batch", "migration_time") VALUES ('20261210_01_field_a_place_text.js', 1, CURRENT_TIMESTAMP);
+INSERT INTO "public"."knex_migrations" ("name", "batch", "migration_time") VALUES ('20261210_01_field_b_corrections.js', 1, CURRENT_TIMESTAMP);
