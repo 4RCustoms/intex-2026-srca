@@ -49,7 +49,7 @@
       <%# Android Chrome offers its own install prompt (app.js shows the button then). %>
       <%# An iPhone has no prompt, so it gets one line that says where to tap. %>
       <div class="notice quiet" id="install-block" hidden>
-        <p id="install-text">Put this app on your home screen.</p>
+        <p id="install-text">Put this app on your home screen. It opens faster and works without signal.</p>
         <button class="button-secondary" type="button" id="install" hidden>Install app</button>
       </div>
 
@@ -232,6 +232,7 @@
           <%# Photos are shrunk and re-drawn as JPEG on the phone first (less data to send), then %>
           <%# checked and re-encoded again on the server before they are stored. %>
           <input class="visually-hidden" id="photo-input" type="file" accept="image/*" multiple>
+          <p class="hint">Photos are made smaller before sending, and location data is removed from them.</p>
         </fieldset>
 
         <label for="extra_note">Other notes <span class="optional">(optional)</span></label>
