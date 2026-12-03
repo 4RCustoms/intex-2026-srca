@@ -56,7 +56,8 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
     const [inquiries, pillars, owners] = await Promise.all([ // Why: Load matching records and the filter choices in parallel.
       inquiryQuery(filters), // Why: Apply the selected criteria to the complete inquiry list.
       db('pillars').select('pillar_id', 'name').orderBy('sort_order'), // Why: Use the existing pillar records for the filter labels.
-      db('staff_users').select('staff_user_id', 'full_name').orderBy('full_name'), // Why: Let staff filter records by their current or previous owner.
+      // Why: The filter lists active admins plus anyone who still owns an inquiry, so work left with a past owner can be found.
+      db('staff_users').where((q) => q.where({ role: 'admin', is_active: true }).orWhereIn('staff_user_id', db('inquiries').whereNotNull('owner_user_id').select('owner_user_id'))).select('staff_user_id', 'full_name').orderBy('full_name'),
     ]); // Why: Finish the independent CRM list queries.
     inquiries.forEach((row) => { row.overdue = !filters.archived && isOverdue(row); }); // Flag unanswered inquiries past their reply date.
     res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries: maskContact.rows(req.staffUser.role, inquiries, { email: 'email' }), statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
@@ -97,7 +98,7 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
     const inquiry = await db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').leftJoin('staff_users as s', 's.staff_user_id', 'i.owner_user_id').where('i.inquiry_id', inquiryId).select('i.*', 'c.full_name as contact_name', 'c.email as contact_email', 'c.phone as contact_phone', 'c.organization as contact_organization', 'c.country', 'c.state_region', 's.full_name as owner_name').first(); // Keep the submitter's original contact distinct from added contacts.
     if (!inquiry) return res.status(404).render('public/message', { title: 'Inquiry not found', description: 'This inquiry does not exist.', noindex: true, heading: 'Inquiry not found', body: 'Return to the inquiry list and choose a record.' }); // Avoid exposing a database not-found error.
     const [owners, notes, additionalContacts, pillars, supportTypes, allPillars] = await Promise.all([ // Fetch all details required by the record screen in parallel.
-      db('staff_users').where({ is_active: true }).select('staff_user_id', 'full_name').orderBy('full_name'), // Offer only active accounts for new assignments.
+      db('staff_users').where({ is_active: true, role: 'admin' }).select('staff_user_id', 'full_name').orderBy('full_name'), // Why: Only admins can open Inquiries, so only an active admin can be given one.
       db('inquiry_notes as n').join('staff_users as s', 's.staff_user_id', 'n.author_user_id').where('n.inquiry_id', inquiryId).select('n.inquiry_note_id', 'n.body', 'n.created_at', 'n.archived_at', 's.full_name as author_name').orderBy('n.created_at', 'desc'), // Keep note authors and archive state visible for full recovery.
       db('inquiry_additional_contacts').where({ inquiry_id: inquiryId }).orderBy('created_at', 'desc'), // Keep supplemental contacts scoped to this inquiry.
       db('inquiry_pillars as ip').join('pillars as p', 'p.pillar_id', 'ip.pillar_id').where('ip.inquiry_id', inquiryId).select('p.name').orderBy('p.sort_order'), // Show the existing multi-select area answers.
@@ -136,7 +137,10 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
   try { // Validate the selected staff user and update the inquiry together.
     const ownerId = ownerValue ? Number(ownerValue) : null; // Convert only a validated owner ID into a number.
     if (ownerId !== null && !Number.isSafeInteger(ownerId)) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Reject IDs that exceed safe integer precision.
-    if (ownerId !== null && !(await db('staff_users').where({ staff_user_id: ownerId, is_active: true }).first('staff_user_id'))) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Do not assign records to inactive or missing staff.
+    // Why: A new owner must be an active admin. An owner who is already on the inquiry stays valid, so a
+    // record left with someone who is no longer an admin still saves when its other fields change.
+    const currentOwner = (await db('inquiries').where({ inquiry_id: inquiryId }).first('owner_user_id'))?.owner_user_id ?? null;
+    if (ownerId !== null && ownerId !== currentOwner && !(await db('staff_users').where({ staff_user_id: ownerId, is_active: true, role: 'admin' }).first('staff_user_id'))) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`);
     const validPillars = await db('pillars').whereIn('pillar_id', pillarIds).pluck('pillar_id'); // Why: Confirm every selected area exists before replacing normalized answers.
     if (validPillars.length !== pillarIds.length) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Why: Reject IDs that were removed or forged after the form loaded.
     let previousOwner = null; // Why: Only a real change of owner should send a notice.
