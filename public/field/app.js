@@ -21,6 +21,7 @@
   let me = null; // { staff_user_id, name, role } from the last time the server answered
   let editing = null; // { entry, type, photos, removed, receipt, people, place, wageRow } while the form is open
   let signedIn = null; // true, false, or null when unknown (no signal yet)
+  let asked = false; // true once the first send has finished, whatever it found
   let sending = false;
   let sendAgain = false;
   let unreachable = false; // the last send could not reach the server
@@ -116,6 +117,7 @@
       // Nothing is lost; the next try picks up where this stopped.
     }
     sending = false;
+    asked = true;
     await loadLists();
     await paint();
     await toSignInIfNeeded();
@@ -250,10 +252,19 @@
       if (done) await showDone(done[1]);
     }
     const c = await showStrip();
-    const out = signedIn === false || (signedIn === null && !me);
+    // Why: straight after sign-in the phone has not yet heard who is signed
+    // in. Do not tell them to sign in while it is still asking.
+    const unknown = signedIn === null && !me;
+    const noSignal = !navigator.onLine || unreachable;
+    const out = signedIn === false || (unknown && (asked || !navigator.onLine));
     $('signin').hidden = !out;
-    $('signin-text').textContent = c.waiting || c.photos ? 'Sign in to send your saved reports. They stay on this phone until then.' : 'Sign in to record visits and people served.';
-    $('signout').hidden = out;
+    // The sign-in page is not kept on the phone, so with no signal the button
+    // would only open the browser's error page.
+    const link = $('signin-link');
+    if (link) link.hidden = noSignal;
+    $('signin-text').textContent = noSignal ? 'Signing in needs signal. Your reports stay saved on this phone.'
+      : c.waiting || c.photos ? 'Sign in to send your saved reports. They stay on this phone until then.' : 'Sign in to record visits and people served.';
+    $('signout').hidden = out || unknown;
     $('save-hint').textContent = navigator.onLine ? 'It is saved on this phone and sent to the office right away.' : 'No signal: it is saved on this phone and sends by itself later.';
   }
 
@@ -272,7 +283,8 @@
       select.append(group);
     });
     select.value = current;
-    $('project-hint').hidden = projects.length > 0;
+    // Not while the first lists are still on their way.
+    $('project-hint').hidden = projects.length > 0 || (!asked && navigator.onLine);
   }
 
   // The last six months, newest first. Early in a month staff are usually
@@ -314,7 +326,8 @@
     showTotals();
   }
 
-  // Totals add themselves up as staff type, the same way the server will.
+  // Totals add themselves up as staff type, the same way the server will:
+  // each line rounded to cents, then added.
   function readRows(list) {
     return [...list.children].map((li) => {
       const row = { id: li.dataset.id, li };
@@ -569,7 +582,9 @@
     refreshForm();
     showView('form');
     await showStrip();
-    if (entry.state === 'fix' && entry.error) showErrors(entry.error.split(/(?<=\.)\s+/), 'The office could not accept this report:');
+    // Why no look-behind in the split: iPhones before iOS 16.4 cannot read
+    // one, and the whole app would fail to start.
+    if (entry.state === 'fix' && entry.error) showErrors(entry.error.replace(/\.\s+/g, '.\n').split('\n'), 'The office could not accept this report:');
   }
 
   // Lists problems at the top of the form and moves focus there, so the
@@ -691,6 +706,13 @@
     if (problems.length) return showErrors(problems);
 
     const old = editing.entry;
+    // Why look again: the report may have been sent while the form was open.
+    // Saving over it would show the change as sent when the office only has
+    // the first version. A new report is not on the phone yet, so none is fine.
+    if (S.sendingId === old.entry_id) return showErrors(['This report is being sent right now. Wait a moment, then press Save again.'], 'Not saved yet:');
+    const stored = await S.getEntry(old.entry_id);
+    if (stored && stored.state === 'sent') return showErrors(['This report was sent while you had it open. The office has the first version. Tell the office what to change.'], 'Your change was not saved:');
+
     const entry = { entry_id: old.entry_id, data, state: 'waiting', error: null, saved_at: old.saved_at || new Date().toISOString(), sent_at: null };
     data.recorded_at = entry.saved_at;
     // Who was signed in when this was saved. The server records it as the
@@ -714,10 +736,25 @@
   });
 
   $('delete').addEventListener('click', async () => {
-    if (!editing || !confirm('Delete this report from the phone? It has not been sent.')) return;
-    await S.deleteEntry(editing.entry.entry_id);
+    if (!editing) return;
+    const id = editing.entry.entry_id;
+    const stored = await S.getEntry(id);
+    if (S.sendingId === id || (stored && stored.state === 'sent')) return showErrors(['This report was already sent to the office. It cannot be deleted here.'], 'Not deleted:');
+    if (!confirm('Delete this report from the phone? It has not been sent.')) return;
+    await S.deleteEntry(id);
     editing = null;
     location.hash = '#/';
+  });
+
+  // Enter (the keyboard's Go key) in a one-line box must never save the
+  // report; only the Save button does. In the new-person and new-worker boxes
+  // it adds that person. Text areas keep their new lines.
+  form.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.keyCode !== 13) || e.isComposing) return;
+    if (e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    if (e.target.closest('#person-new')) savePerson();
+    else if (e.target.closest('#worker-new')) saveWorker();
   });
 
   $('material-add').addEventListener('click', () => addMaterial(null));
