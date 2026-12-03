@@ -11,6 +11,8 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 **Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), homepage Gemini guide grounded in public organization facts, pillars and sample results, inquiry form saving to PostgreSQL, staff login with MFA and roles, CRM inquiry queue and details with notes and contacts, filters, admin CSV export, reversible CRM archives and audit history, decoy URLs that record bot probes on an admin Security page, headline results calculated from approved field entries, an Accountability dashboard with year and area filters that reads gifts and approved field reports live, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
 
+**Built 3 Dec (staff admin, Programs):** Projects (list with field activity, add, edit, mark finished, delete when nothing is linked) and Businesses (latest approved figures per business, edit the public profile). See docs/INTEGRATION.md.
+
 **Real content now in the site** (from SRCA's company profile, founders bio, photos and logo, received 30 Nov): vision, mission, values, programs, who SRCA serves, founders, funding and oversight, legal registration, office address, phones and email. Projects, businesses and all figures are still sample data.
 
 **Field app and review queue:** built, see `docs/FIELD_APP.md`.

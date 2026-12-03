@@ -1,0 +1,48 @@
+<%# Businesses (/admin/businesses; routes/admin/businesses.js). One row per SR&C %>
+<%# business with its latest approved monthly report, from services/results.js, the %>
+<%# same figures the public business pages show. Nothing here is typed by hand. %>
+<%# Gets: businesses (with costsCovered and status), canEdit, notice. %>
+<%- include('../partials/top') %>
+<% const sbd = (n) => 'SBD ' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); %>
+<h1 class="admin-title">Businesses</h1>
+<p class="admin-lead">How each SR&amp;C business is doing and how close it is to covering its own costs. Figures are from each business's latest approved report.</p>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% if (!businesses.length) { %>
+<p class="admin-empty">No businesses yet. Add one in Projects and choose the type Business.</p>
+<% } else { %>
+<div class="dt-wrap staff-table prog-table">
+<table class="dt-grid" aria-label="Businesses">
+  <thead><tr>
+    <th scope="col">Business</th><th scope="col">Status</th><th scope="col">Workers</th><th scope="col">Hours</th>
+    <th scope="col">Money in</th><th scope="col">Money out</th><th scope="col" class="prog-wrap">Money in as % of money out</th><th scope="col">Open</th>
+  </tr></thead>
+  <tbody>
+  <% businesses.forEach((b) => { %>
+    <tr>
+      <th scope="row">
+        <%= b.name %><% if (b.is_sample) { %> <span class="prog-sample">Sample</span><% } %>
+        <br><small class="dt-muted"><%= b.reported_on ? 'Report of ' + formatDate(b.reported_on) : 'No approved report yet' %></small>
+      </th>
+      <td><span class="crm-status crm-status--<%= b.status.key %>"><%= b.status.label %></span></td>
+      <td><%= b.employees === null ? '' : formatNumber(b.employees) %></td>
+      <td><%= b.hours_worked === null ? '' : formatNumber(b.hours_worked) %></td>
+      <td class="prog-money"><%= b.monthly_revenue === null ? '' : sbd(b.monthly_revenue) %></td>
+      <td class="prog-money"><%= b.monthly_costs === null ? '' : sbd(b.monthly_costs) %></td>
+      <td>
+        <% if (b.costsCovered !== null) { %>
+        <progress class="prog-bar<%= b.costsCovered < 60 ? ' prog-bar--low' : '' %>" max="100" value="<%= b.costsCovered %>" aria-label="Money in as a share of money out"></progress>
+        <small><%= b.costsCovered %>%<%= b.costsCovered >= 100 ? ' (covers its costs)' : '' %></small>
+        <% } %>
+      </td>
+      <td class="prog-links">
+        <a href="/businesses/<%= b.slug %>">Public page</a>
+        <a href="/admin/projects/<%= b.project_id %>">Field reports</a>
+        <% if (canEdit) { %><a href="/admin/businesses/<%= b.project_id %>/edit">Edit</a><% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>

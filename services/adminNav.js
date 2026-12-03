@@ -21,6 +21,11 @@ const NAV = [
   { group: 'Field Work', label: 'Review Queue', path: '/admin/review', role: 'admin', count: 'pendingEntries', built: true },
   // Why: Consent records name children and guardians, so admins only.
   { group: 'Field Work', label: 'Consent', path: '/admin/consent', role: 'admin', built: true },
+  { group: 'Field Work', label: 'Story consent', path: '/admin/consent', role: 'admin', built: true },
+  // Why: Editors may look at Projects and Businesses; only admins change them (the routes check).
+  { group: 'Programs', label: 'Projects', path: '/admin/projects', role: 'editor', built: true },
+  { group: 'Programs', label: 'Businesses', path: '/admin/businesses', role: 'editor', built: true },
+  // (University board goes here.)
   { group: 'Website', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
   { group: 'Website', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
   { group: 'Website', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
@@ -59,7 +64,8 @@ function roleFor(path) {
 
 // Where a role lands after sign-in (the first area it may open).
 function homeFor(role) {
-  return NAV.find((item) => LEVEL[role] >= LEVEL[item.role]).path;
+  // Why: Editors still land on Pages, not on Projects, which is listed above it and is only for looking.
+  return NAV.find((item) => LEVEL[role] >= LEVEL[item.role] && (role === 'admin' || item.role === 'viewer')).path;
 }
 
 // Areas this role may open, grouped for the sidebar in their listed order.
