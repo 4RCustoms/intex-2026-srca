@@ -781,3 +781,25 @@ th.dt-rn { z-index: 3; }
 .dt-wrap--fit { min-height: 0; max-height: none; }
 /* Review Queue: space above the people list and the spending tables. */
 .admin-app .review-item .dt-wrap { margin-top: 10px; }
+
+/* ==== Impact, Reports, All entries, Emails, Menus (build/3dec-impact) ====
+   New screens from Kyle's admin-v2 sidebar. Everything for them is in this
+   one block. Bars are plain widths; there is no chart library. */
+.admin-app .impact-filters { margin-top: 6px; }
+.admin-app .impact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 14px 0 0; }
+.admin-app .impact-card { padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .impact-card h3 { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--slate); }
+.admin-app .impact-big { margin: 0 0 6px; }
+.admin-app .impact-big strong { margin-right: 4px; color: var(--ocean); font-size: 28px; font-weight: 600; }
+.admin-app .impact-facts, .admin-app .impact-bars { margin: 0; padding: 0; list-style: none; }
+.admin-app .impact-facts li { margin: 2px 0; color: var(--slate); font-size: 14px; }
+.admin-app .impact-bars li { margin: 8px 0; }
+.admin-app .impact-bars__row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.admin-app .impact-bar { display: block; height: 8px; margin-top: 4px; overflow: hidden; border-radius: 4px; background: var(--v2-line); }
+.admin-app .impact-bar i { display: block; height: 100%; border-radius: 4px; background: var(--teal); }
+.admin-app .impact-bar--trend i { background: var(--ocean); }
+.admin-app .impact-total { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.admin-app .impact-none { margin: 0; color: var(--slate); font-size: 14px; }
+.admin-app .impact-how { max-width: 880px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .impact-how summary { cursor: pointer; color: var(--ocean); font-weight: 600; }
+.admin-app .impact-how ul { margin: 10px 0 0; padding-left: 20px; color: var(--slate); }

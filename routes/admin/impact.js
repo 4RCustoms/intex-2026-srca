@@ -1,0 +1,43 @@
+// Impact: Overview by pillar (/admin/impact). What each pillar adds up to,
+// from approved field entries only. Read only; nothing is typed here.
+// The figures come from services/results.js through services/impactReport.js,
+// so they are the public site's figures for the same period.
+const express = require('express');
+const staffAuth = require('../../services/staffAuth');
+const results = require('../../services/results');
+const impact = require('../../services/impactReport');
+
+const router = express.Router();
+const TREND_YEARS = 5;
+
+router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+  try {
+    const period = impact.readPeriod(req.query);
+    const [pillars, years] = await Promise.all([impact.pillars(), results.years()]);
+    const trendYears = years.slice(0, TREND_YEARS).reverse(); // oldest first, left to right
+    const cards = [];
+    for (const pillar of pillars) {
+      const [figures, trend] = await Promise.all([
+        impact.summary(pillar.pillar_id, period.opts),
+        // People served in each calendar year, by the same rule as the total.
+        Promise.all(trendYears.map(async (year) => {
+          const p = await results.people(pillar.pillar_id, { from: `${year}-01-01`, to: `${year}-12-31` });
+          return { year, people: p.named + p.headcount };
+        })),
+      ]);
+      cards.push({ pillar, figures, trend, trendMax: Math.max(1, ...trend.map((t) => t.people)) });
+    }
+    res.set('Cache-Control', 'no-store');
+    res.render('admin/impact', {
+      title: 'Overview by pillar | SR&C staff', description: 'What each pillar adds up to, from approved field entries.', noindex: true,
+      cards, years, period, sbd: impact.sbd,
+      // One scale for every spending bar, so pillars can be compared by eye.
+      spendMax: Math.max(1, ...cards.flatMap((c) => c.figures.spending.map((s) => s.amount))),
+      sample: cards.every((c) => c.figures.sample),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;
