@@ -1,148 +1,258 @@
-# SRCA website (INTEX Fall 2026)
+# Solomon Rise & Care website
 
-One web app for Solomon Rise & Care Association (SRCA): a public site for donors and partners, a staff admin area, and an offline field app for staff in the Solomon Islands.
+This is the website for Solomon Rise & Care Association (SR&C), a charity in the Solomon Islands that works on education, basic needs such as clean water and shelter, and jobs.
 
-**Due:** Thu Dec 3, 11:59 PM. **Presentation:** Fri Dec 4.
-**Domain:** solomonrise.org
+It is live at **https://solomonrise.org**.
 
-AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in [BRAND_GUIDE.md](BRAND_GUIDE.md). To add a feature, follow [docs/INTEGRATION.md](docs/INTEGRATION.md). The assignment, roles, Trello rules and how agents communicate are in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
+Four BYU students built it for the INTEX project, Fall 2026. You will see "SRCA" in file and folder names. That is the same organization; the site itself says "SR&C".
 
-## Status
+## What it does
 
-**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board with a team application form, Contact, Privacy), a staff University board (problems, applications, scoring by reviewers, milestones, progress reports and funding release records), homepage Gemini guide grounded in public organization facts, pillars and sample results, inquiry form saving to PostgreSQL, staff login with MFA and roles, CRM inquiry queue and details with notes and contacts, filters, admin CSV export, reversible CRM archives and audit history, decoy URLs that record bot probes on an admin Security page, headline results calculated from approved field entries, an Accountability dashboard with year and area filters that reads gifts and approved field reports live, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
+The website is one program with three parts. Each part is for a different group of people.
 
-**Built 3 Dec (staff admin, Programs):** Projects (list with field activity, add, edit, mark finished, delete when nothing is linked) and Businesses (latest approved figures per business, edit the public profile). See docs/INTEGRATION.md.
-
-**Real content now in the site** (from SRCA's company profile, founders bio, photos and logo, received 30 Nov): vision, mission, values, programs, who SRCA serves, founders, funding and oversight, legal registration, office address, phones and email. Projects, businesses and all figures are still sample data.
-
-**Field app and review queue:** built, see `docs/FIELD_APP.md`.
-
-**Not built yet:** page editor, email, admin AI triage and draft replies, AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
-**Admin screens added 3 Dec (Kyle's admin-v2 sidebar):** Impact: Overview by pillar (`/admin/impact`) and Reports for donors with CSV and a print layout (`/admin/reports`); Field Work: All entries (`/admin/entries`); People: Emails, a record of what the site sent, and the wording of the automatic messages (`/admin/emails`); Website: Menus (`/admin/menus`). See `docs/INTEGRATION.md`.
-
-**Not built yet:** page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
-
-Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
-
-## The client
-
-SRCA is a charitable association in the Solomon Islands, founded in 2025, about 115 employees, no web presence. It works on three pillars: education, basic human needs (clean water, shelter), and job creation. For jobs, it starts small businesses and hires community members so they learn to hold a job before running a business themselves.
-
-We cannot ask the client questions this week. Anything we do not know is sample data and is labeled as sample data.
-
-## Who uses it
-
-| User | What they need | Device |
-|---|---|---|
-| Individual donors | Mission, results, a named person to contact | Phone and desktop, mostly US |
-| Institutional funders | Results, governance, a way to submit a proposal | Desktop; they read closely |
-| Partners (universities, NGOs, businesses) | Results, partner list, a way to propose an idea | Phone and desktop |
-| SRCA board and staff (US) | Manage inquiries, publish updates and results | Desktop, good internet |
-| SRCA field staff | Record results, photos and stories | Cheap, low-storage Android phones, sometimes shared; little or no data outside Honiara |
-
-## Team
-
-| Person | Role | GitHub | AI tool |
+| Part | Who it is for | Where | What they do there |
 |---|---|---|---|
-| Megan De Graw | Product Owner | megandegraw | Codex, Claude |
-| Brook Yeomans | Scrum Master | byeomans3 | Claude |
-| Kyle Ledesma | Developer | kylejledesma | Claude |
-| Jordan Harris | Developer | 4RCustoms | Claude |
+| **Public site** | Donors, partners, anyone | `solomonrise.org` | Read about the work, see results on a map, send a message |
+| **Admin** | SR&C office staff | `solomonrise.org/login` | Answer messages, check field reports, edit the website |
+| **Field app** | Staff out in the villages | `solomonrise.org/field/` | Record what happened at a project, even with no signal |
 
-Task owners and time tracking live in [Trello](https://trello.com/b/wyjX5XE7/2026-intex-trello). The IS 401 board is in [FigJam](https://www.figma.com/board/EbGT06XIj3CrwisqskvIjH/2026F-INTEX-Figma-template--Copy-). Team answers to the intake questions live in the [Google Doc](https://docs.google.com/document/d/1md1EpO0Kt0kzgtE2AEHMGYrR021qcjf3kDMg_qMLVuY/edit).
+All three share one database, so what a field worker records can end up, after a check, as a number on the public site.
 
-## Decisions made
+## How information moves
 
-- **One app.** Public pages, admin and field app are the same Express app. Admin appears after login.
-- **Stack is what IS 403 taught:** Node, Express, EJS, Knex, PostgreSQL. No React, Next.js or Tailwind, so every team member can explain every part.
-- **No WordPress.** The classes require PostgreSQL and our own code. Staff edit pages through a draft/publish editor in admin instead. WordPress stays in the build-vs-buy comparison for the presentation.
-- **Hosting:** AWS Elastic Beanstalk, load balanced across two Availability Zones, PostgreSQL on RDS, credentials from Secrets Manager, HTTPS with HTTP redirect, VPC outside 10.10.0.0/16.
-- **Short name on the site is "SR&C"** (Brook, 2 Dec 2026). SRCA's company profile and letterhead use "SRCA", which stays in code names, routes and the repo; visitor- and staff-facing text says SR&C. English only, in plain words. No donate button; giving is handled person to person through the inquiry form.
-- **Public chatbot:** Gemini Developer API free tier for answers from public site facts; visitor questions go to Google, are not stored by SRCA, and may be used by Google to improve its products. Giving stays person to person through the inquiry form.
-- **Running cost target:** under $200 a month.
-- **Search goal:** the site shows up on Google for "Solomon Rise and Care Association" by Friday. Bing is the fallback.
+There are two main paths. Most of the code exists to serve one of them.
 
-## Build order
+**1. From a village to the public site**
 
-Everything in the client's wishlist is marked "build". Work goes in this order so the demo-critical parts are finished first. Anything not finished by Thursday midday becomes a "future work" slide with an honest reason.
+```
+Field worker records a visit on their phone   (works offline)
+        ↓
+The phone sends it when it has signal again
+        ↓
+It waits in the Review Queue in admin
+        ↓
+An office staff member approves it
+        ↓
+The public numbers and the impact map now include it
+```
 
-**1. Must be solid (target: Wed night)**
-- Public pages: Home, About, Our work (one per pillar), Our businesses, Get involved, Contact
-- Inquiry form that saves to the CRM, with the inquiry type pre-filled from Get involved
-- Staff login with roles (admin, editor, viewer) and MFA
-- CRM: statuses, notes, owner, filters, CSV export for admins
-- Field app: record entries with photos and GPS offline, sync when back online
-- Review queue: only approved entries feed the public numbers
-- Impact map from approved entries
+Nobody types a result into a web page. Every number a visitor sees is added up from approved reports. That is the main promise of the site: a donor can trust the numbers because each one traces back to a report that a person checked.
 
-**2. Build simply (target: Thu midday)**
-- Page editing with drafts, publish and version history
-- Consent records for photos and stories, with withdrawal
-- Audit log
-- Auto-reply and staff notification emails; 5-business-day no-response flag
-- AI inquiry triage, AI draft replies, accuracy test on 30 sample inquiries
-- Accountability page
+**2. From a visitor to a staff member**
 
-**3. Last, if time allows**
-- University project board (applications, rubric scoring, milestone funding): built, see `docs/INTEGRATION.md`
-- Field app conflict screen (show both versions, staff choose)
-- AI donor update from approved entries
-- Receipts pages with QuickBooks (our own idea; the client has not asked for it)
-- Extras: data-saver indicator, printable impact summary, partner wall, board dashboard, self-sustaining chart, public results changelog
+```
+Visitor fills in the form on Get involved or Contact
+        ↓
+It is saved as an inquiry, and the visitor gets an email saying it arrived
+        ↓
+Staff see it under Inquiries in admin
+        ↓
+A staff member takes it, sets its status, and writes a reply
+```
 
-**The three things that must work in the live demo:** the inquiry form into the CRM, the field app in airplane mode, and editing a page in admin.
+SR&C has no donate button on purpose. Giving starts with a conversation, so the form is the front door.
 
-## Rules the whole build must meet
+## How to use each part
 
-- Any page used in the Solomon Islands is under 1 MB on first load and readable within 5 seconds on slow 3G.
-- Field acceptance test: 10 entries with photos in airplane mode, reconnect, all 10 appear in admin, none lost, none duplicated.
-- Public numbers are calculated from approved field entries and show an as-of date. Nobody types a result into a page.
-- WCAG 2.2 AA.
-- A person approves every AI output before it leaves SRCA. No beneficiary personal information and no photos without consent go to an AI service.
+### The public site
 
-## Folders
+Open https://solomonrise.org. No account is needed. The pages are:
 
-One owner per folder (owners are assigned in Trello). Do not edit another owner's folder without asking them.
+- **Home, About, Our work**: who SR&C is and its three areas of work
+- **Our businesses**: the small businesses SR&C runs to create jobs, and how close each is to paying its own costs
+- **Impact map**: where the work happens
+- **Accountability**: money in, and what it paid for, by year and area
+- **University projects**: problems that student teams can apply to work on
+- **Get involved, Contact**: the form that starts a conversation
+- **Blog and stories**: updates written by staff
 
-| Folder | What goes there |
+The chat box on the home page answers questions about SR&C using only what is already public on the site.
+
+### Admin (office staff)
+
+1. Go to `solomonrise.org/login`.
+2. Enter your email and password.
+3. Enter the six-digit code from the authenticator app on your phone. Every office account needs this second step.
+
+After signing in you see **Today**, a summary of what needs attention. The menu on the left is grouped by job:
+
+| Group | What is in it |
 |---|---|
-| `routes/public`, `views/public` | Public site |
-| `routes/admin`, `views/admin` | Admin area and CRM |
-| `routes/field`, `views/field`, `public/field` | Field app |
-| `views/partials`, `public/css` | Shared layout and styles |
-| `db/` | Knex migrations, seeds, the SQL create-and-populate script |
-| `services/` | Email, AI, image resizing |
-| `infra/` | CloudFormation template, Beanstalk config |
-| `docs/` | Admin guide, runbook, handoff documents |
+| **Impact** | Results by area of work, and reports you can print or download for donors |
+| **People** | Inquiries (messages from visitors), Contacts, and a record of every email the site sent |
+| **Field Work** | Review Queue (approve or reject field reports), Consent (permission for photos and stories), All entries |
+| **Programs** | Projects, Businesses, and the University board (applications, scoring, milestones) |
+| **Website** | Pages, Blog posts, Media (photos), Menus, Giving |
+| **Admin** | Accounts, My account, Security (who signed in, what changed), Data Tables |
 
-## Still open
+What you can do depends on your role:
 
-- AWS account, region and who has console access
-- DNS for `solomonrise.org` is in Route 53. The `info@solomonrise.org` mailbox stays at Network Solutions. The zone has no MX, SPF or DMARC records yet, so that mailbox cannot receive and our email is not trusted until someone adds them: the checklist is in `docs/INTEGRATION.md` under "Email"
-- Which logo direction is final, and adding the files to this repo
-- Whose server-side Gemini API key will be used
-- Which external API satisfies IS 403
-- Who writes the 30 sample inquiries (a person, not the model being tested)
-- Whether a public, indexed site under SRCA's name needs a "student prototype" note. Until answered, the footer carries one.
-- This repo is private on a free account, so GitHub cannot enforce the pull-request rule. Follow it anyway.
+| Role | What it can do |
+|---|---|
+| **Admin** | Everything, including creating accounts and approving field reports |
+| **Editor** | Edit the website (pages, blog posts, photos, menus) and score university applications. Can look at everything else. |
+| **Viewer** | Look at every page. Cannot change anything except their own password. |
+| **Field employee** | Uses the field app only. Cannot open admin. |
 
-## How we work
+An admin creates accounts under **Admin › Accounts**.
 
-1. Pick a Trello card and clock in on it.
-2. Branch from `main`: `feature/short-name`.
-3. Open a pull request that names the Trello card. One teammate reviews. Anyone can merge.
-4. Never push straight to `main`.
+Common jobs:
 
-## If something looks wrong
+- **Answer a message:** People › Inquiries › open one › choose an owner and a status › write the reply › **Send reply**. When AI drafts are switched on, a first draft is already in the reply box for you to edit, and **Draft again with AI** writes a new one.
+- **Check a field report:** Field Work › Review Queue › read the report › **Approve** or **Reject**. Only approved reports count in the public numbers.
+- **Change a page:** Website › Pages › open the page › edit › **Save draft** › **Publish**. Older versions are kept, so a mistake can be undone.
+- **Give numbers to a donor:** Impact › Reports › pick the dates › **Print or save as PDF**. Admins can also download the figures as a spreadsheet file.
 
-Follow [docs/INCIDENT_RESPONSE.md](docs/INCIDENT_RESPONSE.md): one page on what counts as an incident, the first 15 minutes, what not to do and who to tell.
+### The field app (staff in the villages)
 
-## Security checks
+1. On the phone, open `solomonrise.org/field/` while you have signal, and sign in with email and password. You stay signed in on that phone.
+2. Add it to the home screen when the phone offers to. On Android there is also an installable app file.
+3. From then on it opens with or without signal.
 
-- **npm audit** runs on every pull request (GitHub › Actions › "Security checks"). A red X means a package the live site uses has a known high or critical advisory: update it before merging. Run it yourself with `npm audit --omit=dev`.
-- **Dependabot** (`.github/dependabot.yml`) opens a pull request each week when a package or GitHub Action has a newer version. Review and test those like any other PR.
-- **Dependabot alerts** must be switched on once by the repo owner: Settings › Code security › Dependabot alerts. Secret scanning is not available for private repositories on GitHub's free plan, so never commit `.env` or keys.
+The three tabs at the bottom:
+
+- **Home**: pick a project, then record a **Project visit** (how the project is doing, with photos) or **People served** (who was helped).
+- **To send**: reports saved on the phone that are waiting for signal. They send on their own. There is no button to press.
+- **My entries**: what you have already sent, and whether the office approved it.
+
+The words **Online** or **Offline** at the top tell you which state the phone is in.
+
+## Why it is built this way
+
+- **It has to work on a cheap phone with almost no data.** Outside the capital, signal is rare. So the field app saves everything on the phone first, and pages are kept small (under 1 MB) with no heavy add-ons.
+- **A report is never lost or counted twice.** Each report gets its own ID on the phone the moment it is created. If the phone sends it twice because the signal dropped, the server sees the same ID and keeps only one.
+- **A person checks everything before it is public.** Field reports wait for approval. Photos of people are held back until consent is recorded. If someone withdraws consent, the photo comes down.
+- **Nothing written by AI is sent on its own.** AI can draft a reply to a message. A staff member reads it, changes it, and presses Send. No personal details of people SR&C helps are given to the AI.
+- **One program, not three.** The public site, admin and field app are a single app with a single database. There is one thing to host, one thing to back up, and one place where a number comes from.
+- **Plain tools.** The site uses Node, Express, EJS, Knex and PostgreSQL, which are what the BYU classes teach. There is no React and no build step, so each of us can explain every part of it, and so can whoever looks after it next.
+- **A record of who did what.** Sign-ins, changes and exports are written to a log that admins can read under Security.
+
+## How the code is organized
+
+When someone opens a page, this happens:
+
+1. **`app.js`** receives the request. It is the front desk: it adds security settings, checks who is signed in, and passes the request on.
+2. A file in **`routes/`** matches the address. For example `/about` is handled in `routes/public/index.js`.
+3. That file asks the **database** for what the page needs.
+4. It fills in a template from **`views/`** (for example `views/public/about.ejs`) with that information.
+5. The finished page is sent back to the browser.
+
+Every page in the site follows those five steps.
+
+| Folder | What is inside |
+|---|---|
+| `app.js` | The starting point. Sets everything up and connects the routes. |
+| `routes/public`, `views/public` | The public site: which address shows which page, and the pages themselves |
+| `routes/admin`, `views/admin` | The admin area |
+| `routes/field`, `views/field`, `public/field` | The field app |
+| `views/partials` | Pieces shared by many pages, such as the header and footer |
+| `public/` | Files sent to the browser as they are: styles (`css`), scripts (`js`), images (`img`) |
+| `services/` | The work behind the pages: adding up results, sending email, checking passwords, talking to the AI service. Routes call these so the same rule lives in one place. |
+| `db/migrations` | The history of the database, one file per change. Running them in order builds every table. |
+| `db/seeds` | Sample data for trying the site on your own computer |
+| `tools/` | Small programs you run by hand, such as creating the first staff account |
+| `infra/`, `.ebextensions`, `.platform` | Settings for the Amazon (AWS) servers the live site runs on |
+| `docs/` | Longer explanations (listed at the bottom of this page) |
+
+If you want to change something, start here:
+
+| To change | Look in |
+|---|---|
+| The words or layout of a built-in public page | `views/public/` |
+| Colors, fonts, spacing | `public/css/site.css` and [BRAND_GUIDE.md](BRAND_GUIDE.md) |
+| The admin menu, or who may open what | `services/adminNav.js` |
+| How the public numbers are added up | `services/results.js` |
+| What the emails say | `services/email.js` |
+| A table in the database | add a new file in `db/migrations` (never edit an old one) |
+
+## Run it on your own computer
+
+You need [Node.js](https://nodejs.org) version 20 or newer and [PostgreSQL](https://www.postgresql.org/download/). Then, in a terminal, inside this folder:
+
+Install the packages the site uses:
+
+```bash
+npm install
+```
+
+Make your own settings file:
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` in a text editor. The notes inside explain each line. For a first run you only need to fill in `MFA_ENCRYPTION_KEY`; the note above it gives the command that makes one. Never share this file or add it to GitHub.
+
+Create an empty database:
+
+```bash
+createdb srca_dev
+```
+
+Build the tables and add sample data:
+
+```bash
+npm run migrate && npm run seed
+```
+
+Create a staff account for yourself. It asks for a name, a role and a password, then shows a code to add to your authenticator app:
+
+```bash
+node tools/create-staff-user.js
+```
+
+Start the site:
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000 for the public site, http://localhost:3000/login for admin and http://localhost:3000/field/ for the field app.
+
+`npm run seed` wipes the sample tables and fills them again. Only run it on your own computer, never on the live database.
+
+## How a change reaches the live site
+
+1. Make a branch from `main` and do the work there.
+2. Open a pull request on GitHub. A teammate reads it.
+3. Merge it into `main`.
+4. Deploy `main` to AWS. Any new database changes in `db/migrations` run by themselves right after the deploy.
+
+Nobody changes `main` directly, and one change goes out at a time. If a deploy goes wrong, the previous version is put back and the database is left as it is.
+
+The live site runs on Amazon Web Services: the app on Elastic Beanstalk, the database on RDS, photos and video in S3, email through SES. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) follows a request through all of it.
+
+## What is real and what is sample
+
+The facts about the organization (mission, founders, address, phone numbers) came from SR&C. The projects, businesses and figures are sample data until SR&C staff enter their own. The footer says the site is a student prototype.
+
+## Where to read more
+
+| If you want to know | Read |
+|---|---|
+| How the code and the AWS servers connect | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Every table and feature, and where a new one plugs in | [docs/INTEGRATION.md](docs/INTEGRATION.md) |
+| The database tables as a diagram | [docs/ERD.md](docs/ERD.md) |
+| How the field app works offline | [docs/FIELD_APP.md](docs/FIELD_APP.md) |
+| How the page editor works | [docs/CMS_SPEC.md](docs/CMS_SPEC.md) |
+| How online giving works | [docs/DONATIONS.md](docs/DONATIONS.md) |
+| What could go wrong with security, and what we did about it | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
+| What to do if something looks wrong on the live site | [docs/INCIDENT_RESPONSE.md](docs/INCIDENT_RESPONSE.md) |
+| Colors, fonts and tone of voice | [BRAND_GUIDE.md](BRAND_GUIDE.md) |
+| The team's decisions, build order and open questions | [docs/PLAN.md](docs/PLAN.md) |
+| The assignment and team rules | [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) |
+
+## The team
+
+| Person | Role |
+|---|---|
+| Megan De Graw | Product Owner |
+| Brook Yeomans | Scrum Master |
+| Kyle Ledesma | Developer |
+| Jordan Harris | Developer |
+
+Tasks are tracked in [Trello](https://trello.com/b/wyjX5XE7/2026-intex-trello).
 
 ## AI disclosure
 
-AI tools (Claude Code, Codex) are used for planning, code and documentation. The team reviews, tests and is responsible for everything here. A full statement goes in the final submission.
+We used AI tools (Claude Code, Codex) for planning, code and documentation. The team reviewed and tested the work and is responsible for all of it. Rules for AI tools working in this repository are in [AGENTS.md](AGENTS.md).
