@@ -270,18 +270,21 @@
 
   // ---------- The form ----------
 
+  // One list from A to Z. The pillar is not shown: it only decides which
+  // questions follow. A search box only earns its place once the list is long.
   function fillProjects() {
     const select = $('project_id');
     const current = select.value;
-    select.replaceChildren(option('', 'Choose a project'));
-    const groups = {};
-    projects.forEach((p) => { (groups[p.pillar] = groups[p.pillar] || []).push(p); });
-    Object.entries(groups).forEach(([pillar, items]) => {
-      const group = el('optgroup');
-      group.label = pillar;
-      items.forEach((p) => group.append(option(p.project_id, p.province ? `${p.name} (${p.province})` : p.name)));
-      select.append(group);
-    });
+    const long = projects.length > 12;
+    $('project-find').hidden = !long;
+    const find = long ? $('project-find').value.trim().toLowerCase() : '';
+    const label = (p) => (p.province ? `${p.name} (${p.province})` : p.name);
+    const shown = projects
+      // The chosen project stays in the list whatever is typed.
+      .filter((p) => !find || String(p.project_id) === current || label(p).toLowerCase().includes(find))
+      .sort((x, y) => x.name.localeCompare(y.name));
+    select.replaceChildren(option('', find ? `Choose a project (${shown.length} found)` : 'Choose a project'));
+    shown.forEach((p) => select.append(option(p.project_id, label(p))));
     select.value = current;
     // Not while the first lists are still on their way.
     $('project-hint').hidden = projects.length > 0 || (!asked && navigator.onLine);
@@ -552,6 +555,7 @@
     $('form-title').textContent = editing.type === 'visit' ? 'Visit a project' : 'Serve people';
     $('delete').hidden = !entryId;
     $('person-find').value = '';
+    $('project-find').value = '';
 
     fillProjects();
     // A new record starts on the project staff used last: most days are spent at one place.
@@ -695,6 +699,7 @@
   });
   form.addEventListener('input', (e) => {
     if (e.target.id === 'person-find') renderPeople();
+    else if (e.target.id === 'project-find') fillProjects();
     else if (e.target.closest('.row') || e.target.id === 'amount') showTotals();
   });
 
