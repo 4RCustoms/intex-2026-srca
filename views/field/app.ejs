@@ -12,8 +12,8 @@
   <%# this page and its scripts on the phone, so it opens with no signal at all. Reports %>
   <%# are saved in the phone's own database (public/field/store.js) and sent by themselves %>
   <%# when signal returns. There is no send button on purpose. %>
-  <%# No web fonts, no images in the page, no inline script: the first visit on a slow %>
-  <%# connection downloads this page, one stylesheet and two scripts. %>
+  <%# No web fonts, no inline script, one 3 KB image (the icon in the top bar): the first %>
+  <%# visit on a slow connection downloads this page, one stylesheet and two scripts. %>
   <link rel="manifest" href="/field/manifest.webmanifest">
   <link rel="icon" href="/img/brand/icon-64.png">
   <link rel="apple-touch-icon" href="/img/brand/icon-192.png">
@@ -21,8 +21,9 @@
 </head>
 <body>
   <header class="bar">
-    <a class="bar-home" href="#/">SR&amp;C Field</a>
-    <span class="bar-who" id="who"></span>
+    <a class="bar-home" href="#/"><img src="/img/brand/icon-64.png" alt="" width="32" height="32">SR&amp;C Field</a>
+    <%# A dot and a word: Online or Offline. app.js (showNet) keeps it up to date. %>
+    <span class="net" id="net"><span class="net-dot" aria-hidden="true"></span><span id="net-word">Offline</span></span>
   </header>
 
   <%# The strip says, in words, what is waiting, what was sent and what needs doing. %>
@@ -57,7 +58,7 @@
       <p class="muted" id="empty">Nothing yet. Record a visit or people served, even with no signal.</p>
       <ul class="reports" id="recent"></ul>
       <a class="link" href="#/saved" id="all-link" hidden>See all saved reports</a>
-      <p class="foot"><button class="link" type="button" id="signout" hidden>Sign out</button></p>
+      <p class="foot"><span class="muted" id="who"></span> <button class="link" type="button" id="signout" hidden>Sign out</button></p>
     </section>
 
     <%# Every report this phone still holds, newest first. %>

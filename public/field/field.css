@@ -36,12 +36,18 @@ h2 { font-size: 1.1rem; line-height: 1.25; margin: 1.6rem 0 .5rem; color: var(--
 
 /* Top bar and status strip */
 .bar {
+  position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-  padding: .7rem 1rem; padding-top: max(.7rem, env(safe-area-inset-top));
+  padding: .55rem 1rem; padding-top: max(.55rem, env(safe-area-inset-top));
   background: var(--ocean); color: #fff;
 }
-.bar-home { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; padding: .2rem 0; }
-.bar-who { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-home { display: inline-flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; min-height: 44px; }
+.bar-home img { width: 32px; height: 32px; border-radius: 7px; background: #fff; }
+/* Online or offline, in a word and a dot, so it never depends on colour alone. */
+.net { display: inline-flex; align-items: center; gap: .4rem; flex: none; padding: .3rem .7rem; border-radius: 999px; font-size: .9rem; font-weight: 700; background: #FBE7C2; color: #5A3B00; }
+.net-dot { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid currentColor; }
+.net[data-on="1"] { background: var(--sky); color: var(--ocean); }
+.net[data-on="1"] .net-dot { background: var(--teal); border-color: var(--teal); }
 .strip { margin: 0; padding: .6rem 1rem; font-size: .95rem; background: var(--sky); color: var(--ocean); border-bottom: 1px solid var(--line); }
 .strip[data-tone="off"] { background: #ECEAE4; color: var(--ink); }
 .strip[data-tone="warn"] { background: #FBE7C2; color: #5A3B00; }

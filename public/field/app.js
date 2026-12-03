@@ -54,6 +54,16 @@
   // for a project list saved before the server sent slugs.
   const isEducation = (p) => (p.pillar_slug ? p.pillar_slug === 'education' : p.pillar === 'Education');
 
+  // ---------- Online or offline ----------
+
+  // The word in the top bar. Offline means the phone says so, or the last
+  // try could not reach the server (a signal too weak to use).
+  function showNet() {
+    const on = navigator.onLine && !unreachable;
+    $('net').dataset.on = on ? '1' : '0';
+    $('net-word').textContent = on ? 'Online' : 'Offline';
+  }
+
   // ---------- Status strip ----------
 
   // Says in plain words what is waiting and what was sent. Called after
@@ -109,6 +119,7 @@
     try {
       const result = await S.syncAll({ lists: true });
       unreachable = result.offline;
+      showNet();
       if (result.signin) signedIn = false;
       else if (result.me) signedIn = true;
       // Something is still waiting: ask the browser to try in the background too.
@@ -169,7 +180,7 @@
     projects = projects || [];
     people.sort((a, b) => personName(a).localeCompare(personName(b)));
     workers.sort((a, b) => a.full_name.localeCompare(b.full_name));
-    $('who').textContent = me && me.name ? me.name : '';
+    $('who').textContent = me && me.name ? `Signed in as ${me.name}.` : '';
     if (editing) { fillProjects(); renderPeople(); fillWorkerSelects(); showRecordedBy(); }
   }
 
@@ -256,6 +267,7 @@
     // in. Do not tell them to sign in while it is still asking.
     const unknown = signedIn === null && !me;
     const noSignal = !navigator.onLine || unreachable;
+    showNet();
     const out = signedIn === false || (unknown && (asked || !navigator.onLine));
     $('signin').hidden = !out;
     // The sign-in page is not kept on the phone, so with no signal the button
@@ -863,8 +875,10 @@
   window.addEventListener('hashchange', route);
   // Every chance to send is taken: signal coming back, and staff coming
   // back to the app after it sat in the background.
-  window.addEventListener('online', () => { askBackgroundSync(); sync(); });
-  window.addEventListener('offline', () => paint());
+  // Why clear unreachable: the phone says signal is back. The send that
+  // follows sets it again if the server still cannot be reached.
+  window.addEventListener('online', () => { unreachable = false; showNet(); askBackgroundSync(); sync(); });
+  window.addEventListener('offline', () => { showNet(); paint(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   $('signout').addEventListener('click', signOut);
 
@@ -908,6 +922,7 @@
   }
 
   (async function start() {
+    showNet();
     await loadLists();
     await S.prune();
     await route();
