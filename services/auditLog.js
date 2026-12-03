@@ -131,7 +131,7 @@ function describe(row, names) {
   else if (details.row_count !== undefined) more = `${details.row_count} rows`;
   else if (details.filters) more = `Filters: ${details.filters}`;
   else if (details.device) more = String(details.device); // Which phone signed in or was ended.
-  else if (details.before && details.after) more = Object.keys(details.after).map((k) => `${k}: ${short(details.before[k])} → ${short(details.after[k])}`).join('; '); // An accepted field correction.
+  else if (details.before && details.after) more = Object.keys(details.after).map((k) => `${k.replace(/_/g, ' ')}: ${short(details.before[k])} → ${short(details.after[k])}`).join('; '); // An accepted field correction, in words (people served, not people_served).
   return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
 }
 

@@ -754,6 +754,8 @@
     refreshForm();
   });
   form.addEventListener('input', (e) => {
+    // Something was typed: a tab at the bottom now asks before leaving.
+    if (editing && e.target.id !== 'person-find' && e.target.id !== 'project-find') editing.touched = true;
     if (e.target.id === 'person-find') renderPeople();
     else if (e.target.id === 'project-find') fillProjects();
     else if (e.target.closest('.row') || e.target.id === 'amount') showTotals();
@@ -1014,6 +1016,11 @@
   }
 
   window.addEventListener('hashchange', route);
+  // Why: the tabs sit under the thumb while a form is open. A stray tap must
+  // not throw away what staff typed.
+  document.querySelector('.tabs').addEventListener('click', (e) => {
+    if (editing && editing.touched && e.target.closest('a') && !confirm('Leave this report? What you typed is not saved.')) e.preventDefault();
+  });
   // Every chance to send is taken: signal coming back, and staff coming
   // back to the app after it sat in the background.
   // Why clear unreachable: the phone says signal is back. The send that
