@@ -4,14 +4,15 @@
 
 const VERSION = '__VERSION__';
 const CACHE = `srca-field-${VERSION}`;
+// Everything the app needs to open with no signal. Keep this list short:
+// a phone on a slow connection downloads all of it on the first visit.
 const SHELL = [
   '/field/',
   `/field/field.css?v=${VERSION}`,
   `/field/store.js?v=${VERSION}`,
   `/field/app.js?v=${VERSION}`,
   '/field/manifest.webmanifest',
-  '/img/admin/mark-reverse.png',
-  '/img/brand/icon-192.png',
+  '/img/brand/icon-64.png',
 ];
 
 importScripts(`/field/store.js?v=${VERSION}`);
@@ -53,8 +54,12 @@ self.addEventListener('sync', (event) => {
     FieldStore.syncAll().then(async (result) => {
       const pages = await self.clients.matchAll();
       pages.forEach((page) => page.postMessage({ type: 'synced', result }));
-      // Ask the browser to try again later if something is still waiting.
-      if (result.offline) throw new Error('Still offline');
+      if (!result.offline && !result.server) return;
+      // Why: the browser only retries a few times. On its last try, ask
+      // again, so a long stretch with no signal does not end the retries.
+      if (event.lastChance) await self.registration.sync.register('field-sync').catch(() => {});
+      // Failing tells the browser to try again later.
+      throw new Error('Not everything was sent');
     })
   );
 });
