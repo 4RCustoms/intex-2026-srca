@@ -510,6 +510,12 @@ th.dt-rn { z-index: 3; }
 .review-figures dt { font-size: .85rem; color: #4E5F64; }
 .review-figures dd { margin: 0; font-weight: 700; font-size: 1.1rem; }
 .review-note { white-space: pre-line; margin: .7rem 0 0; }
+/* Why: A label and its text are one block with space above it, so a label such as
+   "Other notes (office only)" does not read as the end of the line before it. */
+.review-block { margin: 1rem 0 0; }
+.review-block > .review-meta { margin: 0; font-weight: 600; }
+.review-block > .review-note, .review-block > p, .review-block > ul { margin-top: .2rem; margin-bottom: 0; }
+.review-block > .review-photos { margin-top: .4rem; }
 .review-photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
 .review-photos img { width: 120px; height: 90px; object-fit: cover; border-radius: 6px; display: block; }
 .review-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
@@ -612,6 +618,19 @@ th.dt-rn { z-index: 3; }
 .media-info details { margin-top: var(--s1); }
 .media-info .consent-form input[name="alt_text"] { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--slate); border-radius: 8px; font: inherit; }
 
+/* ---- Media: consent in the details panel (added 3 Dec 2026, one block) ---- */
+/* The consent record and its forms sit in their own box under the switches. */
+.media-consent { margin-top: var(--s2); padding: var(--s2); border: 1px solid var(--rule); border-radius: 8px; }
+.media-consent h3 { margin: 0 0 4px; font-size: 1rem; }
+.media-consent p { margin: 0; }
+.media-consent .media-info__facts { margin: var(--s1) 0 0; }
+.media-consent summary { min-height: 44px; padding: 10px 0; color: var(--teal); font-weight: 600; cursor: pointer; }
+.media-consent .consent-form { margin-top: 0; }
+.media-consent .admin-submit { width: 100%; }
+/* A hidden item that pages still use: words first, the sand band only helps scanning. */
+.media-hidden-note { margin: var(--s2) 0 0; padding: var(--s1) var(--s2); border-left: 4px solid var(--error); border-radius: 4px; background: var(--sand); color: var(--ocean); }
+/* ---- end Media: consent in the details panel ---- */
+
 /* ==========================================================================
    Admin v2 look (Kyle's prototype/admin-v2). One block, kept at the end.
 
@@ -677,6 +696,10 @@ th.dt-rn { z-index: 3; }
 .admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) h2) { margin: 0 0 10px; font-size: 18px; font-weight: 600; letter-spacing: 0; }
 .admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) > h2) { margin-top: 22px; }
 .admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) h3) { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+/* The Pages and Blog posts lists get the same page heading as every other staff
+   screen. Only a list has the table or the "none yet" box straight under the main
+   area, so the page builder and the classic editor keep their own headings. */
+.admin-app .admin-main--wide:has(> .ed-table-wrap, > .ed-empty) > h1 { margin: 0 0 4px; font-size: 28px; font-weight: 600; letter-spacing: 0; }
 /* The same sizes by class, for a heading that must not depend on the rules above. */
 .admin-app .admin-title { margin: 0 0 4px; font-size: 28px; font-weight: 600; letter-spacing: 0; }
 .admin-app .admin-subtitle { margin: 22px 0 10px; font-size: 18px; font-weight: 600; letter-spacing: 0; }
@@ -753,5 +776,247 @@ th.dt-rn { z-index: 3; }
 .admin-app .staff-actions { white-space: normal; }
 .admin-app .staff-reset .admin-form { width: 0; min-width: 100%; max-width: none; }
 .admin-app .staff-phones-title { margin-top: 20px; }
+/* Active sessions: its tables are one or two rows, so they drop the 220px minimum
+   height the Data Tables grid needs and end right under the last row. */
+.dt-wrap--fit { min-height: 0; max-height: none; }
 /* Review Queue: space above the people list and the spending tables. */
 .admin-app .review-item .dt-wrap { margin-top: 10px; }
+
+/* ==== Admin fixes, 3 Dec 2026 (builder adminfix). New rules only; nothing above is changed. ==== */
+/* Today: "Needs attention" lines run the full width of the content area at every size. */
+.admin-app .admin-attn { max-width: none; width: 100%; }
+
+/* Inquiries list: five columns under one heading row, the first line of the message under them. */
+.admin-app .inq-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
+.admin-app .inq-top .admin-title { margin: 0; }
+.admin-app .inq-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 16px; align-items: start; }
+.admin-app .inq-row--head { display: none; padding: 9px 12px; background: var(--sky); color: var(--slate); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.admin-app .inq-from { gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.admin-app .inq-from span { font-size: 13.5px; }
+.admin-app .inq-quiet { color: var(--slate); }
+.admin-app .inq-age { color: var(--slate); }
+.admin-app .inq-msg { color: var(--slate); font-size: 14px; overflow-wrap: anywhere; }
+@media (min-width: 760px) {
+  .admin-app .inq-row { grid-template-columns: minmax(170px, 1.5fr) minmax(120px, 1fr) minmax(150px, 1.1fr) minmax(110px, 0.9fr) minmax(90px, 0.6fr); }
+  .admin-app .inq-row--head { display: grid; }
+  .admin-app .inq-msg { grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* One inquiry: white cards in two columns (message, reply and notes on the left; status, contact on the right). */
+.admin-app .inq-crumb { margin: 0 0 6px; color: var(--slate); font-size: 14px; }
+.admin-app .inq-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.admin-app .inq-col { display: grid; gap: 16px; min-width: 0; }
+.admin-app .inq-card { min-width: 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .inq-card > h2 { margin: 0 0 10px; }
+.admin-app .inq-card > :last-child { margin-bottom: 0; }
+.admin-app .inq-card .crm-message { margin: 0 0 12px; }
+.admin-app .inq-card .admin-form { margin-top: 0; }
+.admin-app .inq-card .admin-form label:first-of-type { margin-top: 0; }
+.admin-app .inq-card .crm-flag--banner, .admin-app .inq-card .crm-notice { margin: 12px 0 0; }
+.admin-app .inq-card.crm-archive-notice { margin-top: 16px; }
+.admin-app .inq-facts { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 6px 14px; margin: 0 0 12px; font-size: 14px; }
+.admin-app .inq-facts dt { color: var(--slate); }
+.admin-app .inq-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-app .inq-more { margin-top: 10px; }
+.admin-app .inq-more > summary { display: inline-block; min-height: 32px; color: var(--teal); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.admin-app .inq-more[open] > summary { margin-bottom: 8px; }
+.admin-app .inq-btn { width: auto; min-height: 40px; margin: 8px 0 0; padding: 8px 16px; font-size: 15px; justify-self: start; }
+.admin-app .inq-notes, .admin-app .inq-people, .admin-app .inq-log { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.admin-app .inq-note { padding: 10px 12px; border-radius: 10px; background: var(--v2-page); overflow-wrap: anywhere; }
+.admin-app .inq-note .crm-message { margin: 0 0 4px; }
+.admin-app .inq-note__by { margin: 0; color: var(--slate); font-size: 13px; }
+.admin-app .inq-people li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--v2-page); overflow-wrap: anywhere; }
+.admin-app .inq-people__more { color: var(--slate); font-size: 14px; }
+.admin-app .inq-log li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--v2-line); font-size: 14px; }
+.admin-app .inq-log li:last-child { border-bottom: 0; }
+@media (min-width: 900px) {
+  .admin-app .inq-two { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); }
+  .admin-app .inq-two--even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.admin-app .inq-log { max-height: 340px; overflow-y: auto; }
+/* Reply box: Send and "Draft with AI" side by side, the same height. */
+.admin-app .inq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.admin-app .inq-actions .inq-btn { margin: 0; }
+.admin-app .inq-ai { min-height: 40px; padding: 8px 16px; border-color: var(--teal); color: var(--teal); font-size: 15px; font-weight: 600; }
+.admin-app .inq-ai:hover:not(:disabled) { background: var(--teal); color: var(--white); }
+.admin-app .inq-ai:disabled { border-color: var(--rule); color: var(--slate); cursor: not-allowed; }
+
+/* Consent: rows in a table on a wide screen, one card per row on a phone. */
+.admin-app .consent-search .admin-submit, .admin-app .dt-toolbar .admin-submit { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; font-size: 15px; }
+.admin-app .consent-wrap { border: 1px solid var(--rule); border-radius: 12px; background: var(--white); }
+.admin-app .consent-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.admin-app .consent-table th { padding: 10px 12px; background: var(--sky); color: var(--slate); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-align: left; text-transform: uppercase; }
+.admin-app .consent-table thead th:first-child { border-top-left-radius: 11px; }
+.admin-app .consent-table thead th:last-child { border-top-right-radius: 11px; }
+.admin-app .consent-table td { padding: 10px 12px; border-top: 1px solid var(--v2-line); vertical-align: top; overflow-wrap: anywhere; }
+.admin-app .consent-photo { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.admin-app .consent-thumb { flex: none; display: grid; place-items: center; width: 56px; height: 42px; overflow: hidden; border-radius: 6px; background: var(--sky); color: var(--slate); }
+.admin-app .consent-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.admin-app .consent-photo__text { display: grid; gap: 1px; min-width: 0; }
+.admin-app .consent-photo__text span { color: var(--slate); font-size: 13.5px; }
+.admin-app .consent-missing { color: var(--error); font-weight: 600; }
+.admin-app .consent-held { background: #F9DDE0; color: var(--error); }
+.admin-app .consent-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 8px; }
+.admin-app .consent-table th:nth-child(2), .admin-app .consent-table td:nth-child(2) { min-width: 130px; }
+.admin-app .consent-do { width: 1%; }
+.admin-app .consent-do .consent-actions { flex-wrap: nowrap; }
+.admin-app .consent-do .consent-actions:has(.consent-view[open]) { flex-wrap: wrap; }
+.admin-app .consent-do .consent-btn { white-space: nowrap; }
+.admin-app .consent-view[open] .consent-view__body { min-width: min(420px, 70vw); }
+.admin-app .consent-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border-color: var(--rule); font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.admin-app .consent-btn:hover { border-color: var(--teal); }
+.admin-app .consent-btn--warn { border-color: #EBC3C8; color: var(--error); }
+.admin-app .consent-withdraw > summary, .admin-app .consent-view > summary { list-style: none; }
+.admin-app .consent-withdraw > summary::-webkit-details-marker, .admin-app .consent-view > summary::-webkit-details-marker { display: none; }
+.admin-app .consent-withdraw[open] > summary { display: none; }
+.admin-app .consent-view[open] { flex: 1 1 100%; text-align: left; }
+.admin-app .consent-view__body { margin-top: 8px; padding: 12px; border-radius: 10px; background: var(--v2-page); }
+.admin-app .consent-view__body .consent-story { margin: 0 0 8px; }
+@media (max-width: 760px) {
+  .admin-app .consent-wrap { border: 0; background: none; }
+  .admin-app .consent-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .admin-app .consent-table, .admin-app .consent-table tbody, .admin-app .consent-table tr, .admin-app .consent-table td { display: block; }
+  .admin-app .consent-table tr { margin-bottom: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--white); }
+  .admin-app .consent-table td { padding: 3px 0; border: 0; }
+  .admin-app .consent-table td[data-label]:not(:first-child)::before { content: attr(data-label) ": "; color: var(--slate); }
+  .admin-app .consent-actions { display: flex; justify-content: flex-start; margin-top: 6px; }
+  .admin-app .consent-table td.consent-do { width: auto; }
+  .admin-app .consent-do .consent-actions { flex-wrap: wrap; }
+}
+/* Media details: a note under the "Shown on the website" switch has no top gap inside the switch box. */
+.admin-app .media-info__switches .media-hidden-note { margin: 0; }
+
+/* Sign-in page: "Show password" reads as a link under the password box, with a full-height touch target. */
+.admin-linkbtn { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.admin-linkbtn[hidden] { display: none; }
+
+/* Phone and tablet menu: one row that scrolls sideways, in place of several wrapped rows.
+   Why: The menu grew to five cramped rows at 375px and pushed the page down. Desktop (901px and up) is untouched. */
+@media (max-width: 900px) {
+  .admin-app .admin-nav { flex-wrap: nowrap; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 8px 12px; scrollbar-width: thin; }
+  .admin-app .admin-nav__brand { flex: none; margin: 0 8px 0 0; }
+  .admin-app .admin-nav__link { flex: none; white-space: nowrap; }
+  /* Why: The open page's link stays in view at either edge while the row scrolls, so staff always see where they are. */
+  .admin-app .admin-nav__link[aria-current="page"] { position: sticky; left: 0; right: 0; z-index: 1; }
+}
+/* ---- Programs: Projects and Businesses (views/admin/projects.ejs, project*.ejs,
+   businesses.ejs, business-form.ejs). Added 3 Dec 2026. ---- */
+.prog-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.admin-app .prog-head__action { width: auto; min-height: 40px; margin: 0 0 12px; padding: 8px 18px; font-size: 15px; text-decoration: none; }
+.admin-app .prog-table .dt-grid tbody th { position: static; height: auto; padding: 8px 12px; border-bottom: 1px solid var(--v2-line); background: none; color: inherit; font-size: inherit; font-weight: 600; letter-spacing: 0; text-align: left; text-transform: none; }
+.admin-app .prog-table .dt-grid tbody th small { font-weight: 400; }
+.admin-app .prog-table .dt-grid td { height: auto; max-width: none; padding-top: 8px; padding-bottom: 8px; }
+.prog-money { white-space: nowrap; }
+.prog-sample { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--sand); color: #5C4306; font-size: 12px; font-weight: 600; }
+.prog-bar { display: block; width: 100%; min-width: 120px; height: 10px; border: 0; border-radius: 999px; background: #E9EEEF; accent-color: var(--teal); overflow: hidden; }
+.prog-bar::-webkit-progress-bar { background: #E9EEEF; }
+.prog-bar::-webkit-progress-value { background: var(--teal); }
+.prog-bar::-moz-progress-bar { background: var(--teal); }
+.prog-bar--low::-webkit-progress-value { background: #C98A00; }
+.prog-bar--low::-moz-progress-bar { background: #C98A00; }
+.prog-links a { display: block; white-space: nowrap; }
+.admin-app .prog-table .dt-grid th.prog-wrap { min-width: 150px; padding-top: 6px; padding-bottom: 6px; white-space: normal; }
+.admin-app .prog-table .dt-grid td.prog-wrap { min-width: 220px; max-width: none; white-space: normal; }
+.prog-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s2); margin: var(--s2) 0 0; padding: 0; border: 0; }
+.prog-pair legend { padding: 0; font-weight: 600; }
+.prog-actions { margin-top: var(--s3); }
+.prog-actions .admin-submit { width: auto; margin: 0; padding: 0 var(--s3); }
+@media (max-width: 480px) { .prog-pair { grid-template-columns: 1fr; } }
+/* ---- Review Queue: a correction sent from the field app (3 Dec field build) ---- */
+.review-correction { border-left: 4px solid #EBAA3A; padding-left: .8rem; }
+.review-correction td { white-space: pre-line; overflow-wrap: anywhere; }
+/* ---- University board (views/admin/university/*): start ---- */
+.admin-app .uni-actions { margin: 0 0 14px; }
+.admin-app .uni-actions .admin-submit, .admin-app .uni-inline { display: inline-flex; width: auto; min-height: 40px; margin: 0; padding: 8px 16px; font-size: 15px; }
+.admin-app .uni-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.admin-app .uni-row-actions form, .admin-app .uni-milestone form { margin: 0; }
+.admin-app .uni-totals { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0 0 12px; }
+.admin-app .uni-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.admin-app .uni-buttons .admin-submit { width: auto; margin: 0; padding: 0 20px; }
+.admin-app .uni-milestone { display: grid; gap: 10px; }
+.admin-app .uni-milestone h3, .admin-app .uni-milestone p { margin: 0; }
+.admin-app .uni-scoring select { min-height: 36px; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 8px; background: var(--white); font: inherit; }
+.admin-app .uni-scoring td { height: 52px; }
+.admin-app .uni-row-actions .admin-signout, .admin-app .uni-scoring .admin-signout { min-height: 32px; padding: 2px 12px; font-size: 14px; }
+.admin-app .uni-row-actions { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+.admin-app .uni-milestone .admin-signout { width: auto; justify-self: start; }
+.admin-app .uni-scoring td:first-child { min-width: 220px; }
+/* ---- University board: end ---- */
+/* ==== Impact, Reports, All entries, Emails, Menus (build/3dec-impact) ====
+   New screens from Kyle's admin-v2 sidebar. Everything for them is in this
+   one block. Bars are plain widths; there is no chart library. */
+.admin-app .impact-filters { margin-top: 6px; }
+.admin-app .impact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 14px 0 0; }
+.admin-app .impact-card { padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .impact-card h3 { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--slate); }
+.admin-app .impact-big { margin: 0 0 6px; }
+.admin-app .impact-big strong { margin-right: 4px; color: var(--ocean); font-size: 28px; font-weight: 600; }
+.admin-app .impact-facts, .admin-app .impact-bars { margin: 0; padding: 0; list-style: none; }
+.admin-app .impact-facts li { margin: 2px 0; color: var(--slate); font-size: 14px; }
+.admin-app .impact-bars li { margin: 8px 0; }
+.admin-app .impact-bars__row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.admin-app .impact-bar { display: block; height: 8px; margin-top: 4px; overflow: hidden; border-radius: 4px; background: var(--v2-line); }
+.admin-app .impact-bar i { display: block; height: 100%; border-radius: 4px; background: var(--teal); }
+.admin-app .impact-bar--trend i { background: var(--ocean); }
+.admin-app .impact-total { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.admin-app .impact-none { margin: 0; color: var(--slate); font-size: 14px; }
+.admin-app .impact-how { max-width: 880px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .impact-how summary { cursor: pointer; color: var(--ocean); font-weight: 600; }
+.admin-app .impact-how ul { margin: 10px 0 0; padding-left: 20px; color: var(--slate); }
+/* Reports: the summary sheet, on screen and on paper. */
+.admin-app .report-sheet { max-width: 880px; margin-top: 14px; padding: clamp(16px, 3vw, 32px); border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .report-sheet__head { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px solid var(--teal); }
+.admin-app .report-sheet__head h2 { margin: 0 0 2px; font-size: 24px; }
+.admin-app .report-sheet__head p { margin: 0; color: var(--slate); }
+.admin-app .report-sheet__org { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.admin-app .report-sheet h3 { margin: 22px 0 8px; }
+.admin-app .report-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.admin-app .report-totals div { padding: 12px 14px; border: 1px solid var(--v2-line); border-radius: 12px; }
+.admin-app .report-totals dt { color: var(--slate); font-size: 13px; }
+.admin-app .report-totals dd { margin: 2px 0 0; color: var(--ocean); font-size: 24px; font-weight: 600; }
+.admin-app .report-scroll { overflow-x: auto; }
+.admin-app .report-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-app .report-table th, .admin-app .report-table td { padding: 8px 10px; border-bottom: 1px solid var(--v2-line); text-align: left; vertical-align: top; }
+.admin-app .report-table th { color: var(--slate); font-size: 13px; font-weight: 600; }
+.admin-app .report-table .report-num { text-align: right; white-space: nowrap; }
+.admin-app .report-table__total td { font-weight: 600; }
+.admin-app .report-stories { margin: 0; padding-left: 20px; }
+.admin-app .report-stories span { color: var(--slate); font-size: 13px; }
+.admin-app .report-sheet__foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--v2-line); color: var(--slate); font-size: 13px; }
+.admin-app .report-other { max-width: 880px; margin-top: 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .report-other p { margin: 0 0 10px; color: var(--slate); }
+/* Paper: only the summary sheet, at full width, with no screen furniture. */
+@media print {
+  .admin-app:has(.report-sheet) .admin-nav, .admin-app:has(.report-sheet) .admin-topbar, .admin-body:has(.report-sheet) .skip,
+  .admin-app:has(.report-sheet) .admin-main--wide > :not(.report-sheet) { display: none !important; }
+  .admin-app:has(.report-sheet), .admin-app:has(.report-sheet) .admin-content, .admin-app:has(.report-sheet) .admin-main--wide { display: block; margin: 0; padding: 0; background: #fff; }
+  .admin-app .report-sheet { max-width: none; margin: 0; padding: 0; border: 0; }
+  .admin-app .report-sheet .admin-note { border: 1px solid #999; background: none; }
+  .admin-app .report-table tr, .admin-app .report-totals div { break-inside: avoid; }
+}
+/* All entries and Menus: the hidden labels for screen readers stay inside the scrolling table, so they cannot widen the page on a phone. */
+.admin-app .entries-wrap, .admin-app .menus-wrap { position: relative; }
+/* All entries: status in words with a colour behind them, as on Inquiries. */
+.admin-app .entries-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--v2-line); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.admin-app .entries-status--pending { background: var(--sand); color: #5C4306; }
+.admin-app .entries-status--approved { background: #D9F0E3; color: var(--v2-ok); }
+.admin-app .entries-status--late { background: #F9DDE0; color: var(--error); }
+/* Emails: the Wording tab, one box for each automatic message. */
+.admin-app .emails-wording { max-width: 760px; margin: 0 0 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .emails-wording h2 { margin: 0 0 10px; }
+.admin-app .emails-wording textarea { display: block; width: 100%; min-height: 200px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--v2-ink); font: inherit; line-height: 1.5; }
+.admin-app .emails-wording__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.admin-app .emails-wording__actions .admin-submit { width: auto; margin: 0; }
+/* Menus: a page list with two tick boxes, then the links that are always there. */
+.admin-app .menus-wrap { max-width: 880px; }
+.admin-app .menus-grid.dt-grid tbody th { position: static; height: 44px; padding: 0 12px; border-right: 0; border-bottom: 1px solid var(--v2-line); background: none; color: var(--v2-ink); font-size: 15px; font-weight: 500; letter-spacing: 0; text-align: left; text-transform: none; white-space: normal; }
+.admin-app .menus-grid.dt-grid tbody th a { text-decoration: underline; text-underline-offset: 3px; }
+.admin-app .menus-address { color: var(--slate); font-size: 13px; font-weight: 400; }
+.admin-app .menus-tick { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; }
+.admin-app .menus-tick input { width: 20px; height: 20px; accent-color: var(--teal); }
+.admin-app .menus-save { width: auto; margin: 12px 0 0; }
+.admin-app .menus-fixed { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; max-width: 880px; }
+.admin-app .menus-fixed section { padding: 16px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .menus-fixed h3 { margin: 0 0 8px; }
+.admin-app .menus-fixed ul { margin: 0; padding-left: 18px; }
+.admin-app .menus-fixed li { margin: 3px 0; }

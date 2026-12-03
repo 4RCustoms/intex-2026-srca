@@ -1,9 +1,10 @@
 <%# Opening for an inner page, in the same style as the full-screen scenic
     pages but shorter: a centred title over a photo under an even shade, or
     over plain ocean blue when there is no photo. Pass: heading, lead
-    (optional), photo (optional key in services/photos.js). The page must
+    (optional), photo (optional key in services/photos.js), people (true when
+    the photo is of people: a taller header with the title below their faces). The page must
     include top with { overHero: true } so the photo starts under the header. %>
-<section class="hero hero--scenic hero--page"<% if (locals.photo) { %> data-hero<% } %> aria-labelledby="page-heading">
+<section class="hero hero--scenic hero--page<% if (locals.people && locals.photo && locals.activePhotoKeys && activePhotoKeys.has(photo)) { %> hero--people<% } %>"<% if (locals.photo) { %> data-hero<% } %> aria-labelledby="page-heading">
   <% if (locals.photo) { %><%- include('img', { name: photo, sizes: '100vw', eager: true }) %><% } %>
   <div class="hero__text">
     <h1 id="page-heading"><%= titleCase(heading) %></h1>

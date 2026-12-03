@@ -22,7 +22,7 @@ const NOTICES = {
   created: 'Created. Add your content and press Save draft.',
   published: 'Published. Visitors can now see this.',
   unpublished: 'Unpublished. Visitors can no longer see it. Your draft is kept.',
-  restored: 'Restored. The old version is now your draft. Press Publish when you are happy with it.',
+  restored: 'Restored as your draft. Press Publish to make it live.',
   duplicated: 'Copied. This is a new draft.',
   deleted: 'Deleted.',
 };

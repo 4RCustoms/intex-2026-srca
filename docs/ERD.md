@@ -1,6 +1,6 @@
 # Database ERD
 
-Every table, column and relationship in the SR&C PostgreSQL database: 33 tables and 41 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
+Every table, column and relationship in the SR&C PostgreSQL database: 35 tables and 43 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
 
 How to read it:
 - **PK** primary key, **FK** foreign key, **UK** unique. A column marked "optional" may be empty; every other column is required.
@@ -99,6 +99,16 @@ erDiagram
     boolean is_sample
     timestamptz created_at
   }
+  email_log {
+    integer email_log_id PK
+    varchar_254 to_address
+    varchar_40 kind
+    varchar_200 subject
+    integer inquiry_id FK "optional"
+    text status
+    varchar_200 reason "optional"
+    timestamptz created_at
+  }
   entry_materials {
     uuid material_id PK
     uuid entry_id FK
@@ -147,6 +157,17 @@ erDiagram
     text spending_type "optional"
     numeric amount "optional"
     text extra_note "optional"
+    varchar_200 place_text "optional"
+  }
+  field_entry_corrections {
+    uuid correction_id PK
+    uuid entry_id FK
+    integer sent_by FK
+    jsonb fields
+    text status
+    timestamptz created_at
+    integer decided_by FK "optional"
+    timestamptz decided_at "optional"
   }
   field_photos {
     uuid photo_id PK
@@ -228,6 +249,21 @@ erDiagram
     integer changed_by FK
     timestamptz created_at
   }
+  online_gifts {
+    integer online_gift_id PK
+    varchar_80 stripe_ref UK
+    varchar_80 stripe_session_id "optional"
+    varchar_80 stripe_subscription_id "optional"
+    text frequency
+    integer amount_cents
+    varchar_3 currency
+    varchar_30 payment_method "optional"
+    varchar_120 donor_name "optional"
+    varchar_254 donor_email "optional"
+    integer contact_id FK "optional"
+    boolean livemode
+    timestamptz created_at
+  }
   people {
     uuid person_id PK
     varchar_60 first_name
@@ -261,6 +297,7 @@ erDiagram
     date start_date "optional"
     boolean is_sample
     varchar_20 stage "optional"
+    date finished_on "optional"
   }
   security_alert_windows {
     timestamptz window_start PK
@@ -277,6 +314,12 @@ erDiagram
     varchar_60 photo_key PK
     boolean in_use
     boolean shows_people
+    integer updated_by FK "optional"
+    timestamptz updated_at
+  }
+  site_settings {
+    varchar_60 key PK
+    text value
     integer updated_by FK "optional"
     timestamptz updated_at
   }
@@ -385,6 +428,78 @@ erDiagram
   field_entries ||--o{ entry_people : "entry_id"
   people ||--o{ entry_people : "person_id"
   field_entries ||--o{ entry_materials : "entry_id"
+  contacts |o--o{ online_gifts : "contact_id"
   field_entries ||--o{ entry_wages : "entry_id"
   workers ||--o{ entry_wages : "worker_id"
+  staff_users |o--o{ site_settings : "updated_by"
+  field_entries ||--o{ field_entry_corrections : "entry_id"
+  staff_users ||--o{ field_entry_corrections : "sent_by"
+  staff_users |o--o{ field_entry_corrections : "decided_by"
+  inquiries |o--o{ email_log : "inquiry_id"
 ```
+
+## University board (added 3 Dec 2026)
+
+Four tables from migration `20261210_03_university_board.js`. They are shown here on their own; the next run of `tools/export-erd.js` folds them into the diagram above. `university_problems`, `inquiries` and `staff_users` are in the diagram above.
+
+```mermaid
+erDiagram
+  university_applications {
+    integer application_id PK
+    integer problem_id FK
+    varchar_160 team_name
+    varchar_160 university
+    varchar_120 contact_name
+    varchar_254 contact_email
+    text members
+    text proposal
+    text status
+    text decision_note "optional"
+    integer inquiry_id FK "optional"
+    boolean is_sample
+    timestamptz created_at
+    integer decided_by FK "optional"
+    timestamptz decided_at "optional"
+  }
+  university_scores {
+    integer score_id PK
+    integer application_id FK
+    integer reviewer_id FK
+    smallint fit_score
+    smallint feasibility_score
+    smallint skills_score
+    smallint cost_score
+    text comment "optional"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  university_milestones {
+    integer milestone_id PK
+    integer application_id FK
+    varchar_160 title
+    date due_on "optional"
+    integer amount_cents
+    text status
+    integer released_by FK "optional"
+    timestamptz released_at "optional"
+    timestamptz created_at
+  }
+  university_progress_reports {
+    integer report_id PK
+    integer milestone_id FK
+    text summary
+    timestamptz submitted_at
+    integer received_by FK "optional"
+  }
+  university_problems ||--o{ university_applications : "problem_id"
+  inquiries |o--o{ university_applications : "inquiry_id"
+  staff_users |o--o{ university_applications : "decided_by"
+  university_applications ||--o{ university_scores : "application_id"
+  staff_users ||--o{ university_scores : "reviewer_id"
+  university_applications ||--o{ university_milestones : "application_id"
+  staff_users |o--o{ university_milestones : "released_by"
+  university_milestones ||--o{ university_progress_reports : "milestone_id"
+  staff_users |o--o{ university_progress_reports : "received_by"
+```
+
+`university_scores` allows one row per reviewer per application (unique on `application_id`, `reviewer_id`); each score is 1 to 5. `status` values: applications `to_score`, `approved`, `declined`, `withdrawn`; milestones `planned`, `report_received`, `released`.

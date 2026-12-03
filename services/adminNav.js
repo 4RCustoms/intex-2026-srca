@@ -16,25 +16,37 @@
 // editors and viewers to the first one. Keep viewer-level areas below it.
 const NAV = [
   { group: 'Overview', label: 'Today', path: '/admin', role: 'admin', built: true },
+  // Why: Impact sits above Pages in this list, and homeFor() sends editors and viewers to the first area they may open, so both rows are for admins.
+  { group: 'Impact', label: 'Overview by pillar', path: '/admin/impact', role: 'admin', built: true },
+  { group: 'Impact', label: 'Reports', path: '/admin/reports', role: 'admin', built: true },
   { group: 'People', label: 'Inquiries', path: '/admin/inquiries', role: 'admin', count: 'newInquiries', built: true },
   { group: 'People', label: 'Contacts', path: '/admin/contacts', role: 'admin', built: true },
+  // Why: The list shows the addresses of people who wrote in, so admins only.
+  { group: 'People', label: 'Emails', path: '/admin/emails', role: 'admin', built: true },
   { group: 'Field Work', label: 'Review Queue', path: '/admin/review', role: 'admin', count: 'pendingEntries', built: true },
   // Why: Consent records name children and guardians, so admins only.
   { group: 'Field Work', label: 'Consent', path: '/admin/consent', role: 'admin', built: true },
+  // Why: Editors may look at Projects and Businesses; only admins change them (the routes check).
+  { group: 'Programs', label: 'Projects', path: '/admin/projects', role: 'editor', built: true },
+  { group: 'Programs', label: 'Businesses', path: '/admin/businesses', role: 'editor', built: true },
+  { group: 'Field Work', label: 'All entries', path: '/admin/entries', role: 'admin', built: true },
   { group: 'Website', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
   { group: 'Website', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
   { group: 'Website', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
+  { group: 'Website', label: 'Menus', path: '/admin/menus', role: 'viewer', built: true }, // Header and footer links. Viewers look; editors and admins change.
+  // Why: The switch for the public Give page, and gifts with givers' names, so admins only.
+  { group: 'Website', label: 'Giving', path: '/admin/giving', role: 'admin', built: true },
+  // Why: Editors score applications (Kyle's design); the rest of the area is for admins (routes/admin/university.js). Listed after Pages so editors still land on Pages.
+  { group: 'Programs', label: 'University board', path: '/admin/university', role: 'editor', count: 'uniToScore', built: true },
   { group: 'Admin', label: 'Accounts', path: '/admin/users', role: 'admin', built: true },
   // Everyone changes their own password here, so every role sees it.
   { group: 'Admin', label: 'My account', path: '/admin/account', role: 'viewer', built: true },
-  // Why: Failed and new-browser sign-ins show who may be under attack, so only admins see them.
-  { group: 'Admin', label: 'Sign-in activity', path: '/admin/sign-ins', role: 'admin', built: true },
-  // Why: Ending another person's sessions is an admin power.
-  { group: 'Admin', label: 'Active sessions', path: '/admin/sessions', role: 'admin', built: true },
-  // Why: Decoy URL hits show how the site is probed, so only admins see them. The audit log is a tab on this page.
-  { group: 'Admin', label: 'Audit and Security', path: '/admin/security', role: 'admin', built: true },
+  // Why: Decoy URL hits show how the site is probed, so only admins see them. The audit log, Sign-in activity and
+  // Active sessions are tabs on this page (team review, 3 Dec 2026). Their own addresses still work and are not
+  // listed here, so roleFor() below keeps them admin-only; `also` lights this row while one of them is open.
+  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true, also: ['/admin/sign-ins', '/admin/sessions'] },
   // Why: Last, because editing raw tables is the rare job.
-  { group: 'Admin', label: 'Advanced: Data Tables', path: '/admin/data', role: 'admin', built: true },
+  { group: 'Admin', label: 'Data Tables', path: '/admin/data', role: 'admin', built: true },
 ];
 
 const LEVEL = { viewer: 1, editor: 2, admin: 3 };
@@ -59,7 +71,8 @@ function roleFor(path) {
 
 // Where a role lands after sign-in (the first area it may open).
 function homeFor(role) {
-  return NAV.find((item) => LEVEL[role] >= LEVEL[item.role]).path;
+  // Why: Editors still land on Pages, not on Projects, which is listed above it and is only for looking.
+  return NAV.find((item) => LEVEL[role] >= LEVEL[item.role] && (role === 'admin' || item.role === 'viewer')).path;
 }
 
 // Areas this role may open, grouped for the sidebar in their listed order.

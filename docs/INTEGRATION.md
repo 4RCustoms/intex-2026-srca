@@ -67,10 +67,16 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | Table | Key | Notes |
 |---|---|---|
 | `pillars` | `pillar_id` | The three areas of work. `slug` is used in URLs. |
-| `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. |
+| `projects` | `project_id` | Projects and businesses together; `kind` is `project` or `business`. Has `latitude`, `longitude`, `province`. `finished_on` is set when an admin marks it finished (Projects page); nothing public reads it yet. |
 | `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`, `school_report`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. `school_report` entries carry `students_enrolled` (latest report per project counts) and `tuition_paid` in SBD (every report adds up); the Education page shows both, with tuition converted to US dollars at the fixed `SBD_PER_USD` rate in `services/results.js`. Approved `story` entries with a `story_title` appear on `/success-stories`, which only the pillar pages link to. |
 | `donations` | `donation_id` | Gifts received: `received_on`, `amount_usd`, `source_type` (`individual`, `foundation`, `business`, `government`, `other`) and an optional `pillar_id` (empty means general support). No name or contact column, on purpose: givers stay in the CRM. Admins add rows on the admin Data Tables page; the public Accountability dashboard shows totals only. |
+| `online_gifts` | `online_gift_id` | Gifts paid on the Give page through Stripe (`docs/DONATIONS.md`). `stripe_ref` is Stripe's payment id and is unique, so a gift is saved once. Holds the giver's name and email; shown only at `/admin/giving`. Empty while online giving is off. Not the same as `donations`. |
+| `site_settings` | `key` | Key and value settings an admin changes: `giving_mode` (`off`, `test`, `live`), `giving_live_checklist`, and the changed wording of two automatic emails (`email_wording_auto_reply`, `email_wording_owner_notice`; absent means the standard wording). |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
+| `university_applications` | `application_id` | A team's application for one problem. `status`: `to_score`, `approved`, `declined`, `withdrawn`. `inquiry_id` links the inquiry saved with it. `decided_by`, `decided_at`, `decision_note`. |
+| `university_scores` | `score_id` | One row per reviewer per application (unique). `fit_score`, `feasibility_score`, `skills_score`, `cost_score`, each 1 to 5, and a `comment`. |
+| `university_milestones` | `milestone_id` | Funding stages for an approved team: `title`, `due_on`, `amount_cents`, `status` (`planned`, `report_received`, `released`), `released_by`, `released_at`. |
+| `university_progress_reports` | `report_id` | A progress report recorded against a milestone: `summary`, `submitted_at`, `received_by`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
 | `inquiry_pillars` | (`inquiry_id`, `pillar_id`) | Multi-select answers |
@@ -80,6 +86,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `media_consent_events` | `media_consent_event_id` | Append-only photo and story consent or withdrawal history, with staff author and guardian evidence where required. |
 | `staff_audit_events` | `staff_audit_event_id` | Staff-attributed export and change events; export logs store a row count without inquiry contact data. |
 | `security_decoy_events` | `decoy_event_id` | One row per request to a decoy URL: the decoy path, method and time. No IP, cookies, headers or request data. |
+| `email_log` | `email_log_id` | One row per email the site tried to send: `to_address`, `kind`, `subject`, optional `inquiry_id`, `status` (`sent`, `not_sent`) and a plain `reason`. Written only by `deliver()` in `services/email.js`; rows are never changed. No message text, so no setup link or reply is stored. Rows go when their inquiry is deleted by the retention job. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
 
@@ -134,7 +141,8 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Admin shell (staff area layout)
 - Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
-- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts and Media** (viewers read-only), plus My account and page previews; every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts and Media** (viewers read-only), plus My account and page previews; editors can also look at Projects and Businesses (read-only); every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts, Media and Menus** (viewers read-only), plus My account and page previews; every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
 - `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
 - **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
 - Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
@@ -148,6 +156,14 @@ The staff account and session tables enable PostgreSQL row level security withou
 - A record that other records point to cannot be deleted; the page says so.
 - Editing in place needs `public/js/admin-data.js`. Without it the grid is still readable and Add Record and delete still work.
 - Run `npm run migrate` after this merges (adds `data_changes`, with row level security on).
+
+### Projects and Businesses (admin, Programs group)
+- `GET /admin/projects` lists every row of `projects` with its pillar, type, status, place and field activity (last report, reports approved, people served). `GET /admin/projects/:id` shows one with its newest 25 field reports. Editors and admins may look; only admins add, edit, finish or delete. Routes: `routes/admin/projects.js`; queries and form checks: `services/projectAdmin.js`.
+- It edits the same `projects` rows as Data Tables, so a change reaches the field app list (`/field/api/projects`), the impact map and the pillar pages with no extra step. The `slug` is made from the name when a project is added and does not change after, so public links keep working.
+- **Delete** asks for the password again and is refused when the project has field reports or a university problem. The page offers **Mark as finished** instead, which sets `projects.finished_on` (migration `20261210_02_project_finished.js`). Nothing in the field app or the public site reads `finished_on` yet: a finished project still shows in both.
+- `GET /admin/businesses` shows each business with its latest approved monthly report. The figures come from `results.businesses()` in `services/results.js`, the same call the public business pages use. **There is no field for money or headcount here.** Admins edit only the profile the public page shows: name, summary, stage, start date (`routes/admin/businesses.js`). The business photo is still chosen by slug in `services/photos.js`.
+- People served is counted as in `services/results.js`: headcounts added up, a named person once per project. Names of people served are never read on these pages.
+- Every create, edit, finish, reopen and delete writes a `staff_audit_events` row (`project_created`, `project_updated`, `project_finished`, `project_reopened`, `project_deleted`, `business_updated`, target type `project`) in the same transaction as the change. Edits store the old and new value of each changed field; a delete stores the whole record.
 
 ### CRM
 - Inquiries arrive in `contacts` and `inquiries` from `POST /contact`. The CRM reads and updates those tables; it does not need its own copy.
@@ -173,6 +189,8 @@ The staff account and session tables enable PostgreSQL row level security withou
 - **The site never says "sent" when nothing was sent.** `deliver()` answers `{ sent: true }` only when SES accepted the message, `{ sent: false }` when email is off, and throws when SES refused. `ready()` says whether email is switched on. On the live site the inquiry reply page shows "Email is not switched on" before staff write, and after Send it says nothing was sent, keeps the text, and writes no note and no audit row. On a developer's machine the message is printed in the terminal and the note is still written, so the flow can be tried without AWS.
 - **When SES fails:** a throttle or a passing fault gets one more try after 0.4 seconds, and no more. A refusal (`MessageRejected`, which in the sandbox means the recipient is not verified) is not tried again. The log line is `[email] not sent: <plain reason> (<error name>)`. It never holds the AWS message text, because that can contain the recipient's address.
 - SES uses the credentials of the server's AWS role, so there is no key to store.
+- **Email log and the Emails screen:** `deliver()` writes one `email_log` row per attempt (sent, or not sent with a plain reason). Pass `kind` (a key of `KINDS` in `services/email.js`) and, for an inquiry, `inquiryId`; without a kind the row says "Other". `/admin/emails` (`routes/admin/emails.js`, admins) lists them with filters and links to the inquiry. Nothing can be sent again from that screen, because the text is not kept: a failed reply is sent again from its inquiry.
+- **Wording:** the automatic reply and the assigned-inquiry notice can be changed by an admin at `/admin/emails/wording`. `WORDING` in `services/email.js` holds the standard text and the `{fields}` filled in when sent; a changed text is kept in `site_settings` and each change is in the audit log (`email_wording_changed`). Subjects are fixed in code.
 
 #### Turning email on in AWS (checklist)
 
@@ -182,9 +200,9 @@ Start step 8 first: AWS takes about a day to answer.
 
 1. **Domain identity.** SES > Identities > Create identity > Domain `solomonrise.org`, Easy DKIM, RSA 2048.
 2. **DKIM.** SES shows three CNAME records (`<token>._domainkey.solomonrise.org` pointing at `<token>.dkim.amazonses.com`). Add all three in Route 53; the "Publish DNS records to Route 53" button does it. Wait until the identity says Verified.
-3. **Custom MAIL FROM.** On the same identity set the MAIL FROM domain to `mail.solomonrise.org`, with "Use default MAIL FROM domain" if the MX is missing. Add the two records SES shows:
-   - MX `mail.solomonrise.org` → `10 feedback-smtp.us-east-2.amazonses.com`
-   - TXT `mail.solomonrise.org` → `"v=spf1 include:amazonses.com ~all"`
+3. **Custom MAIL FROM.** On the same identity set the MAIL FROM domain to `bounce.solomonrise.org`, with "Use default MAIL FROM domain" if the MX is missing. Add the two records SES shows:
+   - MX `bounce.solomonrise.org` → `10 feedback-smtp.us-east-2.amazonses.com`
+   - TXT `bounce.solomonrise.org` → `"v=spf1 include:amazonses.com ~all"`
 4. **Mailbox MX on the root domain.** Without these, `info@solomonrise.org` receives nothing, and nobody sees replies or bounce notices. Sign in to Network Solutions, open the mail settings for the mailbox, and copy the MX host names and priorities it lists. Add them in Route 53 as one MX record set on `solomonrise.org`. Take the values from Network Solutions; do not guess them.
 5. **Root SPF.** One TXT record on `solomonrise.org`, and only one: `"v=spf1 include:<the SPF host Network Solutions gives> include:amazonses.com ~all"`. A second SPF record on the same name breaks both.
 6. **DMARC.** TXT `_dmarc.solomonrise.org` → `"v=DMARC1; p=none; rua=mailto:info@solomonrise.org"`. Start at `p=none` to watch reports. Tighten it later, once the reports show our mail passing.
@@ -226,6 +244,14 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 - Built at `/admin/review` (`routes/admin/review.js`). Viewers can look; editors and admins approve, reject or move back to review.
 - Approving sets `field_entries.review_status = 'approved'`. That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
 - **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
+- `headline`, `people`, `spending`, `businesses` and `projectsCovered` take an optional `{ projectId, from, to }` (visit dates, `YYYY-MM-DD`). Public pages pass nothing and get all-time figures; the staff Impact screens pass a period, so both use one counting rule.
+- **All entries** (`/admin/entries`, `routes/admin/entries.js`, admins): every entry of any status with filters for project, pillar, status, who recorded and visit dates. Read only. Each row opens `/admin/review?entry=<id>`, which shows that one report on the tab for its status.
+
+### Impact (Overview by pillar, Reports)
+- Built at `/admin/impact` (`routes/admin/impact.js`) and `/admin/reports` (`routes/admin/reports.js`), admins only. `services/impactReport.js` reads the year or date filter and gathers one pillar's or one project's figures from `services/results.js`. Nothing is counted in the routes.
+- Overview by pillar: people served, approved reports, students, workers, money in and out, spending by category and people served by year. Bars are CSS widths; there is no chart library.
+- Reports: a summary for a period and a pillar or project, with the projects covered and approved story titles. "Download CSV" (`/admin/reports/export.csv`) writes an `impact_report_export` audit row. "Print or save as PDF" uses the `@media print` rules at the end of `public/css/admin.css` (only `.report-sheet` prints) and `public/js/admin-print.js`.
+- A report holds totals and project names only. Do not add anything from `people` or `entry_people` to these two screens or the CSV.
 
 ### Story and photo consent
 - Staff review the catalog and field stories at `GET /admin/consent`; editor and admin roles can record permission or append a withdrawal event.
@@ -249,8 +275,14 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 - No map library. The islands are a static image, `public/img/solomon-islands.svg`; `services/map.js` turns latitude and longitude into a position on it. Change both together if the frame changes.
 
 ### University project board
-- `GET /university-projects` lists rows from `university_problems`. "Apply" opens the inquiry form with the type, area, support type and a message outline filled in (`/contact?type=university&problem=<slug>`).
-- Still to build in admin: adding and closing problems, an applications table, rubric scoring by reviewers, milestones with funding released at each, and progress reports.
+- `GET /university-projects` lists rows from `university_problems`. "Apply" opens the application form for that problem: `/university-projects/apply?problem=<slug>` (`routes/public/university.js`, checks in `services/university.js`).
+- An application is saved in one transaction as a `university_applications` row and an inquiry of type `university` (linked by `inquiry_id`), so the team is also in Inquiries and gets the same auto-reply and staff notice as the contact form. Same protections as the contact form (5 posts per 15 minutes, hidden field, time trap), plus a refusal when the `Origin` header is another site.
+- Staff area: `/admin/university` (`routes/admin/university.js`, views in `views/admin/university/`), sidebar group "Programs", with a count of applications to score. Tabs: Problems, Applications, Scoring, Funding and reports. Editors and admins may open it and score; only admins add or edit problems, decide, add milestones, record progress reports and record or undo a release, and only admins see the team's contact details. Viewers cannot open it.
+- Scoring: four criteria, 1 to 5 each (`CRITERIA` in `services/university.js`): fit with the need, feasibility, team skills, cost and timeline. One `university_scores` row per reviewer per application; a reviewer may change it until a decision. The average shown is the mean of the reviewers' totals out of 20.
+- Decision: Approve, Decline (shown as "Not selected") or Team withdrew, each with a note. Approving moves an open problem to `team_selected`. A decided application with no milestones can be reopened for scoring.
+- Funding: `university_milestones` hold an amount in whole US cents (`amount_cents`, like `online_gifts`). Statuses `planned`, `report_received`, `released` are shown as Pending, Due, Released. "Release funding" is refused unless a `university_progress_reports` row exists for that milestone. The site records funding; it never moves money. Undoing a release needs a reason and writes its own audit row; the first release row stays.
+- Every change writes a `staff_audit_events` row (`university_*` actions) in the same transaction.
+- Check: `node tools/university-check.js` against a local server (see its header).
 
 ### Page editing (page builder, drafts, publish, history)
 - Built. Staff add pages and blog posts at `/admin/pages` and `/admin/posts`. Content is a list of blocks stored in `cms_entries` (`docs/CMS_SPEC.md`); the block types and their checks live in `services/cms/blocks.js`, and each type is drawn by `views/blocks/<type>.ejs`.
@@ -260,6 +292,7 @@ After a deploy, with the settings above in place (this works in the sandbox too;
   - Drag a tile onto the page, or click it; select an element to edit it in the left panel; the Layers tab does the same without dragging. Undo/redo, duplicate, delete, and errors from a failed save shown on the element.
   - To add an element type: add it to `BLOCK_TYPES`, add its template in `views/blocks/`, and add an icon and group in `admin-builder.js` (`ICONS`, `GROUPS`).
 - **Menus:** the Page tab has "Show in the header menu" and "Show in the footer links" (`cms_entries.show_in_header`, `show_in_footer`). They take effect on Publish. `services/cms/menu.js` gives every public page the links (`res.locals.siteMenu`, kept for 30 seconds): ticked pages go under "More" in the header and into the footer row, and a "Blog" link appears in both once any post is published.
+- **Menus screen:** `/admin/menus` (`routes/admin/menus.js`) lists every published page with the same two ticks in one place. Saving there takes effect at once: `menu.setFlags()` changes the two columns and `published_meta` together and the route clears the menu cache. Viewers look; editors and admins save; each changed page gets a `cms_menu_changed` audit row. The links that are always in the menus are written in `top.ejs` and `bottom.ejs` and listed again in `BUILT_IN` in `services/cms/menu.js` for that screen; change both together.
 - The earlier form-style editor is still at `/admin/<pages|posts>/:id/classic`.
 - Existing site pages (Home, About and so on) are still EJS files; only pages made in the builder are edited there.
 
@@ -274,6 +307,14 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 - `GET /accountability`. Three parts: where the money goes (the money-flow graphic and a live dashboard), annual reports, and governance documents.
 - The dashboard (`services/accountability.js`) reads the database on every visit: gifts from `donations` and APPROVED `field_entries` only. Filters are GET parameters (`year`, `area` = pillar slug); values not on offer are ignored. It shows totals only, never a single gift with a giver. Page styles are in `public/css/accountability.css`, loaded through the `pageCss` render option in `top.ejs`.
 - The annual report, registration certificate and trust deed are placeholders marked "To come" until SR&C supplies them.
+
+### Online giving (Stripe)
+- Built, **switched off**. Full detail, and the steps to turn it on, in `docs/DONATIONS.md`.
+- `/give` (Stripe Checkout), `/give/thanks` and `POST /stripe/webhook` in `routes/public/give.js`; logic in `services/giving.js`; the switch and the gifts at `/admin/giving` (admins only, sidebar group Website).
+- Off means: no Stripe key on the server, or no admin has chosen Test or Live. Then `/give` redirects to `/contact?type=donor`, no page links to it, and the security headers are the same as before. With no key, `giving.mode()` reads no table.
+- Gifts paid online go in `online_gifts`, **not** `donations`. They are not added to the Accountability totals.
+- Estimates on the Give page come from approved field reports on real projects through `results.givingFacts()`. Do not type figures into the page.
+- `services/securityHeaders.js` allows `https://checkout.stripe.com` in `form-action` on the Give page only, and only while giving is on.
 
 ### Donor update, receipts
 - Not started. Each gets its own route and views by the rules above.
@@ -335,7 +376,8 @@ Beanstalk environment properties. **Required** ones break the site when missing:
 | `STAFF_NOTIFY_EMAIL` = `info@solomonrise.org` | Optional | No notice to a shared inbox when an inquiry arrives |
 | `PUBLIC_BASE_URL` | Optional | Links in staff emails use `SITE_URL` |
 | `CANARY_CONTACT_EMAIL` | Optional | No canary contact; the Security page says "Not set up" (`services/canary.js`, `tools/add-canary-contact.js`) |
-| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional (donations PR) | The Give page stays off |
+| `STRIPE_SECRET_KEY` | Optional | Online giving stays off: no Give page, no Give button, `/give` redirects to the inquiry form (`docs/DONATIONS.md`). A key alone does not turn it on; an admin also chooses Test or Live at `/admin/giving` |
+| `STRIPE_WEBHOOK_SECRET` | Optional | `/stripe/webhook` is a 404, so Stripe cannot report payments. Only matters once giving is on |
 | `ANDROID_CERT_SHA256`, `ANDROID_PACKAGE` | Optional (field app PR) | `/.well-known/assetlinks.json` is not served |
 | `MEDIA_BUCKET` | Optional (page editor PR) | Uploaded photos are saved on the server's disk, which is wiped on each deploy |
 

@@ -4,6 +4,8 @@
     sizes  how wide it shows, e.g. '(min-width: 768px) 50vw, 100vw' (default 100vw)
     eager  true only for the first photo on a page; all others load when near
     cls    extra class on the <img>
+  A photo with a focus point in services/photos.js passes it to the stylesheet
+  as --focus; frames that crop (.shot, the page hero) centre on it.
   The browser picks the smallest file that fits, and width/height reserve the
   space so the page does not jump while it loads.
 %>
@@ -17,5 +19,5 @@
   const srcset = p.widths.map((w) => `/img/photos/${name}-${w}.webp ${w}w`).join(', ');
 %>
 <%# Why: Use the server asset version so a withdrawal cannot reuse a week-old static image URL after deployment. %>
-<img class="<%= locals.cls || '' %>" src="/img/photos/<%= name %>-<%= p.widths[0] %>.webp?v=<%= assetVersion %>" srcset="<%= p.widths.map((w) => `/img/photos/${name}-${w}.webp?v=${assetVersion} ${w}w`).join(', ') %>" sizes="<%= locals.sizes || '100vw' %>" width="<%= p.w %>" height="<%= p.h %>" alt="<%= p.alt %>"<% if (locals.eager) { %> fetchpriority="high"<% } else { %> loading="lazy" decoding="async"<% } %>>
+<img class="<%= locals.cls || '' %>" src="/img/photos/<%= name %>-<%= p.widths[0] %>.webp?v=<%= assetVersion %>" srcset="<%= p.widths.map((w) => `/img/photos/${name}-${w}.webp?v=${assetVersion} ${w}w`).join(', ') %>" sizes="<%= locals.sizes || '100vw' %>" width="<%= p.w %>" height="<%= p.h %>" alt="<%= p.alt %>"<% if (p.focus) { %> style="--focus: <%= p.focus %>"<% } %><% if (locals.eager) { %> fetchpriority="high"<% } else { %> loading="lazy" decoding="async"<% } %>>
 <% } %>

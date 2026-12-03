@@ -13,11 +13,19 @@ Two records (the full rules are in `docs/FIELD_APP_V2.md`):
 
 Either record can carry a story ("Share as a story"), which waits for review as its own row.
 
-Each record can also carry a GPS location (works without signal, needs open sky) and up to 6 photos. A photo marked "shows people" asks who gave permission, and a guardian when children are in it; that becomes a normal consent event (`target_key` `field:<photo_id>`). A receipt photo never shows on a public page and carries no consent.
+Each record can also carry a GPS location (works without signal, needs open sky) and up to 6 photos. When the phone cannot read its location, staff type where they are instead ("Where are you? (village, street or building)"). That text is for the office only. A photo marked "shows people" asks who gave permission, and a guardian when children are in it; that becomes a normal consent event (`target_key` `field:<photo_id>`). A receipt photo never shows on a public page and carries no consent.
 
 Names of people served are private: only a signed-in field account gets the list, and the Review Queue shows names to admins only.
 
 Reports saved by the old app (five report types) still send and are still accepted.
+
+## The screens
+
+- A top bar that stays in view: the logo, and a dot with the word Online or Offline.
+- Three tabs at the bottom: **Home** (Visit a project, Serve people, Sign out), **To send** (reports and photos not yet sent, each with its state and the reason, and a count on the tab), **My entries** (sent reports, kept for 30 days).
+- "Which project?" is one list from A to Z, with a search box when there are more than 12 projects.
+- "How is the project going?" is three coloured buttons in one row: On track (yellow), Needs attention (red), Complete (green).
+- **Two versions**: if the office already has a report and the copy on the phone is different, the phone lists each item that differs and staff keep the phone's or the office's. What they keep from the phone goes to the office as a correction. See `docs/FIELD_APP_V2.md`, section H.
 
 ## How it works
 
@@ -29,7 +37,10 @@ Reports saved by the old app (five report types) still send and are still accept
 - `views/field/sw.js`: keeps the app on the phone; sends in the background when Android allows it. Served at `/field/sw.js` so it only controls `/field/` and never touches the public site. Its cache name is a hash of the app's files, so phones only re-download when the app actually changed.
 - `services/fieldEntries.js`: the server-side checks, and metadata removal for photos.
 - `routes/admin/review.js`, `views/admin/review.ejs`: the Review Queue and staff-only photo URLs.
+- Migrations `20261210_01_field_a_place_text.js` (`field_entries.place_text`) and `20261210_01_field_b_corrections.js` (table `field_entry_corrections`).
 - Migration `20261203_01_field_app.js`: `recorded_by`, `recorded_at` on `field_entries`; new `field_photos` table. Migrations `20261208_01` to `_03`: the employee role, phone details on `field_sessions`, and the tables `people`, `workers`, `entry_people`, `entry_materials`, `entry_wages`.
+
+**A sent report is never overwritten.** A change that reaches the office after the report did becomes a correction. It waits in the Review Queue beside the report, where an editor or admin presses **Accept correction** (the report changes, and the Audit Log keeps the before and after) or **Dismiss correction**.
 
 **No duplicates:** the phone makes each report's and photo's ID when staff press Save. The server ignores an ID it already has, so a retried send changes nothing.
 
@@ -63,7 +74,8 @@ Signed out, every address below answers `401 { "error": "Sign in to send reports
 | GET | `/field/api/me` | `{ staff_user_id, name, role }`. Sends the cookie again |
 | GET | `/field/api/projects` | Projects with `pillar_slug` and `is_business`; the phone keeps a copy |
 | GET | `/field/api/people`, `/field/api/workers` | The saved lists for the pickers |
-| POST | `/field/api/entries` | JSON, 256 KB max. 201 saved, 200 already had it, 400 `{ errors }` |
+| POST | `/field/api/entries` | JSON, 256 KB max. 201 saved, 200 already had it (with `office`, the office's copy, for the account that recorded or sent it), 400 `{ errors }`. `place_text` is optional |
+| POST | `/field/api/entries/:entryId/corrections` | JSON `{ correction_id, fields }`. 201 saved, 200 already had it, 404 send the report first, 400 `{ errors }` |
 | PUT | `/field/api/photos/:photoId?entry_id=…&kind=photo|receipt` | JPEG body, 4 MB max. 404 means send the report first |
 
 ## Getting the app
@@ -86,6 +98,8 @@ Tested locally on 2026-12-01: 10 reports with photos saved with the server stopp
 
 Tested locally on 2026-12-02 (v2): `tools/field-v2-check.js` passes against a development and a production-shaped server. The phone's own `store.js`, run under node with no signal and then with signal, sent 14 saved reports to the real server in one run with no duplicates. Not yet run on a real phone: the service worker (opening with no signal, background sending), the Android install prompt, the camera and GPS.
 
+Tested locally on 2026-12-03: `tools/field-v2-check.js` passes with the place and correction checks. The phone's `store.js`, run under node against the real local server, handled lost answers, two versions and corrections (33 checks). The new screens were checked in a desktop browser at 360 by 740. Not run: the service worker, and any real phone.
+
 ## Getting it into the Google Play Store (later)
 
 The app is already a Play Store-ready web app (installable, works offline, has a manifest and maskable icon). Google Play accepts it wrapped as a Trusted Web Activity, so the same code serves the website and the store app and an update to the site updates the app.
@@ -98,5 +112,6 @@ The app is already a Play Store-ready web app (installable, works offline, has a
 ## Not built yet
 
 - "Approved" or "returned by the office" shown on the phone, and a forgot-password page (an admin resets it).
-- Editing a report after it has been sent, and the conflict screen (two people editing the same record). Today a sent report cannot be changed on the phone, so nothing can be overwritten.
+- Opening a sent report on the phone to edit it. The Two versions screen covers a change that was made before the phone knew the report had been sent; it does not cover two people editing the same record on two phones.
+- Telling the phone whether the office accepted or dismissed a correction.
 - Field photos are not yet listed on the admin consent screen or used on public pages.

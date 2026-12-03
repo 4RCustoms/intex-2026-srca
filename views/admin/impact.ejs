@@ -1,0 +1,84 @@
+<%# Overview by pillar (/admin/impact, admins). Drawn by routes/admin/impact.js. %>
+<%# Every figure is calculated by services/results.js from APPROVED field entries, the %>
+<%# same code the public site reads, so this page and the site cannot disagree. %>
+<%# Gets: cards (pillar, figures, trend, trendMax), years, period, spendMax, sample, sbd. %>
+<%# Layout follows Kyle's admin-v2 "Overview by pillar". Bars are plain CSS widths. %>
+<%- include('../partials/top') %>
+<h1>Overview by pillar</h1>
+<p class="admin-lead">Calculated from approved field entries.</p>
+
+<% const waiting = Number((locals.adminCounts || {}).pendingEntries) || 0; %>
+<% if (sample || waiting) { %>
+<p class="admin-note">
+  <% if (sample) { %>These are sample figures until a report on a real project is approved. <% } %>
+  <% if (waiting) { %><%= formatNumber(waiting) %> <%= waiting === 1 ? 'entry is' : 'entries are' %> waiting for review and <%= waiting === 1 ? 'is' : 'are' %> not counted. <a href="/admin/review">Open the Review Queue</a><% } %>
+</p>
+<% } %>
+
+<form class="dt-toolbar audit-filters impact-filters" action="/admin/impact" method="get">
+  <label for="i-year">Year</label>
+  <select id="i-year" name="year"><option value="">All time</option><% years.forEach((y) => { %><option value="<%= y %>"<%= period.raw.year === String(y) ? ' selected' : '' %>><%= y %></option><% }) %></select>
+  <label for="i-from">Or from</label>
+  <input id="i-from" name="from" type="date" value="<%= period.raw.from %>">
+  <label for="i-to">to</label>
+  <input id="i-to" name="to" type="date" value="<%= period.raw.to %>">
+  <button class="admin-signout" type="submit">Show</button>
+  <% if (period.raw.year || period.raw.from || period.raw.to) { %><a class="dt-clear" href="/admin/impact">Clear</a><% } %>
+</form>
+<p class="admin-help">Showing: <%= period.label %></p>
+
+<div class="impact-grid">
+  <% cards.forEach((c) => { const f = c.figures; %>
+  <section class="impact-card" aria-labelledby="pillar-<%= c.pillar.pillar_id %>">
+    <h2 id="pillar-<%= c.pillar.pillar_id %>"><%= c.pillar.name %></h2>
+    <p class="impact-big"><strong><%= formatNumber(f.peopleServed) %></strong> people served</p>
+    <ul class="impact-facts">
+      <li><%= formatNumber(f.approvedReports) %> <%= f.approvedReports === 1 ? 'report' : 'reports' %> approved</li>
+      <% if (f.studentsEnrolled) { %><li><%= formatNumber(f.studentsEnrolled) %> students enrolled (latest report for each school)</li><% } %>
+      <% if (f.tuitionPaidUsd) { %><li>US$<%= formatNumber(f.tuitionPaidUsd) %> tuition paid</li><% } %>
+      <% if (f.businesses) { %>
+        <li><%= formatNumber(f.peopleEmployed) %> people employed across <%= formatNumber(f.businesses) %> <%= f.businesses === 1 ? 'business' : 'businesses' %> (latest report for each)</li>
+        <li>Money in SBD <%= sbd(f.moneyIn) %> · money out SBD <%= sbd(f.moneyOut) %> (latest month for each business)</li>
+      <% } %>
+    </ul>
+
+    <h3>Spending by category (SBD)</h3>
+    <% if (f.spendingTotal) { %>
+      <ul class="impact-bars">
+        <% f.spending.forEach((s) => { %>
+          <li>
+            <span class="impact-bars__row"><span><%= s.label %></span><span><%= s.amount ? sbd(s.amount) : 'None recorded' %></span></span>
+            <span class="impact-bar" aria-hidden="true"><i style="width:<%= Math.round(s.amount / spendMax * 100) %>%"></i></span>
+          </li>
+        <% }) %>
+      </ul>
+      <p class="impact-total">Total SBD <%= sbd(f.spendingTotal) %></p>
+    <% } else { %>
+      <p class="impact-none">No spending approved for this period.</p>
+    <% } %>
+
+    <% if (c.trend.length > 1) { %>
+      <h3>People served by year</h3>
+      <ul class="impact-bars">
+        <% c.trend.forEach((t) => { %>
+          <li>
+            <span class="impact-bars__row"><span><%= t.year %></span><span><%= formatNumber(t.people) %></span></span>
+            <span class="impact-bar impact-bar--trend" aria-hidden="true"><i style="width:<%= Math.round(t.people / c.trendMax * 100) %>%"></i></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+  <% }) %>
+</div>
+
+<details class="impact-how">
+  <summary>How these numbers are calculated</summary>
+  <ul>
+    <li>Only approved entries count.</li>
+    <li>People served adds every approved People served entry for the pillar. A person recorded by name counts once.</li>
+    <li>Students, workers, money in and money out use the latest approved report for each school or business, so the same people are not counted every month.</li>
+    <li>The pillar of an entry comes from its project.</li>
+  </ul>
+</details>
+<%- include('../partials/bottom') %>

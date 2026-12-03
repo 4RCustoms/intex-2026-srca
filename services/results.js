@@ -9,11 +9,22 @@ const SBD_PER_USD = 8.4;
 // Public numbers are always calculated here from APPROVED field entries.
 // Nobody types a result into a page, so a figure can be traced to its entries.
 
+// Staff reports (Impact and Reports in the admin) ask the same questions for
+// one project or a span of visit dates. They pass `opts` to the functions
+// below: { projectId, from, to } with dates as YYYY-MM-DD. Public pages pass
+// nothing, so their figures are the all-time ones. One rule, two readers.
+function within(query, opts = {}) {
+  if (opts.projectId) query.where('e.project_id', opts.projectId);
+  if (opts.from) query.where('e.entry_date', '>=', opts.from);
+  if (opts.to) query.where('e.entry_date', '<=', opts.to);
+  return query;
+}
+
 // A business reports its headcount every month. Adding the months together
 // would count the same people many times, so we take only the most recent
 // approved report for each business.
-function latestBusinessMetrics() {
-  return db('field_entries as e')
+function latestBusinessMetrics(opts) {
+  return within(db('field_entries as e'), opts)
     .distinctOn('e.project_id')
     .select('e.project_id', 'e.employees', 'e.hours_worked', 'e.monthly_revenue', 'e.monthly_costs', 'e.entry_date')
     .where({ 'e.review_status': 'approved', 'e.entry_type': 'business_metrics' })
@@ -27,17 +38,19 @@ function latestBusinessMetrics() {
 // A school reports how many students are enrolled each term. As with
 // headcount above, only the most recent approved report for each project
 // counts, so a student is not counted once per term.
-function latestSchoolReports() {
-  return db('field_entries as e')
+function latestSchoolReports(opts) {
+  return within(db('field_entries as e'), opts)
     .distinctOn('e.project_id')
     .select('e.project_id', 'e.students_enrolled')
     .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report' })
     .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
 }
 
-// Headline results, for the whole organisation or for one pillar.
-async function headline(pillarId) {
-  const scope = (query) => (pillarId ? query.where('p.pillar_id', pillarId) : query);
+// People served, for the whole organisation or one pillar: by headcount, and
+// by name. headline() and the yearly trend on the staff Impact page both read
+// this, so the two can never disagree.
+async function people(pillarId, opts) {
+  const scope = (query) => within(pillarId ? query.where('p.pillar_id', pillarId) : query, opts);
 
   // People counted by headcount. Reports from the old app have no
   // served_mode, so IS DISTINCT FROM keeps them here (a plain <> would drop
@@ -60,17 +73,25 @@ async function headline(pillarId) {
       .countDistinct({ total: 'ep.person_id' })
       .first()
   );
+  return { named: Number(named.total || 0), headcount: Number(headcount.total || 0) };
+}
 
-  const employed = await scope(
-    db.from(latestBusinessMetrics().as('m'))
+// Headline results, for the whole organisation or for one pillar.
+async function headline(pillarId, opts) {
+  const onPillar = (query) => (pillarId ? query.where('p.pillar_id', pillarId) : query);
+  const scope = (query) => within(onPillar(query), opts);
+  const served = await people(pillarId, opts);
+
+  const employed = await onPillar(
+    db.from(latestBusinessMetrics(opts).as('m'))
       .join('projects as p', 'p.project_id', 'm.project_id')
       .sum({ total: 'm.employees' })
       .count({ businesses: 'm.project_id' })
       .first()
   );
 
-  const enrolled = await scope(
-    db.from(latestSchoolReports().as('s'))
+  const enrolled = await onPillar(
+    db.from(latestSchoolReports(opts).as('s'))
       .join('projects as p', 'p.project_id', 's.project_id')
       .sum({ total: 's.students_enrolled' })
       .first()
@@ -107,11 +128,21 @@ async function headline(pillarId) {
       .first()
   );
 
+  // How many approved reports the figures above come from (staff pages only).
+  const reports = await scope(
+    db('field_entries as e')
+      .join('projects as p', 'p.project_id', 'e.project_id')
+      .where('e.review_status', 'approved')
+      .count({ n: 'e.entry_id' })
+      .first()
+  );
+
   return {
     sample: Number(real.n) === 0,
-    peopleServed: Number(named.total || 0) + Number(headcount.total || 0),
-    peopleNamed: Number(named.total || 0),
-    peopleHeadcount: Number(headcount.total || 0),
+    approvedReports: Number(reports.n),
+    peopleServed: served.named + served.headcount,
+    peopleNamed: served.named,
+    peopleHeadcount: served.headcount,
     peopleEmployed: Number(employed.total || 0),
     businesses: Number(employed.businesses || 0),
     studentsEnrolled: Number(enrolled.total || 0),
@@ -122,9 +153,9 @@ async function headline(pillarId) {
 
 // Money spent, by category, from approved People Served records. In Solomon
 // Islands dollars. Shown on the Review Queue; no public page reads it yet.
-async function spending(pillarId) {
+async function spending(pillarId, opts) {
   const approved = (query) => {
-    query.join('projects as p', 'p.project_id', 'e.project_id').where('e.review_status', 'approved');
+    within(query.join('projects as p', 'p.project_id', 'e.project_id').where('e.review_status', 'approved'), opts);
     return pillarId ? query.where('p.pillar_id', pillarId) : query;
   };
   const byType = await approved(db('field_entries as e'))
@@ -155,13 +186,33 @@ function costsCovered(revenue, costs) {
 
 // Every SRCA business with its latest approved figures (null until a report
 // has been approved).
-async function businesses() {
+async function businesses(opts) {
   const rows = await db('projects as p')
-    .leftJoin(latestBusinessMetrics().as('m'), 'm.project_id', 'p.project_id')
+    .leftJoin(latestBusinessMetrics(opts).as('m'), 'm.project_id', 'p.project_id')
     .where('p.kind', 'business')
     .select('p.*', 'm.employees', 'm.hours_worked', 'm.monthly_revenue', 'm.monthly_costs', 'm.entry_date as reported_on')
     .orderBy(['p.start_date', 'p.project_id']); // pilots with no date: oldest entry first
   return rows.map((b) => ({ ...b, costsCovered: costsCovered(b.monthly_revenue, b.monthly_costs) }));
+}
+
+// Projects with at least one approved report, and how many, for staff
+// reports: "which projects do these totals cover?"
+function projectsCovered(pillarId, opts) {
+  const query = within(db('field_entries as e'), opts)
+    .join('projects as p', 'p.project_id', 'e.project_id')
+    .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
+    .where('e.review_status', 'approved')
+    .groupBy('p.project_id', 'p.name', 'p.kind', 'p.is_sample', 'pl.name', 'pl.pillar_id', 'pl.sort_order')
+    .select('p.project_id', 'p.name', 'p.kind', 'p.is_sample', 'pl.name as pillar_name', 'pl.pillar_id')
+    .count({ reports: 'e.entry_id' })
+    .orderBy(['pl.sort_order', 'p.name']);
+  return pillarId ? query.where('p.pillar_id', pillarId) : query;
+}
+
+// The years that have approved reports, newest first, for the year filter.
+async function years() {
+  const rows = await db('field_entries').where('review_status', 'approved').distinct(db.raw('EXTRACT(YEAR FROM entry_date)::int AS year')).orderBy('year', 'desc');
+  return rows.map((r) => r.year);
 }
 
 // Projects and businesses for the impact map. A place appears only once at
@@ -205,4 +256,37 @@ function stories() {
     .orderBy('e.entry_date', 'desc');
 }
 
-module.exports = { headline, spending, businesses, mapPlaces, stories, SBD_PER_USD };
+// What a gift pays for, in US dollars, for the Give page (routes/public/give.js).
+// Why only real projects: an estimate worked out from the labeled sample
+// projects would be an invented fact about SR&C. Until staff approve reports
+// on real projects each figure is null and the page shows no estimate.
+async function givingFacts() {
+  // The average cost of one student's term: tuition paid divided by students
+  // enrolled, across the same approved school reports.
+  const school = await db('field_entries as e')
+    .join('projects as p', 'p.project_id', 'e.project_id')
+    .where({ 'e.review_status': 'approved', 'e.entry_type': 'school_report', 'p.is_sample': false })
+    .whereNotNull('e.tuition_paid')
+    .where('e.students_enrolled', '>', 0)
+    .sum({ tuition: 'e.tuition_paid', students: 'e.students_enrolled' })
+    .first();
+  const termUsd = Number(school.students) ? Number(school.tuition) / Number(school.students) / SBD_PER_USD : null;
+
+  // Businesses not yet covering their costs: how much a month each is short,
+  // from its latest approved report. Smallest gap first.
+  const gaps = (await businesses())
+    .filter((b) => !b.is_sample && b.monthly_costs !== null && b.monthly_revenue !== null)
+    .map((b) => ({ name: b.name, gapUsd: (Number(b.monthly_costs) - Number(b.monthly_revenue)) / SBD_PER_USD }))
+    // Under one dollar rounds to nothing, and the page divides by this figure.
+    .filter((b) => b.gapUsd >= 1)
+    .sort((a, b) => a.gapUsd - b.gapUsd);
+
+  return {
+    termUsd: termUsd ? Math.round(termUsd * 100) / 100 : null,
+    smallestGap: gaps[0] ? { name: gaps[0].name, gapUsd: Math.round(gaps[0].gapUsd) } : null,
+    businessesShort: gaps.length,
+    rate: SBD_PER_USD,
+  };
+}
+
+module.exports = { headline, people, spending, businesses, projectsCovered, years, mapPlaces, stories, givingFacts, SBD_PER_USD };

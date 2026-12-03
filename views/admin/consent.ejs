@@ -1,162 +1,112 @@
-<%# Why: Use the private staff layout and keep consent records out of search indexes. %>
+<%# Consent (/admin/consent, admins only; routes/admin/consent.js). Two tabs, in rows, as in Kyle's admin-v2: %>
+<%# Photos: every photo or video that shows people or has a consent record. The record itself is made on the %>
+<%# Media page (one place for the switch and the form), so "View" opens that photo there. %>
+<%# Stories: every field story. Consent for a story is recorded and withdrawn here. %>
+<%# Both read media_consent_events, where the newest event for an item is its current state. %>
 <%- include('../partials/top') %>
-<%# Why: Identify the current workspace and signed-in staff role. %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
-<%# Why: Give permission records a clear page heading. %>
-<h1>Story and photo consent</h1>
-<%# Why: Explain that media stays hidden until permission is recorded. %>
-<p class="admin-lead">Photos SR&amp;C supplied for the website are shown unless you withdraw them. Stories, and photos uploaded later, appear only once consent is recorded here.</p>
-<%# Why: Announce form results and validation feedback to assistive technology. %>
-<% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
-<%# Why: Photos and stories on separate tabs, so staff do not scroll past one to reach the other. %>
-<nav class="review-tabs" aria-label="Consent type">
-  <a href="/admin/consent?tab=photos"<% if (tab === 'photos') { %> aria-current="page"<% } %>>Photos (<%= totals.photos %>)</a>
-  <a href="/admin/consent?tab=stories"<% if (tab === 'stories') { %> aria-current="page"<% } %>>Stories (<%= totals.stories %>)</a>
+<%
+  const canChange = user.role === 'editor' || user.role === 'admin';
+  const tabLink = (name) => `/admin/consent?tab=${name}`;
+  const mediaLink = (item) => `/admin/media?info=${encodeURIComponent(item.id)}#info-${item.id}`;
+  const photoKey = (item) => encodeURIComponent(item.source === 'site' ? item.key : `media:${item.media_id}`);
+  const day = (value) => (value ? formatDate(value) : '');
+%>
+<h1 class="admin-title">Consent</h1>
+<nav class="review-tabs" aria-label="Consent sections">
+  <a href="<%= tabLink('photos') %>"<% if (tab === 'photos') { %> aria-current="page"<% } %>>Photos (<%= counts.photos %>)</a>
+  <a href="<%= tabLink('stories') %>"<% if (tab === 'stories') { %> aria-current="page"<% } %>>Stories (<%= counts.stories %>)</a>
 </nav>
+<% if (notice) { %><p class="<%= noticeIsError ? 'admin-error' : 'consent-notice' %>" role="<%= noticeIsError ? 'alert' : 'status' %>"><%= notice %></p><% } %>
 <form class="dt-toolbar consent-search" action="/admin/consent" method="get" role="search">
   <input type="hidden" name="tab" value="<%= tab %>">
-  <label for="consent-q">Search <%= tab %></label>
-  <input id="consent-q" name="q" type="search" maxlength="100" value="<%= q %>" placeholder="<%= tab === 'stories' ? 'Project, story text, date or who gave consent' : 'Photo name, description or who gave consent' %>">
-  <button class="admin-signout" type="submit">Search</button>
-  <% if (q) { %><a class="dt-clear" href="/admin/consent?tab=<%= tab %>">Clear</a><% } %>
+  <label class="sr-only" for="consent-q">Search <%= tab %></label>
+  <input id="consent-q" name="q" type="search" maxlength="100" value="<%= q %>" placeholder="<%= tab === 'photos' ? 'Photo name or who agreed' : 'Project, story or who agreed' %>">
+  <button class="button admin-submit" type="submit">Search</button>
+  <% if (q) { %><a class="dt-clear" href="<%= tabLink(tab) %>">Clear</a><% } %>
 </form>
-<% const found = tab === 'stories' ? stories.length : photos.length + uploads.length; %>
-<% if (q) { %><p class="admin-help" role="status"><%= found %> <%= found === 1 ? 'match' : 'matches' %> for “<%= q %>”.</p><% } %>
+<% if (q) { %><p class="admin-help" role="status"><%= (tab === 'photos' ? photos : stories).length %> matched.</p><% } %>
+
 <% if (tab === 'photos') { %>
-<%# Why: Separate the static image catalog from field stories. %>
-<section class="consent-section" aria-labelledby="photo-consent-heading">
-<%# Why: Make it clear that records apply to individual catalog images. %>
-<h2 id="photo-consent-heading">Photos</h2>
-<%# Why: Keep each photo permission readable on a phone. %>
-<% if (!photos.length) { %><p><%= q ? 'No site photos match that search.' : 'No site photos.' %></p><% } %>
-<div class="consent-list">
-<% photos.forEach((photo) => { const active = photo.event && photo.event.event_type === 'consent'; const shown = !photo.event || active; %>
-<%# Why: Associate each decision with a stable photo key and its catalog description. %>
-<article class="consent-card">
-<%# Why: Show the key staff can match to the image in the site catalog. %>
-<h3><%= photo.key %></h3>
-<%# Why: Preserve the catalog's existing alt text as factual review context. %>
-<p><%= photo.alt %></p>
-<%# Why: Display the current state without relying on color alone. %>
-<p class="consent-status"><strong>Status:</strong> <%= active ? 'Shown; consent recorded' : photo.event ? 'Withdrawn; hidden from public pages' : 'Shown; supplied by SR&C for the website' %></p>
-<% if (shown) { %>
-<%# Why: Allow editors to withdraw while viewers can still review the evidence. %>
-<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
-<%# Why: Show who and when for the latest permission decision. %>
-<% if (active) { %><p>Permission from <%= photo.event.consent_given_by %>, recorded <%= formatDate(photo.event.consent_recorded_at) %><% if (photo.event.includes_children) { %>; guardian <%= photo.event.guardian_name %>, recorded <%= formatDate(photo.event.guardian_consent_recorded_at) %><% } %>.</p><% } %>
-<% } else if (user.role === 'editor' || user.role === 'admin') { %>
-<%# Why: Require documented consent before the catalog image appears publicly. %>
-<form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/consent"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<%# Why: Collect the person who gave permission rather than assuming it from the source folder. %>
-<label for="photo-consent-by-<%= photo.key %>">Consent given by</label><input id="photo-consent-by-<%= photo.key %>" name="consent_given_by" maxlength="120" required>
-<%# Why: Keep the permission date distinct from the date it was entered. %>
-<label for="photo-consent-date-<%= photo.key %>">Consent recorded on</label><input id="photo-consent-date-<%= photo.key %>" name="consent_recorded_at" type="date" required>
-<%# Why: Require staff to confirm whether a child appears before permission can be saved. %>
-<label for="photo-children-<%= photo.key %>">Are children shown?</label><select id="photo-children-<%= photo.key %>" name="includes_children" required><option value="">Choose one</option><option value="no">No children shown</option><option value="yes">Children shown</option></select>
-<%# Why: Capture the guardian evidence required for child photos. %>
-<label for="photo-guardian-<%= photo.key %>">Guardian who gave permission, if children are shown</label><input id="photo-guardian-<%= photo.key %>" name="guardian_name" maxlength="120">
-<%# Why: Record when the guardian's permission was documented. %>
-<label for="photo-guardian-date-<%= photo.key %>">Guardian consent recorded on</label><input id="photo-guardian-date-<%= photo.key %>" name="guardian_consent_recorded_at" type="date">
-<%# Why: Save one permission event after staff review its evidence. %>
-<button class="admin-submit" type="submit">Record photo consent</button>
-</form>
-<% } %>
-</article>
-<% }); %>
-</div>
-</section>
-<section class="consent-section" aria-labelledby="upload-consent-heading">
-<%# Why: Photos uploaded in the media library that show people need consent before they appear. %>
-<h2 id="upload-consent-heading">Uploaded photos that show people</h2>
-<% if (!uploads.length) { %><p><%= q ? 'No uploaded photos match that search.' : 'No uploaded photos are marked as showing people.' %></p><% } %>
-<%# Why: Keep each photo permission readable on a phone. %>
-<div class="consent-list">
-<% uploads.forEach((photo) => { const active = photo.event && photo.event.event_type === 'consent'; %>
-<%# Why: Associate each decision with a stable photo key and its catalog description. %>
-<article class="consent-card" id="media-<%= photo.media_id %>">
-<%# Why: Show the key staff can match to the image in the site catalog. %>
-<% if (photo.thumb) { %><img src="<%= photo.thumb %>" alt="" width="120" style="max-width:120px;height:auto;border-radius:8px"><% } else { %><p>▶ Video</p><% } %>
-<h3>Uploaded photo <%= photo.media_id %></h3>
-<%# Why: Preserve the catalog's existing alt text as factual review context. %>
-<p><%= photo.alt %></p>
-<%# Why: Display the current state without relying on color alone. %>
-<p class="consent-status"><strong>Status:</strong> <%= active ? 'Consent recorded' : photo.event ? 'Withdrawn' : 'Not recorded; hidden from public pages' %></p>
-<% if (active) { %>
-<%# Why: Allow editors to withdraw while viewers can still review the evidence. %>
-<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Withdraw photo</button></form><% } %>
-<%# Why: Show who and when for the latest permission decision. %>
-<p>Permission from <%= photo.event.consent_given_by %>, recorded <%= formatDate(photo.event.consent_recorded_at) %><% if (photo.event.includes_children) { %>; guardian <%= photo.event.guardian_name %>, recorded <%= formatDate(photo.event.guardian_consent_recorded_at) %><% } %>.</p>
-<% } else if (user.role === 'editor' || user.role === 'admin') { %>
-<%# Why: Require documented consent before the catalog image appears publicly. %>
-<form class="consent-form" method="post" action="/admin/consent/photo/<%= encodeURIComponent(photo.key) %>/consent"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<%# Why: Collect the person who gave permission rather than assuming it from the source folder. %>
-<label for="upload-consent-by-<%= photo.media_id %>">Consent given by</label><input id="upload-consent-by-<%= photo.media_id %>" name="consent_given_by" maxlength="120" required>
-<%# Why: Keep the permission date distinct from the date it was entered. %>
-<label for="upload-consent-date-<%= photo.media_id %>">Consent recorded on</label><input id="upload-consent-date-<%= photo.media_id %>" name="consent_recorded_at" type="date" required>
-<%# Why: Require staff to confirm whether a child appears before permission can be saved. %>
-<label for="upload-children-<%= photo.media_id %>">Are children shown?</label><select id="upload-children-<%= photo.media_id %>" name="includes_children" required><option value="">Choose one</option><option value="no">No children shown</option><option value="yes">Children shown</option></select>
-<%# Why: Capture the guardian evidence required for child photos. %>
-<label for="upload-guardian-<%= photo.media_id %>">Guardian who gave permission, if children are shown</label><input id="upload-guardian-<%= photo.media_id %>" name="guardian_name" maxlength="120">
-<%# Why: Record when the guardian's permission was documented. %>
-<label for="upload-guardian-date-<%= photo.media_id %>">Guardian consent recorded on</label><input id="upload-guardian-date-<%= photo.media_id %>" name="guardian_consent_recorded_at" type="date">
-<%# Why: Save one permission event after staff review its evidence. %>
-<button class="admin-submit" type="submit">Record photo consent</button>
-</form>
-<% } %>
-</article>
-<% }); %>
-</div>
-</section>
+<% if (!photos.length) { %>
+<p class="admin-empty"><%= q ? 'No photos match that search.' : 'No photos show people yet. Upload one in Media.' %></p>
 <% } else { %>
-<%# Why: Keep story consent independent from static photo permissions. %>
-<section class="consent-section" aria-labelledby="story-consent-heading">
-<%# Why: Identify field stories that staff may share publicly. %>
-<h2 id="story-consent-heading">Stories</h2>
-<%# Why: Reuse the phone-first card layout for field entries. %>
-<div class="consent-list">
-<% stories.forEach((story) => { const active = story.event && story.event.event_type === 'consent'; %>
-<%# Why: Pair every story's permission with its project and field date. %>
-<article class="consent-card">
-<%# Why: Show the source project and field date so staff can identify the entry. %>
-<h3><%= story.project_name %> · <%= formatDate(story.entry_date) %></h3>
-<% if (story.is_sample) { %>
-<%# Why: Prevent sample content from being mistaken for client-approved material. %>
-<p class="consent-status"><strong>Sample data:</strong> this story is not recordable or shown publicly.</p>
-<% } else { %>
-<%# Why: Show story text for review without treating it as permission evidence. %>
-<p class="consent-story"><%= story.note || 'No story text is recorded.' %></p>
-<%# Why: Display the current story permission state clearly. %>
-<p class="consent-status"><strong>Status:</strong> <%= active ? 'Consent recorded' : story.event ? 'Withdrawn' : 'Not recorded; hidden from public pages' %></p>
-<% if (active) { %>
-<%# Why: Let editors withdraw while viewers retain read access to current evidence. %>
-<% if (user.role === 'editor' || user.role === 'admin') { %><form class="consent-form" method="post" action="/admin/consent/story/<%= encodeURIComponent(story.entry_id) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Withdraw story</button></form><% } %>
-<%# Why: Show the source and date of the current story permission. %>
-<p>Permission from <%= story.event.consent_given_by %>, recorded <%= formatDate(story.event.consent_recorded_at) %>.</p>
-<% } else if (user.role === 'editor' || user.role === 'admin') { %>
-<%# Why: Require a named permission source before the story becomes public. %>
-<form class="consent-form" method="post" action="/admin/consent/story/<%= encodeURIComponent(story.entry_id) %>/consent"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<%# Why: Record the person who gave permission for this story. %>
-<label for="story-consent-by-<%= story.entry_id %>">Consent given by</label><input id="story-consent-by-<%= story.entry_id %>" name="consent_given_by" maxlength="120" required>
-<%# Why: Record when story permission was documented. %>
-<label for="story-consent-date-<%= story.entry_id %>">Consent recorded on</label><input id="story-consent-date-<%= story.entry_id %>" name="consent_recorded_at" type="date" required>
-<%# Why: Require staff to check child involvement before storing story consent. %>
-<label for="story-children-<%= story.entry_id %>">Does this story include a child?</label><select id="story-children-<%= story.entry_id %>" name="includes_children" required><option value="">Choose one</option><option value="no">No child included</option><option value="yes">Child included</option></select>
-<%# Why: Identify the guardian whose permission is required for a child's story. %>
-<label for="story-guardian-<%= story.entry_id %>">Guardian who gave permission, if a child is included</label><input id="story-guardian-<%= story.entry_id %>" name="guardian_name" maxlength="120">
-<%# Why: Record when guardian permission was documented. %>
-<label for="story-guardian-date-<%= story.entry_id %>">Guardian consent recorded on</label><input id="story-guardian-date-<%= story.entry_id %>" name="guardian_consent_recorded_at" type="date">
-<%# Why: Save the evidence needed before the story can appear publicly. %>
-<button class="admin-submit" type="submit">Record story consent</button>
-</form>
-<% } %>
-<% } %>
-</article>
-<% }); %>
+<div class="consent-wrap">
+<table class="consent-table">
+  <thead><tr><th scope="col">Photo</th><th scope="col">Who agreed</th><th scope="col">When</th><th scope="col">Guardian (if a minor)</th><th scope="col">Public</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  <% photos.forEach((p) => { const c = p.consent; %>
+  <tr>
+    <td data-label="Photo"><span class="consent-photo"><span class="consent-thumb" aria-hidden="true"><% if (p.thumb) { %><img src="<%= p.thumb %>" alt="" width="56" height="42" loading="lazy" decoding="async"><% } else { %><%= p.kind === 'video' ? '▶' : '▢' %><% } %></span><span class="consent-photo__text"><strong><%= p.name %></strong><span><%= p.alt %></span></span></span></td>
+    <%# Why: SR&C sent its own photos with permission to use them, so they have no named record unless staff add one. %>
+    <td data-label="Who agreed"><% if (c) { %><%= c.given_by %><% } else if (p.consentStatus === 'supplied') { %>Supplied by SR&amp;C<% } else if (p.consentStatus === 'withdrawn') { %>Withdrawn<% } else { %><span class="consent-missing">Not recorded</span><% } %></td>
+    <td data-label="When"><%= c ? day(c.date) : '-' %></td>
+    <td data-label="Guardian"><%= c && c.includes_children ? `${c.guardian_name}, ${day(c.guardian_date)}` : '-' %></td>
+    <td data-label="Public"><span class="crm-status <%= p.shown ? 'crm-status--partner_donor' : 'consent-held' %>"><%= p.shown ? 'Public' : 'Held back' %></span></td>
+    <td class="consent-do"><div class="consent-actions">
+      <a class="admin-signout consent-btn" href="<%= mediaLink(p) %>" aria-label="<%= p.consentStatus === 'missing' ? 'Record consent for' : 'View' %> <%= p.name %>"><%= p.consentStatus === 'missing' ? 'Record' : 'View' %></a>
+      <%# Why: Two steps, because withdrawing hides the photo from the public site at once. The same action the Media page uses. %>
+      <% if (canChange && p.consentStatus !== 'withdrawn' && p.consentStatus !== 'missing') { %>
+      <details class="consent-withdraw">
+        <summary class="admin-signout consent-btn consent-btn--warn" aria-label="Withdraw consent for <%= p.name %>">Withdraw</summary>
+        <form method="post" action="/admin/consent/photo/<%= photoKey(p) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="from" value="consent"><button class="admin-signout consent-btn consent-btn--warn" type="submit">Yes, hide it from the website</button></form>
+      </details>
+      <% } %>
+    </div></td>
+  </tr>
+  <% }); %>
+  </tbody>
+</table>
 </div>
-<% if (!stories.length) { %><p><%= q ? 'No stories match that search.' : 'No stories yet.' %></p><% } %>
-</section>
 <% } %>
-<%# Why: Return staff to the admin overview after reviewing consent records. %>
-<p><a href="/admin">Back to admin overview</a></p>
-<%# Why: Close the shared private layout. %>
+
+<% } else { %>
+<% if (!stories.length) { %>
+<p class="admin-empty"><%= q ? 'No stories match that search.' : 'No stories yet. Field staff send them from the field app.' %></p>
+<% } else { %>
+<div class="consent-wrap">
+<table class="consent-table">
+  <thead><tr><th scope="col">Story</th><th scope="col">Who agreed</th><th scope="col">When</th><th scope="col">Guardian (if a minor)</th><th scope="col">Public</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  <% stories.forEach((story) => { const e = story.event; const active = e && e.event_type === 'consent'; const name = story.story_title || story.project_name; %>
+  <tr>
+    <td data-label="Story"><span class="consent-photo__text"><strong><%= name %></strong><span><%= story.story_title ? `${story.project_name} · ` : '' %><%= formatDate(story.entry_date) %></span></span></td>
+    <td data-label="Who agreed"><% if (story.is_sample) { %>-<% } else if (active) { %><%= e.consent_given_by %><% } else if (e) { %>Withdrawn<% } else { %><span class="consent-missing">Not recorded</span><% } %></td>
+    <td data-label="When"><%= active ? day(e.consent_recorded_at) : '-' %></td>
+    <td data-label="Guardian"><%= active && e.includes_children ? `${e.guardian_name}, ${day(e.guardian_consent_recorded_at)}` : '-' %></td>
+    <%# Why: Sample stories are never public, whatever is recorded, so they are labelled and have no actions. %>
+    <td data-label="Public"><span class="crm-status <%= story.is_sample ? 'crm-status--closed' : active ? 'crm-status--partner_donor' : 'consent-held' %>"><%= story.is_sample ? 'Sample' : active ? 'Public' : 'Held back' %></span></td>
+    <td class="consent-do"><div class="consent-actions">
+      <% if (!story.is_sample) { %>
+      <details class="consent-view">
+        <summary class="admin-signout consent-btn" aria-label="<%= active || !canChange ? 'View' : 'Record consent for' %> <%= name %>"><%= active || !canChange ? 'View' : 'Record' %></summary>
+        <div class="consent-view__body">
+          <p class="consent-story"><%= story.note || 'No story text is recorded.' %></p>
+          <% if (!active && canChange) { %>
+          <%# The same fields and route as before: a named person, a date, and a guardian when a child is in the story. %>
+          <form class="consent-form" method="post" action="/admin/consent/story/<%= encodeURIComponent(story.entry_id) %>/consent"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label for="story-consent-by-<%= story.entry_id %>">Who gave consent</label><input id="story-consent-by-<%= story.entry_id %>" name="consent_given_by" maxlength="120" required autocomplete="off">
+            <label for="story-consent-date-<%= story.entry_id %>">Date they gave it</label><input id="story-consent-date-<%= story.entry_id %>" name="consent_recorded_at" type="date" required>
+            <label for="story-children-<%= story.entry_id %>">Is a child in the story?</label><select id="story-children-<%= story.entry_id %>" name="includes_children" required><option value="">Choose one</option><option value="no">No child</option><option value="yes">A child is in it</option></select>
+            <label for="story-guardian-<%= story.entry_id %>">Guardian who gave consent (if a child is in it)</label><input id="story-guardian-<%= story.entry_id %>" name="guardian_name" maxlength="120" autocomplete="off">
+            <label for="story-guardian-date-<%= story.entry_id %>">Date the guardian gave it (if a child is in it)</label><input id="story-guardian-date-<%= story.entry_id %>" name="guardian_consent_recorded_at" type="date">
+            <button class="button admin-submit" type="submit">Save consent</button>
+          </form>
+          <% } %>
+        </div>
+      </details>
+      <% if (active && canChange) { %>
+      <details class="consent-withdraw">
+        <summary class="admin-signout consent-btn consent-btn--warn" aria-label="Withdraw consent for <%= name %>">Withdraw</summary>
+        <form method="post" action="/admin/consent/story/<%= encodeURIComponent(story.entry_id) %>/withdraw"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout consent-btn consent-btn--warn" type="submit">Yes, take it off the website</button></form>
+      </details>
+      <% } %>
+      <% } %>
+    </div></td>
+  </tr>
+  <% }); %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<% } %>
 <%- include('../partials/bottom') %>

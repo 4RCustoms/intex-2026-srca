@@ -4,6 +4,8 @@ Five builders work from this page at the same time, on five branches, without ta
 
 Line numbers are for commit `b8d8873` (the start of `feature/field-install-admin-v2`). Money is Solomon Islands dollars (SBD) unless a name ends in `Usd`.
 
+**Changed on 3 Dec 2026:** section H at the end describes the layout changes, the place in words, and the "Two versions" screen with corrections. Where section H and an older line disagree, section H wins.
+
 **Decisions already made (not open):** field sign-in is email and password only; one sign-in per phone lasts 400 days and renews on use; new role `employee` is field-only; an admin types an employee's password; the two-record app (Project Visit, People Served) is built for real; no editing of a sent report and no conflict screen; sending is automatic, no "Send now"; every field page is under 1 MB (aim under 200 KB), no web fonts, no frameworks, no emoji; email goes through Amazon SES from `info@solomonrise.org`; the page builder files do not change by one byte.
 
 ## A. Migrations
@@ -512,7 +514,124 @@ Heading "Field staff". One line: "Recording visits on a phone? Get the field app
 17. There are no automated tests. After the last merge, repeat the 10-reports-offline test and the page builder check by hand.
 18. The public business page labels each monthly row by the month of `entry_date` (`views/public/business.ejs:80`), not `business_month`. A visit on 2 December that carries November's numbers shows as December. The old Business report had the same habit. Two approved visits with numbers for one month show as two rows.
 19. `note` on a People Served record can reach the public map once approved. Staff may write a name in it. The Review Queue label is the only guard.
-20. If the answer to a send is lost and staff change the report before it sends again, the server keeps the first copy and the phone shows the changed one as sent. If the change is saved while the first copy is still on its way, the phone marks the report "Needs a fix" and says the office has the first version.
+20. (Closed on 3 Dec for the account that recorded or sent the report: see section H, "Two versions".) If the answer to a send is lost, staff change the report, and a different account's sign-in sends it again, the server keeps the first copy and the phone shows the changed one as sent.
 21. A photo or receipt is only accepted from the account that sent or recorded the report, and only while it waits for review. On a shared phone, photos still waiting when the next person signs in are refused (400) and show as "Photo not sent".
 22. Phones signed in before this release (72-hour sign-ins made with a code) are renewed to 400 days on their next use if the account is an admin. Editor and viewer field sign-ins stop working at once.
 23. For a moment after deploy the home page and pillar pages can fail, not only the field app: `results.headline()` reads `served_mode` and `entry_people`.
+
+## H. 3 Dec 2026: layout, place in words, two versions
+
+Asked for in the team's review of Kyle's prototype. Migrations `20261210_01_field_a_place_text.js` and `20261210_01_field_b_corrections.js`. No IndexedDB version change: the database stays at version 2.
+
+### Screens
+
+- **Top bar** stays in view while the page scrolls. The logo is on the left. On the right, a dot and a word: `Online` or `Offline`. Offline means `!navigator.onLine`, or the last send could not reach the server. It is updated on the `online` and `offline` events and after every send. The person's name moved to Home, beside Sign out.
+- **Bottom tabs**, fixed: Home (`#/`), To send (`#/send`), My entries (`#/entries`; `#/saved` still works).
+  - To send lists every report the phone has not finished sending: waiting, needs a fix, two versions, a correction waiting, and sent reports whose photos are waiting or were refused. Each row has its state and one line saying why. The tab shows the count.
+  - My entries lists reports the office has (state `sent`), newest first. They leave the phone after 30 days, as before.
+- **Which project?** is one list from A to Z with no pillar headings. Above 12 projects a search box filters it. The pillar still decides which questions follow.
+- **How is the project going?** is three buttons in one row at 360 px: On track (Sun), Needs attention (red), Complete (Island teal, the palette's green). The colour never changes; the chosen one gets a dark ring and a tick.
+
+### Place in words
+
+When the phone cannot read its location (no GPS, permission refused, no fix in 30 seconds) the form shows one line, "Your location could not be read. Write where you are.", and a box: "Where are you? (village, street or building)".
+
+- Sent as `place_text` in the entries body. Optional. The server trims it and cuts it to 200 characters. A body without it (an older app) is accepted as before.
+- Stored in `field_entries.place_text` (`varchar(200)`, null). Not copied to a story row.
+- Shown in the Review Queue beside the location ("Place: …"). No public page reads it.
+
+### Two versions
+
+A report the office already has is never overwritten from the phone. The phone holds a changed copy when:
+
+1. the answer to a send was lost and staff changed the report before it went again, or
+2. staff saved a change while the report was on its way, or after it was sent with the form still open.
+
+In each case the phone sends the report again. The server finds it already has that `entry_id` and answers as before, with one more key:
+
+```json
+200 { "entry_id": "uuid", "duplicate": true, "office": { …the report as the office has it… } }
+```
+
+`office` has the shape of the entries body: `record_type`, `project_id`, `entry_date`, `note`, `extra_note`, `place_text`, `latitude`, `longitude`, `visit_status`, `monthly`, `served_mode`, `people` (IDs), `headcount`, `activity_kind`, `spending_type`, `amount`, `materials`, `wages`, `story`. It is sent only to the account in `recorded_by` or `sent_by`, and only for a record with a `record_type`. Anyone else gets the plain answer, and their phone marks the report sent, as before.
+
+The phone compares its copy with `office` (`FieldStore.diff`):
+
+- Same: the report is marked `sent`. A plain retry never shows the screen.
+- Different: the report's state becomes `conflict` and it keeps `office`. It shows as "Two versions" in To send. It is not counted as sent.
+
+**The screen** (`#/choose/<entry_id>`) lists each item that differs with two buttons, "On this phone" and "At the office", each showing its value. "Keep all mine" and "Keep all the office's" fill every choice. Save needs a choice for every item.
+
+Items staff can choose between, and what the server accepts in a correction:
+
+| Key | Applies to | Written to |
+|---|---|---|
+| `entry_date` | any record | `entry_date` |
+| `visit_status` | a visit | `visit_status` |
+| `note` | any record; cannot be emptied where a note is required | `note` |
+| `extra_note` | any record | `extra_note` |
+| `headcount` | People Served by headcount | `people_served` |
+| `amount` | People Served, Education (school fees or supplies) | `amount`, and `tuition_paid` for school fees |
+| `monthly` | a visit whose office copy already has monthly numbers; all five parts | `business_month`, `employees`, `hours_worked`, `monthly_revenue`, `monthly_costs` |
+| `location` | any record; `{ latitude, longitude }` or `null` to remove | `latitude`, `longitude` |
+| `place_text` | any record | `place_text` |
+
+Parts that are not on the list (the project, the people named, the materials and wages rows, whether there are monthly numbers, the story) cannot be changed from the phone. If they differ, the screen says which, keeps the office's version of them, and tells staff to tell the office.
+
+**After Save** the phone's copy becomes the office's copy with the items kept from the phone laid over it.
+
+- Nothing kept from the phone: the report is marked `sent`.
+- Otherwise its state becomes `correction` and it holds `{ correction_id, fields }`. It is sent with the next send, before photos.
+
+### `POST /field/api/entries/:entryId/corrections`
+
+Field sign-in. JSON, 32 KB at most.
+
+```json
+{ "correction_id": "uuid made on the phone", "fields": { "note": "…", "headcount": 20 } }
+```
+
+| Case | Answer | The phone then |
+|---|---|---|
+| Saved | `201 { correction_id, duplicate: false }` | marks the report `sent` |
+| Same `correction_id` again | `200 { correction_id, duplicate: true }`, nothing added | marks the report `sent` |
+| The office does not have the report | `404` | sets the report back to `waiting` and sends all of it |
+| Not this account's report; an unknown key; a key that does not fit the record; a value outside the rules of section C; no keys; five corrections already waiting on the report | `400 { errors }` | marks the report "Needs a fix" with the sentences |
+| Signed out | `401` | stops and asks for sign-in |
+
+A saved correction writes one audit row, `field_entry_correction_uploaded`, with the keys but not their values.
+
+### Table `field_entry_corrections`
+
+Rows are added by the field API and decided once in the Review Queue. The app never edits `fields` and never deletes a row. Row level security is on, like the other field tables.
+
+| Column | Type | Rule |
+|---|---|---|
+| `correction_id` | `uuid` | Primary key, made on the phone |
+| `entry_id` | `uuid` | `NOT NULL`, FK `field_entries` `ON DELETE CASCADE`. Indexed |
+| `sent_by` | `integer` | `NOT NULL`, FK `staff_users` |
+| `fields` | `jsonb` | `NOT NULL`. The cleaned items |
+| `status` | `text` | `pending`, `accepted` or `dismissed`. Default `pending`. Indexed |
+| `created_at` | `timestamptz` | `NOT NULL DEFAULT now()` |
+| `decided_by` | `integer` | FK `staff_users`. Null until decided |
+| `decided_at` | `timestamptz` | Null until decided |
+
+### Review Queue
+
+A waiting correction is shown inside its report: who sent it and when, then a table of item, "Report now" and "Change to". A report with a waiting correction is always listed, first, on the tab of its own status, and each tab says how many corrections wait on it ("Approved · 1 correction").
+
+- `POST /admin/review/corrections/:correctionId/accept` (editor or admin, `_csrf`): checks the correction against the report as it is now, writes the items, marks the correction `accepted` with `decided_by` and `decided_at`, and writes `field_entry_correction_accept` with `{ correction_id, before, after }`. All in one transaction. The report keeps its review status, so accepting a correction to an approved report changes public numbers at once.
+- `POST /admin/review/corrections/:correctionId/dismiss`: marks it `dismissed`, writes `field_entry_correction_dismiss`. The report is not touched.
+- A correction is decided once. A second press answers "That correction was already decided."
+- If the report changed so the correction no longer fits (for example the office switched it from headcount to named people), Accept changes nothing and says so. Dismiss it.
+
+### Not built
+
+- The phone is not told whether the office accepted or dismissed a correction. It shows the report as sent with the choice staff made.
+- Opening a sent report on the phone to edit it on purpose. The screen appears only in the two cases above.
+- Choosing between versions of the people named, the spending rows or the story.
+- A correction to a report saved by the old app (no `record_type`).
+
+### Checked
+
+`node tools/field-v2-check.js` covers `place_text`, the `office` answer, every refusal, Accept, Dismiss, the audit rows and the Review Queue page. The phone's own `store.js` was run under node (a stand-in IndexedDB, the real local server): five record shapes each sent twice after a lost answer are marked sent with no screen; a changed report becomes two versions; the choice is sent as one correction even when its answer is lost. The screens were checked in a browser at 360 by 740. The service worker was not run there, and no phone was used.

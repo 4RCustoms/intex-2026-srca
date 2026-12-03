@@ -1,9 +1,9 @@
 <%- include('../partials/top', { overHero: true }) %>
 <%# University project board (/university-projects), drawn by routes/public/index.js %>
 <%# from the university_problems table (status not 'closed'), newest first. 'Apply' %>
-<%# opens the inquiry form with type=university and the problem filled in, so every %>
-<%# application lands in the CRM like any other inquiry. Scoring against a rubric and %>
-<%# milestone funding (from the brief) are not built yet. %>
+<%# opens the application form for that problem (/university-projects/apply, %>
+<%# routes/public/university.js). Staff score applications and record milestone %>
+<%# funding in /admin/university. %>
 <%
   // Areas of work that have a problem on the board, for the filter buttons.
   const areas = [...new Map(problems.map((u) => [u.pillar_slug, u.pillar_name])).entries()];
@@ -54,7 +54,7 @@
         <div class="uni-card__foot">
           <span class="uni-card__date">Posted <%= formatDate(u.posted_on) %></span>
           <% if (u.status === 'open') { %>
-          <a class="button button--small" href="/contact?type=university&amp;problem=<%= u.slug %>">Apply<span class="sr-only"> for <%= u.title %></span></a>
+          <a class="button button--small" href="/university-projects/apply?problem=<%= encodeURIComponent(u.slug) %>">Apply<span class="sr-only"> for <%= u.title %></span></a>
           <% } else { %>
           <strong>Team selected</strong>
           <% } %>
@@ -63,7 +63,7 @@
       <% }) %>
     </ul>
     <% } else { %>
-    <p class="center">There are no open problems right now. New ones are posted each semester.</p>
+    <p class="center">There are no open problems right now.</p>
     <% } %>
     <div class="uni-own">
       <h3>Have a different idea?</h3>

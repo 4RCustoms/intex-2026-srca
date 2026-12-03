@@ -62,7 +62,7 @@ const BLOCK_TYPES = {
   },
   video: {
     label: 'Video',
-    hint: 'A YouTube or Vimeo link, or an MP4 from the media library. It only loads when someone presses play.',
+    hint: 'A YouTube or Vimeo link, or an MP4 from the media library.',
     fields: {
       // Why: One of the two is needed; validateBlocks checks that.
       url: { kind: 'url', label: 'YouTube or Vimeo link', videoOnly: true },
@@ -97,7 +97,7 @@ const BLOCK_TYPES = {
   },
   faq: {
     label: 'Questions and answers',
-    hint: 'Each question opens to show its answer. Google can show these in search.',
+    hint: 'Each question opens to show its answer.',
     fields: {
       items: {
         kind: 'items',
@@ -112,12 +112,12 @@ const BLOCK_TYPES = {
     },
   },
   results: { label: 'Results numbers', hint: 'Live figures from approved field reports.', fields: {} },
-  businesses: { label: 'Our businesses', hint: 'Cards for each SR&C business, kept up to date automatically.', fields: {} },
+  businesses: { label: 'Our businesses', hint: 'Cards for each SR&C business.', fields: {} },
   map: { label: 'Impact map', hint: 'A link card to the map of where SR&C works.', fields: {} },
   share: { label: 'Share panel', hint: 'Buttons to share SR&C on social media.', fields: {} },
   inquiry: {
     label: 'Contact call to action',
-    hint: 'A box that sends people to the inquiry form, with the type already chosen.',
+    hint: 'A box that sends people to the inquiry form.',
     fields: {
       heading: { kind: 'text', label: 'Heading', max: 120, default: 'Talk to a person at SR&C' },
       inquiry_type: { kind: 'select', label: 'Who it is for', options: { '': 'Anyone', donor: 'Donors', funder: 'Funders', university: 'Universities', business: 'Businesses', volunteer: 'Volunteers' }, default: '' },

@@ -1,7 +1,10 @@
-<%# The Security page's heading and its two tabs (Megan, 2 Dec 2026). Pass tab: 'security' or 'audit'. %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<%# The Security page's heading and its tabs. Pass tab: 'security', 'audit', 'signins' or 'sessions'. %>
+<%# Sign-in activity and Active sessions were sidebar rows; the team asked for them here (3 Dec 2026). %>
+<%# Their addresses did not change, so old links and bookmarks still work. %>
 <h1>Security</h1>
 <nav class="review-tabs" aria-label="Security sections">
   <a href="/admin/security"<% if (tab === 'security') { %> aria-current="page"<% } %>>Security</a>
   <a href="/admin/security/audit"<% if (tab === 'audit') { %> aria-current="page"<% } %>>Audit log</a>
+  <a href="/admin/sign-ins"<% if (tab === 'signins') { %> aria-current="page"<% } %>>Sign-in activity</a>
+  <a href="/admin/sessions"<% if (tab === 'sessions') { %> aria-current="page"<% } %>>Active sessions</a>
 </nav>

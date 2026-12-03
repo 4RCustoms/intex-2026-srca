@@ -487,7 +487,7 @@
     card.appendChild(el('ul', { class: 'ed-block__errors', role: 'alert' }));
     var body = el('div', { class: 'ed-block__body' });
     var keys = Object.keys(type.fields);
-    if (!keys.length) body.appendChild(el('p', { class: 'ed-muted', text: 'Nothing to fill in. This block updates itself.' }));
+    if (!keys.length) body.appendChild(el('p', { class: 'ed-muted', text: 'Nothing to fill in.' }));
     keys.forEach(function (key) { body.appendChild(field(type.fields[key], block.data, key, 'b-' + block.id)); });
     card.appendChild(body);
     return card;
@@ -717,7 +717,7 @@
       if (slugInput && body.entry) slugInput.value = body.entry.slug;
       var changes = document.getElementById('ed-changes-badge');
       if (changes && body.entry) changes.hidden = !body.entry.unpublished_changes;
-      flash('Saved at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '. Your draft is safe.', false);
+      flash('Saved at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '.', false);
       updateGoogle();
       return true;
     }).catch(function (err) {

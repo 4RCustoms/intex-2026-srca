@@ -11,7 +11,7 @@ const replyDraft = require('../../services/replyDraft'); // Why: AI first drafts
 const { overdueIds, isOverdue, dueDate } = require('../../services/responseDeadline'); // No reply after five business days.
 const router = express.Router(); // Mount these routes below the authenticated admin prefix.
 const statuses = { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner_donor: 'Partner/Donor', closed: 'Closed' }; // Match the existing database enum and Trello wording.
-const auditLabels = { crm_inquiry_updated: 'Inquiry updated', crm_contact_updated: 'Main contact updated', crm_inquiry_archived: 'Inquiry archived', crm_inquiry_restored: 'Inquiry restored', crm_reply_sent: 'Reply emailed', crm_note_added: 'Staff note added', crm_note_updated: 'Staff note updated', crm_note_archived: 'Staff note archived', crm_note_restored: 'Staff note restored', crm_contact_added: 'Additional contact added', crm_additional_contact_updated: 'Additional contact updated', crm_additional_contact_archived: 'Additional contact archived', crm_additional_contact_restored: 'Additional contact restored' }; // Why: Show clear staff-facing labels for recorded CRM actions.
+const auditLabels = { crm_inquiry_updated: 'Inquiry updated', crm_contact_updated: 'Main contact updated', crm_inquiry_archived: 'Inquiry archived', crm_inquiry_restored: 'Inquiry restored', crm_reply_sent: 'Reply emailed', crm_reply_drafted: 'AI draft made', crm_note_added: 'Staff note added', crm_note_updated: 'Staff note updated', crm_note_archived: 'Staff note archived', crm_note_restored: 'Staff note restored', crm_contact_added: 'Additional contact added', crm_additional_contact_updated: 'Additional contact updated', crm_additional_contact_archived: 'Additional contact archived', crm_additional_contact_restored: 'Additional contact restored' }; // Why: Show clear staff-facing labels for recorded CRM actions.
 const recordId = (value) => /^\d+$/u.test(value || '') && Number.isSafeInteger(Number(value)) ? Number(value) : null; // Reject malformed IDs before querying.
 const filterValue = (value) => typeof value === 'string' ? value : ''; // Why: Ignore arrays and objects supplied through crafted query strings.
 const hasActiveInquiry = async (trx, inquiryId) => Boolean(await trx('inquiries').where({ inquiry_id: inquiryId }).whereNull('archived_at').first('inquiry_id')); // Why: Keep child edits unavailable while their inquiry is archived.
@@ -22,7 +22,7 @@ function inquiryQuery(filters, includeDetails = false) { // Why: Keep both CRM v
   if (filters.archived) query.whereNotNull('i.archived_at'); // Why: Show archived inquiries only when staff explicitly opens the archive.
   else query.whereNull('i.archived_at'); // Why: Keep archived inquiries out of normal staff work queues.
   if (filters.overdueIds) query.whereIn('i.inquiry_id', filters.overdueIds); // Only the inquiries past their five-business-day reply date.
-  query.select(...(includeDetails ? ['i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'i.message', 'i.giving_range', 'i.university_program', 'c.full_name', 'c.email', 'c.phone', 'c.organization', 'c.country', 'c.state_region', 's.full_name as owner_name'] : ['i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'c.full_name', 'c.email', 'c.organization', 's.full_name as owner_name'])); // Why: Load message and extra contact fields only for an authorized export.
+  query.select(...(includeDetails ? ['i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'i.message', 'i.giving_range', 'i.university_program', 'c.full_name', 'c.email', 'c.phone', 'c.organization', 'c.country', 'c.state_region', 's.full_name as owner_name'] : ['i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'i.message', 'c.full_name', 'c.email', 'c.organization', 's.full_name as owner_name'])); // Why: Load message and extra contact fields only for an authorized export.
   if (filters.type) query.where('i.inquiry_type', filters.type); // Why: Restrict results to a known public form inquiry type.
   if (filters.status) query.where('i.status', filters.status); // Why: Reuse the existing database workflow states.
   if (filters.owner === 'unassigned') query.whereNull('i.owner_user_id'); // Why: Give unassigned inquiries an explicit filter choice.
@@ -56,7 +56,8 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
     const [inquiries, pillars, owners] = await Promise.all([ // Why: Load matching records and the filter choices in parallel.
       inquiryQuery(filters), // Why: Apply the selected criteria to the complete inquiry list.
       db('pillars').select('pillar_id', 'name').orderBy('sort_order'), // Why: Use the existing pillar records for the filter labels.
-      db('staff_users').select('staff_user_id', 'full_name').orderBy('full_name'), // Why: Let staff filter records by their current or previous owner.
+      // Why: The filter lists active admins plus anyone who still owns an inquiry, so work left with a past owner can be found.
+      db('staff_users').where((q) => q.where({ role: 'admin', is_active: true }).orWhereIn('staff_user_id', db('inquiries').whereNotNull('owner_user_id').select('owner_user_id'))).select('staff_user_id', 'full_name').orderBy('full_name'),
     ]); // Why: Finish the independent CRM list queries.
     inquiries.forEach((row) => { row.overdue = !filters.archived && isOverdue(row); }); // Flag unanswered inquiries past their reply date.
     res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries: maskContact.rows(req.staffUser.role, inquiries, { email: 'email' }), statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
@@ -97,7 +98,7 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
     const inquiry = await db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').leftJoin('staff_users as s', 's.staff_user_id', 'i.owner_user_id').where('i.inquiry_id', inquiryId).select('i.*', 'c.full_name as contact_name', 'c.email as contact_email', 'c.phone as contact_phone', 'c.organization as contact_organization', 'c.country', 'c.state_region', 's.full_name as owner_name').first(); // Keep the submitter's original contact distinct from added contacts.
     if (!inquiry) return res.status(404).render('public/message', { title: 'Inquiry not found', description: 'This inquiry does not exist.', noindex: true, heading: 'Inquiry not found', body: 'Return to the inquiry list and choose a record.' }); // Avoid exposing a database not-found error.
     const [owners, notes, additionalContacts, pillars, supportTypes, allPillars] = await Promise.all([ // Fetch all details required by the record screen in parallel.
-      db('staff_users').where({ is_active: true }).select('staff_user_id', 'full_name').orderBy('full_name'), // Offer only active accounts for new assignments.
+      db('staff_users').where({ is_active: true, role: 'admin' }).select('staff_user_id', 'full_name').orderBy('full_name'), // Why: Only admins can open Inquiries, so only an active admin can be given one.
       db('inquiry_notes as n').join('staff_users as s', 's.staff_user_id', 'n.author_user_id').where('n.inquiry_id', inquiryId).select('n.inquiry_note_id', 'n.body', 'n.created_at', 'n.archived_at', 's.full_name as author_name').orderBy('n.created_at', 'desc'), // Keep note authors and archive state visible for full recovery.
       db('inquiry_additional_contacts').where({ inquiry_id: inquiryId }).orderBy('created_at', 'desc'), // Keep supplemental contacts scoped to this inquiry.
       db('inquiry_pillars as ip').join('pillars as p', 'p.pillar_id', 'ip.pillar_id').where('ip.inquiry_id', inquiryId).select('p.name').orderBy('p.sort_order'), // Show the existing multi-select area answers.
@@ -115,13 +116,16 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
     // Why: Masked copies only for display; the IDs used above are unchanged.
     const [shownInquiry] = maskContact.rows(req.staffUser.role, [inquiry], { contact_email: 'email', contact_phone: 'phone' });
     const shownContacts = maskContact.rows(req.staffUser.role, additionalContacts, { email: 'email', phone: 'phone' });
-    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1' }); // Why: Share only the safe labels and records needed by this staff view.
+    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1', aiReady: replyDraft.available(), emailOff: process.env.NODE_ENV === 'production' && !emailReady() }); // aiReady and emailOff: the reply box on this page says so when AI drafts or email are off. // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
   } // Finish loading the requested inquiry record.
 }); // Finish registering the protected inquiry detail route.
 router.post('/:id', requireRole('editor'), async (req, res, next) => { // Require editor or admin for owner and status changes.
   const inquiryId = recordId(req.params.id); // Validate the target record before mutating it.
+  // Why: The "Status and owner" box on the inquiry page saves only those two fields (it sends only=status),
+  // so changing a status never re-saves the person's message or their answers.
+  const statusOnly = req.body.only === 'status';
   const inquiryType = typeof req.body.inquiry_type === 'string' ? req.body.inquiry_type : ''; // Why: Limit staff edits to the inquiry types already accepted by the public form.
   const status = typeof req.body.status === 'string' ? req.body.status : ''; // Accept only the scalar status field from the form.
   const ownerValue = typeof req.body.owner_user_id === 'string' ? req.body.owner_user_id : ''; // Treat an empty owner as an explicit unassignment.
@@ -132,22 +136,30 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
   const supportValues = req.body.support_types === undefined ? [] : [].concat(req.body.support_types); // Why: Normalize one or many checkbox values before validation.
   const pillarIds = [...new Set(pillarValues.filter((value) => typeof value === 'string' && /^\d+$/u.test(value)).map(Number).filter(Number.isSafeInteger))]; // Why: Deduplicate safe numeric pillar keys from the submitted form.
   const supportTypes = [...new Set(supportValues.filter((value) => typeof value === 'string' && Object.hasOwn(form.SUPPORT_TYPES, value)))]; // Why: Keep only values already supported by the public inquiry form.
-  if (!inquiryId || !Object.hasOwn(form.INQUIRY_TYPES, inquiryType) || !Object.hasOwn(statuses, status) || (ownerValue && !/^\d+$/u.test(ownerValue)) || (givingRange && !form.GIVING_RANGES.includes(givingRange)) || !message || message.length > 4000 || givingRange.length > 40 || universityProgram.length > 160 || pillarIds.length !== pillarValues.length || supportTypes.length !== supportValues.length || !pillarIds.length || !supportTypes.length) return res.redirect(inquiryId ? `/admin/inquiries/${inquiryId}?error=1` : '/admin/inquiries?error=1'); // Why: Reject malformed, empty or unsupported edits before any database write.
+  if (statusOnly && (!inquiryId || !Object.hasOwn(statuses, status) || (ownerValue && !/^\d+$/u.test(ownerValue)))) return res.redirect(inquiryId ? `/admin/inquiries/${inquiryId}?error=1` : '/admin/inquiries?error=1');
+  if (!statusOnly && (!inquiryId || !Object.hasOwn(form.INQUIRY_TYPES, inquiryType) || !Object.hasOwn(statuses, status) || (ownerValue && !/^\d+$/u.test(ownerValue)) || (givingRange && !form.GIVING_RANGES.includes(givingRange)) || !message || message.length > 4000 || givingRange.length > 40 || universityProgram.length > 160 || pillarIds.length !== pillarValues.length || supportTypes.length !== supportValues.length)) return res.redirect(inquiryId ? `/admin/inquiries/${inquiryId}?error=1` : '/admin/inquiries?error=1'); // Why: Reject malformed, empty or unsupported edits before any database write.
   try { // Validate the selected staff user and update the inquiry together.
     const ownerId = ownerValue ? Number(ownerValue) : null; // Convert only a validated owner ID into a number.
     if (ownerId !== null && !Number.isSafeInteger(ownerId)) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Reject IDs that exceed safe integer precision.
-    if (ownerId !== null && !(await db('staff_users').where({ staff_user_id: ownerId, is_active: true }).first('staff_user_id'))) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Do not assign records to inactive or missing staff.
-    const validPillars = await db('pillars').whereIn('pillar_id', pillarIds).pluck('pillar_id'); // Why: Confirm every selected area exists before replacing normalized answers.
-    if (validPillars.length !== pillarIds.length) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Why: Reject IDs that were removed or forged after the form loaded.
+    // Why: A new owner must be an active admin. An owner who is already on the inquiry stays valid, so a
+    // record left with someone who is no longer an admin still saves when its other fields change.
+    const currentOwner = (await db('inquiries').where({ inquiry_id: inquiryId }).first('owner_user_id'))?.owner_user_id ?? null;
+    if (ownerId !== null && ownerId !== currentOwner && !(await db('staff_users').where({ staff_user_id: ownerId, is_active: true, role: 'admin' }).first('staff_user_id'))) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`);
+    const validPillars = statusOnly ? [] : await db('pillars').whereIn('pillar_id', pillarIds).pluck('pillar_id'); // Why: Confirm every selected area exists before replacing normalized answers.
+    if (!statusOnly && validPillars.length !== pillarIds.length) return res.redirect(`/admin/inquiries/${inquiryId}?error=1`); // Why: Reject IDs that were removed or forged after the form loaded.
     let previousOwner = null; // Why: Only a real change of owner should send a notice.
     const updated = await db.transaction(async (trx) => { // Why: Keep the record change and its staff audit event atomic.
       previousOwner = (await trx('inquiries').where({ inquiry_id: inquiryId }).first('owner_user_id'))?.owner_user_id ?? null; // Why: Read the owner before this edit replaces it.
-      const count = await trx('inquiries').where({ inquiry_id: inquiryId }).whereNull('archived_at').update({ inquiry_type: inquiryType, status, owner_user_id: ownerId, message, giving_range: givingRange || null, university_program: universityProgram || null }); // Why: Update the editable inquiry fields and retain optional answers as null when cleared.
+      const count = await trx('inquiries').where({ inquiry_id: inquiryId }).whereNull('archived_at').update(statusOnly ? { status, owner_user_id: ownerId } : { inquiry_type: inquiryType, status, owner_user_id: ownerId, message, giving_range: givingRange || null, university_program: universityProgram || null }); // Why: Update the editable inquiry fields and retain optional answers as null when cleared.
       if (!count) return 0; // Why: Do not alter related answers when the inquiry is missing or archived.
+      if (statusOnly) { // Why: The answers were not sent, so they are left as they are.
+        await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_inquiry_updated', target_type: 'inquiry', target_key: String(inquiryId), details: { status, owner_user_id: ownerId } });
+        return count;
+      }
       await trx('inquiry_pillars').where({ inquiry_id: inquiryId }).del(); // Why: Replace the normalized work-area answers inside the same transaction.
-      await trx('inquiry_pillars').insert(pillarIds.map((pillarId) => ({ inquiry_id: inquiryId, pillar_id: pillarId }))); // Why: Save only validated area IDs for this inquiry.
+      if (pillarIds.length) await trx('inquiry_pillars').insert(pillarIds.map((pillarId) => ({ inquiry_id: inquiryId, pillar_id: pillarId }))); // Why: Save only validated area IDs for this inquiry.
       await trx('inquiry_support_types').where({ inquiry_id: inquiryId }).del(); // Why: Replace the normalized support answers without duplicating old selections.
-      await trx('inquiry_support_types').insert(supportTypes.map((supportType) => ({ inquiry_id: inquiryId, support_type: supportType }))); // Why: Save only supported form values for this inquiry.
+      if (supportTypes.length) await trx('inquiry_support_types').insert(supportTypes.map((supportType) => ({ inquiry_id: inquiryId, support_type: supportType }))); // Why: Save only supported form values for this inquiry.
       await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_inquiry_updated', target_type: 'inquiry', target_key: String(inquiryId), details: { status, owner_user_id: ownerId, pillar_count: pillarIds.length, support_type_count: supportTypes.length } }); // Why: Record the edit scope without copying contact data or private message text into logs.
       return count; // Why: Preserve the existing not-found response when no inquiry was updated.
     }); // Why: Commit both the update and audit row together.
@@ -175,13 +187,17 @@ router.post('/:id/draft', requireRole('editor'), async (req, res, next) => {
   try {
     const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
-    if (!replyDraft.available()) return showReply(res, inquiry, { error: 'AI drafting is not switched on.' });
+    // Why: The button sits in the reply form, so a subject the person already typed is kept.
+    const subject = typeof req.body.subject === 'string' && req.body.subject.trim() ? req.body.subject.replace(/[\r\n]+/g, ' ').trim().slice(0, 150) : undefined;
+    const kept = { ...(subject ? { subject } : {}), body: typeof req.body.body === 'string' ? req.body.body.slice(0, 4000) : '' };
+    if (!replyDraft.available()) return showReply(res, inquiry, { ...kept, error: 'AI drafts are not switched on.' });
     try {
       const body = await replyDraft.draft({ firstName: inquiry.contact_name.split(' ')[0], typeKey: inquiry.inquiry_type, typeLabel: form.INQUIRY_TYPES[inquiry.inquiry_type] || 'Other', message: inquiry.message });
-      return showReply(res, inquiry, { body, note: 'AI draft below. Read it and change anything before sending.' });
+      await db('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_reply_drafted', target_type: 'inquiry', target_key: String(inquiry.inquiry_id), details: {} }); // Why: Records that AI was asked, not what it wrote.
+      return showReply(res, inquiry, { ...kept, body, note: 'AI draft below. Read it and change anything before sending.' });
     } catch (err) {
       console.error('Reply draft failed:', err.statusCode || err.name); // Why: Provider errors can echo the visitor's words.
-      return showReply(res, inquiry, { error: 'The AI draft could not be made. You can write the reply yourself.' });
+      return showReply(res, inquiry, { ...kept, error: 'The AI draft could not be made. You can write the reply yourself.' });
     }
   } catch (error) { next(error); }
 });
@@ -194,7 +210,7 @@ router.post('/:id/reply', requireRole('editor'), async (req, res, next) => {
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
     if (!subject || subject.length > 150 || !body || body.length > 4000) return showReply(res, inquiry, { subject, body, error: 'Add a subject (up to 150 characters) and a reply (up to 4,000).' });
     let mail; // Why: Only a message SES accepted may be recorded as sent.
-    try { mail = await deliver({ to: inquiry.contact_email, subject, text: body }); } catch (err) {
+    try { mail = await deliver({ to: inquiry.contact_email, subject, text: body, kind: 'staff_reply', inquiryId }); } catch (err) {
       console.error(`Reply failed for inquiry ${inquiryId}: ${err.name}`);
       const permanent = ['MessageRejected', 'MailFromDomainNotVerifiedException', 'AccountSuspendedException', 'SendingPausedException', 'AccessDeniedException', 'CredentialsProviderError'].includes(err && err.name); // Why: These fail the same way every time, so "try again" would waste staff time.
       return showReply(res, inquiry, { subject, body, error: permanent ? 'The email was not sent and trying again will not help. Your text is kept here. Send it from your own mailbox, then add a note on the inquiry.' : 'The email was not sent. Your text is kept here. Try again in a minute.' });

@@ -5,6 +5,12 @@
 // A report is sent first, with the new people and workers it names, then its
 // photos one by one. The server ignores anything it already has (the IDs are
 // made here), so sending again after a dropped connection is always safe.
+//
+// A report the office already has is never overwritten. If the phone's copy
+// differs from the office's (the answer to a send was lost and staff changed
+// the report before it went again), the report is marked "conflict" and staff
+// choose which version to keep. What they keep from the phone is sent as a
+// correction, which the office accepts or dismisses in the Review Queue.
 
 (function (scope) {
   const DB_NAME = 'srca-field';
@@ -140,6 +146,88 @@
     return finishSignOut();
   };
 
+  // ---------- Two versions ----------
+
+  // The items staff can choose between, one plain value each. The server
+  // accepts a correction for exactly these (services/fieldEntries.js).
+  function items(d) {
+    const lat = Number(d.latitude);
+    const lng = Number(d.longitude);
+    const located = d.latitude != null && d.longitude != null && !(lat === 0 && lng === 0);
+    // In the order the screen lists them.
+    const f = { entry_date: d.entry_date || '' };
+    if (d.record_type === 'visit') f.visit_status = d.visit_status || '';
+    f.note = d.note || '';
+    f.extra_note = d.extra_note || '';
+    if (d.record_type === 'visit') {
+      if (d.monthly) f.monthly = { month: d.monthly.month, workers: Number(d.monthly.workers), hours: Number(d.monthly.hours), money_in: Number(d.monthly.money_in), money_out: Number(d.monthly.money_out) };
+    } else {
+      if (d.served_mode === 'headcount') f.headcount = Number(d.headcount);
+      if (d.activity_kind === 'funded' && d.spending_type) f.amount = Number(d.amount);
+    }
+    // The server keeps six decimal places, so compare at six.
+    f.location = located ? { latitude: Math.round(lat * 1e6) / 1e6, longitude: Math.round(lng * 1e6) / 1e6 } : null;
+    f.place_text = d.place_text || '';
+    return f;
+  }
+
+  // The rest of a report: parts that cannot be corrected from the phone.
+  // Each is boiled down to a string so two copies can be compared.
+  function parts(d) {
+    const funded = d.activity_kind === 'funded';
+    const rows = (list, id, a, b, c) => (list || []).map((r) => [r[id], r[a], Number(r[b]), Number(r[c])].join('|')).sort().join(';');
+    return {
+      'the project': String(d.project_id),
+      'the monthly numbers': d.record_type === 'visit' ? String(Boolean(d.monthly)) : '',
+      'the people on it': d.record_type === 'served' ? `${d.served_mode}:${d.served_mode === 'named' ? [...new Set(d.people || [])].sort().join(',') : ''}` : '',
+      'the kind of help': d.record_type === 'served' ? `${d.activity_kind}:${funded ? d.spending_type || '' : ''}` : '',
+      'the spending rows': funded && !d.spending_type ? `${rows(d.materials, 'material_id', 'item', 'quantity', 'unit_price')}/${rows(d.wages, 'wage_id', 'worker_id', 'hours', 'amount')}` : '',
+      'the story': d.story ? `${d.story.title}|${d.story.text}` : '',
+    };
+  }
+
+  // How the phone's copy of a report differs from the office's.
+  // fields: [{ key, mine, office }] for items staff can choose between.
+  // other: names of the parts that differ and cannot be chosen here.
+  store.diff = function (mine, office) {
+    const a = items(mine);
+    const b = items(office);
+    const fields = Object.keys(a).filter((key) => key in b && JSON.stringify(a[key]) !== JSON.stringify(b[key])).map((key) => ({ key, mine: a[key], office: b[key] }));
+    const pa = parts(mine);
+    const pb = parts(office);
+    return { fields, other: Object.keys(pa).filter((key) => pa[key] !== pb[key]) };
+  };
+
+  // Staff chose, for every item that differs, 'mine' or 'office'
+  // (picks: { note: 'mine', entry_date: 'office' }). The report on the phone
+  // becomes the office's copy with the chosen items from the phone laid over
+  // it. Those items wait to be sent as a correction; with none, the report is
+  // simply sent. Returns the new state, or null if the report is no longer
+  // waiting for a choice or an item has no choice.
+  store.resolve = function (entryId, picks) {
+    return tx('entries', 'readwrite', async (entries) => {
+      const row = await req(entries.get(entryId));
+      if (!row || row.state !== 'conflict' || !row.office) return null;
+      const d = store.diff(row.data, row.office);
+      if (d.fields.some((f) => picks[f.key] !== 'mine' && picks[f.key] !== 'office')) return null;
+      const fields = {};
+      const data = { ...row.office, recorded_at: row.data.recorded_at };
+      d.fields.filter((f) => picks[f.key] === 'mine').forEach((f) => {
+        fields[f.key] = f.mine;
+        if (f.key !== 'location') data[f.key] = f.mine;
+        else if (f.mine) Object.assign(data, f.mine, { accuracy: row.data.accuracy });
+        else { delete data.latitude; delete data.longitude; }
+      });
+      const next = { ...row, data, error: null };
+      delete next.office;
+      delete next.correction;
+      if (Object.keys(fields).length) Object.assign(next, { state: 'correction', correction: { correction_id: scope.crypto.randomUUID(), fields } });
+      else Object.assign(next, { state: 'sent', sent_at: new Date().toISOString() });
+      entries.put(next);
+      return next.state;
+    });
+  };
+
   // ---------- Sending ----------
 
   // The report as the server wants it. Built when it is sent, not when it is
@@ -239,8 +327,6 @@
     }
   }
 
-  const CHANGED = 'This report was sent while you were changing it. The office has the first version. Tell the office what to change.';
-
   // Writes a report's new state, but only if the phone still holds the copy
   // that was sent. Why: a report staff deleted meanwhile must stay deleted,
   // and one they changed must stay waiting so the change is not passed off as
@@ -261,48 +347,102 @@
 
     // Figures first: they are small and get through on a weak signal.
     // Photos follow once their report is on the server.
-    const waiting = (await store.allEntries()).filter((e) => e.state === 'waiting').sort((a, b) => a.saved_at.localeCompare(b.saved_at));
-    for (const snap of waiting) {
-      // Why read it again: staff can change or delete a waiting report while
-      // the ones before it are going up. Send what is on the phone now.
-      const entry = await store.getEntry(snap.entry_id);
-      if (!entry || entry.state !== 'waiting') continue;
-      const { body, people, workers } = await bodyFor(entry);
+    // Why twice at most: a report changed while it was on its way stays
+    // waiting, and the second pass sends it again so the answer says how the
+    // office's copy differs.
+    for (let pass = 0; pass < 2; pass += 1) {
+      let again = false;
+      const waiting = (await store.allEntries()).filter((e) => e.state === 'waiting').sort((a, b) => a.saved_at.localeCompare(b.saved_at));
+      for (const snap of waiting) {
+        // Why read it again: staff can change or delete a waiting report while
+        // the ones before it are going up. Send what is on the phone now.
+        const entry = await store.getEntry(snap.entry_id);
+        if (!entry || entry.state !== 'waiting') continue;
+        const { body, people, workers } = await bodyFor(entry);
+        let res;
+        store.sendingId = entry.entry_id;
+        try {
+          res = await api('/field/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        } catch (e) { result.offline = true; return result; } finally { store.sendingId = null; }
+        if (res.ok) {
+          // The office already had this report (duplicate) and sent its copy:
+          // see whether the phone's copy is the same.
+          let office = null;
+          try { const answer = await res.json(); if (answer && answer.duplicate && answer.office) office = answer.office; } catch (e) { /* an answer with no body: treat as saved */ }
+          // The server saves new people and workers even when it already had
+          // the report, so they are safe to mark on a repeat too.
+          const outcome = await tx(['entries', 'people', 'workers'], 'readwrite', async (e, p, w) => {
+            people.forEach((row) => p.put({ ...row, synced: true }));
+            workers.forEach((row) => w.put({ ...row, synced: true }));
+            const row = await req(e.get(entry.entry_id));
+            // Deleted meanwhile: it stays deleted.
+            if (!row || row.state !== 'waiting') return 'gone';
+            // Changed while this copy was on its way: keep it waiting. The
+            // next pass sends it again and learns what the office has.
+            if (JSON.stringify(row.data) !== JSON.stringify(entry.data)) return 'changed';
+            if (office) {
+              const d = store.diff(row.data, office);
+              // Never passed off as sent: staff choose which version to keep.
+              if (d.fields.length || d.other.length) { e.put({ ...row, state: 'conflict', office, error: null }); return 'conflict'; }
+            }
+            e.put({ ...row, state: 'sent', error: null, sent_at: new Date().toISOString() });
+            return 'sent';
+          });
+          if (outcome === 'sent') result.sent += 1;
+          if (outcome === 'changed') again = true;
+        } else if (REFUSED.includes(res.status)) {
+          const error = await errorText(res);
+          await tx('entries', 'readwrite', (e) => mark(e, entry, { state: 'fix', error }));
+        } else if (res.status === 401) {
+          result.signin = true;
+          await forgetNames();
+          return result;
+        } else {
+          // Why: one report the server cannot save must not hold up every
+          // report behind it. It stays waiting and is tried again later.
+          result.server = true;
+        }
+      }
+      if (!again) break;
+    }
+
+    // Corrections: what staff chose to keep from the phone on a report the
+    // office already has. Small, so they go before the photos.
+    for (const snap of (await store.allEntries()).filter((e) => e.state === 'correction' && e.correction)) {
       let res;
-      store.sendingId = entry.entry_id;
       try {
-        res = await api('/field/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      } catch (e) { result.offline = true; return result; } finally { store.sendingId = null; }
+        res = await api(`/field/api/entries/${snap.entry_id}/corrections`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snap.correction) });
+      } catch (e) { result.offline = true; return result; }
+      // Only if the phone still holds the correction that was sent.
+      const settle = (change) => tx('entries', 'readwrite', async (e) => {
+        const row = await req(e.get(snap.entry_id));
+        if (!row || row.state !== 'correction' || !row.correction || row.correction.correction_id !== snap.correction.correction_id) return;
+        const next = { ...row, ...change };
+        delete next.correction;
+        e.put(next);
+      });
       if (res.ok) {
-        // The server saves new people and workers even when it already had
-        // the report, so they are safe to mark on a repeat too.
-        const marked = await tx(['entries', 'people', 'workers'], 'readwrite', async (e, p, w) => {
-          people.forEach((row) => p.put({ ...row, synced: true }));
-          workers.forEach((row) => w.put({ ...row, synced: true }));
-          if (await mark(e, entry, { state: 'sent', error: null, sent_at: new Date().toISOString() })) return true;
-          // Changed while this copy was on its way: the office has the first
-          // version and will not take a second. Say so; do not call it sent.
-          const row = await req(e.get(entry.entry_id));
-          if (row && row.state === 'waiting') e.put({ ...row, state: 'fix', error: CHANGED });
-          return false;
-        });
-        if (marked) result.sent += 1;
+        await settle({ state: 'sent', error: null, sent_at: new Date().toISOString() });
+        result.sent += 1;
+      } else if (res.status === 404) {
+        // The office does not have the report after all: send all of it.
+        await settle({ state: 'waiting', error: null });
+        result.server = true;
       } else if (REFUSED.includes(res.status)) {
-        const error = await errorText(res);
-        await tx('entries', 'readwrite', (e) => mark(e, entry, { state: 'fix', error }));
+        // Staff can open it, change it and save again.
+        await settle({ state: 'fix', error: await errorText(res) });
       } else if (res.status === 401) {
         result.signin = true;
         await forgetNames();
         return result;
       } else {
-        // Why: one report the server cannot save must not hold up every
-        // report behind it. It stays waiting and is tried again later.
         result.server = true;
       }
     }
 
     // Photos of every sent report, read fresh so this run's reports count.
-    const sent = (await store.allEntries()).filter((e) => e.state === 'sent').sort((a, b) => a.saved_at.localeCompare(b.saved_at));
+    // A report waiting for a choice or a correction is on the server too, so its photos can go.
+    const sent = (await store.allEntries()).filter((e) => ['sent', 'conflict', 'correction'].includes(e.state)).sort((a, b) => a.saved_at.localeCompare(b.saved_at));
     for (const entry of sent) {
       for (const photo of (await store.photosFor(entry.entry_id)).filter((p) => p.state === 'waiting')) {
         let res;
@@ -342,25 +482,29 @@
   // Where each report is, in words staff understand.
   store.statusOf = function (entry, photos) {
     if (entry.state === 'fix') return { key: 'fix', label: 'Needs a fix' };
+    if (entry.state === 'conflict') return { key: 'choose', label: 'Two versions' };
+    if (entry.state === 'correction') return { key: 'waiting', label: 'Change waiting to send' };
     if (entry.state === 'waiting') return { key: 'waiting', label: 'Waiting to send' };
     if (photos.some((p) => p.state === 'waiting')) return { key: 'waiting', label: 'Photos waiting' };
     if (photos.some((p) => p.state === 'failed')) return { key: 'fix', label: 'Photo not sent' };
     return { key: 'sent', label: 'Sent' };
   };
 
-  // What the status strip needs: reports waiting, photos waiting on reports
-  // already sent, reports to fix, reports fully sent, and when the last went.
+  // What the status strip needs: reports (and corrections) waiting, photos
+  // waiting on reports the office has, reports to fix, reports with two
+  // versions to choose between, reports fully sent, and when the last went.
   store.counts = async function () {
-    const c = { total: 0, waiting: 0, photos: 0, fix: 0, sent: 0, lastSent: null };
+    const c = { total: 0, waiting: 0, photos: 0, fix: 0, conflict: 0, sent: 0, lastSent: null };
     for (const entry of await store.allEntries()) {
       const photos = await store.photosFor(entry.entry_id);
       c.total += 1;
-      if (entry.state === 'waiting') c.waiting += 1;
+      if (entry.state === 'waiting' || entry.state === 'correction') c.waiting += 1;
       else if (entry.state === 'fix') c.fix += 1;
       else {
         const left = photos.filter((p) => p.state === 'waiting').length;
         c.photos += left;
-        if (!left) c.sent += 1;
+        if (entry.state === 'conflict') c.conflict += 1;
+        else if (!left) c.sent += 1;
         if (entry.sent_at && (!c.lastSent || entry.sent_at > c.lastSent)) c.lastSent = entry.sent_at;
       }
     }

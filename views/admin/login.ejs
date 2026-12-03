@@ -3,11 +3,9 @@
 <%# Why: Group sign-in fields on one screen so staff can finish the task on a phone. %>
 <section class="admin-panel" aria-labelledby="login-title">
   <%# Why: Identify the purpose of the page before asking for credentials. %>
-  <p class="admin-eyebrow">Staff access</p>
   <%# Why: Use one clear heading for the password and MFA form. %>
   <h1 id="login-title">Sign in to SR&amp;C</h1>
   <%# Why: Explain that the form uses both a password and an authenticator code. %>
-  <p class="admin-lead">Enter your staff email, password and authenticator code.</p>
   <%# Why: Announce failures without revealing which sign-in factor was wrong. %>
   <%# Why: Tell staff why they have to sign in again after an idle sign-out. %>
   <% if (locals.notice) { %><p class="admin-note" role="status"><%= notice %></p><% } %>
@@ -23,12 +21,14 @@
     <label for="password">Password</label>
     <%# Why: Never refill a password after a rejected sign-in. %>
     <input id="password" name="password" type="password" maxlength="1024" autocomplete="current-password" required>
+    <%# Why: Lets staff check a long password before sending it, as the field app does. Hidden until public/js/admin-login.js runs. %>
+    <button class="admin-linkbtn" type="button" id="show-password" aria-pressed="false" hidden>Show password</button>
     <%# Why: Give the second factor its own visible label. %>
     <label for="totp-code">Authenticator code</label>
     <%# Why: Text, so a leading zero is kept and a recovery code (letters and a dash) also fits. %>
     <input id="totp-code" name="totp_code" type="text" pattern="[0-9]{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}" maxlength="11" autocomplete="one-time-code" aria-describedby="totp-help" required>
     <%# Why: Explain the expected code before an error occurs. %>
-    <p class="admin-help" id="totp-help">Use the current six-digit code from your authenticator app. Lost your phone? Enter one of your recovery codes instead.</p>
+    <p class="admin-help" id="totp-help">Lost your phone? Enter a recovery code instead.</p>
     <%# Why: A trap field, the same as the contact form's. People never see it, screen readers skip it and Tab passes over it; bots that fill every field fill it, and the server refuses and records that attempt. %>
     <div class="hp" aria-hidden="true" inert>
       <label for="website">Leave this field empty</label>
@@ -41,9 +41,11 @@
   <%# Why: admin-note only gives the block its space above the button; no new styles are added for this page. %>
   <div class="admin-note">
     <h2 class="admin-eyebrow">Field staff</h2>
-    <p class="admin-help">Recording visits on a phone? Get the field app. It works without signal.</p>
+    <p class="admin-help">Recording visits on a phone? Get the field app.</p>
     <p class="admin-help"><a href="/field/app.apk">Download for Android</a> · <a href="/field/">Open on iPhone or any phone</a></p>
   </div>
 </section>
-<%# Why: Close the shared document without public footer content or scripts. %>
+<%# Why: A file, not an inline script, because the site's content security policy only runs scripts from this site's own files. %>
+<script src="/js/admin-login.js?v=<%= assetVersion %>" defer></script>
+<%# Why: Close the shared document without public footer content. %>
 <%- include('../partials/bottom') %>

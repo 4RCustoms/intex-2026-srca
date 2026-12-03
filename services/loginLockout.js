@@ -38,6 +38,7 @@ async function recordFailure(staffUser) {
       `There were ${MAX_FAILURES} failed sign-ins to your SR&C staff account in ${WINDOW_MINUTES} minutes, so it is locked for ${LOCK_MINUTES} minutes.\n\n` +
       'If this was you, wait and try again. If it was not you, tell an SR&C admin, because someone may be guessing your password.\n\n' +
       'Solomon Rise & Care Association',
+    kind: 'lockout',
   }).catch(() => console.error('Lockout email could not be sent'));
   return true;
 }

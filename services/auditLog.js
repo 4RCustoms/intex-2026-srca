@@ -8,6 +8,8 @@ const db = require('../db/knex');
 const LABELS = {
   crm_csv_export: 'Exported inquiries to CSV',
   audit_log_export: 'Downloaded the audit log',
+  impact_report_export: 'Downloaded an impact report',
+  email_wording_changed: 'Changed the wording of an automatic email',
   crm_inquiry_updated: 'Edited an inquiry',
   crm_inquiry_archived: 'Archived an inquiry',
   crm_inquiry_restored: 'Restored an inquiry',
@@ -21,10 +23,12 @@ const LABELS = {
   crm_additional_contact_archived: 'Archived an additional contact',
   crm_additional_contact_restored: 'Restored an additional contact',
   crm_reply_sent: 'Sent an email reply',
+  crm_reply_drafted: 'Made an AI draft reply',
   cms_published: 'Published a page or post',
   cms_unpublished: 'Unpublished a page or post',
   cms_deleted: 'Deleted a page or post',
   cms_restored: 'Restored a page or post',
+  cms_menu_changed: 'Changed a page in the menus',
   media_uploaded: 'Uploaded a photo or video',
   media_edited: 'Edited a photo or video',
   media_deleted: 'Deleted a photo or video',
@@ -39,6 +43,9 @@ const LABELS = {
   field_entry_uploaded: 'Sent a field report',
   field_entry_photo_uploaded: 'Sent a field photo',
   field_names_added: 'Added people or workers from a field report',
+  field_entry_correction_uploaded: 'Sent a correction to a field report',
+  field_entry_correction_accept: 'Accepted a correction to a field report',
+  field_entry_correction_dismiss: 'Dismissed a correction to a field report',
   staff_created: 'Created a staff account',
   staff_role_changed: 'Changed a staff role',
   staff_deactivated: 'Deactivated a staff account',
@@ -47,6 +54,7 @@ const LABELS = {
   staff_setup_completed: 'Finished account setup',
   staff_password_changed: 'Changed their own password',
   staff_password_reset: 'Reset a field password',
+  giving_mode_changed: 'Changed the Give page mode',
   sessions_ended: 'Signed out everywhere',
   field_session_ended: 'Ended a field sign-in',
   sign_in_field: 'Signed in to the field app',
@@ -60,7 +68,30 @@ const LABELS = {
   data_insert: 'Added a Data Tables row',
   data_update: 'Edited a Data Tables value',
   data_delete: 'Deleted a Data Tables row',
+  project_created: 'Added a project',
+  project_updated: 'Edited a project',
+  project_finished: 'Marked a project as finished',
+  project_reopened: 'Marked a project as active again',
+  project_deleted: 'Deleted a project',
+  business_updated: 'Edited a business profile',
+  // University board (routes/admin/university.js).
+  university_problem_added: 'Added a university problem',
+  university_problem_updated: 'Edited a university problem',
+  university_score_added: 'Scored a university application',
+  university_score_changed: 'Changed a university score',
+  university_application_approved: 'Approved a university team',
+  university_application_declined: 'Marked a university team not selected',
+  university_application_withdrawn: 'Marked a university team withdrawn',
+  university_application_reopened: 'Reopened a university application',
+  university_milestone_added: 'Added a funding milestone',
+  university_milestone_removed: 'Removed a funding milestone',
+  university_report_recorded: 'Recorded a progress report',
+  university_funding_released: 'Recorded a funding release',
+  university_release_reversed: 'Undid a funding release',
 };
+
+// Form labels for the fields a Projects or Businesses edit names.
+const PROJECT_FIELDS = { pillar_id: 'pillar', kind: 'type', province: 'place', latitude: 'map point', longitude: 'map point', is_sample: 'sample' };
 
 // The "What" filter. Each is a test on the action code.
 const CATEGORIES = {
@@ -127,6 +158,9 @@ function describe(row, names) {
   else if (details.row_count !== undefined) more = `${details.row_count} rows`;
   else if (details.filters) more = `Filters: ${details.filters}`;
   else if (details.device) more = String(details.device); // Which phone signed in or was ended.
+  else if (details.changed) more = `${details.name}: changed ${[...new Set(Object.keys(details.changed).map((k) => PROJECT_FIELDS[k] || k.replace(/_/g, ' ')))].join(', ')}`; // Projects and Businesses edits.
+  else if (row.target_type === 'project' && details.name) more = String(details.name);
+  else if (details.before && details.after) more = Object.keys(details.after).map((k) => `${k.replace(/_/g, ' ')}: ${short(details.before[k])} → ${short(details.after[k])}`).join('; '); // An accepted field correction, in words (people served, not people_served).
   return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
 }
 
@@ -135,6 +169,7 @@ function linkFor(row) {
   if (!row.target_key) return null;
   if (row.target_type === 'inquiry') return `/admin/inquiries/${encodeURIComponent(row.target_key)}`;
   if (row.target_type === 'staff_user') return '/admin/users';
+  if (row.target_type === 'project' && row.action !== 'project_deleted') return `/admin/projects/${encodeURIComponent(row.target_key)}`;
   return null;
 }
 

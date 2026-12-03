@@ -47,4 +47,49 @@ async function get() {
 
 const clear = () => { cache = { at: 0, value: null }; };
 
-module.exports = { get, clear, EMPTY };
+// The links that are always in the menus, for the staff Menus screen
+// (/admin/menus), so staff see the whole menu in one place. They are written
+// in views/partials/top.ejs (header) and views/partials/bottom.ejs (footer);
+// change them there and here together.
+const BUILT_IN = {
+  header: [
+    { label: 'About Us: Our Mission', href: '/about' }, { label: 'About Us: Our Work', href: '/our-work' }, { label: 'About Us: Our Businesses', href: '/businesses' },
+    { label: 'Impact Map', href: '/impact-map' }, { label: 'Accountability', href: '/accountability' },
+    { label: 'Blog', href: '/blog', note: 'Shows once a post is published' },
+    { label: 'Contact Us', href: '/contact' }, { label: 'Get Involved', href: '/get-involved' },
+  ],
+  footer: [
+    { label: 'Our Work', href: '/our-work' }, { label: 'Impact Map', href: '/impact-map' }, { label: 'Businesses', href: '/businesses' },
+    { label: 'Our Mission', href: '/about' }, { label: 'Accountability', href: '/accountability' }, { label: 'Get Involved', href: '/get-involved' },
+    { label: 'University Projects', href: '/university-projects' }, { label: 'Blog', href: '/blog', note: 'Shows once a post is published' },
+    { label: 'Contact', href: '/contact' }, { label: 'Privacy', href: '/privacy' },
+  ],
+};
+
+const published = (query) => query.where({ type: 'page', status: 'published' }).whereNotNull('published_blocks');
+
+// Every published page with its menu ticks as visitors see them now (the
+// same published_meta rule as load() above), for the Menus screen.
+async function pages() {
+  const rows = await published(db('cms_entries')).select('entry_id', 'slug', 'title', 'show_in_header', 'show_in_footer', 'published_meta');
+  return rows
+    .map((row) => ({ ...row, ...(row.published_meta || {}), entry_id: row.entry_id }))
+    .map((row) => ({ entry_id: row.entry_id, title: row.title, href: `/${row.slug}`, header: Boolean(row.show_in_header), footer: Boolean(row.show_in_footer) }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+// Sets one published page's menu ticks from the Menus screen, at once: the
+// columns the page builder's tick boxes read, and the published copy visitors
+// see, are changed together so the two never disagree. Nothing else about the
+// page is touched (its draft, its text and its "updated" time stay as they
+// were). Returns false when the page is not published.
+async function setFlags(trx, entryId, { header, footer }) {
+  const changed = await published(trx('cms_entries')).where({ entry_id: entryId }).update({
+    show_in_header: header,
+    show_in_footer: footer,
+    published_meta: trx.raw("coalesce(published_meta, '{}'::jsonb) || jsonb_build_object('show_in_header', ?::boolean, 'show_in_footer', ?::boolean)", [header, footer]),
+  });
+  return changed === 1;
+}
+
+module.exports = { get, clear, EMPTY, BUILT_IN, pages, setFlags };

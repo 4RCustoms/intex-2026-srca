@@ -21,7 +21,15 @@ const FILM = require('./film').ORIGIN;
 const MEDIA = process.env.MEDIA_BUCKET ? `https://${process.env.MEDIA_BUCKET}.s3.${process.env.AWS_REGION || 'us-east-2'}.amazonaws.com` : '';
 const EXTRA = MEDIA && MEDIA !== FILM ? ` ${MEDIA}` : '';
 
-const CSP = [
+// Why: The Give page's form posts to our server, which answers with a
+// redirect to Stripe Checkout. Browsers apply form-action to that redirect
+// too, so Stripe's address has to be allowed on the page that holds the form.
+// Only that one page gets it, and only while online giving is switched on
+// (routes/public/give.js). Every other response keeps the policy without it.
+const STRIPE_CHECKOUT = 'https://checkout.stripe.com';
+
+// The policy, with any extra addresses a form may be sent on to.
+const policy = (formAction = '') => [
   "default-src 'self'",
   `script-src 'self' ${INLINE_JS_HASH}${MAPS.script}`,
   // Why: Several templates set a width or colour with style="" (e.g. the
@@ -32,13 +40,18 @@ const CSP = [
   `img-src 'self' data: blob: ${FILM}${EXTRA}${MAPS.img}`,
   `media-src 'self' ${FILM}${EXTRA}`,
   `connect-src 'self'${MAPS.connect}`,
+  // Why: The Video block plays a YouTube or Vimeo link in a frame.
+  "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  `form-action 'self'${formAction}`,
   // Why: No other site may show our pages in a frame (clickjacking).
   "frame-ancestors 'none'",
   ...(production ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
+
+const CSP = policy();
+const CSP_GIVE_PAGE = policy(` ${STRIPE_CHECKOUT}`);
 
 module.exports = function securityHeaders(req, res, next) {
   res.set({
@@ -56,3 +69,6 @@ module.exports = function securityHeaders(req, res, next) {
   if (production) res.set('Strict-Transport-Security', 'max-age=31536000');
   next();
 };
+
+// Replaces the policy on one response: the Give page while giving is on.
+module.exports.allowStripeCheckout = (res) => res.set('Content-Security-Policy', CSP_GIVE_PAGE);

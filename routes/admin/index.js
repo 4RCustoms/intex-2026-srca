@@ -133,8 +133,11 @@ router.use('/admin/sign-ins', require('./signins')); // Why: Admins review faile
 
 // The overview. The counts were loaded for the sidebar, so they are not
 // queried again here.
-router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
-  res.render('admin/index', { title: 'Today | SR&C staff', description: 'Staff overview for SR&C.', noindex: true, metrics: res.locals.adminCounts });
+router.get('/admin', staffAuth.requireRole('viewer'), async (req, res, next) => {
+  try {
+    const today = await require('../../services/today').load(); // People served and the lines under "Needs attention".
+    res.render('admin/index', { title: 'Today | SR&C staff', description: 'Staff overview for SR&C.', noindex: true, metrics: res.locals.adminCounts, today });
+  } catch (error) { next(error); }
 });
 
 // Why: Give authenticated staff a route for consent records on public photos and stories.
@@ -156,6 +159,15 @@ router.use('/admin/account', require('./account'));
 router.use(require('./accountSetup'));
 
 router.use('/admin/media', require('./media')); // Photo library and uploads for pages and posts.
+router.use('/admin/giving', require('./giving')); // Online giving: the Give page switch and gifts made through it.
+router.use('/admin/projects', require('./projects')); // Programs: every project and business, with field activity.
+router.use('/admin/businesses', require('./businesses')); // Programs: each business's latest approved figures.
+router.use('/admin/university', require('./university')); // University board: problems, applications, scoring, funding milestones.
+router.use('/admin/impact', require('./impact')); // Impact: what each pillar adds up to, from approved entries.
+router.use('/admin/reports', require('./reports')); // Impact: summaries to share with donors, with a CSV.
+router.use('/admin/entries', require('./entries')); // Field Work: every field entry, with filters. Read only.
+router.use('/admin/emails', require('./emails')); // People: emails the site sent and whether they went; wording of the automatic ones.
+router.use('/admin/menus', require('./menus')); // Website: which published pages are linked in the header and footer.
 // Pages, blog posts and their editor.
 router.use('/admin', require('./cms'));
 

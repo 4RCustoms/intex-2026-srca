@@ -9,11 +9,16 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 ## Status
 
-**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board, Contact, Privacy), homepage Gemini guide grounded in public organization facts, pillars and sample results, inquiry form saving to PostgreSQL, staff login with MFA and roles, CRM inquiry queue and details with notes and contacts, filters, admin CSV export, reversible CRM archives and audit history, decoy URLs that record bot probes on an admin Security page, headline results calculated from approved field entries, an Accountability dashboard with year and area filters that reads gifts and approved field reports live, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
+**Built:** public site (Home, About, Our work, pillar pages, Impact map, Businesses, business profiles with progress toward covering costs, Accountability, Get involved, University project board with a team application form, Contact, Privacy), a staff University board (problems, applications, scoring by reviewers, milestones, progress reports and funding release records), homepage Gemini guide grounded in public organization facts, pillars and sample results, inquiry form saving to PostgreSQL, staff login with MFA and roles, CRM inquiry queue and details with notes and contacts, filters, admin CSV export, reversible CRM archives and audit history, decoy URLs that record bot probes on an admin Security page, headline results calculated from approved field entries, an Accountability dashboard with year and area filters that reads gifts and approved field reports live, sitemap with lastmod, robots.txt, NGO/WebSite/BreadcrumbList schema, visible breadcrumbs, single-source NAP, canonical host redirect.
+
+**Built 3 Dec (staff admin, Programs):** Projects (list with field activity, add, edit, mark finished, delete when nothing is linked) and Businesses (latest approved figures per business, edit the public profile). See docs/INTEGRATION.md.
 
 **Real content now in the site** (from SRCA's company profile, founders bio, photos and logo, received 30 Nov): vision, mission, values, programs, who SRCA serves, founders, funding and oversight, legal registration, office address, phones and email. Projects, businesses and all figures are still sample data.
 
 **Field app and review queue:** built, see `docs/FIELD_APP.md`.
+
+**Not built yet:** page editor, email, admin AI triage and draft replies, AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
+**Admin screens added 3 Dec (Kyle's admin-v2 sidebar):** Impact: Overview by pillar (`/admin/impact`) and Reports for donors with CSV and a print layout (`/admin/reports`); Field Work: All entries (`/admin/entries`); People: Emails, a record of what the site sent, and the wording of the automatic messages (`/admin/emails`); Website: Menus (`/admin/menus`). See `docs/INTEGRATION.md`.
 
 **Not built yet:** page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
 
@@ -79,7 +84,7 @@ Everything in the client's wishlist is marked "build". Work goes in this order s
 - Accountability page
 
 **3. Last, if time allows**
-- University project board (applications, rubric scoring, milestone funding)
+- University project board (applications, rubric scoring, milestone funding): built, see `docs/INTEGRATION.md`
 - Field app conflict screen (show both versions, staff choose)
 - AI donor update from approved entries
 - Receipts pages with QuickBooks (our own idea; the client has not asked for it)

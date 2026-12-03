@@ -2,19 +2,20 @@
 <%# here as 'pending'. Drawn by routes/admin/review.js. Only APPROVED reports feed the %>
 <%# public results, pillar pages and impact map (services/results.js), so nothing a %>
 <%# field worker types reaches the public site until a person checks it. %>
-<%# Gets: entries (each with heading, figures, photos, receipts, people, materials, wages), %>
+<%# Gets: entries (each with heading, figures, photos, receipts, people, materials, wages, %>
+<%# corrections), correctionCounts (waiting corrections per tab), %>
 <%# statuses, status, entryTypes, canDecide, notice, showNames (admins only), totals %>
 <%# (Approved tab only) and sbd (money with two decimals). %>
 <%- include('../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · Review Queue</p>
 <h1>Review Queue</h1>
-<p class="admin-lead">Reports sent from the field app. Only approved reports count in the public numbers, pillar pages and map.</p>
+<p class="admin-lead">Only approved reports show on the public site.</p>
 <% if (notice) { %><p class="admin-note" role="status"><%= notice %></p><% } %>
 
 <%# Tabs are links (?status=pending|approved|rejected) so each list has its own address. %>
 <nav class="review-tabs" aria-label="Report status">
   <% Object.entries(statuses).forEach(([key, label]) => { %>
-    <a href="/admin/review?status=<%= key %>"<% if (key === status) { %> aria-current="page"<% } %>><%= label %></a>
+    <%# A tab says when a correction from the phone is waiting on one of its reports. %>
+    <a href="/admin/review?status=<%= key %>"<% if (key === status) { %> aria-current="page"<% } %>><%= label %><% if (correctionCounts[key]) { %> · <%= correctionCounts[key] %> <%= correctionCounts[key] === 1 ? 'correction' : 'corrections' %><% } %></a>
   <% }) %>
 </nav>
 
@@ -42,13 +43,24 @@
     <% } %>
     <%# On a new record the note can reach the public map once approved, so the label says so: %>
     <%# a reviewer should not approve an update that names a person. extra_note never goes public. %>
-    <% if (e.note && e.record_type) { %><p class="review-meta">Update (can show on the public map)</p><% } %>
-    <% if (e.note) { %><p class="review-note"><%= e.note %></p><% } %>
-    <% if (e.extra_note) { %><p class="review-meta">Other notes (office only)</p><p class="review-note"><%= e.extra_note %></p><% } %>
+    <%# Each label sits in one block with its text, so it never reads as the end of the line above it. %>
+    <% if (e.note) { %>
+      <div class="review-block">
+        <% if (e.record_type) { %><p class="review-meta">Update (can show on the public map)</p><% } %>
+        <p class="review-note"><%= e.note %></p>
+      </div>
+    <% } %>
+    <% if (e.extra_note) { %>
+      <div class="review-block">
+        <p class="review-meta">Other notes (office only)</p>
+        <p class="review-note"><%= e.extra_note %></p>
+      </div>
+    <% } %>
 
     <%# People named on the record. Names are private: only an admin gets them (the route %>
     <%# never loads them for anyone else). Other roles see the P-0142 numbers. %>
     <% if (e.people && e.people.length) { %>
+      <div class="review-block">
       <p class="review-meta"><%= e.people.length %> <%= e.people.length === 1 ? 'person' : 'people' %> on this record</p>
       <% if (showNames) { %>
         <ul>
@@ -57,6 +69,7 @@
       <% } else { %>
         <p><%= e.people.map((p) => p.label).join(', ') %></p>
       <% } %>
+      </div>
     <% } %>
 
     <%# Spending lines on a funded record outside Education: materials bought and wages paid. %>
@@ -85,6 +98,7 @@
 
     <%# Receipts are kept apart from other photos: they are proof of spending, never for a page. %>
     <% if (e.receipts && e.receipts.length) { %>
+      <div class="review-block">
       <p class="review-meta">Receipt</p>
       <div class="review-photos">
         <% e.receipts.forEach((p) => { %>
@@ -92,6 +106,7 @@
             <img src="/admin/field-photos/<%= p.photo_id %>" alt="Receipt for <%= e.project_name %>" width="<%= p.width %>" height="<%= p.height %>" loading="lazy">
           </a>
         <% }) %>
+      </div>
       </div>
     <% } %>
     <% if (e.photos.length) { %>
@@ -105,11 +120,34 @@
         <% }) %>
       </div>
     <% } %>
+    <%# A correction from the phone: staff held a changed copy of this report and chose what to %>
+    <%# keep on the "Two versions" screen. Nothing changes until an editor accepts it here. %>
+    <% (e.corrections || []).forEach((c) => { %>
+      <div class="review-block review-correction">
+        <p class="review-meta">Correction from the phone · <%= c.sent_by_name || 'Field account' %> · <%= formatDate(c.created_at) %></p>
+        <div class="dt-wrap staff-table">
+        <table class="dt-grid" aria-label="Correction from the phone">
+          <thead><tr><th scope="col">Item</th><th scope="col">Report now</th><th scope="col">Change to</th></tr></thead>
+          <tbody>
+            <% c.rows.forEach((r) => { %><tr><th scope="row"><%= r.label %></th><td><%= r.before %></td><td><%= r.after %></td></tr><% }) %>
+          </tbody>
+        </table>
+        </div>
+        <% if (canDecide) { %>
+          <div class="review-actions">
+            <form method="post" action="/admin/review/corrections/<%= c.correction_id %>/accept"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="button admin-submit" type="submit">Accept correction</button></form>
+            <form method="post" action="/admin/review/corrections/<%= c.correction_id %>/dismiss"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="admin-signout" type="submit">Dismiss correction</button></form>
+          </div>
+        <% } %>
+      </div>
+    <% }) %>
     <%# Who recorded it and where: the GPS position links to OpenStreetMap so a reviewer can check the place. %>
+    <%# place_text is what staff typed when GPS could not be read. Office only, never public. %>
     <%# sent_by is the sign-in that sent it; it differs from recorded_by when a shared phone %>
     <%# changed hands before it found signal. %>
-    <p class="review-meta">
-      Recorded by <%= e.recorded_by_name || 'unknown' %><% if (e.sent_by && e.sent_by !== e.recorded_by) { %> · sent from <%= e.sent_by_name || 'another account' %>'s sign-in<% } %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %>
+    <p class="review-meta review-block">
+      <%# A report saved before the field app kept who recorded it has no name to show. %>
+      <% if (e.recorded_by_name) { %>Recorded by <%= e.recorded_by_name %><% } else { %>Recorded by: not known<% } %><% if (e.sent_by && e.sent_by !== e.recorded_by) { %> · sent from <%= e.sent_by_name || 'another account' %>'s sign-in<% } %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %><% if (e.place_text) { %> · Place: <%= e.place_text %><% } %>
     </p>
     <%# Editors and admins decide; viewers only look. Each button posts to %>
     <%# /admin/review/:id/approve|reject|reopen and is recorded in the audit log. %>

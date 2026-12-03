@@ -1,0 +1,36 @@
+<%# University board, Funding and reports tab: every milestone of every approved team. %>
+<%# Drawn by routes/admin/university.js. Gets: milestones, planned, released (cents), canManage. %>
+<%- include('../../partials/top') %>
+<%- include('_head') %>
+<p class="crm-notice">The site records funding; it never moves money. Recording a release needs an admin and is logged.</p>
+<% if (!milestones.length) { %>
+<p class="admin-empty">No milestones yet. Approve a team, then add its milestones on the team's page.</p>
+<% } else { %>
+<p class="uni-totals"><span>Planned <strong><%= uni.money(planned) %></strong></span> <span>Released <strong><%= uni.money(released) %></strong></span> <span>Still to release <strong><%= uni.money(planned - released) %></strong></span></p>
+<div class="dt-wrap staff-table staff-roles">
+<table class="dt-grid" aria-label="Funding milestones">
+  <thead><tr><th scope="col">Project</th><th scope="col">Milestone</th><th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+  <tbody>
+  <% milestones.forEach((m) => { const s = uni.MILESTONE_STATUS[m.status]; %>
+    <tr>
+      <td><a href="/admin/university/applications/<%= m.application_id %>#milestones"><%= m.problem_title %> (<%= m.team_name %>)</a></td>
+      <td><strong><%= m.title %></strong><% if (m.report_summary) { %><br><small>Progress report received <%= formatDate(m.report_at) %>: <%= m.report_summary.length > 140 ? m.report_summary.slice(0, 140) + '…' : m.report_summary %></small><% } %></td>
+      <td><%= m.due_on ? formatDate(m.due_on) : '' %></td>
+      <td><%= uni.money(m.amount_cents) %></td>
+      <td><span class="crm-status crm-status--<%= s.pill %>"><%= s.label %></span><% if (m.status === 'released') { %><br><small><%= formatDate(m.released_at) %></small><% } %></td>
+      <td>
+        <% if (m.status === 'report_received' && canManage) { %>
+        <form method="post" action="/admin/university/milestones/<%= m.milestone_id %>/release">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="back" value="funding">
+          <button class="admin-signout" type="submit">Record release<span class="sr-only"> for <%= m.title %>, <%= m.team_name %></span></button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../../partials/bottom') %>

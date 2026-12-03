@@ -180,25 +180,55 @@ if (rise && motionOK) {
 
 // ---------- Scroll reveal and counting numbers ----------
 if (motionOK && 'IntersectionObserver' in window) {
-  const targets = document.querySelectorAll(
-    '.section h2, .section .lead, .statement, .tile, .card, .rows > li, .timeline > li, .values > li, .shot, .photo, .facts, .figures > div, .film, .form, .share__buttons, .places > li'
-  );
+  // The blocks that arrive on their own. Home's blocks came first; the rest
+  // are the main blocks of the other pages (team review, 3 Dec 2026).
+  const named =
+    '.section h2, .section .lead, .statement, .tile, .card, .rows > li, .timeline > li, .values > li, .shot, .photo, .facts, .figures > div, .film, .form, .share__buttons, .places > li, ' +
+    '.work__results, .work__group, .work__note, .uni-card, .uni-steps > li, .hero__aims > li, .flow > li, .values-row > li, .leaders__shot, .history, .legal-list > li, .partners > li, ' +
+    '.dash__kpis > div, .dash__chart, .bstats > div, .contact-office';
+  const targets = new Set(document.querySelectorAll(named));
+  // Everything else: a whole block directly inside a section, unless a part of
+  // it (or the block it sits in) already arrives on its own.
+  document.querySelectorAll('main section > .wrap > *, .hero__text > *').forEach((el) => {
+    if (el.matches('.sr-only') || el.closest(named) || el.querySelector(named)) return;
+    targets.add(el);
+  });
+  // Items that sit side by side arrive one after another.
+  const inRow = '.tile, .card, .values > li, .figures > div, .uni-card, .uni-steps > li, .hero__aims > li, .flow > li, .values-row > li, .legal-list > li, .partners > li, .dash__kpis > div, .dash__chart, .bstats > div, .work__group';
+  // Photos and statements keep their classes: the stylesheet goes on using
+  // them after the block has arrived.
+  const keeps = '.shot, .statement';
   const seen = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-in');
-        seen.unobserve(entry.target);
+        const el = entry.target;
+        seen.unobserve(el);
+        el.classList.add('is-in');
+        if (el.matches(keeps)) return;
+        // Once it has arrived the block goes back to its own styles, so its
+        // own hover movement (a problem card lifts) is not overridden.
+        const done = (event) => {
+          if (event.target !== el || event.propertyName !== 'opacity') return;
+          el.removeEventListener('transitionend', done);
+          el.classList.remove('reveal', 'is-in');
+          // Tells the stylesheet not to run the page-opening rise on it again.
+          el.classList.add('arrived');
+          el.style.removeProperty('--delay');
+        };
+        el.addEventListener('transitionend', done);
       });
     },
     { rootMargin: '0px 0px -8% 0px' }
   );
   targets.forEach((el) => {
-    // Leave anything already on screen alone, so nothing blinks on load.
+    // Leave anything already on screen alone, so nothing blinks on load. The
+    // opening of each page rises in through the stylesheet instead (.hero__text
+    // and the first section in site.css), which starts with the first paint.
     if (el.getBoundingClientRect().top < window.innerHeight) return;
-    // Items in a row arrive one after another.
-    const index = [...el.parentElement.children].indexOf(el);
-    if (el.matches('.tile, .card, .values > li, .figures > div')) el.style.setProperty('--delay', index * 90 + 'ms');
+    // At most six steps, so the end of a long list does not wait a second.
+    const index = Math.min([...el.parentElement.children].indexOf(el), 6);
+    if (el.matches(inRow)) el.style.setProperty('--delay', index * 90 + 'ms');
     el.classList.add('reveal');
     seen.observe(el);
   });
@@ -338,16 +368,43 @@ if (steps.length > 1) {
 }
 
 // "Share our message" panels (views/partials/share.ejs): the footer card, and
-// a page builder share block when a page has one. The Share button copies the
-// site link and says so in the status line, which screen readers announce.
-document.querySelectorAll('[data-share-copy]').forEach((button) => {
+// a page builder share block when a page has one. On a phone the button opens
+// the phone's own share sheet with this page's address and title. Anywhere
+// else it copies the address and the button itself says "Link copied", with
+// the same words in the status line for screen readers.
+document.querySelectorAll('[data-share]').forEach((button) => {
   const status = button.closest('.share__buttons').parentElement.querySelector('.share__status');
-  button.addEventListener('click', async (e) => {
-    e.preventDefault();
-    const url = button.href;
+  const label = button.querySelector('[data-share-label]');
+  const url = button.href;
+  // Why "coarse pointer": a laptop browser may also offer a share sheet, but
+  // the team asked for it on phones; on a computer copying is quicker.
+  const sheet = Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches;
+  const idle = sheet ? 'Share' : 'Copy link';
+  label.textContent = idle;
+  let timer;
+  button.addEventListener('click', async (event) => {
+    event.preventDefault();
+    if (sheet) {
+      try {
+        await navigator.share({ title: button.dataset.shareTitle, url });
+        return;
+      } catch (error) {
+        // The visitor closed the sheet: nothing to do. Any other failure
+        // falls through to copying the link.
+        if (error.name === 'AbortError') return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(url);
+      button.classList.add('is-copied');
+      label.textContent = 'Link copied';
       status.textContent = 'Link copied.';
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        button.classList.remove('is-copied');
+        label.textContent = idle;
+        status.textContent = '';
+      }, 4000);
     } catch {
       status.textContent = 'Copy this link: ' + url;
     }
@@ -521,6 +578,11 @@ const resetButton = document.querySelector('[data-filter-reset]');
 const setFilter = (kind) => {
   keyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
   resetButton.hidden = !kind;
+  // The list keeps its full height while a filter is on, so on a phone the map
+  // and key under it stay where the visitor pressed.
+  const list = document.querySelector('.place-pick ol');
+  if (list && kind && !list.style.minHeight) list.style.minHeight = list.offsetHeight + 'px';
+  if (list && !kind) list.style.minHeight = '';
   document.querySelectorAll('[data-impact] [data-kind]').forEach((el) => {
     el.classList.toggle('is-filtered', Boolean(kind) && el.dataset.kind !== kind);
   });

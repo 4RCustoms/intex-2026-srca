@@ -32,7 +32,7 @@ PostgreSQL on Amazon RDS                  private subnets, no route to the inter
    - the staff session;
    - the redirect to one canonical address (`CANONICAL_HOST`, so `www.` and the Beanstalk URL go to `solomonrise.org`);
    - then the routers in `routes/`.
-   `app.set('trust proxy', 1)` makes Express read the visitor's real address from the load balancer's `X-Forwarded-For` header, so rate limits count visitors, not the load balancer.
+   `app.set('trust proxy', 2)` makes Express read the visitor's real address from the `X-Forwarded-For` header, past the two proxies in front of it (the load balancer, then nginx on the server), so rate limits count visitors, not the load balancer.
 4. **Routes** (`routes/public`, `routes/admin`, `routes/field`) read and write the database through one shared Knex pool (`db/knex.js`, settings in `knexfile.js`). Pages are drawn on the server from `views/` (EJS).
 5. **Sessions are stored in the database** (table `staff_sessions`, via `connect-pg-simple` in `app.js`), not in an instance's memory. With more than one instance behind the load balancer, any instance can serve a signed-in staff member. The field app has its own session table (`field_sessions`, `services/fieldSessions.js`).
 

@@ -1,0 +1,47 @@
+<%# University board: add or edit a problem (admins). Drawn by routes/admin/university.js. %>
+<%# Gets: problem (null when adding), values, errors, pillars, projects. %>
+<%- include('../../partials/top') %>
+<%
+  const has = (name) => Boolean(errors[name]);
+  const describe = (name) => (has(name) ? ` aria-invalid="true" aria-describedby="${name}-error"` : '');
+%>
+<p class="admin-eyebrow"><a href="/admin/university">← Problems</a></p>
+<h1 class="admin-title"><%= problem ? 'Edit problem' : 'Add a problem' %></h1>
+<% if (Object.keys(errors).length) { %><p class="admin-error" role="alert">Check the marked answers and save again.</p><% } %>
+<form class="admin-form admin-form--wide" method="post" action="<%= problem ? `/admin/university/problems/${problem.problem_id}` : '/admin/university/problems' %>" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="title">Title</label>
+  <input id="title" name="title" maxlength="160" required value="<%= values.title || '' %>"<%- describe('title') %>>
+  <% if (has('title')) { %><p class="admin-error" id="title-error"><%= errors.title %></p><% } %>
+
+  <label for="description">Description</label>
+  <textarea id="description" name="description" rows="6" maxlength="4000" required<%- describe('description') %>><%= values.description || '' %></textarea>
+  <% if (has('description')) { %><p class="admin-error" id="description-error"><%= errors.description %></p><% } %>
+
+  <label for="skills">Skills, separated by commas</label>
+  <input id="skills" name="skills" maxlength="200" required value="<%= values.skills || '' %>"<%- describe('skills') %>>
+  <% if (has('skills')) { %><p class="admin-error" id="skills-error"><%= errors.skills %></p><% } %>
+
+  <label for="pillar_id">Pillar</label>
+  <select id="pillar_id" name="pillar_id" required<%- describe('pillar_id') %>>
+    <option value="">Choose one</option>
+    <% pillars.forEach((p) => { %><option value="<%= p.pillar_id %>"<%= Number(values.pillar_id) === p.pillar_id ? ' selected' : '' %>><%= p.name %></option><% }) %>
+  </select>
+  <% if (has('pillar_id')) { %><p class="admin-error" id="pillar_id-error"><%= errors.pillar_id %></p><% } %>
+
+  <label for="project_id">Project (optional)</label>
+  <select id="project_id" name="project_id"<%- describe('project_id') %>>
+    <option value="">None</option>
+    <% projects.forEach((p) => { %><option value="<%= p.project_id %>"<%= Number(values.project_id) === p.project_id ? ' selected' : '' %>><%= p.name %></option><% }) %>
+  </select>
+  <% if (has('project_id')) { %><p class="admin-error" id="project_id-error"><%= errors.project_id %></p><% } %>
+
+  <label for="status">Status</label>
+  <select id="status" name="status"<%- describe('status') %>>
+    <% Object.entries(uni.PROBLEM_STATUS).forEach(([value, s]) => { %><option value="<%= value %>"<%= values.status === value ? ' selected' : '' %>><%= s.label %></option><% }) %>
+  </select>
+  <% if (has('status')) { %><p class="admin-error" id="status-error"><%= errors.status %></p><% } %>
+
+  <button class="button admin-submit" type="submit"><%= problem ? 'Save' : 'Add problem' %></button>
+</form>
+<%- include('../../partials/bottom') %>

@@ -1,5 +1,6 @@
-// The field app's screens: home, the two forms (Project Visit and People
-// Served), the "Saved" screen and the list of saved reports.
+// The field app's screens: Home, To send and My entries (the bottom tabs),
+// the two forms (Project Visit and People Served), the "Saved" screen and
+// the "Two versions" screen (a report the office has in another version).
 // Everything is saved on the phone first (FieldStore, in store.js) and sent
 // by itself when there is signal. Staff never press a send button.
 
@@ -19,7 +20,7 @@
   let people = [];
   let workers = [];
   let me = null; // { staff_user_id, name, role } from the last time the server answered
-  let editing = null; // { entry, type, photos, removed, receipt, people, place, wageRow } while the form is open
+  let editing = null; // { entry, type, photos, removed, receipt, people, place, placeFailed, wageRow } while the form is open
   let signedIn = null; // true, false, or null when unknown (no signal yet)
   let asked = false; // true once the first send has finished, whatever it found
   let sending = false;
@@ -54,6 +55,16 @@
   // for a project list saved before the server sent slugs.
   const isEducation = (p) => (p.pillar_slug ? p.pillar_slug === 'education' : p.pillar === 'Education');
 
+  // ---------- Online or offline ----------
+
+  // The word in the top bar. Offline means the phone says so, or the last
+  // try could not reach the server (a signal too weak to use).
+  function showNet() {
+    const on = navigator.onLine && !unreachable;
+    $('net').dataset.on = on ? '1' : '0';
+    $('net-word').textContent = on ? 'Online' : 'Offline';
+  }
+
   // ---------- Status strip ----------
 
   // Says in plain words what is waiting and what was sent. Called after
@@ -64,7 +75,8 @@
     const unsent = c.waiting + c.photos;
     const parts = [];
     let tone = 'ok';
-    if (c.fix) parts.push(`${plural(c.fix, 'report needs', 'reports need')} a fix. Open ${c.fix === 1 ? 'it' : 'them'} below.`);
+    if (c.fix) parts.push(`${plural(c.fix, 'report needs', 'reports need')} a fix. Open ${c.fix === 1 ? 'it' : 'them'} in To send.`);
+    if (c.conflict) parts.push(`${plural(c.conflict, 'report has', 'reports have')} two versions. Open ${c.conflict === 1 ? 'it' : 'them'} in To send and choose.`);
     if (note) { parts.push(note); tone = 'busy'; }
     else if (!navigator.onLine || (unreachable && unsent)) {
       parts.push(c.waiting ? `No signal. ${plural(c.waiting, 'report', 'reports')} saved on this phone. ${c.waiting === 1 ? 'It sends' : 'They send'} when signal returns.`
@@ -77,8 +89,8 @@
     else if (c.sent) {
       const at = c.lastSent ? new Date(c.lastSent).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
       parts.push(`${c.sent === 1 ? 'Your report is' : `All ${c.sent} reports are`} sent.${at ? ` Last one ${at}.` : ''}`);
-    } else if (!c.fix) parts.push('Nothing waiting to send.');
-    if (c.fix) tone = 'warn';
+    } else if (!c.fix && !c.conflict) parts.push('Nothing waiting to send.');
+    if (c.fix || c.conflict) tone = 'warn';
     strip.textContent = parts.join(' ');
     strip.dataset.tone = tone;
     return c;
@@ -109,6 +121,7 @@
     try {
       const result = await S.syncAll({ lists: true });
       unreachable = result.offline;
+      showNet();
       if (result.signin) signedIn = false;
       else if (result.me) signedIn = true;
       // Something is still waiting: ask the browser to try in the background too.
@@ -130,7 +143,7 @@
   async function toSignInIfNeeded() {
     if (signedIn !== false || editing || unreachable || !navigator.onLine) return;
     const c = await S.counts();
-    if (c.waiting || c.photos || c.fix) return;
+    if (c.waiting || c.photos || c.fix || c.conflict) return;
     // Why: if the server and the phone ever disagree about the sign-in, do
     // not bounce between the two pages for ever.
     try {
@@ -152,7 +165,7 @@
       try { await S.syncAll(); } catch (e) { /* counted below */ }
       c = await S.counts();
     }
-    const left = c.waiting + c.fix + (c.photos ? 1 : 0);
+    const left = c.waiting + c.fix + c.conflict + (c.photos ? 1 : 0);
     const warning = left
       ? `Some reports or photos have not been sent yet. They stay on this phone and send the next time someone signs in here. Sign out?`
       : 'Sign out? Everything has been sent.';
@@ -169,7 +182,7 @@
     projects = projects || [];
     people.sort((a, b) => personName(a).localeCompare(personName(b)));
     workers.sort((a, b) => a.full_name.localeCompare(b.full_name));
-    $('who').textContent = me && me.name ? me.name : '';
+    $('who').textContent = me && me.name ? `Signed in as ${me.name}.` : '';
     if (editing) { fillProjects(); renderPeople(); fillWorkerSelects(); showRecordedBy(); }
   }
 
@@ -183,15 +196,37 @@
     return `People served · ${who} · ${d.activity_kind === 'funded' ? money(d.amount) : 'service'}`;
   }
 
-  async function rowFor(entry) {
+  // A report with its photos and where it is in sending.
+  async function withStatus(entry) {
     const photos = await S.photosFor(entry.entry_id);
-    const status = S.statusOf(entry, photos);
+    return { entry, photos, status: S.statusOf(entry, photos) };
+  }
+
+  // Why a report or its photos have not gone yet, in one short line.
+  function reasonFor({ entry, photos }) {
+    if (entry.state === 'conflict') return 'The office has a different version. Open this and choose.';
+    const left = photos.filter((p) => p.state === 'waiting').length;
+    // The report itself, or the change staff chose to keep, has still to go.
+    const report = entry.state === 'waiting' || entry.state === 'correction';
+    if (!report && !left) return '';
+    const what = report ? '' : `${plural(left, 'photo', 'photos')} still to send. `;
+    if (!navigator.onLine || unreachable) return `${what}No signal. ${report ? 'It sends' : 'They send'} when signal returns.`;
+    if (signedIn === false) return `${what}Sign in to send.`;
+    return `${what}${report ? 'It sends by itself.' : 'They send by themselves.'}`;
+  }
+
+  // One row of a list. `why` adds the reason line (the To send screen).
+  function rowFor(item, why) {
+    const { entry, photos, status } = item;
     const d = entry.data;
     const li = el('li');
     // Only a report still on this phone can be opened and changed.
-    const open = entry.state !== 'sent' && d.record_type;
-    const item = el(open ? 'a' : 'div', 'report');
-    if (open) item.href = `#/edit/${entry.entry_id}`;
+    const open = (entry.state === 'waiting' || entry.state === 'fix') && d.record_type;
+    // Two versions: it opens the screen where staff choose which to keep.
+    const choose = entry.state === 'conflict';
+    const row = el(open || choose ? 'a' : 'div', 'report');
+    if (open) row.href = `#/edit/${entry.entry_id}`;
+    if (choose) row.href = `#/choose/${entry.entry_id}`;
     const thumb = (photos.find((p) => p.thumb) || {}).thumb;
     if (thumb) {
       const img = el('img');
@@ -199,17 +234,19 @@
       img.alt = '';
       img.width = 56;
       img.height = 56;
-      item.append(img);
-    } else item.classList.add('plain');
+      row.append(img);
+    } else row.classList.add('plain');
     const body = el('span', 'report-body');
     body.append(el('strong', '', (project(d.project_id) || {}).name || 'Project'));
     body.append(el('span', 'muted', `${summaryOf(d)} · ${shortDate(d.entry_date)}${photos.length ? ` · ${plural(photos.length, 'photo', 'photos')}` : ''}`));
     if (entry.error && entry.state === 'fix') body.append(el('span', 'report-error', entry.error));
     const failed = photos.find((p) => p.state === 'failed');
     if (failed && entry.state === 'sent') body.append(el('span', 'report-error', failed.error || 'A photo could not be sent.'));
-    item.append(body);
-    item.append(el('span', `tag tag-${status.key}`, status.label));
-    li.append(item);
+    const reason = why ? reasonFor(item) : '';
+    if (reason) body.append(el('span', 'report-why', reason));
+    row.append(body);
+    row.append(el('span', `tag tag-${status.key}`, status.label));
+    li.append(row);
     // A refused report from the old app cannot be opened in the new form.
     // Let staff clear it, or it would sit here for ever.
     if (entry.state === 'fix' && !d.record_type) {
@@ -228,10 +265,15 @@
   async function showDone(entryId) {
     const entry = await S.getEntry(entryId);
     if (!entry) { location.hash = '#/'; return; }
-    const sent = entry.state === 'sent';
-    $('done-title').textContent = sent ? 'Sent to the office' : entry.state === 'fix' ? 'This report needs a fix' : 'Saved on this phone';
-    $('done-text').textContent = sent ? 'It is waiting for review.' : entry.state === 'fix' ? 'Open it below, change it and save again.' : 'It sends by itself when there is signal. You can put the phone away.';
-    $('done-report').replaceChildren(await rowFor(entry));
+    const words = {
+      sent: ['Sent to the office', 'It is waiting for review.'],
+      fix: ['This report needs a fix', 'Open it below, change it and save again.'],
+      conflict: ['Two versions of this report', 'The office has a different version. Open it below and choose which to keep.'],
+      correction: ['Your choice is saved', 'It goes to the office by itself when there is signal. The office checks it first.'],
+    }[entry.state] || ['Saved on this phone', 'It sends by itself when there is signal.'];
+    $('done-title').textContent = words[0];
+    $('done-text').textContent = words[1];
+    $('done-report').replaceChildren(rowFor(await withStatus(entry)));
     const served = entry.data.record_type === 'served';
     $('done-again').href = served ? '#/served' : '#/visit';
     $('done-again').textContent = served ? 'Record more people served' : 'Record another visit';
@@ -241,13 +283,21 @@
   async function paint() {
     if (!editing) {
       const entries = (await S.allEntries()).sort((a, b) => b.saved_at.localeCompare(a.saved_at));
-      const rows = await Promise.all(entries.map(rowFor));
-      $('reports').replaceChildren(...rows);
-      $('recent').replaceChildren(...rows.slice(0, 3).map((r) => r.cloneNode(true)));
-      // cloneNode drops the Delete handler, so home sends staff to the full list for that.
-      $('recent').querySelectorAll('button').forEach((b) => b.remove());
+      const items = await Promise.all(entries.map(withStatus));
+      // To send: anything the phone has not finished sending, photos included.
+      // My entries: every report the office has.
+      const unsent = items.filter((x) => x.status.key !== 'sent');
+      const sent = items.filter((x) => x.entry.state === 'sent');
+      $('to-send').replaceChildren(...unsent.map((x) => rowFor(x, true)));
+      $('reports').replaceChildren(...sent.map((x) => rowFor(x)));
+      $('recent').replaceChildren(...items.slice(0, 3).map((x) => rowFor(x)));
       $('empty').hidden = entries.length > 0;
-      $('all-link').hidden = entries.length <= 3;
+      $('send-empty').hidden = unsent.length > 0;
+      $('entries-empty').hidden = sent.length > 0;
+      $('entries-note').hidden = sent.length === 0;
+      $('send-count').hidden = unsent.length === 0;
+      $('send-count').textContent = unsent.length;
+      $('tab-send').setAttribute('aria-label', unsent.length ? `To send, ${unsent.length} waiting` : 'To send');
       const done = location.hash.match(/^#\/done\/([0-9a-f-]{36})$/);
       if (done) await showDone(done[1]);
     }
@@ -256,6 +306,7 @@
     // in. Do not tell them to sign in while it is still asking.
     const unknown = signedIn === null && !me;
     const noSignal = !navigator.onLine || unreachable;
+    showNet();
     const out = signedIn === false || (unknown && (asked || !navigator.onLine));
     $('signin').hidden = !out;
     // The sign-in page is not kept on the phone, so with no signal the button
@@ -270,18 +321,21 @@
 
   // ---------- The form ----------
 
+  // One list from A to Z. The pillar is not shown: it only decides which
+  // questions follow. A search box only earns its place once the list is long.
   function fillProjects() {
     const select = $('project_id');
     const current = select.value;
-    select.replaceChildren(option('', 'Choose a project'));
-    const groups = {};
-    projects.forEach((p) => { (groups[p.pillar] = groups[p.pillar] || []).push(p); });
-    Object.entries(groups).forEach(([pillar, items]) => {
-      const group = el('optgroup');
-      group.label = pillar;
-      items.forEach((p) => group.append(option(p.project_id, p.province ? `${p.name} (${p.province})` : p.name)));
-      select.append(group);
-    });
+    const long = projects.length > 12;
+    $('project-find').hidden = !long;
+    const find = long ? $('project-find').value.trim().toLowerCase() : '';
+    const label = (p) => (p.province ? `${p.name} (${p.province})` : p.name);
+    const shown = projects
+      // The chosen project stays in the list whatever is typed.
+      .filter((p) => !find || String(p.project_id) === current || label(p).toLowerCase().includes(find))
+      .sort((x, y) => x.name.localeCompare(y.name));
+    select.replaceChildren(option('', find ? `Choose a project (${shown.length} found)` : 'Choose a project'));
+    shown.forEach((p) => select.append(option(p.project_id, label(p))));
     select.value = current;
     // Not while the first lists are still on their way.
     $('project-hint').hidden = projects.length > 0 || (!asked && navigator.onLine);
@@ -481,6 +535,8 @@
     $('place-text').textContent = place ? `Added: ${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}${place.accuracy ? ` (within ${Math.round(place.accuracy)} m)` : ''}` : 'Not added.';
     $('place-add').textContent = place ? 'Update location' : 'Add my location';
     $('place-clear').hidden = !place;
+    // The text box is for when GPS could not be read. It stays once used.
+    $('place-typed').hidden = !(editing.placeFailed || $('place_text').value.trim());
   }
 
   function showReceipt() {
@@ -530,7 +586,7 @@
     let photos = [];
     if (entryId) {
       entry = await S.getEntry(entryId);
-      if (!entry || entry.state === 'sent' || !entry.data.record_type) { location.hash = '#/'; return; }
+      if (!entry || !['waiting', 'fix'].includes(entry.state) || !entry.data.record_type) { location.hash = '#/'; return; }
       photos = await S.photosFor(entryId);
     } else {
       entry = { entry_id: crypto.randomUUID(), state: 'waiting', data: { record_type: type, entry_date: today() } };
@@ -552,6 +608,7 @@
     $('form-title').textContent = editing.type === 'visit' ? 'Visit a project' : 'Serve people';
     $('delete').hidden = !entryId;
     $('person-find').value = '';
+    $('project-find').value = '';
 
     fillProjects();
     // A new record starts on the project staff used last: most days are spent at one place.
@@ -560,6 +617,7 @@
     $('entry_date').value = d.entry_date;
     $('note').value = d.note || '';
     $('extra_note').value = d.extra_note || '';
+    $('place_text').value = d.place_text || '';
     form.elements.visit_status.value = d.visit_status || '';
     form.elements.served_mode.value = d.served_mode || 'named';
     form.elements.activity_kind.value = d.activity_kind || 'service';
@@ -616,6 +674,8 @@
 
     const data = { entry_id: editing.entry.entry_id, record_type: type, project_id: p ? p.project_id : null, entry_date: date, note, extra_note: $('extra_note').value.trim() };
     if (editing.place) Object.assign(data, editing.place);
+    const typedPlace = $('place_text').value.trim();
+    if (typedPlace && !$('place-typed').hidden) data.place_text = typedPlace;
     const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
     const amountOk = (v) => Number.isFinite(v) && v >= 0 && v <= MAX_MONEY;
 
@@ -694,7 +754,10 @@
     refreshForm();
   });
   form.addEventListener('input', (e) => {
+    // Something was typed: a tab at the bottom now asks before leaving.
+    if (editing && e.target.id !== 'person-find' && e.target.id !== 'project-find') editing.touched = true;
     if (e.target.id === 'person-find') renderPeople();
+    else if (e.target.id === 'project-find') fillProjects();
     else if (e.target.closest('.row') || e.target.id === 'amount') showTotals();
   });
 
@@ -706,13 +769,13 @@
     if (problems.length) return showErrors(problems);
 
     const old = editing.entry;
-    // Why look again: the report may have been sent while the form was open.
-    // Saving over it would show the change as sent when the office only has
-    // the first version. A new report is not on the phone yet, so none is fine.
+    // Why look again: the report may be on its way this moment. A new report
+    // is not on the phone yet, so none is fine.
     if (S.sendingId === old.entry_id) return showErrors(['This report is being sent right now. Wait a moment, then press Save again.'], 'Not saved yet:');
-    const stored = await S.getEntry(old.entry_id);
-    if (stored && stored.state === 'sent') return showErrors(['This report was sent while you had it open. The office has the first version. Tell the office what to change.'], 'Your change was not saved:');
-
+    // If it was sent while the form was open, the change is still saved. The
+    // next send finds that the office has the first version, and the phone
+    // then asks which one to keep (the "Two versions" screen). Nothing the
+    // office has is overwritten.
     const entry = { entry_id: old.entry_id, data, state: 'waiting', error: null, saved_at: old.saved_at || new Date().toISOString(), sent_at: null };
     data.recorded_at = entry.saved_at;
     // Who was signed in when this was saved. The server records it as the
@@ -739,7 +802,7 @@
     if (!editing) return;
     const id = editing.entry.entry_id;
     const stored = await S.getEntry(id);
-    if (S.sendingId === id || (stored && stored.state === 'sent')) return showErrors(['This report was already sent to the office. It cannot be deleted here.'], 'Not deleted:');
+    if (S.sendingId === id || (stored && !['waiting', 'fix'].includes(stored.state))) return showErrors(['This report was already sent to the office. It cannot be deleted here.'], 'Not deleted:');
     if (!confirm('Delete this report from the phone? It has not been sent.')) return;
     await S.deleteEntry(id);
     editing = null;
@@ -764,18 +827,28 @@
   $('np-save').addEventListener('click', savePerson);
   $('np-cancel').addEventListener('click', () => { $('person-new').hidden = true; });
 
+  // GPS could not be read (location off, no fix in time, no GPS at all):
+  // one short line, and a box to write the place instead.
+  function placeFailed() {
+    if (!editing) return;
+    editing.placeFailed = true;
+    showPlace();
+    $('place-text').textContent = 'Your location could not be read. Write where you are.';
+    $('place_text').focus();
+  }
   $('place-add').addEventListener('click', () => {
-    if (!navigator.geolocation) { $('place-text').textContent = 'This phone cannot share its location.'; return; }
-    $('place-text').textContent = 'Finding your location… this can take a minute outdoors.';
+    if (!navigator.geolocation) { placeFailed(); return; }
+    $('place-text').textContent = 'Finding your location…';
     // GPS works without signal; it only needs a view of the sky.
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (!editing) return;
         editing.place = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy };
+        editing.placeFailed = false;
         showPlace();
       },
-      (err) => { $('place-text').textContent = err.code === 1 ? 'Location is turned off for this app. Allow it in the phone settings.' : 'Could not find your location. Try again outside.'; },
-      { enableHighAccuracy: true, timeout: 60000, maximumAge: 120000 }
+      placeFailed,
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 120000 }
     );
   });
   $('place-clear').addEventListener('click', () => { editing.place = null; showPlace(); });
@@ -835,11 +908,95 @@
     showReceipt();
   });
 
+  // ---------- Two versions ----------
+
+  const ITEM_LABELS = { entry_date: 'Date', visit_status: 'How the project is going', note: 'Update', extra_note: 'Other notes', headcount: 'How many people', amount: 'Amount', monthly: 'Monthly numbers', location: 'Location', place_text: 'Where you were' };
+  // One item's value in words staff can compare at a glance.
+  function itemWords(key, v) {
+    if (key === 'entry_date') return v ? new Date(`${v}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date';
+    if (key === 'visit_status') return STATUS_WORDS[v] || 'Not chosen';
+    if (key === 'headcount') return plural(v, 'person', 'people');
+    if (key === 'amount') return money(v);
+    if (key === 'location') return v ? `${v.latitude.toFixed(5)}, ${v.longitude.toFixed(5)}` : 'No location';
+    if (key === 'monthly') return `${new Date(`${v.month}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}\n${plural(v.workers, 'worker', 'workers')}, ${plural(v.hours, 'hour', 'hours')}\n${money(v.money_in)} in\n${money(v.money_out)} out`;
+    return v || 'Nothing written';
+  }
+
+  let choosing = null; // the report on the "Two versions" screen
+
+  // Shows each item where the phone's copy and the office's differ, with the
+  // two values side by side.
+  async function openChoose(entryId) {
+    const entry = await S.getEntry(entryId);
+    if (!entry || entry.state !== 'conflict' || !entry.office) { location.hash = '#/send'; return; }
+    choosing = entry;
+    const d = S.diff(entry.data, entry.office);
+    $('choose-report').replaceChildren(rowFor(await withStatus({ ...entry, state: 'sent' })));
+    $('choose-report').querySelector('.tag').remove();
+    const box = $('choose-fields');
+    box.replaceChildren();
+    d.fields.forEach((f) => {
+      const set = el('fieldset', 'seg pick');
+      set.append(el('legend', '', ITEM_LABELS[f.key] || f.key));
+      [['mine', 'On this phone', f.mine], ['office', 'At the office', f.office]].forEach(([who, caption, value]) => {
+        const label = el('label');
+        const input = el('input');
+        input.type = 'radio';
+        input.name = `pick-${f.key}`;
+        input.value = who;
+        const span = el('span');
+        span.append(el('small', '', caption), el('b', '', itemWords(f.key, value)));
+        label.append(input, span);
+        set.append(label);
+      });
+      box.append(set);
+    });
+    // Parts that differ but cannot be changed from a phone: say so plainly.
+    $('choose-other').hidden = d.other.length === 0;
+    $('choose-other').textContent = d.other.length ? `Also different: ${d.other.join(', ')}. ${d.other.length === 1 ? 'That' : 'Those'} cannot be changed from the phone, so the office's version stays. Tell the office if it is wrong.` : '';
+    $('choose-all').hidden = d.fields.length < 2;
+    $('choose-lead').textContent = d.fields.length ? 'The office has this report, and the copy on this phone is different. Nothing is lost. Choose which one to keep.' : 'The office has this report, and the copy on this phone is different. Nothing is lost.';
+    $('choose-save').textContent = d.fields.length ? 'Save my choice' : 'Keep the office\'s version';
+    $('choose-hint').hidden = d.fields.length === 0;
+    $('choose-error').hidden = true;
+    showView('choose');
+    await showStrip();
+    $('choose-title').focus();
+  }
+
+  $('choose-all').addEventListener('click', (e) => {
+    const who = e.target.dataset.all;
+    if (!who) return;
+    $('choose-form').querySelectorAll(`input[value="${who}"]`).forEach((input) => { input.checked = true; });
+    $('choose-error').hidden = true;
+  });
+
+  $('choose-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!choosing) return;
+    const picks = {};
+    S.diff(choosing.data, choosing.office).fields.forEach((f) => { picks[f.key] = ($('choose-form').elements[`pick-${f.key}`] || {}).value || ''; });
+    if (Object.values(picks).some((v) => !v)) { $('choose-error').hidden = false; $('choose-error').scrollIntoView({ block: 'center' }); return; }
+    const id = choosing.entry_id;
+    const state = await S.resolve(id, picks);
+    choosing = null;
+    // null: it changed under us (sent again in the background). Show the list.
+    location.hash = state ? `#/done/${id}` : '#/send';
+    askBackgroundSync();
+    sync();
+  });
+
   // ---------- Screens and start-up ----------
 
+  const VIEWS = ['home', 'send', 'saved', 'done', 'form', 'choose'];
   function showView(name) {
     view = name;
-    ['home', 'saved', 'done', 'form'].forEach((v) => { $(`view-${v}`).hidden = v !== name; });
+    VIEWS.forEach((v) => { $(`view-${v}`).hidden = v !== name; });
+    // The tab for this screen is marked; a form or the Saved screen marks none.
+    ['home', 'send', 'saved'].forEach((v) => {
+      if (v === name) $(`tab-${v}`).setAttribute('aria-current', 'page');
+      else $(`tab-${v}`).removeAttribute('aria-current');
+    });
     window.scrollTo(0, 0);
   }
 
@@ -850,16 +1007,26 @@
     const edit = hash.match(/^#\/edit\/([0-9a-f-]{36})$/);
     if (edit) return openForm(null, edit[1]);
     editing = null;
-    showView(/^#\/done\//.test(hash) ? 'done' : hash === '#/saved' ? 'saved' : 'home');
+    const choose = hash.match(/^#\/choose\/([0-9a-f-]{36})$/);
+    if (choose) return openChoose(choose[1]);
+    // #/saved is the old address of the list, kept for anyone who has it open.
+    showView(/^#\/done\//.test(hash) ? 'done' : hash === '#/send' ? 'send' : hash === '#/entries' || hash === '#/saved' ? 'saved' : 'home');
     await paint();
     if (view === 'done') $('done-title').focus();
   }
 
   window.addEventListener('hashchange', route);
+  // Why: the tabs sit under the thumb while a form is open. A stray tap must
+  // not throw away what staff typed.
+  document.querySelector('.tabs').addEventListener('click', (e) => {
+    if (editing && editing.touched && e.target.closest('a') && !confirm('Leave this report? What you typed is not saved.')) e.preventDefault();
+  });
   // Every chance to send is taken: signal coming back, and staff coming
   // back to the app after it sat in the background.
-  window.addEventListener('online', () => { askBackgroundSync(); sync(); });
-  window.addEventListener('offline', () => paint());
+  // Why clear unreachable: the phone says signal is back. The send that
+  // follows sets it again if the server still cannot be reached.
+  window.addEventListener('online', () => { unreachable = false; showNet(); askBackgroundSync(); sync(); });
+  window.addEventListener('offline', () => { showNet(); paint(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   $('signout').addEventListener('click', signOut);
 
@@ -889,9 +1056,10 @@
 
   if ('serviceWorker' in navigator) {
     // Why: after an update the page on screen is still the old one. Reload
-    // it once the new files are in place, but never under an open form.
+    // it once the new files are in place, but never under an open form or
+    // while staff are choosing between two versions.
     const hadWorker = Boolean(navigator.serviceWorker.controller);
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !editing) location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !editing && view !== 'choose') location.reload(); });
     navigator.serviceWorker.register('/field/sw.js', { scope: '/field/', updateViaCache: 'none' }).catch(() => {});
     // The service worker sent something in the background: show it.
     navigator.serviceWorker.addEventListener('message', async (e) => {
@@ -903,6 +1071,7 @@
   }
 
   (async function start() {
+    showNet();
     await loadLists();
     await S.prune();
     await route();

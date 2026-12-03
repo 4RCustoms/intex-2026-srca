@@ -1,92 +1,216 @@
-<%# Why: Use the shared staff header and authenticated navigation. %><%- include('../partials/top') %>
-<%# Why: Keep a direct return link beside the record identifier. %><p class="admin-eyebrow"><a href="/admin/inquiries<%= inquiry.archived_at ? '?archived=1' : '' %>">← <%= inquiry.archived_at ? 'Archived inquiries' : 'All inquiries' %></a> · Record <%= inquiry.inquiry_id %></p>
-<%# Why: Make the original submitter the main heading. %><h1><%= inquiry.contact_name %></h1>
-<%# Why: Tell staff when their previous action saved or needs correction. %><% if (saved) { %><p class="crm-notice" role="status">Changes saved.</p><% } else if (error) { %><p class="admin-error" role="alert">Check the information and try again.</p><% } %>
-<% if (overdue) { %><p class="crm-flag crm-flag--banner" role="status">No reply yet. A reply was due on <%= formatDate(dueOn) %>.</p><% } else if (inquiry.status === 'new' && !inquiry.archived_at) { %><p class="crm-notice">Reply due by <%= formatDate(dueOn) %>.</p><% } %>
-<%# Why: Make archived state visible before any record fields. %><% if (inquiry.archived_at) { %><section class="admin-panel crm-archive-notice" aria-label="Archived inquiry"><h2>Archived inquiry</h2><p>Its contact details, notes and answers are retained.</p><% if (['editor', 'admin'].includes(user.role)) { %><form action="/admin/inquiries/<%= inquiry.inquiry_id %>/restore" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button admin-submit" type="submit">Restore inquiry</button></form><% } %></section><% } %>
-<%# Why: Place inquiry answers next to the staff-editable status and owner. %><div class="crm-detail-grid">
-<%# Why: Keep form answers and normalized relationship choices together. %><section class="admin-panel crm-panel" aria-labelledby="inquiry-message-heading">
-<%# Why: Label the public message and stored answers clearly. %><h2 id="inquiry-message-heading">Inquiry</h2>
-<%# Why: Show category, status and creation date at a glance. %><p class="crm-meta"><%= inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type %> · <%= statuses[inquiry.status] || inquiry.status %> · <%= formatDate(inquiry.created_at) %></p>
-<%# Why: Preserve the original message with escaped output. %><p class="crm-message"><%= inquiry.message %></p>
-<%# Why: Show the selected work areas from normalized relationship rows. %><h3>Areas of work</h3>
-<%# Why: Render the saved pillar choices without inventing an unanswered value. %><p><%= pillars.map((pillar) => pillar.name).join(', ') || 'None selected' %></p>
-<%# Why: Show the saved support types using the public form labels. %><h3>Support offered</h3>
-<%# Why: Render the current normalized support answers in plain language. %><p><%= supportTypes.join(', ') || 'None selected' %></p>
-<%# Why: Keep optional donor and university context visible when present. %><% if (inquiry.giving_range || inquiry.university_program || inquiry.source_page) { %><h3>More details</h3><p><%= [inquiry.giving_range, inquiry.university_program, inquiry.source_page].filter(Boolean).join(' · ') %></p><% } %>
-<%# Why: Give editors and admins complete update controls for inquiry and relationship tables. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<%# Why: Bind the inquiry category selector to its visible label. %><label for="inquiry-type">Type</label>
-<%# Why: Keep editable inquiry types aligned with the public form values. %><select id="inquiry-type" name="inquiry_type" required><% Object.entries(inquiryTypes).forEach(([value, label]) => { %><option value="<%= value %>" <%= inquiry.inquiry_type === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
-<%# Why: Bind the edited message to a visible label. %><label for="inquiry-message">Message</label>
-<%# Why: Let authorized staff correct a saved inquiry while keeping a length limit. %><textarea id="inquiry-message" name="message" rows="6" maxlength="4000" required><%= inquiry.message %></textarea>
-<%# Why: Let staff retain donor context when it applies. %><label for="inquiry-giving-range">Giving range</label>
-<%# Why: Reuse the donor range choices accepted by the public inquiry form. %><select id="inquiry-giving-range" name="giving_range"><option value="">Not supplied</option><% form.GIVING_RANGES.forEach((range) => { %><option value="<%= range %>" <%= inquiry.giving_range === range ? 'selected' : '' %>><%= range %></option><% }); %></select>
-<%# Why: Let staff correct university context when it applies. %><label for="inquiry-university-program">University program</label>
-<%# Why: Keep the value within the database field limit. %><input id="inquiry-university-program" name="university_program" maxlength="160" value="<%= inquiry.university_program || '' %>">
-<%# Why: Keep inquiry type choices aligned with the public contact form. %><fieldset class="crm-checklist"><legend>Areas of work</legend><% allPillars.forEach((pillar) => { %><label><input type="checkbox" name="pillars" value="<%= pillar.pillar_id %>" <%= selectedPillarIds.includes(Number(pillar.pillar_id)) ? 'checked' : '' %>><%= pillar.name %></label><% }); %></fieldset>
-<%# Why: Keep support type choices aligned with the public contact form. %><fieldset class="crm-checklist"><legend>Support offered</legend><% Object.entries(form.SUPPORT_TYPES).forEach(([value, label]) => { %><label><input type="checkbox" name="support_types" value="<%= value %>" <%= selectedSupportTypes.includes(value) ? 'checked' : '' %>><%= label %></label><% }); %></fieldset>
-<%# Why: Identify the existing workflow status options. %><label for="inquiry-status">Status</label>
-<%# Why: Preserve database status values while showing readable labels. %><select id="inquiry-status" name="status" required><% Object.entries(statuses).forEach(([value, label]) => { %><option value="<%= value %>" <%= inquiry.status === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
-<%# Why: Explain the staff assignment field. %><label for="inquiry-owner">Owner</label>
-<%# Why: Allow a record to be unassigned or assigned to an active staff account. %><select id="inquiry-owner" name="owner_user_id"><option value="">Unassigned</option><% owners.forEach((owner) => { %><option value="<%= owner.staff_user_id %>" <%= Number(inquiry.owner_user_id) === Number(owner.staff_user_id) ? 'selected' : '' %>><%= owner.full_name %></option><% }); %></select>
-<%# Why: Make the complete inquiry edit one deliberate save. %><button class="button admin-submit" type="submit">Save inquiry</button>
-<%# Why: Close the authorized inquiry edit form. %></form><% } %>
-<%# Why: Finish the editable inquiry panel. %></section>
-<%# Why: Keep shared submitter data separate from additional contacts. %><aside class="admin-panel crm-panel" aria-labelledby="crm-contact-heading">
-<%# Why: Identify the original form submitter. %><h2 id="crm-contact-heading">Main contact</h2>
-<%# Why: Warn staff that one contact record can serve several inquiries. %><p class="admin-note">This contact may be shared by other inquiries. Edits apply to the contact record.</p>
-<%# Why: The public form never changes a saved contact, because anyone can type any email. Show what this message sent so staff can decide. %><% if (inquiry.submitted_details) { %><div class="admin-note" role="note"><p><strong>This message sent different details.</strong> They were not saved to the contact. If they are right, copy them into the form below.</p><dl><% const detailLabels = { full_name: 'Name', phone: 'Phone', organization: 'Organization', country: 'Country', state_region: 'State or region', newsletter_opt_in: 'Newsletter' }; %><% Object.entries(inquiry.submitted_details).forEach(([key, value]) => { if (!detailLabels[key]) return; %><dt><%= detailLabels[key] %></dt><dd><%= value === true ? 'Yes' : value === false ? 'No' : (value || '(empty)') %></dd><% }); %></dl></div><% } %>
-<%# Why: Show a read-only contact summary when the record is archived or staff cannot edit. %><% if (!['editor', 'admin'].includes(user.role) || inquiry.archived_at) { %><p><a href="mailto:<%= inquiry.contact_email %>"><%= inquiry.contact_email %></a></p><p><%= [inquiry.contact_phone, inquiry.contact_organization, inquiry.country, inquiry.state_region].filter(Boolean).join(' · ') %></p><% } %>
-<%# Why: Let editors and admins correct contact table values from this record. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contact" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<%# Why: Bind the contact name input to its accessible label. %><label for="contact-name">Name</label><input id="contact-name" name="full_name" maxlength="120" value="<%= inquiry.contact_name %>" required>
-<%# Why: Bind the unique contact email to its accessible label. %><label for="contact-email">Email</label><input id="contact-email" name="email" type="email" maxlength="254" value="<%= inquiry.contact_email %>" required>
-<%# Why: Keep optional phone information editable within its schema limit. %><label for="contact-phone">Phone</label><input id="contact-phone" name="phone" type="tel" maxlength="40" value="<%= inquiry.contact_phone || '' %>">
-<%# Why: Keep optional organization information editable within its schema limit. %><label for="contact-organization">Organization</label><input id="contact-organization" name="organization" maxlength="160" value="<%= inquiry.contact_organization || '' %>">
-<%# Why: Reuse the form's supported country choices. %><label for="contact-country">Country</label><select id="contact-country" name="country" required><% form.COUNTRIES.forEach((country) => { %><option value="<%= country %>" <%= inquiry.country === country ? 'selected' : '' %>><%= country %></option><% }); %></select>
-<%# Why: Keep optional region information editable. %><label for="contact-region">State or region</label><input id="contact-region" name="state_region" maxlength="60" value="<%= inquiry.state_region || '' %>">
-<%# Why: Make the contact edit action clear. %><button class="button admin-submit" type="submit">Save contact</button>
-<%# Why: Close the contact edit form. %></form><% } %>
-<%# Why: Open the reply page, where staff read and send the email. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><p><a class="button" href="/admin/inquiries/<%= inquiry.inquiry_id %>/reply">Reply by email</a></p><% } %>
-<%# Why: Let an editor reversibly archive an active inquiry. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/archive" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Archive inquiry</button></form><% } %>
-<%# Why: Finish the contact and archive controls. %></aside>
-<%# Why: Create separate workspace panels for private notes and additional contacts. %></div>
-<%# Why: Begin the secondary CRM tables. %><div class="crm-detail-grid crm-detail-grid--secondary">
-<%# Why: Keep private notes separate from the public submission message. %><section class="admin-panel crm-panel" aria-labelledby="notes-heading">
-<%# Why: Name the staff note history. %><h2 id="notes-heading">Staff notes</h2>
-<%# Why: Let editors add internal notes to active inquiries. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<%# Why: Associate the note input with its accessible label. %><label for="note-body">Add a note</label>
-<%# Why: Bound note length in the browser while the server enforces it too. %><textarea id="note-body" name="body" rows="4" maxlength="4000" required></textarea>
-<%# Why: Make the note creation action explicit. %><button class="button admin-submit" type="submit">Add note</button>
-<%# Why: Close the add-note form. %></form><% } %>
-<%# Why: Explain when no note history exists. %><% if (!notes.length) { %><p class="admin-note">No staff notes yet.</p><% } %>
-<%# Why: Display every note with its author and date so archived text can be restored. %><ol class="crm-history"><% notes.forEach((note) => { %><li class="<%= note.archived_at ? 'crm-archived-item' : '' %>"><strong><%= note.author_name %></strong><time datetime="<%= new Date(note.created_at).toISOString() %>"><%= formatDate(note.created_at) %></time><% if (note.archived_at) { %><span class="crm-archived-label">Archived</span><% } %><p><%= note.body %></p>
-<%# Why: Let editors revise an active note without changing its authorship. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at && !note.archived_at) { %><form class="admin-form crm-inline-edit" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes/<%= note.inquiry_note_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label for="note-<%= note.inquiry_note_id %>">Edit note</label><textarea id="note-<%= note.inquiry_note_id %>" name="body" rows="3" maxlength="4000" required><%= note.body %></textarea><button class="button admin-submit" type="submit">Save note</button></form><form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes/<%= note.inquiry_note_id %>/archive" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Archive note</button></form><% } else if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at && note.archived_at) { %><form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes/<%= note.inquiry_note_id %>/restore" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button admin-submit" type="submit">Restore note</button></form><% } %></li><% }); %></ol>
-<%# Why: Finish the note history panel. %></section>
-<%# Why: Keep additional people attached without changing the main contact. %><section class="admin-panel crm-panel" aria-labelledby="additional-contacts-heading">
-<%# Why: Name the linked contact history. %><h2 id="additional-contacts-heading">Additional contacts</h2>
-<%# Why: Let editors add another person to an active inquiry. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<%# Why: Request the one required detail for an additional contact. %><label for="additional-name">Name</label><input id="additional-name" name="full_name" maxlength="120" required>
-<%# Why: Keep optional email editable and validated on the server. %><label for="additional-email">Email</label><input id="additional-email" name="email" type="email" maxlength="254">
-<%# Why: Keep phone optional for contacts who use email only. %><label for="additional-phone">Phone</label><input id="additional-phone" name="phone" type="tel" maxlength="40">
-<%# Why: Record an organization only when it helps staff identify this person. %><label for="additional-organization">Organization</label><input id="additional-organization" name="organization" maxlength="160">
-<%# Why: Record the additional person's role in the inquiry. %><label for="additional-role">Role</label><input id="additional-role" name="contact_role" maxlength="120">
-<%# Why: Make contact creation explicit. %><button class="button admin-submit" type="submit">Add contact</button>
-<%# Why: Close the additional-contact form. %></form><% } %>
-<%# Why: Explain when no additional people are linked. %><% if (!additionalContacts.length) { %><p class="admin-note">No additional contacts yet.</p><% } %>
-<%# Why: Display all additional contacts so archived records remain recoverable. %><ul class="crm-contacts"><% additionalContacts.forEach((contact) => { %><li class="<%= contact.archived_at ? 'crm-archived-item' : '' %>"><strong><%= contact.full_name %></strong><% if (contact.archived_at) { %><span class="crm-archived-label">Archived</span><% } %>
-<%# Why: Let staff edit an active additional contact's saved fields. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at && !contact.archived_at) { %><form class="admin-form crm-inline-edit" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts/<%= contact.additional_contact_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label for="additional-edit-name-<%= contact.additional_contact_id %>">Name</label><input id="additional-edit-name-<%= contact.additional_contact_id %>" name="full_name" maxlength="120" value="<%= contact.full_name %>" required><label for="additional-edit-email-<%= contact.additional_contact_id %>">Email</label><input id="additional-edit-email-<%= contact.additional_contact_id %>" name="email" type="email" maxlength="254" value="<%= contact.email || '' %>"><label for="additional-edit-phone-<%= contact.additional_contact_id %>">Phone</label><input id="additional-edit-phone-<%= contact.additional_contact_id %>" name="phone" type="tel" maxlength="40" value="<%= contact.phone || '' %>"><label for="additional-edit-organization-<%= contact.additional_contact_id %>">Organization</label><input id="additional-edit-organization-<%= contact.additional_contact_id %>" name="organization" maxlength="160" value="<%= contact.organization || '' %>"><label for="additional-edit-role-<%= contact.additional_contact_id %>">Role</label><input id="additional-edit-role-<%= contact.additional_contact_id %>" name="contact_role" maxlength="120" value="<%= contact.contact_role || '' %>"><button class="button admin-submit" type="submit">Save contact</button></form><form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts/<%= contact.additional_contact_id %>/archive" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Archive contact</button></form><% } else if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at && contact.archived_at) { %><form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts/<%= contact.additional_contact_id %>/restore" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button admin-submit" type="submit">Restore contact</button></form><% } else { %><% if (contact.contact_role) { %><span><%= contact.contact_role %></span><% } %><% if (contact.organization) { %><span><%= contact.organization %></span><% } %><% if (contact.email) { %><a href="mailto:<%= contact.email %>"><%= contact.email %></a><% } %><% if (contact.phone) { %><span><%= contact.phone %></span><% } %><% } %></li><% }); %></ul>
-<%# Why: Finish the additional-contact history panel. %></section>
-<%# Why: Close the secondary CRM workspace. %></div>
-<%# Why: Make staff edits and reversible archive events visible on the inquiry. %><section class="admin-panel crm-panel crm-audit-panel" aria-labelledby="change-log-heading">
-<%# Why: Name the staff-attributed record history. %><h2 id="change-log-heading">Change log</h2>
-<%# Why: Explain when no staff action has been recorded yet. %><% if (!auditEvents.length) { %><p class="admin-note">No staff changes recorded yet.</p><% } %>
-<%# Why: Show the newest recorded actions with actor and time. %><ol class="crm-history"><% auditEvents.forEach((event) => { %><li><strong><%= event.staff_name %></strong><time datetime="<%= new Date(event.created_at).toISOString() %>"><%= formatDate(event.created_at) %></time><p><%= auditLabels[event.action] || event.action %></p></li><% }); %></ol>
-<%# Why: Close the staff audit history panel. %></section>
-<%# Why: Admins can see who opened this inquiry, in case its details leak. Other roles do not see this list. %>
-<% if (user.role === 'admin') { %><section class="admin-panel admin-panel--plain" aria-labelledby="views-heading">
-  <h2 id="views-heading">Who opened this inquiry</h2>
-  <% if (!recentViews.length) { %><p class="admin-note">No views recorded yet.</p><% } %>
-  <ol class="crm-history"><% recentViews.forEach((v) => { %><li><strong><%= v.staff_name %></strong> (<%= v.role %>) <time datetime="<%= new Date(v.created_at).toISOString() %>"><%= new Date(v.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></li><% }) %></ol>
-  <p class="admin-help">Latest 20. A refresh within 10 minutes counts as the same visit.</p>
-</section><% } %>
-<%# Why: End the authenticated page using the shared staff layout. %><%- include('../partials/bottom') %>
+<%# One inquiry (/admin/inquiries/:id, admins only). Drawn by routes/admin/inquiries.js. %>
+<%# Layout follows Kyle's admin-v2 inquiry page. Left: their message, the reply, staff notes. %>
+<%# Right: status and owner, the contact, additional contacts. Under both: the record's history. %>
+<%# Every form posts to the same routes as before; only the arrangement changed (3 Dec 2026). %>
+<%- include('../partials/top') %>
+<%
+  const canEdit = ['editor', 'admin'].includes(user.role) && !inquiry.archived_at;
+  const typeLabel = inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type;
+  const firstName = String(inquiry.contact_name || '').split(' ')[0];
+  // Why: The current owner stays in the list when they are no longer an admin, so saving does not drop them by accident.
+  const ownerMissing = inquiry.owner_user_id && !owners.some((owner) => Number(owner.staff_user_id) === Number(inquiry.owner_user_id));
+  // Why: "Edit inquiry" and "Status and owner" are two forms on one route (POST /admin/inquiries/:id).
+  // The first carries the current status and owner unseen, so saving the answers never changes them.
+  const sourceLabel = inquiry.source_page === '/' ? 'Home page' : inquiry.source_page;
+%>
+<p class="inq-crumb"><a href="/admin/inquiries<%= inquiry.archived_at ? '?archived=1' : '' %>"><%= inquiry.archived_at ? 'Archived inquiries' : 'Inquiries' %></a> / #<%= inquiry.inquiry_id %></p>
+<h1 class="admin-title"><%= inquiry.contact_name %></h1>
+<p class="admin-lead"><%= inquiry.contact_organization || 'Individual' %> · <%= typeLabel %><% if (pillars.length) { %> · about <%= pillars.map((pillar) => pillar.name).join(', ') %><% } %> · received <%= formatDate(inquiry.created_at) %></p>
+<% if (saved) { %><p class="crm-notice" role="status">Changes saved.</p><% } else if (error) { %><p class="admin-error" role="alert">Check the information and try again.</p><% } %>
+<% if (inquiry.archived_at) { %>
+<section class="inq-card crm-archive-notice" aria-label="Archived inquiry">
+  <h2>Archived inquiry</h2>
+  <p>Its contact details, notes and answers are kept.</p>
+  <% if (['editor', 'admin'].includes(user.role)) { %><form action="/admin/inquiries/<%= inquiry.inquiry_id %>/restore" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button admin-submit inq-btn" type="submit">Restore inquiry</button></form><% } %>
+</section>
+<% } %>
+
+<div class="inq-two">
+  <div class="inq-col">
+    <section class="inq-card" aria-labelledby="inquiry-message-heading">
+      <h2 id="inquiry-message-heading">Their message</h2>
+      <%# Escaped output: nothing the visitor typed can run as HTML here. %>
+      <p class="crm-message"><%= inquiry.message %></p>
+      <dl class="inq-facts">
+        <dt>Areas of work</dt><dd><%= pillars.map((pillar) => pillar.name).join(', ') || 'None selected' %></dd>
+        <dt>Support offered</dt><dd><%= supportTypes.join(', ') || 'None selected' %></dd>
+        <% if (inquiry.giving_range) { %><dt>Giving range</dt><dd><%= inquiry.giving_range %></dd><% } %>
+        <% if (inquiry.university_program) { %><dt>University program</dt><dd><%= inquiry.university_program %></dd><% } %>
+        <%# Why: The page they wrote from is saved as an address, so the home page would show as a lone "/". %>
+        <% if (inquiry.source_page) { %><dt>Sent from</dt><dd><%= sourceLabel %></dd><% } %>
+      </dl>
+      <% if (canEdit) { %>
+      <details class="inq-more">
+        <summary>Edit inquiry</summary>
+        <form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="status" value="<%= inquiry.status %>"><input type="hidden" name="owner_user_id" value="<%= inquiry.owner_user_id || '' %>">
+          <label for="inquiry-type">Type</label>
+          <select id="inquiry-type" name="inquiry_type" required><% Object.entries(inquiryTypes).forEach(([value, label]) => { %><option value="<%= value %>" <%= inquiry.inquiry_type === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
+          <label for="inquiry-message">Message</label>
+          <textarea id="inquiry-message" name="message" rows="6" maxlength="4000" required><%= inquiry.message %></textarea>
+          <label for="inquiry-giving-range">Giving range</label>
+          <select id="inquiry-giving-range" name="giving_range"><option value="">Not supplied</option><% form.GIVING_RANGES.forEach((range) => { %><option value="<%= range %>" <%= inquiry.giving_range === range ? 'selected' : '' %>><%= range %></option><% }); %></select>
+          <label for="inquiry-university-program">University program</label>
+          <input id="inquiry-university-program" name="university_program" maxlength="160" value="<%= inquiry.university_program || '' %>">
+          <fieldset class="crm-checklist"><legend>Areas of work</legend><% allPillars.forEach((pillar) => { %><label><input type="checkbox" name="pillars" value="<%= pillar.pillar_id %>" <%= selectedPillarIds.includes(Number(pillar.pillar_id)) ? 'checked' : '' %>><%= pillar.name %></label><% }); %></fieldset>
+          <fieldset class="crm-checklist"><legend>Support offered</legend><% Object.entries(form.SUPPORT_TYPES).forEach(([value, label]) => { %><label><input type="checkbox" name="support_types" value="<%= value %>" <%= selectedSupportTypes.includes(value) ? 'checked' : '' %>><%= label %></label><% }); %></fieldset>
+          <button class="button admin-submit inq-btn" type="submit">Save inquiry</button>
+        </form>
+      </details>
+      <% } %>
+    </section>
+
+    <% if (canEdit) { %>
+    <section class="inq-card" aria-labelledby="reply-heading">
+      <h2 id="reply-heading">Reply by email</h2>
+      <%# Nothing is sent until a person presses Send. "Draft with AI" (services/replyDraft.js) only fills the box on the %>
+      <%# reply screen, where the person reads and changes the text first. The same form posts to either route. %>
+      <% if (emailOff) { %><p class="admin-error" role="alert">Email is not switched on. Send your reply from your own mailbox to <strong><%= inquiry.contact_email %></strong>, then add a note below.</p><% } %>
+      <form class="admin-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="reply-subject">Subject</label>
+        <input id="reply-subject" name="subject" type="text" maxlength="150" value="Re: your message to SR&amp;C" required>
+        <label for="reply-body">Your reply to <%= inquiry.contact_email %></label>
+        <textarea id="reply-body" name="body" rows="7" maxlength="4000" required placeholder="Hello <%= firstName %>,"></textarea>
+        <div class="inq-actions">
+          <button class="button admin-submit inq-btn" type="submit">Send reply</button>
+          <%# Why: formnovalidate, because the box is empty when a draft is asked for. Disabled (not hidden) when AI is off, so staff can see the feature exists. %>
+          <button class="admin-signout inq-ai" type="submit" formaction="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" formnovalidate<% if (!aiReady) { %> disabled aria-describedby="ai-off"<% } %>>Draft with AI</button>
+        </div>
+        <% if (!aiReady) { %><p class="admin-help" id="ai-off">AI drafts are not switched on.</p><% } %>
+      </form>
+    </section>
+    <% } %>
+
+    <section class="inq-card" aria-labelledby="notes-heading">
+      <h2 id="notes-heading">Staff notes</h2>
+      <% if (!notes.length) { %><p class="inq-quiet">No notes yet.</p><% } %>
+      <%# Every note keeps its author and date; an archived note stays listed so it can be restored. %>
+      <ol class="inq-notes"><% notes.forEach((note) => { %>
+        <li class="inq-note<%= note.archived_at ? ' crm-archived-item' : '' %>">
+          <p class="crm-message"><%= note.body %></p>
+          <p class="inq-note__by"><%= note.author_name %> · <time datetime="<%= new Date(note.created_at).toISOString() %>"><%= formatDate(note.created_at) %></time><% if (note.archived_at) { %> · <span class="crm-archived-label">Archived</span><% } %></p>
+          <% if (canEdit && !note.archived_at) { %>
+          <details class="inq-more">
+            <summary>Edit or archive</summary>
+            <form class="admin-form crm-inline-edit" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes/<%= note.inquiry_note_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label for="note-<%= note.inquiry_note_id %>">Edit note</label><textarea id="note-<%= note.inquiry_note_id %>" name="body" rows="3" maxlength="4000" required><%= note.body %></textarea><button class="button admin-submit inq-btn" type="submit">Save note</button></form>
+            <form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes/<%= note.inquiry_note_id %>/archive" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Archive note</button></form>
+          </details>
+          <% } else if (canEdit && note.archived_at) { %>
+          <form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes/<%= note.inquiry_note_id %>/restore" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Restore note</button></form>
+          <% } %>
+        </li>
+      <% }); %></ol>
+      <% if (canEdit) { %>
+      <form class="admin-form inq-addnote" action="/admin/inquiries/<%= inquiry.inquiry_id %>/notes" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="note-body">Add a note</label>
+        <textarea id="note-body" name="body" rows="3" maxlength="4000" required></textarea>
+        <button class="button admin-submit inq-btn" type="submit">Add note</button>
+      </form>
+      <% } %>
+    </section>
+  </div>
+
+  <div class="inq-col">
+    <section class="inq-card" aria-labelledby="status-heading">
+      <h2 id="status-heading">Status and owner</h2>
+      <% if (canEdit) { %>
+      <form class="admin-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%# Why: only=status tells the route to save these two fields and leave the message and answers alone. %>
+        <input type="hidden" name="only" value="status">
+        <label for="inquiry-status">Status</label>
+        <select id="inquiry-status" name="status" required><% Object.entries(statuses).forEach(([value, label]) => { %><option value="<%= value %>" <%= inquiry.status === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
+        <label for="inquiry-owner">Owner</label>
+        <select id="inquiry-owner" name="owner_user_id"><option value="">Unassigned</option><% if (ownerMissing) { %><option value="<%= inquiry.owner_user_id %>" selected><%= inquiry.owner_name %> (no longer an admin)</option><% } %><% owners.forEach((owner) => { %><option value="<%= owner.staff_user_id %>" <%= Number(inquiry.owner_user_id) === Number(owner.staff_user_id) ? 'selected' : '' %>><%= owner.full_name %></option><% }); %></select>
+        <button class="button admin-submit inq-btn" type="submit">Save</button>
+      </form>
+      <% } else { %>
+      <dl class="inq-facts"><dt>Status</dt><dd><span class="crm-status crm-status--<%= inquiry.status %>"><%= statuses[inquiry.status] || inquiry.status %></span></dd><dt>Owner</dt><dd><%= inquiry.owner_name || 'Unassigned' %></dd></dl>
+      <% } %>
+      <%# The five-business-day reply rule (services/responseDeadline.js), a client requirement. %>
+      <% if (overdue) { %><p class="crm-flag crm-flag--banner" role="status">No reply yet. A reply was due on <%= formatDate(dueOn) %>.</p><% } else if (inquiry.status === 'new' && !inquiry.archived_at) { %><p class="crm-notice">Reply due by <%= formatDate(dueOn) %>.</p><% } %>
+      <% if (canEdit) { %><form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/archive" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Archive inquiry</button></form><% } %>
+    </section>
+
+    <section class="inq-card" aria-labelledby="crm-contact-heading">
+      <h2 id="crm-contact-heading">Contact</h2>
+      <dl class="inq-facts">
+        <dt>Email</dt><dd><a href="mailto:<%= inquiry.contact_email %>"><%= inquiry.contact_email %></a></dd>
+        <% if (inquiry.contact_phone) { %><dt>Phone</dt><dd><%= inquiry.contact_phone %></dd><% } %>
+        <% if (inquiry.contact_organization) { %><dt>Organization</dt><dd><%= inquiry.contact_organization %></dd><% } %>
+        <dt>Country</dt><dd><%= [inquiry.state_region, inquiry.country].filter(Boolean).join(', ') %></dd>
+      </dl>
+      <p><a href="/admin/contacts/<%= inquiry.contact_id %>">View all of <%= firstName %>'s history</a></p>
+      <%# Why: The public form never changes a saved contact, because anyone can type any email. Show what this message sent so staff can decide. %>
+      <% if (inquiry.submitted_details) { %><div class="admin-note" role="note"><p><strong>This message sent different details.</strong> They were not saved to the contact. If they are right, copy them into the contact.</p><dl class="inq-facts"><% const detailLabels = { full_name: 'Name', phone: 'Phone', organization: 'Organization', country: 'Country', state_region: 'State or region', newsletter_opt_in: 'Newsletter' }; %><% Object.entries(inquiry.submitted_details).forEach(([key, value]) => { if (!detailLabels[key]) return; %><dt><%= detailLabels[key] %></dt><dd><%= value === true ? 'Yes' : value === false ? 'No' : (value || '(empty)') %></dd><% }); %></dl></div><% } %>
+      <% if (canEdit) { %>
+      <details class="inq-more"<%= inquiry.submitted_details ? ' open' : '' %>>
+        <summary>Edit contact</summary>
+        <%# Why: One contact record can serve several inquiries, so staff are told before they change it. %>
+        <p class="admin-note">Changes here apply to every inquiry from this person.</p>
+        <form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contact" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label for="contact-name">Name</label><input id="contact-name" name="full_name" maxlength="120" value="<%= inquiry.contact_name %>" required>
+          <label for="contact-email">Email</label><input id="contact-email" name="email" type="email" maxlength="254" value="<%= inquiry.contact_email %>" required>
+          <label for="contact-phone">Phone</label><input id="contact-phone" name="phone" type="tel" maxlength="40" value="<%= inquiry.contact_phone || '' %>">
+          <label for="contact-organization">Organization</label><input id="contact-organization" name="organization" maxlength="160" value="<%= inquiry.contact_organization || '' %>">
+          <label for="contact-country">Country</label><select id="contact-country" name="country" required><% form.COUNTRIES.forEach((country) => { %><option value="<%= country %>" <%= inquiry.country === country ? 'selected' : '' %>><%= country %></option><% }); %></select>
+          <label for="contact-region">State or region</label><input id="contact-region" name="state_region" maxlength="60" value="<%= inquiry.state_region || '' %>">
+          <button class="button admin-submit inq-btn" type="submit">Save contact</button>
+        </form>
+      </details>
+      <% } %>
+    </section>
+
+    <section class="inq-card" aria-labelledby="additional-contacts-heading">
+      <h2 id="additional-contacts-heading">Additional contacts</h2>
+      <% if (!additionalContacts.length) { %><p class="inq-quiet">No additional contacts yet.</p><% } %>
+      <%# Archived contacts stay listed so they can be restored. %>
+      <ul class="inq-people"><% additionalContacts.forEach((contact) => { %>
+        <li class="<%= contact.archived_at ? 'crm-archived-item' : '' %>">
+          <strong><%= contact.full_name %></strong><% if (contact.archived_at) { %> <span class="crm-archived-label">Archived</span><% } %>
+          <span class="inq-people__more"><%= [contact.contact_role, contact.organization, contact.phone].filter(Boolean).join(' · ') %></span>
+          <% if (contact.email) { %><a href="mailto:<%= contact.email %>"><%= contact.email %></a><% } %>
+          <% if (canEdit && !contact.archived_at) { %>
+          <details class="inq-more">
+            <summary>Edit or archive</summary>
+            <form class="admin-form crm-inline-edit" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts/<%= contact.additional_contact_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><label for="additional-edit-name-<%= contact.additional_contact_id %>">Name</label><input id="additional-edit-name-<%= contact.additional_contact_id %>" name="full_name" maxlength="120" value="<%= contact.full_name %>" required><label for="additional-edit-email-<%= contact.additional_contact_id %>">Email</label><input id="additional-edit-email-<%= contact.additional_contact_id %>" name="email" type="email" maxlength="254" value="<%= contact.email || '' %>"><label for="additional-edit-phone-<%= contact.additional_contact_id %>">Phone</label><input id="additional-edit-phone-<%= contact.additional_contact_id %>" name="phone" type="tel" maxlength="40" value="<%= contact.phone || '' %>"><label for="additional-edit-organization-<%= contact.additional_contact_id %>">Organization</label><input id="additional-edit-organization-<%= contact.additional_contact_id %>" name="organization" maxlength="160" value="<%= contact.organization || '' %>"><label for="additional-edit-role-<%= contact.additional_contact_id %>">Role</label><input id="additional-edit-role-<%= contact.additional_contact_id %>" name="contact_role" maxlength="120" value="<%= contact.contact_role || '' %>"><button class="button admin-submit inq-btn" type="submit">Save contact</button></form>
+            <form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts/<%= contact.additional_contact_id %>/archive" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit">Archive contact</button></form>
+          </details>
+          <% } else if (canEdit && contact.archived_at) { %>
+          <form class="crm-archive-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts/<%= contact.additional_contact_id %>/restore" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Restore contact</button></form>
+          <% } %>
+        </li>
+      <% }); %></ul>
+      <% if (canEdit) { %>
+      <details class="inq-more">
+        <summary>Add a contact</summary>
+        <form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contacts" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label for="additional-name">Name</label><input id="additional-name" name="full_name" maxlength="120" required>
+          <label for="additional-email">Email</label><input id="additional-email" name="email" type="email" maxlength="254">
+          <label for="additional-phone">Phone</label><input id="additional-phone" name="phone" type="tel" maxlength="40">
+          <label for="additional-organization">Organization</label><input id="additional-organization" name="organization" maxlength="160">
+          <label for="additional-role">Role</label><input id="additional-role" name="contact_role" maxlength="120">
+          <button class="button admin-submit inq-btn" type="submit">Add contact</button>
+        </form>
+      </details>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<div class="inq-two inq-two--even">
+  <section class="inq-card" aria-labelledby="change-log-heading">
+    <h2 id="change-log-heading">Change log</h2>
+    <% if (!auditEvents.length) { %><p class="inq-quiet">No changes yet.</p><% } %>
+    <ol class="inq-log"><% auditEvents.forEach((event) => { %><li><span><%= auditLabels[event.action] || event.action %></span><span class="inq-quiet"><%= event.staff_name %> · <time datetime="<%= new Date(event.created_at).toISOString() %>"><%= formatDate(event.created_at) %></time></span></li><% }); %></ol>
+  </section>
+  <%# Why: Admins can see who opened this inquiry, in case its details leak. Other roles do not see this list. %>
+  <% if (user.role === 'admin') { %>
+  <section class="inq-card" aria-labelledby="views-heading">
+    <h2 id="views-heading">Who opened this inquiry</h2>
+    <% if (!recentViews.length) { %><p class="inq-quiet">No views yet.</p><% } %>
+    <ol class="inq-log"><% recentViews.forEach((v) => { %><li><span><%= v.staff_name %> (<%= v.role %>)</span><time class="inq-quiet" datetime="<%= new Date(v.created_at).toISOString() %>"><%= new Date(v.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></li><% }) %></ol>
+    <p class="admin-help">Latest 20.</p>
+  </section>
+  <% } %>
+</div>
+<%- include('../partials/bottom') %>

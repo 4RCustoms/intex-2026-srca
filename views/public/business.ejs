@@ -39,7 +39,7 @@
       <%# An SRCA photo of related work until the business has its own
           (services/photos.js forBusiness). %>
       <% if (shot && locals.activePhotoKeys && activePhotoKeys.has(shot)) { %>
-      <figure class="shot shot--wide business__shot">
+      <figure class="shot <%= photos[shot].h > photos[shot].w ? 'shot--tall' : 'shot--wide' %> business__shot">
         <%- include('../partials/img', { name: shot, sizes: '(min-width: 768px) 50vw, 100vw', eager: true }) %>
       </figure>
       <% } %>

@@ -97,6 +97,7 @@ router.get('/field/api/projects', requireStaff, async (req, res, next) => {
   try {
     const projects = await db('projects as p')
       .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
+      .whereNull('p.finished_on') // A project marked finished in admin leaves the phone's list.
       .select('p.project_id', 'p.name', 'p.kind', 'p.province', 'pl.name as pillar', 'pl.slug as pillar_slug')
       .orderBy([{ column: 'pl.pillar_id' }, { column: 'p.name' }]);
     res.set('Cache-Control', 'no-store');
@@ -142,6 +143,21 @@ router.post('/field/api/entries', requireStaff, express.json({ limit: '256kb' })
       return true;
     });
     res.status(saved ? 201 : 200).json({ entry_id: row.entry_id, duplicate: !saved });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// A correction to a report the office already has: the items staff chose to
+// keep from the phone's copy on the "Two versions" screen. It waits in the
+// Review Queue; it never changes the report by itself. The phone made
+// correction_id, so sending it twice adds one row.
+router.post('/field/api/entries/:entryId/corrections', requireStaff, express.json({ limit: '32kb' }), async (req, res, next) => {
+  try {
+    if (!req.is('application/json')) return res.status(415).json({ errors: ['Send the report as JSON.'] });
+    if (!UUID.test(req.params.entryId)) return res.status(400).json({ errors: ['The report has no valid ID. Delete it and record it again.'] });
+    const answer = await records.saveCorrection(req.params.entryId.toLowerCase(), req.body, req.staffUser.staff_user_id);
+    res.status(answer.status).json(answer.json);
   } catch (error) {
     next(error);
   }

@@ -1,0 +1,47 @@
+<%# Menus (/admin/menus). Drawn by routes/admin/menus.js. %>
+<%# Every published page with two tick boxes: the header's "More" menu and the footer links %>
+<%# (cms_entries.show_in_header / show_in_footer and the published copy; services/cms/menu.js). %>
+<%# One form saves them all and the public site changes at once. Below, the links that are %>
+<%# always there, to read only. Viewers get the same page with the boxes switched off. %>
+<%# Gets: pages (entry_id, title, href, header, footer), builtIn (header, footer), canEdit, notice. %>
+<%- include('../partials/top') %>
+<h1>Menus</h1>
+<p class="admin-lead">Choose which pages are linked in the header and footer of the public site.</p>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% if (!canEdit) { %><p class="admin-note">You can look at the menus but not change them. Ask an editor or admin to make changes.</p><% } %>
+
+<% if (!pages.length) { %>
+  <p class="admin-empty">No published pages yet. Publish a page in <a href="/admin/pages">Pages</a> and it appears here.</p>
+<% } else { %>
+<form action="/admin/menus" method="post">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="dt-wrap dt-wrap--fit menus-wrap">
+  <table class="dt-grid menus-grid">
+    <thead><tr><th scope="col">Page</th><th scope="col">Header, under More</th><th scope="col">Footer</th></tr></thead>
+    <tbody>
+    <% pages.forEach((p) => { %>
+      <tr>
+        <th scope="row"><input type="hidden" name="page" value="<%= p.entry_id %>"><a href="/admin/pages/<%= p.entry_id %>"><%= p.title %></a> <span class="menus-address"><%= p.href %></span></th>
+        <td><label class="menus-tick"><input type="checkbox" name="header" value="<%= p.entry_id %>"<%= p.header ? ' checked' : '' %><%= canEdit ? '' : ' disabled' %>><span class="sr-only">Show <%= p.title %> in the header</span></label></td>
+        <td><label class="menus-tick"><input type="checkbox" name="footer" value="<%= p.entry_id %>"<%= p.footer ? ' checked' : '' %><%= canEdit ? '' : ' disabled' %>><span class="sr-only">Show <%= p.title %> in the footer</span></label></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <% if (canEdit) { %><button class="button admin-submit menus-save" type="submit">Save menus</button><% } %>
+</form>
+<% } %>
+
+<h2>Links that are always there</h2>
+<div class="menus-fixed">
+  <% [['Header', builtIn.header], ['Footer', builtIn.footer]].forEach(([name, links]) => { %>
+  <section aria-labelledby="fixed-<%= name.toLowerCase() %>">
+    <h3 id="fixed-<%= name.toLowerCase() %>"><%= name %></h3>
+    <ul>
+      <% links.forEach((l) => { %><li><%= l.label %> <span class="menus-address"><%= l.href %></span><% if (l.note) { %> <span class="menus-address">· <%= l.note %></span><% } %></li><% }) %>
+    </ul>
+  </section>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>

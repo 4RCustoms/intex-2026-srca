@@ -1,11 +1,12 @@
-<%# Headline figures. Pass: figures (a list of { label, value }) and asOf, both from services/results.js, and optionally rateNote and sample. %>
+<%# Headline figures. Pass: figures (a list of { label, value }) and asOf, both from services/results.js, and optionally rateNote. %>
+<%# The site footer says on every page that results are sample data, so the figures carry no label of their own (team review, 3 Dec 2026). %>
 <% if (asOf) { %>
 <dl class="figures">
   <% figures.forEach((figure) => { %>
   <div><dt><%= figure.label %></dt><dd><%= formatNumber(figure.value) %></dd></div>
   <% }) %>
 </dl>
-<p class="figures__note">As of <%= formatDate(asOf) %>.<% if (typeof sample !== 'undefined' && sample) { %> Sample figures from test field reports, not SR&amp;C results.<% } %></p>
+<p class="figures__note">As of <%= formatDate(asOf) %>.</p>
 <% if (typeof rateNote !== 'undefined' && rateNote) { %><p class="figures__note"><%= rateNote %></p><% } %>
 <% } else { %>
 <p class="figures__note">Results appear here once field reports have been approved.</p>
