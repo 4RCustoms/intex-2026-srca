@@ -1,6 +1,6 @@
 # Prototypes for the next round
 
-Two clickable prototypes by Kyle (2 Dec 2026). They show changes to the admin site and the field app that are **not built yet**. Each is one HTML file with fake data. Nothing in them talks to the server.
+Two clickable prototypes by Kyle (2 Dec 2026), for Jordan to build from. They show changes to the admin site and the field app that are **not built yet**. Each is one HTML file with fake data. Nothing in them talks to the server.
 
 | Folder | What it is |
 |---|---|
@@ -36,6 +36,18 @@ Compare with `docs/FIELD_APP.md` and the admin routes before you build.
 - The pillar comes from the project, never from the staff member.
 - Names of people served are admin-only and never go on the public site.
 - Names get consent once, when the person is added to the list.
+
+## What this asks of teammates
+
+Building these touches folders other people own. Talk to the owner first.
+
+| Change | Folder | Who to ask |
+|---|---|---|
+|  role, new tables, moved fields |  (everyone runs  afterwards) | Jordan, with Megan and Brook told |
+| Block employees from admin routes, Reset password button, role column | ,  (Accounts) | Megan (Staff Accounts and Audit Log) |
+| Review Queue shows people, line items and photo consent | ,  | Megan |
+| Field screens, sync of people and line items, conflict screen | , ,  | Jordan |
+| Totals from approved entries, spending by category |  | Whoever owns the public results |
 
 ## Needs a decision before building
 
