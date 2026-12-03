@@ -17,7 +17,11 @@ function latestBusinessMetrics() {
     .distinctOn('e.project_id')
     .select('e.project_id', 'e.employees', 'e.hours_worked', 'e.monthly_revenue', 'e.monthly_costs', 'e.entry_date')
     .where({ 'e.review_status': 'approved', 'e.entry_type': 'business_metrics' })
-    .orderBy([{ column: 'e.project_id' }, { column: 'e.entry_date', order: 'desc' }]);
+    // Newest month the numbers are for, not newest visit: staff can enter an
+    // older month late. Reports from the old app have no month, so their
+    // visit date stands in. The last two columns settle ties the same way
+    // every time.
+    .orderByRaw("e.project_id, COALESCE(e.business_month, date_trunc('month', e.entry_date)::date) DESC, e.entry_date DESC, e.created_at DESC");
 }
 
 // A school reports how many students are enrolled each term. As with
@@ -129,7 +133,8 @@ async function spending(pillarId) {
     .select('e.spending_type')
     .sum({ total: 'e.amount' });
   const materials = await approved(db('entry_materials as m').join('field_entries as e', 'e.entry_id', 'm.entry_id'))
-    .sum({ total: db.raw('m.quantity * m.unit_price') })
+    // Each line rounded to cents first, as the Review Queue shows it.
+    .sum({ total: db.raw('ROUND(m.quantity * m.unit_price, 2)') })
     .first();
   const wages = await approved(db('entry_wages as w').join('field_entries as e', 'e.entry_id', 'w.entry_id'))
     .sum({ total: 'w.amount' })

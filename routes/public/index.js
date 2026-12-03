@@ -234,7 +234,8 @@ router.get('/businesses/:slug', async (req, res, next) => {
   const [pillar, reports, reportCount, storyCount, problemCount] = await Promise.all([
     db('pillars').where({ pillar_id: business.pillar_id }).first('name', 'slug'),
     db('field_entries').where({ ...approved, entry_type: 'business_metrics' })
-      .orderBy('entry_date', 'desc').limit(6)
+      // Newest month first, the same order services/results.js picks the latest by.
+      .orderByRaw("COALESCE(business_month, date_trunc('month', entry_date)::date) DESC, entry_date DESC, created_at DESC").limit(6)
       .select('entry_date', 'employees', 'monthly_revenue', 'monthly_costs'),
     db('field_entries').where({ ...approved, entry_type: 'business_metrics' }).count({ n: '*' }).first(),
     db('field_entries').where({ ...approved, entry_type: 'story' }).count({ n: '*' }).first(),
