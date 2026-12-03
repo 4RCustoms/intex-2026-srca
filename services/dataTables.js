@@ -102,6 +102,11 @@ const TABLES = [
       c('is_sample', 'bool', { required: true, default: false }),
     ],
   },
+  // University board records are changed in /admin/university, which checks each step and writes the audit log. Read only here.
+  { name: 'university_applications', label: 'University Applications', pk: 'application_id', editable: false, note: 'Read only here. Staff work with applications on the University board.', columns: [c('application_id', 'id'), c('problem_id', 'int'), c('team_name', 'text'), c('university', 'text'), c('contact_name', 'text'), c('contact_email', 'text'), c('members', 'longtext'), c('proposal', 'longtext'), c('status', 'select', { choices: ['to_score', 'approved', 'declined', 'withdrawn'] }), c('decision_note', 'longtext'), c('inquiry_id', 'link', { table: 'inquiries' }), c('is_sample', 'bool'), c('created_at', 'time'), c('decided_by', 'int'), c('decided_at', 'time')] },
+  { name: 'university_scores', label: 'University Scores', pk: 'score_id', editable: false, note: 'Read only. Each reviewer\'s scores for an application, 1 to 5 on four criteria.', columns: [c('score_id', 'id'), c('application_id', 'int'), c('reviewer_id', 'int'), c('fit_score', 'int'), c('feasibility_score', 'int'), c('skills_score', 'int'), c('cost_score', 'int'), c('comment', 'longtext'), c('created_at', 'time'), c('updated_at', 'time')] },
+  { name: 'university_milestones', label: 'University Milestones', pk: 'milestone_id', editable: false, note: 'Read only. Funding stages for approved teams. Amounts are in US cents.', columns: [c('milestone_id', 'id'), c('application_id', 'int'), c('title', 'text'), c('due_on', 'date'), c('amount_cents', 'int'), c('status', 'select', { choices: ['planned', 'report_received', 'released'] }), c('released_by', 'int'), c('released_at', 'time'), c('created_at', 'time')] },
+  { name: 'university_progress_reports', label: 'University Progress Reports', pk: 'report_id', editable: false, note: 'Read only. Progress reports recorded against a milestone.', columns: [c('report_id', 'id'), c('milestone_id', 'int'), c('summary', 'longtext'), c('submitted_at', 'time'), c('received_by', 'int')] },
   {
     // The next four hold personal details and are changed through the
     // Inquiries pages, which keep owners, notes and history. Here they can

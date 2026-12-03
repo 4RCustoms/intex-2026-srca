@@ -794,4 +794,8 @@ th.dt-rn { z-index: 3; }
 .admin-app .uni-milestone h3, .admin-app .uni-milestone p { margin: 0; }
 .admin-app .uni-scoring select { min-height: 36px; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 8px; background: var(--white); font: inherit; }
 .admin-app .uni-scoring td { height: 52px; }
+.admin-app .uni-row-actions .admin-signout, .admin-app .uni-scoring .admin-signout { min-height: 32px; padding: 2px 12px; font-size: 14px; }
+.admin-app .uni-row-actions { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+.admin-app .uni-milestone .admin-signout { width: auto; justify-self: start; }
+.admin-app .uni-scoring td:first-child { min-width: 220px; }
 /* ---- University board: end ---- */
