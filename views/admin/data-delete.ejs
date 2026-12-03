@@ -1,3 +1,6 @@
+<%# Data Tables: confirm deleting one record (admins only; routes/admin/data.js). %>
+<%# Shows every non-empty field so the admin can see exactly what goes. The record %>
+<%# isn't lost: its full contents are saved in data_changes and shown in the audit log. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow"><a href="/admin/data?table=<%= table.name %>">← <%= table.label %></a></p>
 <h1>Delete this record?</h1>

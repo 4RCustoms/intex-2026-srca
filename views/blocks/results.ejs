@@ -1,3 +1,7 @@
+<%# Page-builder block 'Results numbers'. The figures are not typed by staff: they are %>
+<%# calculated from APPROVED field reports by services/results.js (headline()) and %>
+<%# passed in as extras.headline, with the as-of date and a 'sample' flag that the %>
+<%# shared results partial turns into a visible Sample label. %>
 <% const headline = extras.headline; %>
 <section class="results" aria-labelledby="<%= 'results-' + block.id %>">
   <div class="wrap">

@@ -64,10 +64,12 @@ const CATEGORIES = {
   staff: { label: 'Staff accounts', where: (q) => q.where((w) => w.where('action', 'like', 'staff\\_%').orWhere('action', 'sessions_ended')) },
 };
 
+// Plain words for an action code, or the code made readable if it has no label yet.
 function label(action) {
   return LABELS[action] || String(action).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
 
+// Shortens a long value for the screen; the CSV gets the same shortened text.
 function short(value, max = 80) {
   if (value === null || value === undefined || value === '') return '(empty)';
   const text = String(value).replace(/\s+/g, ' ');
@@ -125,6 +127,7 @@ function linkFor(row) {
   return null;
 }
 
+// staff_user_id -> name, read once per request, to show names instead of numbers.
 async function staffNames() {
   const rows = await db('staff_users').select('staff_user_id', 'full_name');
   return new Map(rows.map((r) => [r.staff_user_id, r.full_name]));

@@ -1,3 +1,7 @@
+<%# Start a new page or blog post (editors and admins; POST .../new in routes/admin/cms.js). %>
+<%# Only a title is needed; the address (slug) is made from it. Pages can start from a %>
+<%# template (services/cms/templates.js). A new entry is always a draft: nothing is %>
+<%# public until someone presses Publish in the editor. %>
 <%- include('../../partials/top') %>
 <link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
 <p class="admin-eyebrow">Staff workspace</p>
@@ -8,6 +12,7 @@
   <p class="admin-help" id="new-title-help">The name of the <%= kind.one %>. You can change it later.</p>
   <input id="new-title" name="title" maxlength="160" required aria-describedby="new-title-help" value="<%= values.title %>">
 
+  <%# Templates only exist for pages; blog posts start empty. %>
   <% if (templates) { %>
     <fieldset class="ed-templates">
       <legend>Choose a starting point</legend>

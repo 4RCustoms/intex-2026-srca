@@ -1,3 +1,6 @@
+<%# Page-builder block 'Photo gallery'. `media` maps media_id to photo details and %>
+<%# already leaves out anything without consent or switched off (getMediaMap in %>
+<%# services/cms/media.js); videos are skipped here because this spot needs a photo. %>
 <% const shots = d.media_ids.map((id) => media[id]).filter((m) => m && m.kind !== 'video'); %>
 <% if (shots.length) { %>
 <section class="cms"><div class="wrap">

@@ -12,6 +12,7 @@ const EMPTY = { header: [], footer: [], blog: false };
 let cache = { at: 0, value: null };
 let warned = false;
 
+// Reads the menu links from the database (see the cache note at the top).
 async function load() {
   const [pages, post] = await Promise.all([
     db('cms_entries').where({ type: 'page', status: 'published' }).whereNotNull('published_blocks')
@@ -29,6 +30,7 @@ async function load() {
   };
 }
 
+// The menu links for a page, from the 30-second cache when it is fresh.
 async function get() {
   if (cache.value && Date.now() - cache.at < 30000) return cache.value;
   try {

@@ -12,6 +12,7 @@ const PAGE_SIZE = 100;
 // Why: Keeps one download to a size a spreadsheet opens comfortably.
 const EXPORT_LIMIT = 20000;
 
+// A YYYY-MM-DD date from the address, or null. Anything else is ignored, not an error.
 function dateParam(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(`${value}T00:00:00Z`);
@@ -35,6 +36,7 @@ function readFilters(query) {
   };
 }
 
+// One CSV cell: quoted, with quotes doubled. See the formula note inside.
 function csvCell(value) {
   const text = value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value);
   // Why: A cell starting with = + - or @ could run as a formula in a spreadsheet.
@@ -42,6 +44,8 @@ function csvCell(value) {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+// The Audit log tab: one page of 100 entries, newest first, with the filters applied.
+// Mounted at /admin/security/audit (routes/admin/index.js); admins only.
 router.get('/', admin, async (req, res, next) => {
   try {
     const filters = readFilters(req.query);

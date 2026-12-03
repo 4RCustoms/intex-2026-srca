@@ -1,4 +1,9 @@
 <%- include('../partials/top', { overHero: true }) %>
+<%# University project board (/university-projects), drawn by routes/public/index.js %>
+<%# from the university_problems table (status not 'closed'), newest first. 'Apply' %>
+<%# opens the inquiry form with type=university and the problem filled in, so every %>
+<%# application lands in the CRM like any other inquiry. Scoring against a rubric and %>
+<%# milestone funding (from the brief) are not built yet. %>
 <%
   // Areas of work that have a problem on the board, for the filter buttons.
   const areas = [...new Map(problems.map((u) => [u.pillar_slug, u.pillar_name])).entries()];

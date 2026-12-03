@@ -1,3 +1,7 @@
+<%# My account (/admin/account, every role): change your own password. %>
+<%# Drawn by routes/admin/account.js. Gets: me (the signed-in account), roleLabel, saved, error. %>
+<%# It asks for the current password AND an authenticator code, so a stolen session %>
+<%# cookie alone can't change the password. Success signs out every other session. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
 <h1>My account</h1>
@@ -8,6 +12,7 @@
   <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
   <form class="admin-form crm-form" action="/admin/account/password" method="post">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%# Hidden username field: lets password managers save the new password against the right account. %>
     <input type="text" name="username" value="<%= me.email %>" autocomplete="username" hidden>
     <label for="current-password">Current password</label>
     <input id="current-password" name="current_password" type="password" maxlength="1024" autocomplete="current-password" required>

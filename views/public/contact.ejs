@@ -1,4 +1,11 @@
 <%- include('../partials/top', { overHero: true }) %>
+<%# Inquiry form (/contact). GET shows it; POST /contact (routes/public/index.js) checks %>
+<%# it with services/inquiryForm.js and saves it in ONE database transaction: the %>
+<%# contact (matched by email, so a repeat writer stays one person), the inquiry, its %>
+<%# pillars and support types. Then services/email.js sends the auto-reply and the staff %>
+<%# notice (AWS SES in production). Spam protection on the server: 5 submissions per 15 %>
+<%# minutes per address, a hidden 'website' field bots fill in, and a time trap (forms %>
+<%# sent too fast are scripts). ?type=donor etc. pre-selects the inquiry type. %>
 <%
   const v = values;
   const has = (name) => Boolean(errors[name]);
@@ -31,6 +38,8 @@
         required-field marks, so the form reads like an official office form
         rather than a floating app card (Brook's call). %>
     <div class="contact-scenic__formwrap">
+    <%# novalidate: the server does the real checking and returns friendly messages; site.js %>
+    <%# adds checks step by step for people with JavaScript. The form works without it. %>
     <form class="form form--official" method="post" action="/contact" novalidate aria-labelledby="inquiry-form-title">
       <div class="form__head">
         <h2 id="inquiry-form-title">Inquiry Form</h2>

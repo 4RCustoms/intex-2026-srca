@@ -1,4 +1,9 @@
 <%- include('../partials/top') %>
+<%# Impact map (/impact-map), drawn by routes/public/index.js. A place appears only once %>
+<%# at least one of its field reports is APPROVED (services/results.js mapPlaces), so %>
+<%# the map never shows unchecked work. With GOOGLE_MAPS_API_KEY set, public/js/site.js %>
+<%# loads Google Maps in the visitor's browser; without it, the page draws the islands %>
+<%# itself (services/map.js places each point), so it always works and stays light. %>
 
 <%# On a computer the map fills the screen under the header, with the heading
     and list of places in a card on the left and the chosen place in a card on

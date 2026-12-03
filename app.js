@@ -1,3 +1,17 @@
+// The whole website starts here: public pages, the staff admin site (/admin) and
+// the offline field app (/field/) are one Express app.
+//
+// Where it runs (see docs/ARCHITECTURE.md): visitors reach an AWS Application Load
+// Balancer, which holds the HTTPS certificate and forwards each request to one of
+// the Elastic Beanstalk EC2 instances. On the instance, Beanstalk's nginx passes it
+// to this file, listening on PORT. Data lives in PostgreSQL on Amazon RDS, reached
+// through db/knex.js. Settings come from environment variables: Beanstalk
+// environment properties in production (secret values copied from AWS Secrets
+// Manager), and a local .env file on a developer's computer (read by dotenv below).
+//
+// The order of app.use() calls below is the order every request passes through:
+// security headers, compression, static files, form parsing, the staff session,
+// the canonical-address redirect, shared template values, then the routers.
 require('dotenv').config();
 const path = require('path');
 const express = require('express');
@@ -155,6 +169,8 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 3000;
+// Beanstalk sets PORT; nginx on the same instance forwards the load balancer's
+// traffic to it. Locally the site runs on http://localhost:3000.
 const server = app.listen(port, () => console.log(`SR&C site running on port ${port}`));
 // Why: Node cuts off any request still arriving after 5 minutes. A 100 MB
 // video on slow mobile data can take longer, so allow 20 minutes. Headers must

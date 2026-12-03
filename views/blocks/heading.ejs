@@ -1,3 +1,5 @@
+<%# Page-builder block 'Heading'. Only h2 or h3: the page title is the one h1, which keeps %>
+<%# the heading order correct for screen readers (WCAG). %>
 <section class="cms cms--heading"><div class="wrap">
   <% if (d.level === '3') { %><h3><%= d.text %></h3><% } else { %><h2><%= d.text %></h2><% } %>
 </div></section>

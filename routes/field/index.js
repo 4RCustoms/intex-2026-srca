@@ -47,6 +47,8 @@ router.get('/field', (req, res) => {
   res.render('field/app', { fieldVersion: FIELD_VERSION, entryTypes: ENTRY_TYPES });
 });
 
+// The service worker, served from /field/ so it controls only the field app, never the
+// public site. no-cache: the phone checks for a new version each time it opens the app.
 router.get('/field/sw.js', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.type('application/javascript').send(SW_SOURCE);
@@ -60,6 +62,7 @@ const renderLogin = (res, status, error, email = '') => {
   res.status(status).render('field/login', { fieldVersion: FIELD_VERSION, error, email, hours: fieldSessions.FIELD_HOURS });
 };
 
+// The field sign-in page. Already signed in? Go straight to the app.
 router.get('/field/login', async (req, res, next) => {
   try {
     if (await fieldSessions.lookup(req)) return res.redirect('/field/');
@@ -69,6 +72,10 @@ router.get('/field/login', async (req, res, next) => {
   }
 });
 
+// Checks email, password and authenticator code (fieldSessions.authenticate), then starts
+// a field session: a cookie sent only to /field, valid 72 hours. Guarded by loginLimit
+// (10 tries per 15 minutes per address); unlike /login it does not use the account
+// lockout (services/loginLockout.js). Flagged to the team on 2 Dec 2026.
 router.post('/field/login', loginLimit, async (req, res, next) => {
   try {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : '';
@@ -96,6 +103,7 @@ router.post('/field/api/logout', async (req, res, next) => {
   }
 });
 
+// The web app manifest: the name, icons and colours Android uses when the app is installed.
 router.get('/field/manifest.webmanifest', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.type('application/manifest+json').send(JSON.stringify({
@@ -144,6 +152,7 @@ router.get('/field/api/projects', async (req, res, next) => {
   }
 });
 
+// Lets the app check whether its field session is still valid (200 or 401).
 router.get('/field/api/me', requireStaff, (req, res) => {
   res.json({ name: req.staffUser.full_name, expires_at: req.staffUser.field_expires_at });
 });

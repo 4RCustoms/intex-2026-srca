@@ -15,6 +15,8 @@ const FIGURES = {
   students_enrolled: 'Students enrolled', tuition_paid: 'Tuition paid (SBD)',
 };
 
+// The Review Queue list for one status tab (pending by default), with each report's
+// figures and photos. Admins only in practice (the gate in workspaces.js).
 router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
     const status = STATUSES[req.query.status] ? req.query.status : 'pending';
@@ -44,6 +46,8 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   }
 });
 
+// Approve, reject or move back to review. Approving is what makes a report count in
+// the public results (services/results.js reads approved rows on every page load).
 router.post('/:entryId/:decision', staffAuth.requireRole('editor'), async (req, res, next) => {
   try {
     const { entryId, decision } = req.params;

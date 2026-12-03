@@ -1,3 +1,6 @@
+<%# Page-builder block 'Latest blog posts'. extras.latest is loaded once per page by %>
+<%# services/cms/public.js (renderEntry), so this block adds no database query. %>
+<%# d.count picks how many to show (3 if unset). Nothing is drawn if there are no posts. %>
 <% const posts = extras.latest.slice(0, d.count || 3); %>
 <% if (posts.length) { %>
 <section class="section section--sky" aria-labelledby="<%= 'posts-' + block.id %>">

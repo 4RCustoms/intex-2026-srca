@@ -23,6 +23,7 @@ const ERRORS = {
   missing: 'That account was not found.',
 };
 
+// The status shown for an account, worked out from its active flag and setup link.
 function statusOf(row) {
   if (!row.is_active) return 'Deactivated';
   if (!row.totp_enabled) return row.setup_expires_at && new Date(row.setup_expires_at) > new Date() ? 'Waiting for setup' : 'Setup link expired';
@@ -30,6 +31,7 @@ function statusOf(row) {
   return 'Active';
 }
 
+// Draws the Staff Accounts page; used by the list and by every form that needs to show an error.
 async function render(req, res, { status = 200, error = null, values = {} } = {}) {
   const rows = await db('staff_users')
     .select('staff_user_id', 'full_name', 'email', 'role', 'is_active', 'totp_enabled', 'setup_token_hash', 'setup_expires_at', 'password_changed_at', 'created_at')
@@ -62,11 +64,13 @@ function showLink(req, res, person, token, isNew) {
   });
 }
 
+// The account id from the address, as a whole number, or null.
 function idParam(req) {
   const id = Number(req.params.id);
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+// Staff Accounts list (/admin/users). Admins only.
 router.get('/', admin, async (req, res, next) => {
   try {
     await render(req, res);
@@ -75,6 +79,8 @@ router.get('/', admin, async (req, res, next) => {
   }
 });
 
+// Add someone: checks the name, email and role, refuses duplicates and the honey
+// (decoy) addresses, creates the account with no password, and shows a one-time setup link.
 router.post('/', admin, async (req, res, next) => {
   try {
     const fullName = typeof req.body.full_name === 'string' ? req.body.full_name.trim() : '';
@@ -145,6 +151,7 @@ router.post('/:id/role', admin, reauth.requireRecentPassword, (req, res, next) =
   return 'role';
 }));
 
+// Deactivate: needs a recent password check (reauth), then signs the person out everywhere.
 router.post('/:id/deactivate', admin, reauth.requireRecentPassword, (req, res, next) => changeAccount(req, res, next, async (trx, person) => {
   if (!person.is_active) return 'deactivated';
   if (await wouldRemoveLastAdmin(trx, person)) return 'lastAdmin';
@@ -155,6 +162,7 @@ router.post('/:id/deactivate', admin, reauth.requireRecentPassword, (req, res, n
   return 'deactivated';
 }));
 
+// Turn back on: the person signs in with their existing password and authenticator.
 router.post('/:id/reactivate', admin, (req, res, next) => changeAccount(req, res, next, async (trx, person) => {
   if (person.is_active) return 'reactivated';
   await trx('staff_users').where({ staff_user_id: person.staff_user_id }).update({ is_active: true, updated_at: trx.fn.now() });

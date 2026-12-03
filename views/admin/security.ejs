@@ -4,6 +4,9 @@
 <%# Why: Staff need to know what a hit means before they react to one. %>
 <p class="admin-lead">These are addresses and staff sign-in names SR&amp;C's site never uses. Bots try them on every website to look for weak spots. A hit here means the site was probed, not that it was broken into. Visitors who try them see a normal "Page not found".</p>
 
+<%# Security tab (/admin/security, admins only), drawn by routes/admin/security.js. %>
+<%# Decoy hits are saved by routes/public/decoys.js when a bot tries an address the %>
+<%# site never uses (list in services/decoys.js). byPath = hits per address this week. %>
 <h2>Last 7 days</h2>
 <% if (byPath.length) { %>
 <div class="dt-wrap">
@@ -20,6 +23,7 @@
 <p>No decoy hits in the last 7 days.</p>
 <% } %>
 
+<%# latest = the 50 newest hits of any age. Times are shown in UTC, like the server logs. %>
 <h2>Latest 50 hits</h2>
 <% if (latest.length) { %>
 <div class="dt-wrap">

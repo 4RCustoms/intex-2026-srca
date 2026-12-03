@@ -541,6 +541,10 @@ if (resetButton) resetButton.addEventListener('click', () => setFilter(null));
 // The built-in island drawing is already on the page. The Google script is
 // only fetched when a key is set, and the drawing comes back if Google rejects
 // the key, so the page always shows a map.
+// The key comes from the server's GOOGLE_MAPS_API_KEY setting (a Beanstalk environment
+// property), passed to the page by routes/public/index.js as data-key. The page's
+// security policy (services/securityHeaders.js) only allows Google's map addresses
+// when that key is set. Restrict the key to solomonrise.org in Google Cloud.
 const gmapFigure = document.querySelector('[data-gmap]');
 const gmapData = document.getElementById('map-places');
 if (gmapFigure && gmapData) {

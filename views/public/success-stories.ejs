@@ -1,5 +1,20 @@
-<%- include('../partials/top', { overHero: true }) %>
-<%- include('../partials/page-hero', { photo: 'water-tank-crew', heading: 'Success Stories', lead: 'Short stories from SR&C field staff about the people behind the numbers.' }) %>
+<%# Success stories (/success-stories), grouped by pillar, from services/results.js %>
+<%# stories(): field-app stories that staff APPROVED, newest first. Note: unlike the %>
+<%# /stories page (routes/public/index.js), this list does not check story consent %>
+<%# or leave out sample projects. Flagged to the team on 2 Dec 2026 as a gap to fix. %>
+<%- include('../partials/top') %>
+
+<section class="section section--sky">
+  <div class="wrap split">
+    <div>
+      <p class="label">Our work</p>
+      <h1>Success Stories</h1>
+    </div>
+    <div>
+      <p class="lead">Short stories from SR&amp;C field staff about the people behind the numbers.</p>
+    </div>
+  </div>
+</section>
 
 <% pillars.forEach((pillar, i) => { %>
 <section class="section<%= i % 2 === 1 ? ' section--mist' : '' %>" id="<%= pillar.slug %>" aria-labelledby="<%= pillar.slug %>-heading">

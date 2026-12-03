@@ -1,7 +1,15 @@
+<%# Audit log tab of the Security page (/admin/security/audit, admins only). %>
+<%# Drawn by routes/admin/audit.js, which merges two tables into one list: %>
+<%# staff_audit_events (CRM, pages, photos, staff accounts, exports) and data_changes %>
+<%# (every Data Tables edit with its old and new value). services/auditLog.js turns %>
+<%# each row into the who / what / record / details shown here. %>
+<%# Gets: entries, staff (for the Who filter), categories (for What), filters, count, page, pages, query. %>
 <%- include('../partials/top') %>
 <%- include('partials/security-tabs', { tab: 'audit' }) %>
 <p class="admin-lead">Who changed, published, approved, deleted or exported what, and when. Entries cannot be edited or removed from this page.</p>
 
+<%# Filters are a plain GET form, so a filtered view has its own address that can be %>
+<%# bookmarked or shared. The route accepts only known values (readFilters), never raw text. %>
 <form class="dt-toolbar audit-filters" action="/admin/security/audit" method="get">
   <label for="a-who">Who</label>
   <select id="a-who" name="who"><option value="">Everyone</option><% staff.forEach((s) => { %><option value="<%= s.staff_user_id %>"<%= filters.who === String(s.staff_user_id) ? ' selected' : '' %>><%= s.full_name %></option><% }) %></select>
@@ -14,6 +22,8 @@
   <button class="admin-signout" type="submit">Show</button>
   <% if (query) { %><a class="dt-clear" href="/admin/security/audit">Clear</a><% } %>
   <span class="dt-grow"></span>
+  <%# The CSV uses the same filters. Downloading it is itself written to the log, and %>
+  <%# asks for the password again if the last check was over 10 minutes ago. %>
   <a class="button" href="/admin/security/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
 </form>
 <p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>. Times are UTC. Downloading the CSV is recorded here too.</p>
@@ -29,6 +39,7 @@
       <td><%= e.who %></td>
       <td><%= e.what %></td>
       <td><% if (e.link) { %><a href="<%= e.link %>"><%= e.record %></a><% } else { %><%= e.record %><% } %></td>
+      <%# Long details are cut short on screen; the full text is in the title tooltip and the CSV. %>
       <td title="<%= e.more %>"><%= e.more %></td>
     </tr>
   <% }) %>
@@ -36,6 +47,7 @@
 </table>
 </div>
 <% if (pages > 1) { %>
+<%# 100 entries per page, newest first. The page number is added to the same filter address. %>
 <nav class="audit-pages" aria-label="Audit log pages">
   <% if (page > 1) { %><a href="/admin/security/audit?<%= query ? query + '&' : '' %>page=<%= page - 1 %>">← Newer</a><% } %>
   <span>Page <%= page %> of <%= pages %></span>

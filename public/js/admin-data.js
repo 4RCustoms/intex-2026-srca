@@ -9,12 +9,15 @@
   let selected = null;
   let editing = null;
 
+  // Shows a message in the status line above the grid. The line has role=status, so
+  // screen readers announce 'Saving…', 'Saved' and errors without moving focus.
   function say(message, isError) {
     status.textContent = message;
     status.hidden = !message;
     status.classList.toggle('dt-notice--error', Boolean(isError));
   }
 
+  // Marks one cell as selected and focuses it, so the arrow keys and Enter work from there.
   function select(td) {
     if (selected) selected.classList.remove('is-selected');
     selected = td;
@@ -52,6 +55,7 @@
     return el;
   }
 
+  // Swaps a cell's text for an input, keeping the original HTML so Esc can put it back.
   function edit(td) {
     const el = control(td);
     editing = { td, el, original: td.innerHTML };
@@ -67,6 +71,7 @@
     if (el.tagName === 'SELECT') el.addEventListener('change', commit);
   }
 
+  // Esc: leave the cell as it was, without sending anything.
   function cancel() {
     if (!editing) return;
     const { td, original } = editing;
@@ -76,6 +81,9 @@
     select(td);
   }
 
+  // Enter or leaving the cell: send the new value to POST /admin/data/cell
+  // (routes/admin/data.js). The server checks the role, the column and the value,
+  // saves it and logs old -> new in data_changes; this script only shows the result.
   async function commit() {
     if (!editing) return;
     const { td, el, original } = editing;

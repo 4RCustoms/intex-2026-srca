@@ -1,6 +1,14 @@
-<%- include('../partials/top', { overHero: true }) %>
-<%- include('../partials/page-hero', { photo: 'office-team', heading, lead: locals.categoryPage ? '' : 'News and stories from SR&C and the communities it works with.' }) %>
-<section class="cms section--sky">
+<%# Blog list (/blog and /blog/category/:slug), drawn by routes/public/cms.js from %>
+<%# published posts in cms_entries. Gets: posts, page, pages, pageUrl, heading, categoryPage. %>
+<%# Newer/Older links carry rel=prev/next so search engines follow the pages in order. %>
+<%- include('../partials/top', { overHero: false }) %>
+<section class="cms cms-title">
+  <div class="wrap">
+    <h1><%= heading %></h1>
+    <% if (!locals.categoryPage) { %><p class="lead">News and stories from SR&amp;C and the communities it works with.</p><% } %>
+  </div>
+</section>
+<section class="cms">
   <div class="wrap">
     <% if (posts.length) { %>
     <%- include('../blocks/_posts', { posts, level: 'h2' }) %>

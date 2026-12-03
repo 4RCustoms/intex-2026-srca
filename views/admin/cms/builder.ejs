@@ -35,6 +35,11 @@
   notice,
 }).replace(/</g, '\\u003c') %></script>
 
+<%# Top bar: name and status, Design/Preview, screen size, Save and Publish. %>
+<%# Save keeps a draft (draft_blocks); Publish copies the draft to published_blocks, %>
+<%# which is what visitors see, and saves a numbered version (cms_revisions). %>
+<%# Both send the page as JSON to POST .../save (routes/admin/cms.js), which checks %>
+<%# every block with validateBlocks (services/cms/blocks.js) before storing it. %>
 <header class="pb-top">
   <div class="pb-top__left">
     <a class="pb-back" href="<%= kind.base %>" title="Back to all <%= kind.Many.toLowerCase() %>"><span aria-hidden="true">&larr;</span> <%= kind.Many %></a>
@@ -56,6 +61,7 @@
   </div>
 
   <div class="pb-top__right">
+    <%# aria-live: screen readers announce 'Saved' and errors without moving focus. %>
     <span class="pb-saved" id="pb-saved" role="status" aria-live="polite"></span>
     <% if (!readOnly) { %>
     <button type="button" class="pb-icon" id="pb-undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
@@ -132,6 +138,7 @@
             <p class="pb-count" data-count-for="f-meta" data-limit="160"></p>
             <p class="pb-field-error" data-error-for="meta_description" hidden></p>
           </div>
+          <%# A live Google-result preview, so staff see how the SEO title and description read. %>
           <div class="pb-google" aria-label="How this may look in Google">
             <p class="pb-google__url" id="g-url"></p>
             <p class="pb-google__title" id="g-title"></p>
@@ -149,6 +156,7 @@
           <% if (!isPost) { %>
           <h3 class="pb-h3">Menus</h3>
           <div class="pb-field pb-check">
+            <%# Menu flags (cms_entries.show_in_header / show_in_footer) take effect on Publish (services/cms/menu.js). %>
             <input type="checkbox" id="f-menu-header" data-flag="show_in_header"<% if (entry.show_in_header) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
             <label for="f-menu-header">Show in the header menu (under "More")</label>
           </div>
@@ -184,6 +192,8 @@
           <% } %>
         </form>
 
+        <%# Version history: every publish is kept. Restore copies an old version back into %>
+        <%# the draft; it goes live only when someone publishes again. %>
         <h3 class="pb-h3">Version history</h3>
         <% if (!revisions.length) { %>
           <p class="pb-help">No versions yet. One is saved each time you publish.</p>
@@ -217,6 +227,10 @@
     </div>
   </aside>
 
+  <%# The middle of the screen is the REAL page: an iframe of .../canvas, drawn by the %>
+  <%# same public templates visitors get (views/blocks/). After each change the script %>
+  <%# posts the blocks there and swaps in the new picture. The canvas saves nothing. %>
+  <%# Only our own pages may frame it (frame-ancestors 'self'); every other page forbids framing. %>
   <main class="pb-stage" id="pb-stage">
     <div class="pb-errors" id="pb-errors" role="alert" tabindex="-1" hidden></div>
     <div class="pb-frame" id="pb-frame" data-device="desktop">

@@ -1,3 +1,10 @@
+<%# The page a one-time setup link opens (/account-setup/:token, routes/admin/accountSetup.js). %>
+<%# The person is not signed in; the token in the address is their proof, checked %>
+<%# against its SHA-256 hash and a 24-hour expiry. States: invalid (used, expired or %>
+<%# replaced), form (add the authenticator, choose a password), and done (with recovery %>
+<%# codes to save). The QR code is an SVG made on the server by the qrcode package, %>
+<%# so the authenticator secret never goes to an outside service. The page is never %>
+<%# cached and sends no Referer header, so the token can't leak to other sites. %>
 <%- include('../partials/top') %>
 <section class="admin-panel" aria-labelledby="setup-title">
   <p class="admin-eyebrow">Staff access</p>
