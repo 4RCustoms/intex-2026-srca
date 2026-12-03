@@ -461,10 +461,13 @@ router.post('/contact', inquiryLimit, async (req, res) => {
       })
       .returning('inquiry_id');
 
-    await trx('inquiry_pillars').insert(values.pillars.map((pillar_id) => ({ inquiry_id: inquiry.inquiry_id, pillar_id })));
-    await trx('inquiry_support_types').insert(
-      values.support_types.map((support_type) => ({ inquiry_id: inquiry.inquiry_id, support_type }))
-    );
+    // Both questions are optional, and knex refuses an insert of no rows.
+    if (values.pillars.length) await trx('inquiry_pillars').insert(values.pillars.map((pillar_id) => ({ inquiry_id: inquiry.inquiry_id, pillar_id })));
+    if (values.support_types.length) {
+      await trx('inquiry_support_types').insert(
+        values.support_types.map((support_type) => ({ inquiry_id: inquiry.inquiry_id, support_type }))
+      );
+    }
     return inquiry.inquiry_id;
   });
 

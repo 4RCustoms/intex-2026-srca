@@ -16,7 +16,7 @@
   // the form comes back with an answer or an error inside them, so nothing
   // the visitor typed is hidden.
   const detailFields = ['organization', 'phone', 'country', 'state_region', 'giving_range', 'university_program', 'newsletter_opt_in'];
-  const detailsOpen = detailFields.some((name) => v[name] || has(name));
+  const detailsOpen = detailFields.some((name) => v[name] || has(name)) || v.pillars.length > 0 || v.support_types.length > 0 || has('pillars') || has('support_types');
 %>
 
 <%# Like the home page: a landscape photo behind everything, with three
@@ -101,27 +101,24 @@
         <% if (has('inquiry_type')) { %><p class="error" id="inquiry_type-error"><%= errors.inquiry_type %></p><% } %>
       </div>
 
-      <%# Still required: the staff inquiry screen (routes/admin/inquiries.js) cannot
-          save a status or an owner for an inquiry that has no area and no kind
-          of support. %>
-      <fieldset class="<%= cls('pillars') %>" id="pillars"<%- describe('pillars') %>>
-        <legend>Which areas of work interest you? <span class="contact-form__mark">(required)</span></legend>
-        <% pillars.forEach((pillar) => { %>
-        <label class="check"><input type="checkbox" name="pillars" value="<%= pillar.pillar_id %>"<%= v.pillars.includes(pillar.pillar_id) ? ' checked' : '' %>> <%= pillar.name %></label>
-        <% }) %>
-        <% if (has('pillars')) { %><p class="error" id="pillars-error"><%= errors.pillars %></p><% } %>
-      </fieldset>
-
-      <fieldset class="<%= cls('support_types') %>" id="support_types"<%- describe('support_types') %>>
-        <legend>What kind of support do you have in mind? <span class="contact-form__mark">(required)</span></legend>
-        <% Object.entries(form.SUPPORT_TYPES).forEach(([value, label]) => { %>
-        <label class="check"><input type="checkbox" name="support_types" value="<%= value %>"<%= v.support_types.includes(value) ? ' checked' : '' %>> <%= label %></label>
-        <% }) %>
-        <% if (has('support_types')) { %><p class="error" id="support_types-error"><%= errors.support_types %></p><% } %>
-      </fieldset>
-
       <details class="contact-more"<%= detailsOpen ? ' open' : '' %>>
         <summary>Add details (optional)</summary>
+
+        <fieldset class="<%= cls('pillars') %>" id="pillars"<%- describe('pillars') %>>
+          <legend>Which areas of work interest you?</legend>
+          <% pillars.forEach((pillar) => { %>
+          <label class="check"><input type="checkbox" name="pillars" value="<%= pillar.pillar_id %>"<%= v.pillars.includes(pillar.pillar_id) ? ' checked' : '' %>> <%= pillar.name %></label>
+          <% }) %>
+          <% if (has('pillars')) { %><p class="error" id="pillars-error"><%= errors.pillars %></p><% } %>
+        </fieldset>
+
+        <fieldset class="<%= cls('support_types') %>" id="support_types"<%- describe('support_types') %>>
+          <legend>What kind of support do you have in mind?</legend>
+          <% Object.entries(form.SUPPORT_TYPES).forEach(([value, label]) => { %>
+          <label class="check"><input type="checkbox" name="support_types" value="<%= value %>"<%= v.support_types.includes(value) ? ' checked' : '' %>> <%= label %></label>
+          <% }) %>
+          <% if (has('support_types')) { %><p class="error" id="support_types-error"><%= errors.support_types %></p><% } %>
+        </fieldset>
 
         <div class="field-row">
         <div class="field">

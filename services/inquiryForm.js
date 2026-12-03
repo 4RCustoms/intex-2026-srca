@@ -54,10 +54,9 @@ function validate(body, pillarIds) {
     source_page: clean(body.source_page, 200) || '/contact',
   };
 
-  // Kept short so a visitor is not turned away: a name, an email, a message,
-  // consent, and one area and one kind of support (the staff inquiry screen
-  // cannot save an inquiry without those two). Every other question is
-  // optional. Type and country are checked only when an answer was sent: a
+  // Kept short so a visitor is not turned away: a name, an email, a message
+  // and consent. Every other question is optional, areas of work and kind of
+  // support included. Type and country are checked only when an answer was sent: a
   // value that is not on the list did not come from the form.
   // The checks run in the order the questions appear, so the list of
   // problems at the top of the form reads top to bottom.
@@ -66,8 +65,6 @@ function validate(body, pillarIds) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Enter an email address like name@example.com.';
   if (!values.message) errors.message = 'Write a short message.';
   if (values.inquiry_type && !Object.hasOwn(INQUIRY_TYPES, values.inquiry_type)) errors.inquiry_type = 'Choose what best describes you from the list.';
-  if (!values.pillars.length) errors.pillars = 'Choose at least one area of work.';
-  if (!values.support_types.length) errors.support_types = 'Choose at least one kind of support.';
   if (values.country && !COUNTRIES.includes(values.country)) errors.country = 'Choose your country from the list.';
   if (!values.consent_to_contact) errors.consent_to_contact = 'We need your consent before we can reply.';
 
