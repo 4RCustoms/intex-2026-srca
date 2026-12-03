@@ -41,4 +41,3 @@ Bottom line for the slide: *Layers, not one wall: each threat meets at least two
 
 - **AWS WAF, GuardDuty, CloudWatch alarms:** they cost money each month or need AWS console access.
 - **Database certificate check:** needs Amazon's RDS certificate bundle added to the repo.
-- **Email alerts on decoy hits:** waits for the email service.
