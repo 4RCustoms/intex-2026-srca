@@ -6,6 +6,8 @@ Line numbers are for commit `b8d8873` (the start of `feature/field-install-admin
 
 **Changed on 3 Dec 2026:** section H at the end describes the layout changes, the place in words, and the "Two versions" screen with corrections. Where section H and an older line disagree, section H wins.
 
+**Business record (proposed 3 Dec 2026, waiting for Megan's OK):** section I adds a third record, Business, and moves wages, materials, other costs and monthly numbers onto it. Where section I and an older line disagree, section I wins.
+
 **Decisions already made (not open):** field sign-in is email and password only; one sign-in per phone lasts 400 days and renews on use; new role `employee` is field-only; an admin types an employee's password; the two-record app (Project Visit, People Served) is built for real; no editing of a sent report and no conflict screen; sending is automatic, no "Send now"; every field page is under 1 MB (aim under 200 KB), no web fonts, no frameworks, no emoji; email goes through Amazon SES from `info@solomonrise.org`; the page builder files do not change by one byte.
 
 ## A. Migrations
@@ -635,3 +637,66 @@ A waiting correction is shown inside its report: who sent it and when, then a ta
 ### Checked
 
 `node tools/field-v2-check.js` covers `place_text`, the `office` answer, every refusal, Accept, Dismiss, the audit rows and the Review Queue page. The phone's own `store.js` was run under node (a stand-in IndexedDB, the real local server): five record shapes each sent twice after a lost answer are marked sent with no screen; a changed report becomes two versions; the choice is sent as one correction even when its answer is lost. The screens were checked in a browser at 360 by 740. The service worker was not run there, and no phone was used.
+
+## I. Business record (Kyle's note 4)
+
+Kyle saw that a business cost could only be entered under People Served ("Money spent"), so it counted as serving people. Anything about running a business is now its own record. The two-record design was Megan's decision; this section is built on a branch and is not merged until she agrees.
+
+Migration `20261211_02_field_business_record.js` only widens `field_entries_record_type_check` to `visit`, `served`, `business`. No column, table or existing row changes. `down()` refuses while any row has `record_type = 'business'`, with a message saying how many.
+
+### What staff record
+
+| Record | Asks for | Offered |
+|---|---|---|
+| Project Visit | status, update, photos, location, story | any project |
+| People Served | named people or a headcount; a service, or on an Education project school fees or school supplies and an amount | any project; "Money spent" only on Education |
+| Business | monthly numbers (optional), materials and other costs (item, quantity, price each), wages (worker, hours, paid), receipt photo, photos, other notes, location | only projects whose `kind` is `business`. The Home choice shows only when the phone's project list has one, and its project list holds businesses only |
+
+A Business record has no public update and no story. Its words go in `extra_note` (office only), because the map shows the newest approved `note` of a place and cost lines can name workers.
+
+### `POST /field/api/entries` with `record_type: "business"`
+
+Same body as section C, same order of checks, same transaction, same `field_entry_uploaded` audit row (`details.record_type` = `business`), same answers (201, or 200 `duplicate: true` with `office`).
+
+- `project_id` must be a business, else `A business record is only for a business project.`
+- `monthly` is optional and checked exactly like check 10. With it the row is `entry_type` `business_metrics`, so `latestBusinessMetrics()`, the business pages and the map read it with no change. Without it the row is `entry_type` `visit` and feeds no public figure.
+- `materials` and `wages` are checked like checks 17 to 19 (30 rows each). `amount` is the server's sum of the rows; without rows it stays null. The 100,000,000 total limit holds.
+- At least one of `monthly` or a cost row: `Add the monthly numbers or at least one cost.`
+- `note` is never stored (always null). `visit_status`, `served_mode`, `people`, `headcount`, `activity_kind`, `spending_type` and `story` are not stored on a business row (`story` is accepted and saved as its own row as in section C, but the app does not offer it).
+- `workers_new` work as in section C, including on a repeat (check 2a).
+
+| What staff saved | `record_type` | `entry_type` | Columns |
+|---|---|---|---|
+| Business with monthly numbers | `business` | `business_metrics` | `business_month`, `employees`, `hours_worked`, `monthly_revenue`, `monthly_costs`, and `amount` when it has rows |
+| Business with costs only | `business` | `visit` | `amount`, rows in `entry_materials` and `entry_wages` |
+
+### People Served and Project Visit change
+
+- People Served, `activity_kind: "funded"` on a project that is not Education: 400 `On this project, People Served can only record a service. Record wages, materials and other costs on a Business record.` (check 17 is gone). Education is unchanged. `materials` and `wages` sent with a service or an Education record are ignored, as before. So a People Served record can no longer carry wages or materials.
+- Project Visit: the app no longer asks for monthly numbers. The server still accepts `monthly` on a visit (check 10), because a phone still on the earlier app may hold such a report; refusing it would leave it stuck as "Needs a fix" with no way to fix it on that app. A visit saved with monthly numbers that is opened again on the new app still shows them.
+
+### Old phones and old rows
+
+- A phone on the earlier app sends exactly what it sent before: old-app reports, visits (with or without monthly numbers) and People Served. All are still accepted, except a People Served "Money spent" with materials or wages on a non-Education project, which is refused with the sentence above. That phone shows it as "Needs a fix"; after the app updates, staff record the money again on a Business record.
+- Rows already saved as People Served with materials or wages are not changed. They keep `record_type` `served` and count exactly as before (their headcount in people served, their rows in `spending()`). In the Review Queue they still read "People served" with the "Raw material" and wages tables and "Total spent". Their `office` copy still lists the rows.
+
+### Review Queue
+
+Heading "Business". Figures: the monthly numbers with their month (as for a visit with monthly numbers) and "Total spent (SBD)" when it has rows. The materials table is headed "Item" and "Materials and other costs"; wages and receipts as before. Approve, reject, reopen do not change.
+
+### Corrections (section H)
+
+On a Business record staff can correct `entry_date`, `extra_note`, `place_text`, `location`, and `monthly` when the office copy already has monthly numbers. `note`, `visit_status`, `headcount` and `amount` do not fit a business record and are refused. The rows, the project and whether there are monthly numbers are "other parts", as for People Served. `office` for a business row carries `monthly` (if any), `materials`, `wages` and `amount` (if any). `FieldStore.diff` compares them.
+
+### Public figures
+
+- `results.people()` also skips `record_type = 'business'`, so the people-served headcount and named count can never include one, even if a row is edited by hand in Data Tables.
+- A business row never has `people_served`, so Accountability and the map (which sum it) do not move either.
+- What an approved Business record does move: with monthly numbers, people employed, the number of businesses, the business page and its monthly bars, money in and out, the map's workers figure and Give page business gaps (real projects only), exactly as a visit with monthly numbers did before. Any approved Business record also adds to "reports approved" and can move the "as of" date and the map's last report date. Its rows add to `spending()` (staff Impact and Reports pages and the Review Queue totals line), as the same rows on People Served did before.
+- On the seeded database every public figure (home, pillars, Accountability, Give, business pages, map) is the same before and after this change.
+
+### Not done
+
+- `db/srca.sql` and `docs/ERD.md` still show the two-value check; the integrator regenerates them.
+- A Basic Needs project can no longer record money spent (for example roofing iron given to families). Kyle's note asks for wages and materials to leave People Served; if that spending should be kept for non-business projects, it needs a decision.
+- `services/projectAdmin.js` sums headcount for the admin project list without the business guard (a business row has no headcount, so the number is the same).
