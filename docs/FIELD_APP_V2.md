@@ -43,7 +43,7 @@ Plus index `field_sessions_staff_user_id_index` on `(staff_user_id)`. One phone 
 
 Nothing existing is dropped or renamed. Every new column on `field_entries` is nullable with no default, so old rows are untouched and keep counting as they do today.
 
-**`field_entries` gains** (use `t.enu` so each check is named `field_entries_<column>_check`):
+**`field_entries` gains** (use `t.enu` inside `alterTable`; tried on a throwaway database, PostgreSQL names each check `field_entries_<column>_check` and the foreign keys `field_entries_parent_entry_id_foreign` and `field_entries_sent_by_foreign`):
 
 | Column | Type | Allowed values / rule |
 |---|---|---|
@@ -55,7 +55,7 @@ Nothing existing is dropped or renamed. Every new column on `field_entries` is n
 | `served_mode` | `text` | `named`, `headcount` |
 | `activity_kind` | `text` | `service`, `funded` |
 | `spending_type` | `text` | `school_fees`, `school_supplies` |
-| `amount` | `numeric(12,2)` | Total spent on a funded record. Check `amount >= 0` |
+| `amount` | `numeric(12,2)` | Total spent on a funded record. Check `amount >= 0`, added with `ALTER TABLE … ADD CONSTRAINT field_entries_amount_check`. The server never stores more than 100,000,000 (check 17), so the column cannot overflow |
 | `extra_note` | `text` | "Other notes". Office only, never public |
 
 **`field_photos` gains** `kind text NOT NULL DEFAULT 'photo'`, check `kind IN ('photo', 'receipt')` named `field_photos_kind_check`.
@@ -71,8 +71,8 @@ Nothing existing is dropped or renamed. Every new column on `field_entries` is n
 | `first_name` | `varchar(60)` | `NOT NULL` |
 | `family_name` | `varchar(80)` | `NOT NULL`. Family or village name |
 | `age_group` | `text` | `NOT NULL`, check `adult` or `child` |
-| `consent_given_by` | `varchar(120)` | `NOT NULL`. Who agreed (a parent or guardian for a child) |
-| `consent_given_at` | `date` | `NOT NULL` |
+| `consent_given_by` | `varchar(120)` | `NOT NULL`. Who agreed (a parent or guardian for a child). Sent by the phone as `consent_by` |
+| `consent_given_at` | `date` | `NOT NULL`. Sent by the phone as `consent_at` |
 | `created_by` | `integer` | `NOT NULL`, FK `staff_users` |
 | `created_at` | `timestamptz` | `NOT NULL DEFAULT now()` |
 | `removed_at` | `timestamptz` | Null. Set by hand for now; no screen this round |
@@ -85,7 +85,7 @@ Nothing existing is dropped or renamed. Every new column on `field_entries` is n
 
 `entry_wages`: `wage_id uuid` primary key, `entry_id uuid NOT NULL` FK `field_entries` `ON DELETE CASCADE`, `worker_id uuid NOT NULL` FK `workers`, `hours numeric(7,2) NOT NULL` check `> 0`, `amount numeric(12,2) NOT NULL` check `>= 0`, index on `(entry_id)`.
 
-`down`: drop `entry_wages`, `entry_materials`, `entry_people`, `workers`, `people`; drop `field_photos.kind`; drop the ten new `field_entries` columns.
+`down`: drop `entry_wages`, `entry_materials`, `entry_people`, `workers`, `people` (in that order, because of the foreign keys); drop `field_photos.kind`; drop the ten new `field_entries` columns. Rows the new app made stay: their `entry_type` is one the old check already allows.
 
 ### How the two records sit on the existing table
 
@@ -102,7 +102,7 @@ The `entry_type` check does **not** change. `entry_type` keeps meaning "which pu
 
 - **Business numbers:** storing a visit with monthly numbers as `business_metrics` means `latestBusinessMetrics()`, the business pages and the map read it with no change.
 - **Stories:** a story is its own row with its own ID, exactly like today's Story report. `results.stories()`, the consent screen and old stories need no change. It is reviewed on its own, so approving a visit never publishes a story.
-- **School reports:** the new app does not create `school_report`. Old ones keep feeding "Students enrolled" and "Tuition paid". A School fees record writes its amount to `tuition_paid` too, so "Tuition paid" keeps growing.
+- **School reports:** the new app does not create `school_report`. Old ones keep feeding "Students enrolled" and "Tuition paid". A School fees record writes its amount to `tuition_paid` too, so "Tuition paid" keeps growing (the accountability page already sums `tuition_paid` on every approved row, so it picks this up with no edit).
 - **Old phones:** a body with no `record_type` is checked by the existing `checkEntry`, unchanged, for all five old types. Reports saved by the old app still send.
 - **Pillar** always comes from the project. No payload carries it.
 - **`note` can become public** (the map shows the newest approved note for a place, as today). `extra_note` never does.
@@ -121,7 +121,7 @@ The `entry_type` check does **not** change. `entry_type` keeps meaning "which pu
 ### `POST /login` for an employee (P1, `routes/admin/index.js`)
 
 - An account with `canUseAdmin(role) === false` never reaches `req.session.regenerate`. No admin session is ever made for it, even if it still has an authenticator from an earlier role.
-- Active, not locked, password right: status **403**, the sign-in page again with the error `This account is for the field app only. Open the field app to sign in.` Audit: `signInAudit.recordFailure(staffUser, 'field_only', req)`.
+- Active, not locked, password right: status **403**, the sign-in page again with the error `This account is for the field app only. Open the field app to sign in.` Audit: `signInAudit.recordFailure(staffUser, 'field_only', req)`. This check sits right after `passwordMatches` is known (line 62) and before the `authenticated` test (line 73). Today an employee would fall into the failure branch there, because it has no authenticator, and a right password would count towards a lockout. No failure is counted for this 403.
 - Password wrong, locked or inactive: the normal failure path, unchanged (generic 401 message, lockout count).
 - `GET /signin` redirects 302 to `/login`.
 - `routes/admin/workspaces.js`: the first `/admin` check refuses a signed-in role with `canUseAdmin(role) === false` with the usual 403 page, before the sidebar loads.
@@ -149,9 +149,9 @@ The sign-in view gets `{ error, email, days: 400 }` and reads `fieldVersion` fro
 | `FIELD_DAYS` | `400` |
 | `cookieOptions()` | `{ httpOnly: true, secure: <production>, sameSite: 'strict', path: '/field', maxAge: 400 days }` |
 | `readToken(req)` | The cookie's token, or `''` |
-| `authenticate(email, password, ip)` | No code. Returns `{ ok: true, staffUser }` or `{ ok: false, reason, staffUser }` with `reason` one of `invalid`, `locked`, `role`, and `staffUser` the matched row or null. Uses `loginLockout.isLocked`, `recordFailure`, `recordSuccess`. Spends the same hashing work for an unknown email. `ip` is `req.ip`; it is not stored or logged |
+| `authenticate(email, password)` | No code, two arguments. Returns `{ ok: true, staffUser }` or `{ ok: false, reason, staffUser }` with `reason` one of `invalid`, `locked`, `role`, and `staffUser` the matched row or null. Uses `loginLockout.isLocked`, `recordFailure`, `recordSuccess`. Spends the same hashing work for an unknown email. The route turns `invalid` into the audit reason `inactive` (the row is switched off) or `password` |
 | `create(staffId, req)` | Inserts the session (`device_label` from the user agent, `last_used_at` now, `expires_at` now + 400 days) and the `sign_in_field` audit row in one transaction. Returns `{ token, sessionId }`. Only the SHA-256 of the token is stored |
-| `lookup(token)` | Returns null, or `{ staffUser, sessionId, renew }`. Needs: token hash matches, `revoked_at` null, `expires_at` in the future, account active, `canUseField(role)`. If `last_used_at` is null or more than one hour old, it sets `last_used_at` to now and `expires_at` to now + 400 days, and returns `renew: true` |
+| `lookup(token)` | Takes the token string, not `req` (today it takes `req`; `routes/field/auth.js` is the only caller after the merge). Returns null, or `{ staffUser, sessionId, renew }`. Needs: token hash matches, `revoked_at` null, `expires_at` in the future, account active, `canUseField(role)`. If `last_used_at` is null or more than one hour old, it sets `last_used_at` to now and `expires_at` to now + 400 days, and returns `renew: true` |
 | `renewCookie(res, token)` | Sends the same cookie again with a fresh 400-day life |
 | `revokeCurrent(token)` | Ends this one sign-in (the Sign out button) |
 | `revokeAllFor(staffId, trx)` | Sets `revoked_at` on every live sign-in of that person. Returns how many |
@@ -173,11 +173,11 @@ Sign out on the phone; deactivate; role change; an admin's password reset; a set
 
 ### Employee accounts (P1, `routes/admin/users.js`, `views/admin/users.ejs`)
 
-- `POST /admin/users` with `role=employee` also needs `password` and `password_confirm`. Check with `accounts.passwordProblem(password, confirm, { email, fullName })`. Store `staffAuth.hashPassword(password)`, `totp_enabled: false`, no setup token, `password_changed_at: now`. Audit `staff_created` with `{ role: 'employee' }`. Then redirect to `/admin/users?done=employee`. No setup link page. The password is never emailed, logged or shown again.
+- `POST /admin/users` with `role=employee` also needs `password` and `password_confirm`. Check with `accounts.passwordProblem(password, confirm, { email, fullName })`. Store `staffAuth.hashPassword(password)`, `totp_enabled: false`, no setup token, `password_changed_at: now`. Audit `staff_created` with `{ role: 'employee' }`. Then redirect to `/admin/users?done=employee`. No setup link page. The password is never emailed, logged or shown again: when the form comes back with an error, the two password boxes are empty (`values` never carries them). After the commit, call `sendAccountEmail` with `kind: 'field_ready'` behind the same check as below; a failed email changes nothing.
 - `POST /admin/users/:id/password` (new; admin, `reauth.requireRecentPassword`, `_csrf`): body `password`, `password_confirm`. Only for an active employee. In one transaction: new hash, `password_changed_at`, clear the lockout columns, `accounts.endSessions(id, null, trx)`, audit `staff_password_reset`. Redirect `/admin/users?done=password`.
 - `POST /admin/users/:id/setup-link` refuses an employee. Admin, editor and viewer accounts keep the setup-link flow as it is.
-- `statusOf` shows an active employee as `Active` (they have no authenticator, which is correct).
-- Changing a role to or from `employee` keeps the password. Moving an employee to an admin-side role needs a setup link before they can use `/login`; the page says so.
+- `statusOf` shows an active employee as `Active` (they have no authenticator, which is correct), or `Needs a password` when `password_hash` is still `accounts.NO_PASSWORD` (a viewer who never finished setup and was then made an employee). Add `password_hash` to the page's select for this; it is never sent to the view.
+- Changing a role to or from `employee` keeps the password. Changing a role **to** `employee` also clears `setup_token_hash`, `setup_expires_at` and `setup_totp_ciphertext` in the same update, so an old setup link cannot be finished by a field-only account. Moving an employee to an admin-side role needs a setup link before they can use `/login`; the page says so.
 - `tools/create-staff-user.js` accepts `employee` and skips the authenticator for it.
 
 ### Phones on the Active sessions page (P1, `routes/admin/sessions.js`, `views/admin/sessions.ejs`)
@@ -230,11 +230,11 @@ GET /field/api/workers     (ordered by full_name)
 [{ "worker_id": "uuid", "full_name": "John Pitu" }]
 ```
 
-`pillar_slug` is one of `education`, `basic-needs`, `job-creation`. The existing keys stay so the old app keeps working. The people list carries no consent details.
+`pillar_slug` is `pillars.slug`: today `education`, `basic-needs` or `job-creation`. Admins can add a pillar in Data Tables, so treat any other value as "not education". The existing keys stay so the old app keeps working. The people list carries no consent details.
 
 ### `POST /field/api/entries`
 
-JSON, limit raised to `100kb`. One body is one record, with everything that belongs to it.
+JSON, limit raised to `256kb` (200 new people with full-length names and consent lines come to about 90 KB). One body is one record, with everything that belongs to it.
 
 ```json
 {
@@ -273,7 +273,8 @@ JSON, limit raised to `100kb`. One body is one record, with everything that belo
 **Checks, in order.** All problems are collected and sent back together.
 
 1. `entry_id` is a version 4 UUID. If not: 400 at once, `The report has no valid ID. Delete it and record it again.`
-2. No `record_type`: hand the body to the existing `checkEntry` and the existing insert (old app). Stop here.
+2. No `record_type`: hand the body to the existing `checkEntry` and the existing insert (old app), adding only `sent_by` and the `field_entry_uploaded` audit row when a row was inserted. Stop here.
+2a. **Already on the server?** If a `field_entries` row with this `entry_id` exists, skip checks 3 to 19, 22 and 23. Run checks 20 and 21 only, insert the `people_new` and `workers_new` rows that pass (ignoring IDs that already exist, `created_by` = the session), and answer `200`, `duplicate: true`. Why: the first answer can be lost on a weak signal. The phone then sends again, perhaps after staff changed the report. A repeat must never come back as a 400, and people the phone is about to mark as sent must really be on the server, or the next report that names them is refused for ever.
 3. `record_type` is `visit` or `served`.
 4. `project_id` is a real project. The server reads its `kind` and pillar slug.
 5. `entry_date` is `YYYY-MM-DD`, in 2020 or later, and no more than 36 hours ahead.
@@ -283,15 +284,15 @@ JSON, limit raised to `100kb`. One body is one record, with everything that belo
 9. **Visit:** `visit_status` is one of the three values. `note` is required: `Write a short update about the visit.`
 10. **Visit, `monthly`:** only when the project's `kind` is `business`, else `Monthly numbers are only for a business.` All five parts are required: `month` as `YYYY-MM` (2020 or later, not after next month), `workers` whole 0 to 10,000, `hours` whole 0 to 1,000,000, `money_in` and `money_out` 0 to 100,000,000 with 2 decimals. Stored as `entry_type` `business_metrics`, `employees`, `hours_worked`, `monthly_revenue`, `monthly_costs`, `business_month`. Without `monthly` the row is `entry_type` `visit`.
 11. **Served:** `served_mode` is `named` or `headcount`.
-12. **Named:** `people` holds 1 to 200 different UUIDs. Each must be in this body's `people_new` or already in `people`. `people_served` is set to the count.
+12. **Named:** `people` holds 1 to 200 different UUIDs. Each must be in this body's `people_new` or already in `people` (a row with `removed_at` set still counts as known here). `people_served` is set to the count.
 13. **Headcount:** `headcount` is a whole number from 1 to 100,000, stored in `people_served`. `people` is ignored.
 14. `activity_kind` is `service` or `funded`.
 15. **Service:** `note` is required: `Describe the activity.` No money is stored.
 16. **Funded, Education project** (pillar slug `education`): `spending_type` is `school_fees` or `school_supplies`; `amount` is more than 0 and at most 100,000,000. Rows in `materials` and `wages` are ignored. For `school_fees`, `tuition_paid` is set to `amount`.
-17. **Funded, any other project:** `note` is required: `Describe what the money did.` At least one row in `materials` or `wages`, at most 30 of each. `spending_type` stays null. `amount` is set by the server to the sum of `quantity × unit_price` plus the sum of wage `amount`, rounded to 2 decimals. An `amount` in the body is ignored.
-18. Each material: `material_id` UUID; `item` 1 to 120 characters; `quantity` more than 0, at most 1,000,000; `unit_price` 0 to 100,000,000.
+17. **Funded, any other project:** `note` is required: `Describe what the money did.` At least one row in `materials` or `wages`, at most 30 of each. `spending_type` stays null. `amount` is set by the server to the sum of `quantity × unit_price` plus the sum of wage `amount`, rounded to 2 decimals. An `amount` in the body is ignored. If that sum is more than 100,000,000: `The total is too large. Check the amounts.` (Without this, 30 rows at the row limits overflow `numeric(12,2)`, the insert fails with a 500 and the phone retries for ever.)
+18. Each material: `material_id` UUID; `item` 1 to 120 characters; `quantity` more than 0, at most 1,000,000; `unit_price` 0 to 100,000,000. Both are rounded to 2 decimals before anything is added up.
 19. Each wage: `wage_id` UUID; `worker_id` in this body's `workers_new` or already in `workers`; `hours` more than 0, at most 10,000; `amount` 0 to 100,000,000.
-20. Each `people_new` row (at most 50): `person_id` UUID; `first_name` 1 to 60; `family_name` 1 to 80; `age_group` `adult` or `child`; `consent_by` 1 to 120, required: `Write who agreed to their name being recorded.`; `consent_at` a date not in the future, else `entry_date`.
+20. Each `people_new` row (at most 200, the same as `people`, so a first named record made offline always fits in one body): `person_id` UUID; `first_name` 1 to 60; `family_name` 1 to 80; `age_group` `adult` or `child`; `consent_by` 1 to 120, required: `Write who agreed to their name being recorded.`; `consent_at` a date not in the future, else `entry_date`.
 21. Each `workers_new` row (at most 30): `worker_id` UUID; `full_name` 1 to 120.
 22. `story` is optional. `story_id` is a UUID different from `entry_id`; `title` 1 to 120; `text` 1 to 2000 (`Write the story.`); `consent_by` up to 120, optional.
 23. An unknown person or worker ID: `A person on this report is not on the saved list. Open the report and choose them again.` (or `A worker…`), status 400, nothing saved.
@@ -301,8 +302,8 @@ JSON, limit raised to `100kb`. One body is one record, with everything that belo
 **One transaction, in this order:**
 
 1. Insert the `field_entries` row with `review_status: 'pending'`, `onConflict('entry_id').ignore()`.
-2. If nothing was inserted, stop: answer `200`, `duplicate: true`. A repeat changes nothing, even if the body differs. The first copy wins.
-3. Insert `people_new` and `workers_new` (`created_by` = the session's staff id), ignoring IDs that already exist.
+2. If nothing was inserted (two sends raced past check 2a), stop: answer `200`, `duplicate: true`. A repeat never changes the report, even if the body differs. The first copy wins.
+3. Insert `people_new` and `workers_new` (`created_by` = the session's staff id), ignoring IDs that already exist. `consent_by` goes to `consent_given_by` and `consent_at` to `consent_given_at`. This must come before step 4: `entry_people.person_id` and `entry_wages.worker_id` are foreign keys.
 4. Insert `entry_people`, `entry_materials`, `entry_wages`.
 5. If `story` is present: insert a second `field_entries` row (`entry_id` = `story_id`, `entry_type` `story`, `story_title`, `note` = `text`, `parent_entry_id`, same project, date, place, `recorded_by`, `sent_by`, `recorded_at`), ignoring a repeat. With `consent_by`, add the same `media_consent_events` row the Story report writes today (`target_type` `story`, `target_key` = `story_id`).
 6. One `field_entry_uploaded` audit row per `field_entries` row inserted.
@@ -321,14 +322,14 @@ As today (JPEG body, 4 MB, re-encoded on the server, 10 per entry across both ki
 
 ## D. Phone storage (`public/field/store.js`, P3)
 
-IndexedDB `srca-field`, now **version 2**. On upgrade, add only the stores that are missing; never clear `entries` or `photos`.
+IndexedDB `srca-field`, now **version 2**. On upgrade, add only the stores that are missing (`if (!db.objectStoreNames.contains(name))`); never clear `entries` or `photos`. Set `db.onversionchange = () => db.close()` on every open connection, and do not treat `blocked` as an error: the old service worker may still hold the version 1 database for a moment.
 
 | Store | Key | Record |
 |---|---|---|
 | `entries` | `entry_id` | `{ entry_id, state, error, saved_at, sent_at, staff_user_id, data }`. `state` is `waiting`, `sent` or `fix`. `staff_user_id` is who was signed in at Save (from cached `me`; left out if unknown). `data` is the POST body without `recorded_by`, `people_new` and `workers_new` |
 | `photos` | `photo_id`, index `entry_id` | as today, plus `kind` (`photo` or `receipt`; missing means `photo`) |
-| `people` (new) | `person_id` | `{ person_id, person_no, first_name, family_name, age_group, consent_by, consent_at, synced }`. `person_no` is null until the server has given one |
-| `workers` (new) | `worker_id` | `{ worker_id, full_name, synced }` |
+| `people` (new) | `person_id` | `{ person_id, person_no, first_name, family_name, age_group, consent_by, consent_at, synced, local }`. `person_no` is null until the server has given one. `local: true` and the two consent fields exist only on people added on this phone; people from the server's list have neither and can never be sent as `people_new` |
+| `workers` (new) | `worker_id` | `{ worker_id, full_name, synced, local }` |
 | `meta` | `key` | `projects` (the list), `me` (`{ staff_user_id, name, role }`), `last_sync`, `last_project_id` |
 
 An entry whose `data` has `entry_type` and no `record_type` is from the old app. Keep it and send it as it is.
@@ -336,12 +337,13 @@ An entry whose `data` has `entry_type` and no `record_type` is from the old app.
 **Send order** (one run at a time, under the existing Web Lock, from the page and from the service worker):
 
 1. Waiting reports, oldest first. The body is built **at send time**: `data`, plus `recorded_by` = the entry's `staff_user_id`, plus `people_new` = every person on this report whose `synced` is not true, plus `workers_new` the same way.
-   - `201` or `200`: mark the report `sent`, and mark those people and workers `synced`.
+   - `201` or `200`: mark the report `sent`, and mark those people and workers `synced`. (Safe on a `200` too: the server saves `people_new` and `workers_new` even for a repeat, check 2a.)
    - `400`: mark it `fix` and keep the server's sentences. Staff can open, change and save it again; it goes back to `waiting`. People it named stay unsynced, so the next report that names them sends them again.
    - `401`: stop. The strip says "Sign in to send".
-   - No connection or a server error: stop and try again later.
+   - No connection (`fetch` throws): stop and try again later.
+   - A server error (500 and up): leave this report `waiting` and go on to the next one. One report the server cannot save must not block every report behind it. The run reports `server: true` so the triggers below try again later.
 2. Then photos of sent reports, one at a time, with `kind`. Rules as today.
-3. Then, from the page when online: `GET` `me`, `projects`, `people`, `workers` and replace the cached lists. Local people and workers with `synced` not true are kept.
+3. Then, from the page when online: `GET` `me`, `projects`, `people`, `workers` and replace the cached lists. Local people and workers with `synced` not true are kept. A person or worker made on this phone (`local: true`) that is marked `synced` but missing from the server's list is kept and set back to not synced, so the next report that names them sends them again.
 
 **Kept for offline:** the app shell (service worker cache), `projects`, `people`, `workers`, `me`, unsent reports and photos.
 
@@ -351,7 +353,7 @@ An entry whose `data` has `entry_type` and no `record_type` is from the old app.
 
 **Sending triggers:** app open, the `online` event, coming back to the app (`visibilitychange`), right after Save, a 60-second timer while something waits, and Background Sync (registered on Save, on open and on `online` while something waits). `views/field/sw.js` asks the browser to retry when the phone is offline or the server had an error. There is no "Send now" button.
 
-**Screens** follow `prototype/field-app/index.html`: sign-in, home with two large choices (Visit a project, Serve people), the two forms, a "Saved" screen, the saved list, the sync strip. Brand tokens from `BRAND_GUIDE.md`, the Sun primary button, system fonts, SVG or words instead of emoji. Not built: "Approved" and "returned by the office" on the phone, the conflict screen, forgot password, upload percentages. The view gets `fieldVersion` and `entryTypes` only; everything else comes from the API.
+**Screens** follow `prototype/field-app/index.html`: sign-in, home with two large choices (Visit a project, Serve people), the two forms, a "Saved" screen, the saved list, the sync strip. Brand tokens from `BRAND_GUIDE.md`, the Sun primary button, system fonts, SVG or words instead of emoji. Not built: "Approved" and "returned by the office" on the phone, the conflict screen, forgot password, upload percentages. The view gets `fieldVersion` and `entryTypes` only; everything else comes from the API. No inline `<script>` in either view: the site's Content-Security-Policy (`services/securityHeaders.js:26`) only runs script files from this site.
 
 **Weight:** the 40 KB `mark-reverse.png` is the largest item today. Use a small SVG under `public/field/` or text instead, and list every shell file in `sw.js`.
 
@@ -373,7 +375,9 @@ Only admins reach the Review Queue today (`services/adminNav.js:20`). The route 
 | Receipt | Photos with `kind = 'receipt'` under their own "Receipt" heading, apart from other photos |
 | Story row | As today. It is a separate item with its own Approve and Reject |
 
-Approve, reject and reopen do not change. The Approved tab shows one line of totals from `results.headline()` and `results.spending()`: named people, people by headcount, and the four spending amounts.
+Approve, reject and reopen do not change. Label `note` "Update (can show on the public map)" on new records, so a reviewer does not approve a note that names a person.
+
+**Last, and only if everything above works:** `results.spending()` and one line of totals on the Approved tab (named people, people by headcount, the four spending amounts). No public page reads `spending()` and no decision asks for it. Leaving it out is fine; say so in your report.
 
 ### Public totals (`services/results.js`)
 
@@ -382,21 +386,23 @@ Approved rows only, as today.
 | Function | Change | Returns |
 |---|---|---|
 | `headline(pillarId)` | changes | Every existing key, same types, plus `peopleNamed` and `peopleHeadcount` |
-| `spending(pillarId)` | new | `{ schoolFees, schoolSupplies, rawMaterials, wages, total }`, numbers in SBD |
+| `spending(pillarId)` | new, optional (see above) | `{ schoolFees, schoolSupplies, rawMaterials, wages, total }`, numbers in SBD |
 | `latestBusinessMetrics`, `businesses`, `mapPlaces`, `stories` | none | unchanged |
 
 Rules:
 
-- `peopleHeadcount` = sum of `people_served` on approved `people_served` rows where `served_mode` is not `named`. Old rows have no `served_mode`, so they count exactly as today.
-- `peopleNamed` = number of different `person_id` in `entry_people` on approved rows. One person on five records counts once. Scoped to a pillar, it counts people served in that pillar.
+- `peopleHeadcount` = sum of `people_served` on approved rows with `entry_type = 'people_served'` where `served_mode IS DISTINCT FROM 'named'` (a plain `<> 'named'` would drop every old row, because null is not equal to anything). Old rows have no `served_mode`, so they count exactly as today.
+- `peopleNamed` = number of different `person_id` in `entry_people` on approved rows with `served_mode = 'named'`. One person on five records counts once. Scoped to a pillar, it counts people served in that pillar.
 - `peopleServed` (existing key) = `peopleNamed + peopleHeadcount`. With only old data it is the same number as today.
-- `tuitionPaidUsd` (existing key) = sum of `tuition_paid` on **all** approved rows, converted as today. Drop the `school_report` filter: old rows only carry `tuition_paid` on school reports, so they give the same number, and School fees records now add to it.
+- `tuitionPaidUsd` (existing key) = sum of `tuition_paid` on approved rows where `entry_type = 'school_report'` **or** `spending_type = 'school_fees'`, converted as today. Do not simply drop the `school_report` filter: Data Tables lets an admin type `tuition_paid` on a row of any type (`services/dataTables.js:65`), and such a row does not count today, so it must not start counting.
 - `spending`: `schoolFees` and `schoolSupplies` = sum of `amount` by `spending_type`; `rawMaterials` = sum of `quantity × unit_price` in `entry_materials`; `wages` = sum of `amount` in `entry_wages`; all joined to approved rows; `total` = the four added.
 - `services/accountability.js` and the map are not edited. They sum `people_served`, so they count a named person once per record. See section G.
 
 ## F. File ownership
 
 Each file has one owner. Edit only your own files. If you need a change elsewhere, do not make it: write it in your report under `needs_from_integrator`.
+
+**No owner, so no edits:** `views/admin/partials/sidebar.ejs`, `views/admin/partials/topbar.ejs`, `services/securityHeaders.js`, `db/seeds/*`, `tools/reset-staff-access.js`, `tools/export-*.js`. P4 changes the sidebar through `services/adminNav.js` and `public/css/admin.css` only.
 
 **Nobody edits:** `views/admin/cms/builder.ejs`, `public/js/admin-builder.js`, the builder, canvas and editor stylesheets, the classic editor, the Pages list, `views/partials/top.ejs`, `public/css/site.css`, `app.js`, `services/signInAudit.js`, `services/accountability.js`, `services/dataTables.js`, `routes/admin/account.js`, `routes/public/*`, and this page.
 
@@ -418,7 +424,7 @@ P1 makes exactly these four changes and nothing else in this file:
 | H1 | 12–13 (`rateLimit` and `fieldSessions` requires) | Replace with one line: `const { router: authRouter, requireStaff } = require('./auth');` |
 | H2 | 26–41 (the comment and `requireStaff`) | Delete |
 | H3 | 57–104 (sign-in page, `POST /field/login`, `POST /field/api/logout`) | Replace with the block below |
-| H4 | 154–158 (`GET /field/api/me`) | Delete |
+| H4 | 155–158 (the comment and `GET /field/api/me`; leave the blank line 154) | Delete |
 
 ```js
 // Sign-in, sign-out and "who am I" live in routes/field/auth.js.
@@ -426,10 +432,12 @@ router.use('/field', (req, res, next) => { res.locals.fieldVersion = FIELD_VERSI
 router.use(authRouter);
 ```
 
+**The mount has no path.** So every route in `routes/field/auth.js` is written with its full address: `router.get('/field/login', …)`, `router.post('/field/login', loginLimit, …)`, `router.post('/field/logout', …)`, `router.post('/field/api/logout', …)`, `router.get('/field/api/me', requireStaff, …)`. `auth.js` brings in `express-rate-limit` and `services/fieldSessions` itself and does not require `./index` (that would be a require loop). It reads the version from `res.locals.fieldVersion`, which the line above sets. After P1's four hunks, `routes/field/index.js` no longer mentions `fieldSessions` or `rateLimit` anywhere (checked: every use at `b8d8873` is on lines 12–13, 33, 59–99).
+
 P2 rules for the same file:
 
 - Do not change lines 11–14, 25–42, 56–105 or 153–159.
-- Keep the names `requireStaff` and `req.staffUser`. Do not use `fieldSessions` or `rateLimit` in this file.
+- Keep the names `requireStaff`, `req.staffUser`, `FIELD_VERSION` and `SW_SOURCE` (P1's block and the two routes above it read them). Do not use `fieldSessions` or `rateLimit` in this file.
 - Line 11 stays as it is. Bring new names in with a second require placed after line 16 (for example `const records = require('../../services/fieldEntries');`). The integrator folds the two requires together after the merge.
 - Put new routes (`people`, `workers`) after the photos route, above the error handler. Edit the projects route inside lines 140–152.
 - Lines 21–23: build the version hash from every file in `public/field` (sorted by name, **skipping `*.apk`**) plus `views/field/app.ejs`, `views/field/login.ejs` and `views/field/sw.js`, so a new phone file needs no edit here.
@@ -502,3 +510,9 @@ Heading "Field staff". One line: "Recording visits on a phone? Get the field app
 15. Email reaches only verified addresses until AWS approves SES production access.
 16. Both P1 and P2 edit `routes/field/index.js`. The line rules above should merge cleanly; if not, the fix is by hand.
 17. There are no automated tests. After the last merge, repeat the 10-reports-offline test and the page builder check by hand.
+18. The public business page labels each monthly row by the month of `entry_date` (`views/public/business.ejs:80`), not `business_month`. A visit on 2 December that carries November's numbers shows as December. The old Business report had the same habit. Two approved visits with numbers for one month show as two rows.
+19. `note` on a People Served record can reach the public map once approved. Staff may write a name in it. The Review Queue label is the only guard.
+20. If the answer to a send is lost and staff change the report before it sends again, the server keeps the first copy and the phone shows the changed one as sent.
+21. Any signed-in field account can attach a photo to any report by its ID, as today.
+22. Phones signed in before this release (72-hour sign-ins made with a code) are renewed to 400 days on their next use if the account is an admin. Editor and viewer field sign-ins stop working at once.
+23. For a moment after deploy the home page and pillar pages can fail, not only the field app: `results.headline()` reads `served_mode` and `entry_people`.
