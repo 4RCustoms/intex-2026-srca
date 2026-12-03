@@ -4,7 +4,7 @@
 <%# cookie alone can't change the password. Success signs out every other session. %>
 <%- include('../partials/top') %>
 <h1>My account</h1>
-<p class="admin-lead"><%= me.full_name %> · <%= me.email %> · <%= roleLabel %>. To change your name, email or role, ask an admin.</p>
+<p class="admin-lead"><%= me.full_name %> · <%= me.email %> · <%= roleLabel %></p>
 <% if (saved) { %><p class="crm-notice" role="status">Password changed. Any other device signed in as you was signed out.</p><% } %>
 <section class="admin-panel crm-panel" aria-labelledby="pw-title">
   <h2 id="pw-title">Change your password</h2>
