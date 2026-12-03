@@ -49,7 +49,7 @@
     <tr>
       <td><%= formatDate(e.entry_date) %></td>
       <td><%= e.heading %></td>
-      <td><%= e.summary %></td>
+      <td class="prog-wrap"><%= e.summary %></td>
       <td><%= e.recorded_by_name || '' %></td>
       <td><span class="crm-status crm-status--<%= e.review.pill %>"><%= e.review.label %></span></td>
     </tr>
