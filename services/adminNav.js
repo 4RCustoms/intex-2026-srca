@@ -26,6 +26,8 @@ const NAV = [
   { group: 'Website', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
   // Why: The switch for the public Give page, and gifts with givers' names, so admins only.
   { group: 'Website', label: 'Giving', path: '/admin/giving', role: 'admin', built: true },
+  // Why: Editors score applications (Kyle's design); the rest of the area is for admins (routes/admin/university.js). Listed after Pages so editors still land on Pages.
+  { group: 'Programs', label: 'University board', path: '/admin/university', role: 'editor', count: 'uniToScore', built: true },
   { group: 'Admin', label: 'Accounts', path: '/admin/users', role: 'admin', built: true },
   // Everyone changes their own password here, so every role sees it.
   { group: 'Admin', label: 'My account', path: '/admin/account', role: 'viewer', built: true },

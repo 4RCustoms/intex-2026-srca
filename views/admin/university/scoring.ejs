@@ -1,0 +1,46 @@
+<%# University board, Scoring tab: each reviewer's own scores, one row per team. %>
+<%# Drawn by routes/admin/university.js. Gets: apps (with mine, scores, average), canManage. %>
+<%# Each row is its own form; the selects join it through the form attribute, %>
+<%# because a form cannot wrap a table row. %>
+<%- include('../../partials/top') %>
+<%- include('_head') %>
+<p class="crm-notice">Score each team 1 to 5 on four criteria. Totals are a guide: staff make the decision.</p>
+<% if (!apps.length) { %>
+<p class="admin-empty">No applications to score yet.</p>
+<% } else { %>
+<div class="dt-wrap staff-table staff-roles">
+<table class="dt-grid uni-scoring" aria-label="Scoring">
+  <thead><tr><th scope="col">Team</th><% uni.CRITERIA.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %><th scope="col">Your total</th><th scope="col">Average (max <%= uni.MAX_TOTAL %>)</th><th scope="col"></th></tr></thead>
+  <tbody>
+  <% apps.forEach((a) => { const open = a.status === 'to_score'; const fid = `score-${a.application_id}`; const s = uni.APPLICATION_STATUS[a.status]; %>
+    <tr>
+      <td><a href="/admin/university/applications/<%= a.application_id %>"><strong><%= a.team_name %></strong></a><br><small><%= a.problem_title %></small></td>
+      <% uni.CRITERIA.forEach((c) => { %>
+      <td>
+        <% if (open) { %>
+        <select form="<%= fid %>" name="<%= c.column %>" aria-label="<%= c.label %>, <%= a.team_name %>" required>
+          <option value="">-</option>
+          <% [1, 2, 3, 4, 5].forEach((n) => { %><option<%= a.mine && a.mine[c.column] === n ? ' selected' : '' %>><%= n %></option><% }) %>
+        </select>
+        <% } else { %><%= a.mine ? a.mine[c.column] : '-' %><% } %>
+      </td>
+      <% }) %>
+      <td><strong><%= a.mine ? uni.totalOf(a.mine) : '-' %></strong></td>
+      <td><%= a.average === null ? '-' : a.average %><% if (a.scores.length) { %> <small>(<%= a.scores.length %>)</small><% } %></td>
+      <td>
+        <% if (open) { %>
+        <form id="<%= fid %>" method="post" action="/admin/university/applications/<%= a.application_id %>/score">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="back" value="scoring">
+          <button class="admin-signout" type="submit">Save<span class="sr-only"> scores for <%= a.team_name %></span></button>
+        </form>
+        <% } else { %><span class="crm-status crm-status--<%= s.pill %>"><%= s.label %></span><% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% if (canManage) { %><p class="admin-help">Open a team to approve it or mark it not selected.</p><% } %>
+<% } %>
+<%- include('../../partials/bottom') %>

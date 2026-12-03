@@ -1,0 +1,174 @@
+<%# University board: one team's application. Drawn by routes/admin/university.js. %>
+<%# Gets: app, scores (all reviewers), mine, average, milestones (each with reports), %>
+<%# planned and released (cents), canManage (admins), today, notice, error. %>
+<%# Editors score; only admins see contact details, decide and handle funding. %>
+<%- include('../../partials/top') %>
+<%
+  const status = uni.APPLICATION_STATUS[app.status];
+  const open = app.status === 'to_score';
+  const base = `/admin/university/applications/${app.application_id}`;
+%>
+<p class="admin-eyebrow"><a href="/admin/university/applications">← Applications</a></p>
+<h1 class="admin-title"><%= app.team_name %></h1>
+<p class="admin-lead"><%= app.university %> · <%= app.problem_title %> · Applied <%= formatDate(app.created_at) %> · <span class="crm-status crm-status--<%= status.pill %>"><%= status.label %></span></p>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+
+<div class="crm-detail-grid">
+<section class="admin-panel crm-panel" aria-labelledby="uni-proposal">
+  <h2 id="uni-proposal">Proposal</h2>
+  <p class="crm-message"><%= app.proposal %></p>
+  <h3>Team members</h3>
+  <p class="crm-message"><%= app.members %></p>
+  <% if (canManage) { %>
+  <h3>Contact</h3>
+  <p><%= app.contact_name %> · <a href="mailto:<%= app.contact_email %>"><%= app.contact_email %></a><% if (app.inquiry_id) { %> · <a href="/admin/inquiries/<%= app.inquiry_id %>">Open inquiry</a><% } %></p>
+  <% } %>
+</section>
+
+<section class="admin-panel crm-panel" aria-labelledby="uni-score">
+  <h2 id="uni-score">Your score</h2>
+  <% if (open) { %>
+  <form class="admin-form" method="post" action="<%= base %>/score">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% uni.CRITERIA.forEach((c) => { %>
+    <label for="<%= c.column %>"><%= c.label %></label>
+    <select id="<%= c.column %>" name="<%= c.column %>" required>
+      <option value="">Choose 1 to 5</option>
+      <% [1, 2, 3, 4, 5].forEach((n) => { %><option<%= mine && mine[c.column] === n ? ' selected' : '' %>><%= n %></option><% }) %>
+    </select>
+    <% }) %>
+    <label for="comment">Comment (optional)</label>
+    <textarea id="comment" name="comment" rows="3" maxlength="2000"><%= mine && mine.comment ? mine.comment : '' %></textarea>
+    <button class="button admin-submit" type="submit"><%= mine ? 'Change score' : 'Save score' %></button>
+  </form>
+  <% } else if (mine) { %>
+  <p><strong><%= uni.totalOf(mine) %> of <%= uni.MAX_TOTAL %></strong></p>
+  <% } else { %>
+  <p>You did not score this team.</p>
+  <% } %>
+</section>
+</div>
+
+<h2 id="uni-scores">Scores</h2>
+<% if (!scores.length) { %>
+<p class="admin-empty">No scores yet.</p>
+<% } else { %>
+<p class="uni-totals"><span>Average <strong><%= average %> of <%= uni.MAX_TOTAL %></strong></span> <span><%= scores.length %> <%= scores.length === 1 ? 'reviewer' : 'reviewers' %></span></p>
+<div class="dt-wrap staff-table staff-roles">
+<table class="dt-grid" aria-labelledby="uni-scores">
+  <thead><tr><th scope="col">Reviewer</th><% uni.CRITERIA.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %><th scope="col">Total</th><th scope="col">Comment</th></tr></thead>
+  <tbody>
+  <% scores.forEach((s) => { %>
+    <tr><td><%= s.reviewer_name %></td><% uni.CRITERIA.forEach((c) => { %><td><%= s[c.column] %></td><% }) %><td><strong><%= uni.totalOf(s) %></strong></td><td><%= s.comment || '' %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+
+<section class="admin-panel admin-panel--plain" aria-labelledby="uni-decision">
+  <h2 id="uni-decision">Decision</h2>
+  <% if (!open) { %>
+  <p><span class="crm-status crm-status--<%= status.pill %>"><%= status.label %></span> by <%= app.decided_by_name || 'staff' %> on <%= formatDate(app.decided_at) %>.</p>
+  <% if (app.decision_note) { %><p class="crm-message"><%= app.decision_note %></p><% } %>
+  <% } else if (!canManage) { %>
+  <p>No decision yet. An admin decides.</p>
+  <% } %>
+  <% if (canManage && open) { %>
+  <form class="admin-form admin-form--wide" method="post" action="<%= base %>/decision">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="decision-note">Note</label>
+    <textarea id="decision-note" name="note" rows="3" maxlength="2000" required></textarea>
+    <div class="uni-buttons">
+      <button class="button admin-submit" type="submit" name="decision" value="approved">Approve</button>
+      <button class="admin-signout" type="submit" name="decision" value="declined">Decline</button>
+      <button class="admin-signout" type="submit" name="decision" value="withdrawn">Team withdrew</button>
+    </div>
+  </form>
+  <% } else if (canManage && !milestones.length) { %>
+  <details class="staff-reset">
+    <summary>Reopen for scoring</summary>
+    <form class="admin-form admin-form--wide" method="post" action="<%= base %>/decision">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="decision" value="reopen">
+      <label for="reopen-note">Why it is reopened</label>
+      <textarea id="reopen-note" name="note" rows="2" maxlength="2000" required></textarea>
+      <button class="admin-signout" type="submit">Reopen</button>
+    </form>
+  </details>
+  <% } %>
+</section>
+
+<% if (app.status === 'approved') { %>
+<h2 id="milestones">Milestones</h2>
+<p class="uni-totals"><span>Planned <strong><%= uni.money(planned) %></strong></span> <span>Released <strong><%= uni.money(released) %></strong></span> <span>Still to release <strong><%= uni.money(planned - released) %></strong></span></p>
+<% if (!milestones.length) { %>
+<p class="admin-empty"><%= canManage ? 'No milestones yet. Add the first one below.' : 'No milestones yet.' %></p>
+<% } %>
+<% milestones.forEach((m) => { const ms = uni.MILESTONE_STATUS[m.status]; const mid = `/admin/university/milestones/${m.milestone_id}`; %>
+<section class="admin-panel admin-panel--plain uni-milestone" aria-labelledby="m-<%= m.milestone_id %>">
+  <h3 id="m-<%= m.milestone_id %>"><%= m.title %> · <%= uni.money(m.amount_cents) %> <span class="crm-status crm-status--<%= ms.pill %>"><%= ms.label %></span></h3>
+  <% if (m.due_on) { %><p>Due <%= formatDate(m.due_on) %></p><% } %>
+  <% if (m.status === 'released') { %><p>Released by <%= m.released_by_name || 'staff' %> on <%= formatDate(m.released_at) %>.</p><% } %>
+  <% m.reports.forEach((r) => { %>
+  <p class="crm-message"><strong>Progress report received <%= formatDate(r.submitted_at) %></strong><% if (r.received_by_name) { %> (recorded by <%= r.received_by_name %>)<% } %><br><%= r.summary %></p>
+  <% }) %>
+  <% if (canManage) { %>
+  <% if (m.status === 'report_received') { %>
+  <form method="post" action="<%= mid %>/release">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="button admin-submit uni-inline" type="submit">Release funding<span class="sr-only"> for <%= m.title %></span></button>
+  </form>
+  <% } %>
+  <% if (m.status !== 'released') { %>
+  <details class="staff-reset"<%= m.status === 'planned' ? ' open' : '' %>>
+    <summary><%= m.reports.length ? 'Record another progress report' : 'Record a progress report' %></summary>
+    <form class="admin-form admin-form--wide" method="post" action="<%= mid %>/report">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="summary-<%= m.milestone_id %>">What the report says</label>
+      <textarea id="summary-<%= m.milestone_id %>" name="summary" rows="3" maxlength="4000" required></textarea>
+      <label for="on-<%= m.milestone_id %>">Date it arrived</label>
+      <input id="on-<%= m.milestone_id %>" name="submitted_on" type="date" value="<%= today %>" max="<%= today %>">
+      <button class="admin-signout" type="submit">Record report</button>
+    </form>
+  </details>
+  <% } %>
+  <% if (m.status === 'planned' && !m.reports.length) { %>
+  <form method="post" action="<%= mid %>/remove">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="admin-signout" type="submit">Remove milestone<span class="sr-only"> <%= m.title %></span></button>
+  </form>
+  <% } %>
+  <% if (m.status === 'released') { %>
+  <details class="staff-reset">
+    <summary>Undo this release</summary>
+    <form class="admin-form admin-form--wide" method="post" action="<%= mid %>/reverse">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="reason-<%= m.milestone_id %>">Why it is undone</label>
+      <input id="reason-<%= m.milestone_id %>" name="reason" maxlength="500" required>
+      <button class="admin-signout" type="submit">Undo release</button>
+    </form>
+  </details>
+  <% } %>
+  <% } %>
+</section>
+<% }) %>
+
+<% if (canManage) { %>
+<section class="admin-panel admin-panel--plain" aria-labelledby="uni-add-milestone">
+  <h3 id="uni-add-milestone">Add a milestone</h3>
+  <form class="admin-form admin-form--wide" method="post" action="<%= base %>/milestones">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="m-title">Name</label>
+    <input id="m-title" name="title" maxlength="160" required>
+    <label for="m-amount">Amount in US dollars</label>
+    <input id="m-amount" name="amount" inputmode="decimal" maxlength="14" required>
+    <label for="m-due">Due date (optional)</label>
+    <input id="m-due" name="due_on" type="date">
+    <button class="button admin-submit" type="submit">Add milestone</button>
+  </form>
+</section>
+<% } %>
+<% } %>
+<%- include('../../partials/bottom') %>
