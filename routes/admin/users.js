@@ -30,6 +30,7 @@ const ERRORS = {
   missing: 'That account was not found.',
   notEmployee: 'Only a field employee has a password set here. Use a setup or reset link for everyone else.',
   employeeLink: 'Field employees do not use setup links. Use "Reset password" in their row.',
+  again: 'Nothing was changed. You were asked for your own password first, so the new password was not saved. Reset it again now.',
 };
 
 // The status shown for an account, worked out from its active flag and setup link.
@@ -249,10 +250,19 @@ router.post('/:id/setup-link', admin, async (req, res, next) => {
   }
 });
 
+// Why not reauth.requireRecentPassword as it is: that sends the admin away to
+// confirm their own password and drops the form, then returns to this page
+// with no message. An admin cutting off a lost phone would believe it was
+// done. This sends them back with a notice that says it was not.
+function recentPasswordOrSayAgain(req, res, next) {
+  if (reauth.isRecent(req.session)) return next();
+  res.redirect(`/admin/confirm-password?next=${encodeURIComponent('/admin/users?error=again')}`);
+}
+
 // Reset a field employee's password: the admin types a new one and tells them.
 // Asks for the admin's own password first (reauth). Every phone of that person
 // is signed out in the same transaction, so a lost phone stops working at once.
-router.post('/:id/password', admin, reauth.requireRecentPassword, async (req, res, next) => {
+router.post('/:id/password', admin, recentPasswordOrSayAgain, async (req, res, next) => {
   try {
     const id = idParam(req);
     const person = id && await db('staff_users').where({ staff_user_id: id, is_active: true }).first();
