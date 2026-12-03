@@ -22,6 +22,12 @@ const GIVING_RANGES = ['Under $1,000', '$1,000 to $9,999', '$10,000 to $49,999',
 
 const COUNTRIES = ['United States', 'Solomon Islands', 'Australia', 'New Zealand', 'Canada', 'United Kingdom', 'Other'];
 
+// What is saved when the visitor leaves an optional question empty. Both
+// database columns must hold a value, and both are choices the form and the
+// staff screens already know.
+const DEFAULT_INQUIRY_TYPE = 'other';
+const DEFAULT_COUNTRY = 'Other';
+
 // Checkboxes arrive as a string when one is ticked and an array when several
 // are. Always work with an array.
 const asArray = (value) => (value === undefined ? [] : [].concat(value));
@@ -48,21 +54,21 @@ function validate(body, pillarIds) {
     source_page: clean(body.source_page, 200) || '/contact',
   };
 
+  // Kept short so a visitor is not turned away: a name, an email, a message,
+  // consent, and one area and one kind of support (the staff inquiry screen
+  // cannot save an inquiry without those two). Every other question is
+  // optional. Type and country are checked only when an answer was sent: a
+  // value that is not on the list did not come from the form.
+  // The checks run in the order the questions appear, so the list of
+  // problems at the top of the form reads top to bottom.
   const errors = {};
-  const isIndividual = ['donor', 'volunteer', 'other'].includes(values.inquiry_type);
-
-  if (!(values.inquiry_type in INQUIRY_TYPES)) errors.inquiry_type = 'Choose what best describes you.';
   if (!values.full_name) errors.full_name = 'Enter your name.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Enter an email address like name@example.com.';
-  if (!isIndividual && !values.organization) errors.organization = 'Enter your organization and role.';
-  if (!COUNTRIES.includes(values.country)) errors.country = 'Choose your country.';
+  if (!values.message) errors.message = 'Write a short message.';
+  if (values.inquiry_type && !Object.hasOwn(INQUIRY_TYPES, values.inquiry_type)) errors.inquiry_type = 'Choose what best describes you from the list.';
   if (!values.pillars.length) errors.pillars = 'Choose at least one area of work.';
   if (!values.support_types.length) errors.support_types = 'Choose at least one kind of support.';
-  // "Not sure yet" is one of the choices, so asking donors and funders for a
-  // range never forces them to commit to an amount.
-  if (['donor', 'funder'].includes(values.inquiry_type) && !GIVING_RANGES.includes(values.giving_range)) errors.giving_range = 'Choose a giving range, or "Not sure yet".';
-  if (values.inquiry_type === 'university' && !values.university_program) errors.university_program = 'Enter your university and program.';
-  if (!values.message) errors.message = 'Write a short message.';
+  if (values.country && !COUNTRIES.includes(values.country)) errors.country = 'Choose your country from the list.';
   if (!values.consent_to_contact) errors.consent_to_contact = 'We need your consent before we can reply.';
 
   // Only keep answers that apply to this kind of inquiry, so we store no
@@ -73,4 +79,4 @@ function validate(body, pillarIds) {
   return { values, errors };
 }
 
-module.exports = { INQUIRY_TYPES, SUPPORT_TYPES, GIVING_RANGES, COUNTRIES, validate };
+module.exports = { INQUIRY_TYPES, SUPPORT_TYPES, GIVING_RANGES, COUNTRIES, DEFAULT_INQUIRY_TYPE, DEFAULT_COUNTRY, validate };
