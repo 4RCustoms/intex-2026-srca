@@ -25,6 +25,8 @@ const STAGE_SQL = `CASE
 const scalar = (value) => (typeof value === 'string' ? value : '');
 const recordId = (value) => (/^\d+$/u.test(value || '') && Number.isSafeInteger(Number(value)) ? Number(value) : null);
 
+// The contacts list with search, stage filter and pages. requireRole('viewer') is the
+// floor; the gate in routes/admin/workspaces.js makes Contacts admin only.
 router.get('/', requireRole('viewer'), async (req, res, next) => {
   try {
     const q = scalar(req.query.q).trim().slice(0, 100);
@@ -53,6 +55,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// One contact and their inquiries. Opening it is recorded (services/viewAudit.js).
 router.get('/:id', requireRole('viewer'), async (req, res, next) => {
   try {
     const id = recordId(req.params.id);

@@ -35,6 +35,7 @@ function invalid(res) {
   res.status(404).render('admin/account-setup', { ...PAGE, state: 'invalid' });
 }
 
+// Headers for every setup-link page; see the Why note inside.
 router.use('/account-setup', (req, res, next) => {
   // Why: The token is in the address; keep it out of caches and out of Referer headers sent to other sites.
   res.set('Cache-Control', 'no-store');
@@ -42,6 +43,7 @@ router.use('/account-setup', (req, res, next) => {
   next();
 });
 
+// Shows the setup form for a valid link, with the QR code and the setup key.
 router.get('/account-setup/:token', setupLimit, async (req, res, next) => {
   try {
     const person = await personFor(req.params.token);
@@ -60,6 +62,8 @@ router.get('/account-setup/:token', setupLimit, async (req, res, next) => {
   }
 });
 
+// Finishes setup: checks the password rules and the authenticator code, then saves both
+// in one update that also clears the link, so it can only be used once.
 router.post('/account-setup/:token', setupLimit, async (req, res, next) => {
   try {
     const person = await personFor(req.params.token);

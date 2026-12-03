@@ -173,8 +173,10 @@ async function switchItem(req, res, { table, where, targetType, key, openId }) {
 
 // A photo or video id is a whole number; anything else is not one of our addresses.
 router.param('id', (req, res, next, value) => (/^\d{1,9}$/.test(value) ? next() : next('router')));
+// Only the 20 photo keys in services/photos.js are accepted; anything else is a 404.
 router.param('key', (req, res, next, value) => (Object.prototype.hasOwnProperty.call(photos, value) ? next() : next('router')));
 
+// Switch an uploaded photo or video on or off (see switchItem above).
 router.post('/:id/use', canEdit, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -182,6 +184,7 @@ router.post('/:id/use', canEdit, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// Switch one of SR&C's own photos on or off. Its row lives in site_photos.
 router.post('/site/:key/use', canEdit, async (req, res, next) => {
   try {
     const { key } = req.params;

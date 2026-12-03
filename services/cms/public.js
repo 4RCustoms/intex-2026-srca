@@ -54,6 +54,7 @@ const live = (row) => {
 };
 const liveSlug = (slug) => (query) => query.whereRaw("coalesce(e.published_meta->>'slug', e.slug) = ?", [slug]);
 
+// A published page by its live address. Visitors get the published version only; drafts never show.
 async function loadPage(slug) {
   const row = await liveSlug(slug)(published('page')).first();
   return row ? live(row) : null;
@@ -70,6 +71,7 @@ async function withCategories(posts) {
   return posts.map((p) => ({ ...p, categories: rows.filter((r) => r.entry_id === p.entry_id).map(({ slug, name }) => ({ slug, name })) }));
 }
 
+// A published blog post by its live address.
 async function loadPost(slug) {
   const post = await published('post')
     .leftJoin('staff_users as u', 'u.staff_user_id', 'e.author_staff_id')
@@ -82,6 +84,7 @@ async function loadPost(slug) {
 const postColumns = ['e.entry_id', 'e.slug', 'e.title', 'e.excerpt', 'e.featured_media_id', 'e.published_at', 'e.created_at', 'e.published_meta'];
 const newestFirst = (query) => query.orderByRaw('e.published_at desc nulls last').orderBy('e.entry_id', 'desc');
 
+// A blog category by its address, for /blog/category/:slug.
 async function loadCategory(slug) {
   return (await db('cms_categories').where({ slug }).first()) || null;
 }
@@ -99,6 +102,7 @@ async function listPosts({ page = 1, categoryId = null } = {}) {
   return { posts: await withCategories(rows.map(live)), page, pages, total: Number(total) };
 }
 
+// The newest published posts, for 'Latest from the blog' (leaving out the post being read).
 async function latestPosts(count, exceptId = null) {
   const query = published('post').select(postColumns).limit(count);
   if (exceptId) query.whereNot('e.entry_id', exceptId);

@@ -33,6 +33,7 @@ async function renderList(req, res, next, { base, heading, title, description, c
   });
 }
 
+// The blog list. renderList (above) loads one page of published posts and their photos.
 router.get('/blog', (req, res, next) =>
   renderList(req, res, next, {
     base: '/blog',
@@ -43,6 +44,7 @@ router.get('/blog', (req, res, next) =>
   })
 );
 
+// Posts in one category. SLUG.test rejects odd addresses before any database query.
 router.get('/blog/category/:slug', async (req, res, next) => {
   const category = SLUG.test(req.params.slug) && (await cms.loadCategory(req.params.slug));
   if (!category) return next();
@@ -57,12 +59,16 @@ router.get('/blog/category/:slug', async (req, res, next) => {
   });
 });
 
+// One published post. Unknown slugs fall through (next()) to the site's 404 page.
 router.get('/blog/:slug', async (req, res, next) => {
   const post = SLUG.test(req.params.slug) && (await cms.loadPost(req.params.slug));
   if (!post) return next();
   return cms.renderEntry(req, res, post, { preview: false });
 });
 
+// Any page made in the page builder, at /<slug>. Mounted after every fixed route in
+// app.js, so a builder page can never take over an address like /about or /admin;
+// services/cms/entries.js also refuses reserved slugs when a page is named.
 router.get('/:slug', async (req, res, next) => {
   const page = SLUG.test(req.params.slug) && (await cms.loadPage(req.params.slug));
   if (!page) return next();

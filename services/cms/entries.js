@@ -92,6 +92,7 @@ const addRevision = (trx, entryId, snapshot, note, staffId) =>
 // Draft and published differ, so staff can see a live page has waiting changes.
 const hasUnpublishedChanges = (row) => row.status === 'published' && json(row.draft_blocks) !== json(row.published_blocks);
 
+// Every page or post for the staff list, newest edit first, with its author's name.
 async function list(type) {
   const rows = await db('cms_entries as e')
     .leftJoin('staff_users as s', 's.staff_user_id', 'e.author_staff_id')
@@ -104,10 +105,12 @@ async function list(type) {
   }));
 }
 
+// All blog categories, for the editor's checkboxes.
 async function categories() {
   return db('cms_categories').orderBy('name').select('category_id', 'slug', 'name');
 }
 
+// One entry with its categories, for the editor.
 async function get(id) {
   if (!Number.isInteger(Number(id)) || Number(id) < 1) return null;
   const row = await db('cms_entries').where({ entry_id: Number(id) }).first();
@@ -116,6 +119,8 @@ async function get(id) {
   return { ...row, category_ids: cats, unpublished_changes: hasUnpublishedChanges(row) };
 }
 
+// A new draft from a title (and for pages, a template). Its address is made from the
+// title and kept unique; reserved addresses such as /admin are refused.
 async function create({ type, title, template, staffId }) {
   const cleanTitle = String(title || '').trim().slice(0, 160);
   if (!['page', 'post'].includes(type)) throw new Error('Unknown entry type.');
@@ -224,6 +229,7 @@ async function saveDraft(id, fields, staffId) {
   return { entry: await get(entry.entry_id) };
 }
 
+// JSON.parse that returns undefined instead of throwing on bad input.
 function safeParse(value) {
   try {
     return JSON.parse(value);
@@ -305,6 +311,7 @@ async function restore(id, revisionId, staffId) {
   return { entry: await get(entry.entry_id), version: index + 1 };
 }
 
+// Deletes an entry for good; its revisions go with it (ON DELETE CASCADE in the migration).
 async function remove(id) {
   return db('cms_entries').where({ entry_id: Number(id) }).del();
 }

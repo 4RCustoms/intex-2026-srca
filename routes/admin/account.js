@@ -12,6 +12,7 @@ const viewer = staffAuth.requireRole('viewer');
 // Why: Stops guessing the current password from a signed-in session.
 const changeLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
 
+// Draws My account. The page is never cached because it holds a password form.
 function render(req, res, { status = 200, error = null, saved = false } = {}) {
   res.set('Cache-Control', 'no-store');
   res.status(status).render('admin/account', {
@@ -25,8 +26,11 @@ function render(req, res, { status = 200, error = null, saved = false } = {}) {
   });
 }
 
+// My account, for every role (/admin/account).
 router.get('/', viewer, (req, res) => render(req, res, { saved: req.query.saved === '1' }));
 
+// Change your own password: current password + authenticator code + the password rules.
+// Rate-limited to 10 tries per 15 minutes.
 router.post('/password', viewer, changeLimit, async (req, res, next) => {
   try {
     const me = req.staffUser;
