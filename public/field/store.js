@@ -57,7 +57,16 @@
   const req = (r) => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
   const all = (name) => tx(name, 'readonly', (s) => req(s.getAll()));
   const put = (name, value) => tx(name, 'readwrite', (s) => { s.put(value); });
-  const api = (path, options) => fetch(path, { credentials: 'same-origin', ...options });
+  // Why a time limit: on a weak signal a request can hang for minutes
+  // without failing, and nothing else is sent while it does. Giving up
+  // counts as "no connection", so the next try sends it again.
+  const api = (path, options, ms) => {
+    if (typeof AbortController === 'undefined') return fetch(path, { credentials: 'same-origin', ...options });
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms || 45000);
+    const done = () => clearTimeout(t);
+    return fetch(path, { credentials: 'same-origin', ...options, signal: c.signal }).then((r) => { done(); return r; }, (e) => { done(); throw e; });
+  };
 
   const store = {
     allEntries: () => all('entries'),
@@ -81,6 +90,10 @@
         (removedPhotoIds || []).forEach((id) => photoStore.delete(id));
       });
     },
+
+    // The report being sent this moment (page sends only), so the form can
+    // refuse to save over it.
+    sendingId: null,
 
     deleteEntry(id) {
       return tx(['entries', 'photos'], 'readwrite', async (entries, photoStore) => {
@@ -161,7 +174,8 @@
       children: photo.children ? '1' : '0',
       guardian: photo.guardian || '',
     });
-    return api(`/field/api/photos/${photo.photo_id}?${q}`, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: photo.blob });
+    // A photo is far bigger than a report, so it gets longer on slow 3G.
+    return api(`/field/api/photos/${photo.photo_id}?${q}`, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: photo.blob }, 120000);
   }
 
   // The server answers a refused report with { errors: [...] } in plain words; show those.
@@ -173,14 +187,17 @@
 
   // Replaces a saved list with the server's copy, keeping what this phone
   // added and the server does not have yet.
-  function replaceList(name, list) {
+  // `removed` holds IDs the office took off the list: those go from the phone
+  // even if this phone added them.
+  function replaceList(name, list, removed) {
     const key = STORES[name];
+    const gone = new Set(removed || []);
     return tx(name, 'readwrite', async (s) => {
       const have = new Map((await req(s.getAll())).map((row) => [row[key], row]));
       const ids = new Set(list.map((row) => row[key]));
       have.forEach((row, id) => {
         if (ids.has(id)) return;
-        if (!row.local) s.delete(id);
+        if (!row.local || gone.has(id)) s.delete(id);
         // Why: we thought the server had this one and it does not (its report
         // was refused, or the answer was for another database). Send it again
         // with the next report that names it.
@@ -210,8 +227,29 @@
       const list = await res.json();
       if (!Array.isArray(list)) continue;
       if (name === 'projects') await store.setMeta('projects', list);
-      else await replaceList(name, list);
+      else if (name === 'people') {
+        // Any problem here leaves today's behaviour: nothing extra is dropped.
+        let removed = [];
+        try {
+          const r = await api('/field/api/people/removed');
+          if (r.ok) removed = await r.json();
+        } catch (e) { /* keep going with the list we have */ }
+        await replaceList(name, list, Array.isArray(removed) ? removed : []);
+      } else await replaceList(name, list);
     }
+  }
+
+  const CHANGED = 'This report was sent while you were changing it. The office has the first version. Tell the office what to change.';
+
+  // Writes a report's new state, but only if the phone still holds the copy
+  // that was sent. Why: a report staff deleted meanwhile must stay deleted,
+  // and one they changed must stay waiting so the change is not passed off as
+  // sent. Returns true when it wrote.
+  async function mark(entries, sentCopy, change) {
+    const row = await req(entries.get(sentCopy.entry_id));
+    if (!row || row.state !== sentCopy.state || JSON.stringify(row.data) !== JSON.stringify(sentCopy.data)) return false;
+    entries.put({ ...row, ...change });
+    return true;
   }
 
   // Sends everything waiting. Returns { sent, offline, signin, server, me }.
@@ -223,26 +261,35 @@
 
     // Figures first: they are small and get through on a weak signal.
     // Photos follow once their report is on the server.
-    const entries = (await store.allEntries()).sort((a, b) => a.saved_at.localeCompare(b.saved_at));
-    for (const entry of entries.filter((e) => e.state === 'waiting')) {
+    const waiting = (await store.allEntries()).filter((e) => e.state === 'waiting').sort((a, b) => a.saved_at.localeCompare(b.saved_at));
+    for (const snap of waiting) {
+      // Why read it again: staff can change or delete a waiting report while
+      // the ones before it are going up. Send what is on the phone now.
+      const entry = await store.getEntry(snap.entry_id);
+      if (!entry || entry.state !== 'waiting') continue;
       const { body, people, workers } = await bodyFor(entry);
       let res;
+      store.sendingId = entry.entry_id;
       try {
         res = await api('/field/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      } catch (e) { result.offline = true; return result; }
+      } catch (e) { result.offline = true; return result; } finally { store.sendingId = null; }
       if (res.ok) {
         // The server saves new people and workers even when it already had
         // the report, so they are safe to mark on a repeat too.
-        await tx(['entries', 'people', 'workers'], 'readwrite', (e, p, w) => {
-          e.put({ ...entry, state: 'sent', error: null, sent_at: new Date().toISOString() });
+        const marked = await tx(['entries', 'people', 'workers'], 'readwrite', async (e, p, w) => {
           people.forEach((row) => p.put({ ...row, synced: true }));
           workers.forEach((row) => w.put({ ...row, synced: true }));
+          if (await mark(e, entry, { state: 'sent', error: null, sent_at: new Date().toISOString() })) return true;
+          // Changed while this copy was on its way: the office has the first
+          // version and will not take a second. Say so; do not call it sent.
+          const row = await req(e.get(entry.entry_id));
+          if (row && row.state === 'waiting') e.put({ ...row, state: 'fix', error: CHANGED });
+          return false;
         });
-        entry.state = 'sent';
-        result.sent += 1;
+        if (marked) result.sent += 1;
       } else if (REFUSED.includes(res.status)) {
-        await put('entries', { ...entry, state: 'fix', error: await errorText(res) });
-        entry.state = 'fix';
+        const error = await errorText(res);
+        await tx('entries', 'readwrite', (e) => mark(e, entry, { state: 'fix', error }));
       } else if (res.status === 401) {
         result.signin = true;
         await forgetNames();
@@ -254,7 +301,9 @@
       }
     }
 
-    for (const entry of entries.filter((e) => e.state === 'sent')) {
+    // Photos of every sent report, read fresh so this run's reports count.
+    const sent = (await store.allEntries()).filter((e) => e.state === 'sent').sort((a, b) => a.saved_at.localeCompare(b.saved_at));
+    for (const entry of sent) {
       for (const photo of (await store.photosFor(entry.entry_id)).filter((p) => p.state === 'waiting')) {
         let res;
         try { res = await sendPhoto(photo); } catch (e) { result.offline = true; return result; }
@@ -264,7 +313,7 @@
         } else if (res.status === 404) {
           // The server does not have the report (for example the database
           // was reset). Send the report again on the next try.
-          await put('entries', { ...entry, state: 'waiting' });
+          await tx('entries', 'readwrite', (e) => mark(e, entry, { state: 'waiting' }));
           result.server = true;
           break;
         } else if (REFUSED.includes(res.status)) {
