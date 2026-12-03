@@ -307,6 +307,98 @@ async function main() {
     check(`public page ${page} answers 200 after approval`, res.status === 200, `status ${res.status}`);
   }
 
+  console.log('\nProblems found in review');
+  const editorRow = await db('staff_users').where({ email: editorEmail }).first();
+  const served = (extra) => common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 3, activity_kind: 'funded', note: 'Review check.', ...extra });
+  const send = (body) => phone.post('/field/api/entries', { json: body });
+
+  // A second field account on its own phone.
+  const otherEmail = `check-field2-${stamp}@example.test`;
+  await db('staff_users').insert({ email: otherEmail, full_name: 'Check Field Two', password_hash: hash, role: 'employee' });
+  const phoneB = new Client();
+  await phoneB.post('/field/login', { form: { email: otherEmail, password: PASSWORD }, headers: fromAddress() });
+  const putAs = (client, id, query) => client.request('PUT', `/field/api/photos/${id}?${query}`, { body: jpeg, headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(jpeg.length) } });
+  let n0 = await count('field_photos');
+  res = await putAs(phoneB, uuid(), `entry_id=${ids.headcount}&kind=receipt`);
+  check('another account cannot add a receipt to this report: 400, nothing saved', res.status === 400 && Array.isArray(res.json.errors) && await count('field_photos') === n0, `status ${res.status}`);
+  res = await put(uuid(), `entry_id=${ids.named}&kind=receipt`);
+  check('no photo is added after the office reviewed the report: 400', res.status === 400 && await count('field_photos') === n0, `status ${res.status}`);
+  res = await put(photoId, `entry_id=${ids.named}&kind=photo`);
+  check('a photo the server already has still answers 200 duplicate after review', res.status === 200 && res.json.duplicate === true);
+
+  // Names added on a repeat send are audited, with counts only.
+  const ghost = { person_id: uuid(), first_name: 'Ghost', family_name: `Check${stamp}`, age_group: 'adult', consent_by: 'Ghost', consent_at: today };
+  res = await send({ entry_id: ids.headcount, record_type: 'served', people_new: [ghost] });
+  const namesAudit = await db('staff_audit_events').where({ action: 'field_names_added', target_key: ids.headcount });
+  check('a repeat send that adds a person writes one audit row with counts, no names', res.status === 200 && namesAudit.length === 1 && namesAudit[0].details.people_added === 1 && !JSON.stringify(namesAudit[0].details).includes('Ghost'));
+  for (let i = 0; i < 3; i += 1) await send({ entry_id: ids.headcount, record_type: 'served', people_new: [ghost] });
+  check('a plain retry writes no more audit rows', await count('staff_audit_events', { action: 'field_names_added', target_key: ids.headcount }) === 1);
+  const ghostNo = (await db('people').where({ person_id: ghost.person_id }).first()).person_no;
+  const next = { ...ghost, person_id: uuid(), first_name: 'Next' };
+  await send({ entry_id: ids.headcount, record_type: 'served', people_new: [next], entry_date: '2026-02-31' });
+  const nextRow = await db('people').where({ person_id: next.person_id }).first();
+  check('person numbers do not skip on repeats; a repeat with an impossible date still saves the person', Boolean(nextRow) && nextRow.person_no === ghostNo + 1, `numbers ${ghostNo} then ${nextRow && nextRow.person_no}`);
+  await db('people').where({ person_id: next.person_id }).update({ removed_at: new Date() });
+  res = await phone.get('/field/api/people/removed');
+  check('/field/api/people/removed lists IDs only of people taken off the list', res.status === 200 && Array.isArray(res.json) && res.json.includes(next.person_id) && res.json.every((x) => typeof x === 'string'));
+
+  // recorded_by cannot name an office account.
+  let body = served({ recorded_by: editorRow.staff_user_id, activity_kind: 'service' });
+  res = await send(body);
+  check('recorded_by naming an editor falls back to the sender', res.status === 201 && (await row(body.entry_id)).recorded_by === empId);
+
+  // Values the database would refuse are refused with a sentence, not a server error.
+  const mat = (quantity, price) => ({ material_id: uuid(), item: 'x', quantity, unit_price: price });
+  res = await send(served({ materials: [mat(0.004, 10)] }));
+  check('a quantity that rounds to 0 is 400', res.status === 400 && Array.isArray(res.json.errors), `status ${res.status}`);
+  res = await send(served({ wages: [{ wage_id: uuid(), worker_id: P.worker, hours: 0.004, amount: 5 }] }));
+  check('hours that round to 0 are 400', res.status === 400, `status ${res.status}`);
+  res = await send({ ...served({ materials: [mat(1, 1)] }), entry_date: '2026-02-31' });
+  check('31 February is 400', res.status === 400, `status ${res.status}`);
+  res = await send(common(uuid(), school.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 2, activity_kind: 'funded', spending_type: 'school_fees', amount: 0.004 }));
+  check('an amount that rounds to 0 is 400', res.status === 400, `status ${res.status}`);
+  body = served({ activity_kind: 'service', note: 'a\u0000b', recorded_at: '-100000-01-01T00:00:00.000Z' });
+  res = await send(body);
+  const cleaned = await row(body.entry_id);
+  check('a NUL character and a nonsense saved time are cleaned, not a server error', res.status === 201 && cleaned.note === 'ab' && Math.abs(new Date(cleaned.recorded_at) - Date.now()) < 60000, `status ${res.status}`);
+
+  // Totals: each line rounded, then added.
+  body = served({ materials: [mat(0.5, 0.01), mat(0.5, 0.01), mat(0.5, 0.01)] });
+  res = await send(body);
+  check('three lines of 0.5 x 0.01 total 0.03, as the Review Queue adds them', res.status === 201 && Number((await row(body.entry_id)).amount) === 0.03, `amount ${(await row(body.entry_id) || {}).amount}`);
+
+  // A row ID another report already uses.
+  const shared = mat(2, 100);
+  res = await send(served({ materials: [shared] }));
+  body = served({ materials: [{ ...shared, quantity: 3 }] });
+  n0 = await count('field_entries');
+  res = await send(body);
+  check('a materials row ID used by another report is 400 and saves nothing', res.status === 400 && await count('field_entries') === n0 && !(await row(body.entry_id)), `status ${res.status}`);
+  body = common(uuid(), other.project_id, { record_type: 'visit', visit_status: 'on_track', note: 'Story clash.', story: { story_id: ids.visit, title: 'T', text: 'T' } });
+  res = await send(body);
+  check('a story ID that is another report is 400 and saves nothing', res.status === 400 && !(await row(body.entry_id)), `status ${res.status}`);
+
+  // Business numbers: the newest month wins, not the newest visit.
+  const older = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 3, 1)).toISOString().slice(0, 7);
+  body = common(uuid(), business.project_id, { record_type: 'visit', visit_status: 'on_track', note: 'Late numbers for an older month.', monthly: { month: older, workers: 99, hours: 10, money_in: 1, money_out: 1 } });
+  res = await send(body);
+  await db('field_entries').where({ entry_id: ids.monthly }).update({ entry_date: new Date(Date.now() - 5 * 86400000) });
+  await admin.post(`/admin/review/${body.entry_id}/approve`, { form: { _csrf: csrf } });
+  const shown = (await results.businesses()).find((b) => b.project_id === business.project_id);
+  check('an older month entered on a later visit does not replace the newer month', res.status === 201 && (await row(body.entry_id)).review_status === 'approved' && shown.employees === 7, `employees ${shown.employees}`);
+
+  // Reset password after the admin's own password check has gone stale.
+  await db.raw("UPDATE staff_sessions SET sess = jsonb_set(sess::jsonb, '{passwordConfirmedAt}', '1')::json");
+  const stalePassword = crypto.randomBytes(18).toString('base64url');
+  const hashBefore = (await db('staff_users').where({ staff_user_id: empId }).first()).password_hash;
+  res = await admin.post(`/admin/users/${empId}/password`, { form: { _csrf: csrf, password: stalePassword, password_confirm: stalePassword }, headers: { Referer: `${BASE}/admin/users` } });
+  const where = decodeURIComponent(res.headers.location || '');
+  check('a reset with a stale password check goes to confirm, and will come back with a notice', res.status === 302 && where.startsWith('/admin/confirm-password') && where.includes('/admin/users?error=again'), where);
+  res = await admin.post('/admin/confirm-password', { form: { _csrf: csrf, password: PASSWORD, next: '/admin/users?error=again' } });
+  const back = res.headers.location || '';
+  res = await admin.get(back);
+  check('after confirming, Staff Accounts says nothing was changed', back === '/admin/users?error=again' && res.status === 200 && /Nothing was changed/.test(res.text) && (await db('staff_users').where({ staff_user_id: empId }).first()).password_hash === hashBefore && (await phone.get('/field/api/me')).status === 200);
+
   console.log('\nDeactivate and reactivate');
   res = await admin.post(`/admin/users/${empId}/deactivate`, { form: { _csrf: csrf }, headers: { Referer: `${BASE}/admin/users` } });
   check('admin deactivates the employee', res.status === 302 && /done=deactivated/.test(res.headers.location || ''), `status ${res.status} ${res.headers.location || ''}`);
@@ -346,7 +438,24 @@ async function main() {
   console.log('\nWho can sign in where');
   const editorPhone = new Client();
   res = await editorPhone.post('/field/login', { form: { email: editorEmail, password: PASSWORD }, headers: fromAddress() });
-  check('an editor cannot use /field/login: 403, no cookie', res.status === 403 && !editorPhone.cookies.has('srca.field') && /cannot use the field app/.test(res.text), `status ${res.status}`);
+  const wrongTry = await new Client().post('/field/login', { form: { email: editorEmail, password: `${PASSWORD}x` }, headers: fromAddress() });
+  // The page repeats the email typed, so compare only the sentence.
+  const said = (r) => (r.text.match(/Those sign-in details[^<]*/) || [''])[0];
+  check('an editor cannot use /field/login: 401, no cookie, the same answer as a wrong password', res.status === 401 && wrongTry.status === 401 && !editorPhone.cookies.has('srca.field') && said(res) !== '' && said(res) === said(wrongTry) && !/cannot use the field app/.test(res.text), `status ${res.status}`);
+  check('audit keeps the real reason (field_role) for the admin', await db('staff_audit_events').where({ action: 'sign_in_failed' }).whereRaw("details->>'reason' = 'field_role'").count('* as n').first().then((r) => Number(r.n) >= 1));
+
+  console.log('\nA locked account gives nothing away');
+  const lockedEmail = `check-locked-${stamp}@example.test`;
+  const [{ staff_user_id: lockedId }] = await db('staff_users').insert({ email: lockedEmail, full_name: 'Check Locked', password_hash: hash, role: 'employee' }).returning('staff_user_id');
+  for (let i = 0; i < 10; i += 1) await new Client().post('/field/login', { form: { email: lockedEmail, password: `${PASSWORD}x` }, headers: fromAddress() });
+  check('ten wrong passwords lock the account', new Date((await db('staff_users').where({ staff_user_id: lockedId }).first()).locked_until) > new Date());
+  const lockedWrong = await new Client().post('/field/login', { form: { email: lockedEmail, password: `${PASSWORD}x` }, headers: fromAddress() });
+  const lockedPhone = new Client();
+  const lockedRight = await lockedPhone.post('/field/login', { form: { email: lockedEmail, password: PASSWORD }, headers: fromAddress() });
+  check('while locked, the right password gets the same 401 as a wrong one and no cookie', lockedRight.status === 401 && lockedWrong.status === 401 && said(lockedRight) === said(lockedWrong) && said(lockedRight) === said(wrongTry) && !lockedPhone.cookies.has('srca.field'), `status ${lockedRight.status}`);
+  check('audit says locked', await db('staff_audit_events').where({ action: 'sign_in_failed', staff_user_id: lockedId }).whereRaw("details->>'reason' = 'locked'").count('* as n').first().then((r) => Number(r.n) === 2));
+  await db('staff_users').where({ staff_user_id: lockedId }).update({ locked_until: new Date(Date.now() - 1000) });
+  check('once the lock has ended the right password signs in', (await lockedPhone.post('/field/login', { form: { email: lockedEmail, password: PASSWORD }, headers: fromAddress() })).status === 303);
   const adminPhone = new Client();
   res = await adminPhone.post('/field/login', { form: { email: adminEmail, password: PASSWORD }, headers: fromAddress() });
   check('an admin can use /field/login with email and password', res.status === 303);

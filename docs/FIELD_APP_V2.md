@@ -133,9 +133,9 @@ Form fields `email`, `password`. Any `totp_code` is ignored. No `_csrf` (the CSR
 | Case | Status | What happens |
 |---|---|---|
 | Employee or admin, active, password right, not locked | 303 to `/field/` | Session row and `sign_in_field` audit row in one transaction; cookie set; failure count cleared |
-| Editor or viewer, password right | 403 | Error `This account cannot use the field app. Ask an SR&C admin for a field account.` Audit `sign_in_failed`, reason `field_role`. No failure counted |
-| Locked, password right | 423 | Error `This account is locked for a few minutes after too many failed sign-ins. Try again later, or ask an admin.` Audit reason `locked` |
-| Anything else | 401 | Error `Those sign-in details were not accepted.` A real, unlocked account gets `loginLockout.recordFailure`. Audit reason `password` or `inactive` |
+| Editor or viewer, password right | 401 | The same sentence as any refusal (a different answer would confirm the password). Audit `sign_in_failed`, reason `field_role`. No failure counted |
+| Locked, any password | 401 | The same sentence as any refusal, right password or not; nothing is counted while locked. Audit reason `locked` |
+| Anything else | 401 | Error `Those sign-in details were not accepted. After several failed tries an account is locked for 15 minutes. Only field accounts can sign in here.` A real, unlocked account gets `loginLockout.recordFailure`. Audit reason `password` or `inactive` |
 
 The sign-in view gets `{ error, email, days: 400 }` and reads `fieldVersion` from `res.locals`. P1 also passes `hours: 9600` so the old view still renders on P1's branch; the integrator removes it after P3's view is merged.
 
@@ -149,7 +149,7 @@ The sign-in view gets `{ error, email, days: 400 }` and reads `fieldVersion` fro
 | `FIELD_DAYS` | `400` |
 | `cookieOptions()` | `{ httpOnly: true, secure: <production>, sameSite: 'strict', path: '/field', maxAge: 400 days }` |
 | `readToken(req)` | The cookie's token, or `''` |
-| `authenticate(email, password)` | No code, two arguments. Returns `{ ok: true, staffUser }` or `{ ok: false, reason, staffUser }` with `reason` one of `invalid`, `locked`, `role`, and `staffUser` the matched row or null. Uses `loginLockout.isLocked`, `recordFailure`, `recordSuccess`. Spends the same hashing work for an unknown email. The route turns `invalid` into the audit reason `inactive` (the row is switched off) or `password` |
+| `authenticate(email, password)` | No code, two arguments. Returns `{ ok: true, staffUser }` or `{ ok: false, reason: 'invalid', why, staffUser }`. `reason` is always `invalid`, because with no authenticator code any other answer would tell a guesser the password was right. `why` is for the Audit Log only: `locked`, `field_role`, `password`, `inactive`, or null for an unknown email. Uses `loginLockout.isLocked`, `recordFailure`, `recordSuccess`. Spends the same hashing work for an unknown email |
 | `create(staffId, req)` | Inserts the session (`device_label` from the user agent, `last_used_at` now, `expires_at` now + 400 days) and the `sign_in_field` audit row in one transaction. Returns `{ token, sessionId }`. Only the SHA-256 of the token is stored |
 | `lookup(token)` | Takes the token string, not `req` (today it takes `req`; `routes/field/auth.js` is the only caller after the merge). Returns null, or `{ staffUser, sessionId, renew }`. Needs: token hash matches, `revoked_at` null, `expires_at` in the future, account active, `canUseField(role)`. If `last_used_at` is null or more than one hour old, it sets `last_used_at` to now and `expires_at` to now + 400 days, and returns `renew: true` |
 | `renewCookie(res, token)` | Sends the same cookie again with a fresh 400-day life |
@@ -512,7 +512,7 @@ Heading "Field staff". One line: "Recording visits on a phone? Get the field app
 17. There are no automated tests. After the last merge, repeat the 10-reports-offline test and the page builder check by hand.
 18. The public business page labels each monthly row by the month of `entry_date` (`views/public/business.ejs:80`), not `business_month`. A visit on 2 December that carries November's numbers shows as December. The old Business report had the same habit. Two approved visits with numbers for one month show as two rows.
 19. `note` on a People Served record can reach the public map once approved. Staff may write a name in it. The Review Queue label is the only guard.
-20. If the answer to a send is lost and staff change the report before it sends again, the server keeps the first copy and the phone shows the changed one as sent.
-21. Any signed-in field account can attach a photo to any report by its ID, as today.
+20. If the answer to a send is lost and staff change the report before it sends again, the server keeps the first copy and the phone shows the changed one as sent. If the change is saved while the first copy is still on its way, the phone marks the report "Needs a fix" and says the office has the first version.
+21. A photo or receipt is only accepted from the account that sent or recorded the report, and only while it waits for review. On a shared phone, photos still waiting when the next person signs in are refused (400) and show as "Photo not sent".
 22. Phones signed in before this release (72-hour sign-ins made with a code) are renewed to 400 days on their next use if the account is an admin. Editor and viewer field sign-ins stop working at once.
 23. For a moment after deploy the home page and pillar pages can fail, not only the field app: `results.headline()` reads `served_mode` and `entry_people`.
