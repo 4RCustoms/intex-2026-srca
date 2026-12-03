@@ -1,10 +1,10 @@
 <%# One inquiry (/admin/inquiries/:id). Drawn by routes/admin/inquiries.js. %>
 <%# Layout from Kyle's Note 3 (3 Dec 2026): header, status strip, then the conversation (message, reply, activity) %>
 <%# with the contact cards in a right rail. Every form posts to the same routes as before. %>
-<%# Viewers read only. Editors and admins change things. Only admins see who opened it. %>
+<%# Viewers and editors read only. Admins change things and see who opened it. %>
 <%- include('../partials/top') %>
 <%
-  const staffRole = ['editor', 'admin'].includes(user.role);
+  const staffRole = user.role === 'admin'; // Only admins change inquiries (services/adminNav.js, edit: 'admin').
   const canEdit = staffRole && !inquiry.archived_at;
   const typeLabel = inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type;
   const firstName = String(inquiry.contact_name || '').split(' ')[0];
@@ -17,7 +17,7 @@
   const iso = (value) => new Date(value).toISOString();
   const kindOf = { note: 'notes', reply: 'replies', draft: 'replies', change: 'changes' };
 %>
-<% if (user.role === 'viewer') { %><p class="crm-notice inq-readonly" role="note">You can view this page. You cannot change it.</p><% } %>
+<% if (user.role === 'editor') { %><p class="crm-notice inq-readonly" role="note">You can view this page. You cannot change it.</p><% } %>
 
 <header class="inq-head">
   <p class="inq-crumb"><a href="/admin/inquiries<%= inquiry.archived_at ? '?archived=1' : '' %>"><%= inquiry.archived_at ? 'Archived inquiries' : 'Inquiries' %></a> / #<%= inquiry.inquiry_id %></p>

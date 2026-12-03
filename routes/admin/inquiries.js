@@ -3,7 +3,6 @@ const express = require('express'); // Reuse the app's existing router and reque
 const db = require('../../db/knex'); // Read and write inquiry details through Knex parameters.
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
-const maskContact = require('../../services/maskContact'); // Viewers see contact emails and phones partly hidden.
 const viewAudit = require('../../services/viewAudit'); // Record who opened which record.
 const reauth = require('../../services/reauth'); // Why: Ask for the password again before the CSV export.
 const { sendOwnerNotice, deliver, ready: emailReady } = require('../../services/email');
@@ -60,7 +59,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
       db('staff_users').where((q) => q.where({ role: 'admin', is_active: true }).orWhereIn('staff_user_id', db('inquiries').whereNotNull('owner_user_id').select('owner_user_id'))).select('staff_user_id', 'full_name').orderBy('full_name'),
     ]); // Why: Finish the independent CRM list queries.
     inquiries.forEach((row) => { row.overdue = !filters.archived && isOverdue(row); }); // Flag unanswered inquiries past their reply date.
-    res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries: maskContact.rows(req.staffUser.role, inquiries, { email: 'email' }), statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
+    res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
   } catch (error) { // Preserve database diagnostics for the server log.
     next(error); // Keep internal query details out of the staff page.
   } // Finish loading the recent inquiry list.
@@ -125,8 +124,8 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
       ...auditEvents.filter((event) => !['crm_note_added', 'crm_reply_sent'].includes(event.action)).map((event) => ({ type: event.action === 'crm_reply_drafted' ? 'draft' : 'change', at: event.created_at, event })),
     ].sort((a, b) => new Date(b.at) - new Date(a.at));
     // Why: Masked copies only for display; the IDs used above are unchanged.
-    const [shownInquiry] = maskContact.rows(req.staffUser.role, [inquiry], { contact_email: 'email', contact_phone: 'phone' });
-    const shownContacts = maskContact.rows(req.staffUser.role, additionalContacts, { email: 'email', phone: 'phone' });
+    const shownInquiry = inquiry; // Viewers see contact details in full here (team decision, 3 Dec 2026).
+    const shownContacts = additionalContacts;
     res.render('admin/inquiry', { recentViews, viewCount, activity, savedDraft, wantsDraft, replyBlocked: !inquiry.owner_user_id || inquiry.status === 'new', overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1', aiReady: replyDraft.available(), emailOff: process.env.NODE_ENV === 'production' && !emailReady() }); // aiReady and emailOff: the reply box on this page says so when AI drafts or email are off. // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
@@ -191,7 +190,7 @@ const BLOCKED_MESSAGE = 'Assign an owner and set a status first, then send your 
 const draftIdFrom = (value) => recordId(typeof value === 'string' ? value : ''); // Why: The box says which saved draft it began as.
 const loadForReply = (inquiryId) => db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').where('i.inquiry_id', inquiryId).whereNull('i.archived_at').select('i.inquiry_id', 'i.inquiry_type', 'i.message', 'i.owner_user_id', 'i.status', 'c.full_name as contact_name', 'c.email as contact_email').first(); // owner_user_id and status: Note 2, a reply needs both saved first.
 const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SR&C`, description: 'Reply to an inquiry.', noindex: true, inquiry, replyBlocked: replyBlocked(inquiry), draft: null, aiReady: replyDraft.available(), subject: 'Re: your message to SR&C', body: '', note: '', error: '', emailOff: process.env.NODE_ENV === 'production' && !emailReady(), ...extra }); // Why: emailOff tells staff before they write that nothing can be sent.
-router.get('/:id/reply', requireRole('editor'), async (req, res, next) => {
+router.get('/:id/reply', requireRole('admin'), async (req, res, next) => {
   try {
     const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
