@@ -1,10 +1,13 @@
-// The media library: one Finder-style list of every photo and video, with an
-// on/off switch for each, an info panel, search and filters. Mounted at
-// /admin/media. Viewers can look; editors and admins can change things.
+// The media library: one Finder-style list of every photo and video, with one
+// switch for each ("Shown on the website"), a details panel with the consent
+// record, search and filters. Mounted at /admin/media. Viewers can look;
+// editors and admins can change things. Consent is recorded and withdrawn by
+// admins only, through the forms that post to /admin/consent (routes/admin/consent.js).
 const express = require('express');
 const multer = require('multer');
 const os = require('node:os');
 const fs = require('node:fs/promises');
+const path = require('node:path');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
 const media = require('../../services/cms/media');
@@ -25,28 +28,27 @@ const NOTICES = {
   uploaded: 'Added to the library.',
   saved: 'Changes saved.',
   deleted: 'Deleted.',
-  on: 'Switched on. It can be used on pages.',
-  off: 'Switched off. It can no longer be added to pages; pages that use it now keep showing it.',
-  offHidden: 'Switched off. It is hidden on the public site and can no longer be added to pages.',
+  on: 'Shown on the website.',
+  off: 'Hidden from the website.',
+  consent: 'Consent recorded. Shown on the website.',
+  withdrawn: 'Consent withdrawn. Hidden from the website.',
+};
+// Shown as an error when the consent form comes back unfinished.
+const PROBLEMS = {
+  consentInvalid: 'Consent was not saved. Fill in who gave consent, the date and whether children are shown. If children are shown, add the guardian\'s name and date.',
 };
 
 const TYPE_WORD = { page: 'page', post: 'blog post' };
 
 // Where to go back to after a change: the same search, filters and open item.
-function backTo(req, notice, openId) {
-  const params = new URLSearchParams();
-  const raw = typeof req.body?.back === 'string' ? req.body.back : '';
-  const kept = library.readQuery(Object.fromEntries(new URLSearchParams(raw.replace(/^\?/, ''))));
-  for (const [key, value] of Object.entries(kept)) if (value && !(key === 'sort' && value === 'date')) params.set(key, value);
-  if (notice) params.set('notice', notice);
-  if (openId) params.set('info', openId);
-  return `/admin/media?${params}`;
-}
+const backTo = (req, notice, openId) => library.address(req.body?.back, notice, openId);
 
 // One place draws the library page, so an error shows above the same list with the staff member's answers kept.
 async function renderLibrary(req, res, { status = 200, error = null, notice = null, values = {}, openId = null } = {}) {
   const filters = library.readQuery(req.query);
-  const { all, shown } = await library.list(filters);
+  const isAdmin = req.staffUser.role === 'admin';
+  // Why: Consent records name guardians, so only admins get them (as on the old Consent page).
+  const { all, shown } = await library.list(filters, { withRecords: isAdmin });
   const queryString = new URLSearchParams(Object.entries(filters).filter(([k, v]) => v && !(k === 'sort' && v === 'date'))).toString();
   res.set('Cache-Control', 'no-store');
   res.status(status).render('admin/media/index', {
@@ -61,7 +63,7 @@ async function renderLibrary(req, res, { status = 200, error = null, notice = nu
     queryString,
     openId: openId || (typeof req.query.info === 'string' ? req.query.info : null),
     canEdit: ['editor', 'admin'].includes(req.staffUser.role),
-    isAdmin: req.staffUser.role === 'admin',
+    isAdmin,
     maxMb: media.MAX_BYTES / (1024 * 1024),
     maxVideoMb: media.MAX_VIDEO_BYTES / (1024 * 1024),
     notice,
@@ -82,7 +84,7 @@ function readDetails(body = {}) { // Express 5 leaves req.body undefined when no
 // The library page.
 router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
-    await renderLibrary(req, res, { notice: NOTICES[req.query.notice] || null });
+    await renderLibrary(req, res, { notice: NOTICES[req.query.notice] || null, error: PROBLEMS[req.query.notice] || null });
   } catch (error) { next(error); }
 });
 
@@ -157,14 +159,15 @@ router.post('/upload', canEdit, (req, res, next) => {
   });
 });
 
-// Switch an item on or off. On needs consent if it shows people.
+// Show an item on the website, or hide it. Showing needs consent if it shows people.
 async function switchItem(req, res, { table, where, targetType, key, openId }) {
   const on = req.body.use === 'on';
   const items = (await library.list(library.readQuery({}))).all;
   const item = items.find((i) => i.id === openId);
   if (!item) return renderLibrary(req, res, { status: 404, error: 'That item no longer exists.' });
   if (on && !item.canSwitchOn) {
-    return renderLibrary(req, res, { status: 409, openId, error: req.staffUser.role === 'admin' ? 'This shows people and has no consent recorded, so it can\'t be switched on. Record consent first.' : 'This shows people and has no consent recorded, so it can\'t be switched on. Ask an admin to record consent first.' });
+    const why = item.consentStatus === 'withdrawn' ? 'Consent for this was withdrawn, so it can\'t be shown.' : 'This shows people and has no consent recorded, so it can\'t be shown.';
+    return renderLibrary(req, res, { status: 409, openId, error: `${why} ${req.staffUser.role === 'admin' ? 'Record consent first.' : 'Ask an admin to record consent first.'}` });
   }
   if (table === 'site_photos') {
     // Why: site_photos only has rows for the photos that existed when the table was
@@ -178,7 +181,9 @@ async function switchItem(req, res, { table, where, targetType, key, openId }) {
     await db(table).where(where).update({ in_use: on });
   }
   await audit(req, on ? 'media_switched_on' : 'media_switched_off', targetType, key);
-  res.redirect(backTo(req, on ? 'on' : item.keep_where_used ? 'off' : 'offHidden'));
+  // Why: Switched from the details panel, staff come back to the panel, where a
+  // hidden item that pages still use says so.
+  res.redirect(backTo(req, on ? 'on' : 'off', req.body.panel === '1' ? openId : null));
 }
 
 // A photo or video id is a whole number; anything else is not one of our addresses.
@@ -225,17 +230,35 @@ router.post('/:id/edit', canEdit, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-// Change whether one of SRCA's photos shows people (its description is fixed in code).
+// Change whether one of SR&C's photos shows people (its description is fixed in code).
 router.post('/site/:key/people', canEdit, async (req, res, next) => {
   try {
     const { key } = req.params;
     const openId = `site-${key}`;
     const showsPeople = req.body.shows_people === 'yes';
     const current = await db('site_photos').where({ photo_key: key }).first('shows_people');
-    if (current && peopleRefused(req, current.shows_people, showsPeople)) return renderLibrary(req, res, { status: 403, openId, error: PEOPLE_ADMIN_ONLY });
+    // Why: A photo with no row counts as showing people (library.SITE_DEFAULT), so the admin-only rule applies to it too.
+    const wasPeople = current ? current.shows_people : library.SITE_DEFAULT.shows_people;
+    if (peopleRefused(req, wasPeople, showsPeople)) return renderLibrary(req, res, { status: 403, openId, error: PEOPLE_ADMIN_ONLY });
     await db('site_photos').insert({ photo_key: key, shows_people: showsPeople, updated_by: req.staffUser.staff_user_id }).onConflict('photo_key').merge({ shows_people: showsPeople, updated_by: req.staffUser.staff_user_id, updated_at: db.fn.now() });
     await audit(req, 'media_edited', 'site_photo', key, { shows_people: showsPeople });
     res.redirect(backTo(req, 'saved', openId));
+  } catch (error) { next(error); }
+});
+
+// One of SR&C's photos that is switched off, for staff to look at. The public
+// address (routes/public/photos.js) no longer serves it. A photo whose consent
+// was withdrawn is not shown here either, as before.
+router.get('/site/:key/file/:width', staffAuth.requireRole('viewer'), async (req, res, next) => {
+  try {
+    const { key } = req.params;
+    const width = Number(req.params.width);
+    if (!photos[key].widths.includes(width)) return next('router');
+    const latest = await db('media_consent_events').where({ target_type: 'photo', target_key: key }).orderBy('media_consent_event_id', 'desc').first('event_type');
+    if (latest && latest.event_type === 'withdrawal') return res.status(404).type('text/plain').send('Not found');
+    res.set('Cache-Control', 'no-store');
+    // Why: A browser that stops the download part-way is not a fault to report.
+    res.sendFile(path.join(__dirname, '../../public/img/photos', `${key}-${width}.webp`), (error) => { if (error && !res.headersSent) next(error); });
   } catch (error) { next(error); }
 });
 
@@ -246,7 +269,7 @@ router.post('/:id/delete', canEdit, async (req, res, next) => {
     const inUse = await media.remove(id);
     if (inUse.length) {
       const names = inUse.map((e) => `"${e.title}" (${TYPE_WORD[e.type] || e.type})`).join(', ');
-      return renderLibrary(req, res, { status: 409, openId: `m${id}`, error: `This can't be deleted because it is used on: ${names}. Take it off ${inUse.length === 1 ? 'that page' : 'those pages'} first, or switch it off.` });
+      return renderLibrary(req, res, { status: 409, openId: `m${id}`, error: `This can't be deleted because it is used on: ${names}. Take it off ${inUse.length === 1 ? 'that page' : 'those pages'} first, or hide it from the website.` });
     }
     await audit(req, 'media_deleted', 'media', id);
     res.redirect(backTo(req, 'deleted'));
