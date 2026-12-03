@@ -407,7 +407,7 @@ router.post('/contact', inquiryLimit, async (req, res) => {
   // inquiry was lost without anyone knowing. Now the form comes back with
   // everything kept, and pressing Send again a moment later works.
   if (Date.now() - openedAt < MIN_FILL_MS) {
-    errors.send = 'Your inquiry was not sent yet. Check your answers, then press Send Inquiry again.';
+    errors.send = 'Your message was not sent yet. Check your answers, then press Send Message again.';
   }
   if (Object.keys(errors).length) {
     // Send the original time back with the form (see the time trap above).
@@ -418,6 +418,10 @@ router.post('/contact', inquiryLimit, async (req, res) => {
   // so this means the contact list was copied. The inquiry is still saved as usual.
   await canary.recordIfCanary(values.email, 'contact');
 
+  // The type is optional on the form but the column and the staff filters
+  // need one, so an empty answer is saved as "Something else".
+  const inquiryType = values.inquiry_type || form.DEFAULT_INQUIRY_TYPE;
+
   // One transaction: an inquiry is never saved without its contact or its
   // multi-select answers.
   const inquiryId = await db.transaction(async (trx) => {
@@ -425,7 +429,8 @@ router.post('/contact', inquiryLimit, async (req, res) => {
       full_name: values.full_name,
       phone: values.phone || null,
       organization: values.organization || null,
-      country: values.country,
+      // Optional on the form, required by the column: see DEFAULT_COUNTRY.
+      country: values.country || form.DEFAULT_COUNTRY,
       state_region: values.state_region || null,
       newsletter_opt_in: values.newsletter_opt_in,
     };
@@ -435,7 +440,9 @@ router.post('/contact', inquiryLimit, async (req, res) => {
     let contact = await trx('contacts').where({ email: values.email }).first();
     let submittedDetails = null;
     if (contact) {
-      const changed = Object.keys(contactFields).filter((key) => contactFields[key] !== contact[key]);
+      // Most questions are optional now, so an empty answer says nothing about
+      // the saved contact. Only answers the visitor gave are compared.
+      const changed = Object.keys(contactFields).filter((key) => values[key] && contactFields[key] !== contact[key]);
       if (changed.length) submittedDetails = Object.fromEntries(changed.map((key) => [key, contactFields[key]]));
     } else {
       [contact] = await trx('contacts').insert({ email: values.email, ...contactFields }).returning('contact_id');
@@ -444,7 +451,7 @@ router.post('/contact', inquiryLimit, async (req, res) => {
     const [inquiry] = await trx('inquiries')
       .insert({
         contact_id: contact.contact_id,
-        inquiry_type: values.inquiry_type,
+        inquiry_type: inquiryType,
         giving_range: values.giving_range || null,
         university_program: values.university_program || null,
         message: values.message,
@@ -454,16 +461,19 @@ router.post('/contact', inquiryLimit, async (req, res) => {
       })
       .returning('inquiry_id');
 
-    await trx('inquiry_pillars').insert(values.pillars.map((pillar_id) => ({ inquiry_id: inquiry.inquiry_id, pillar_id })));
-    await trx('inquiry_support_types').insert(
-      values.support_types.map((support_type) => ({ inquiry_id: inquiry.inquiry_id, support_type }))
-    );
+    // Both questions are optional, and knex refuses an insert of no rows.
+    if (values.pillars.length) await trx('inquiry_pillars').insert(values.pillars.map((pillar_id) => ({ inquiry_id: inquiry.inquiry_id, pillar_id })));
+    if (values.support_types.length) {
+      await trx('inquiry_support_types').insert(
+        values.support_types.map((support_type) => ({ inquiry_id: inquiry.inquiry_id, support_type }))
+      );
+    }
     return inquiry.inquiry_id;
   });
 
   // Saved first; a failed email is logged inside sendInquiryEmails and never
   // stops the visitor seeing the thank-you page.
-  await email.sendInquiryEmails({ inquiry_id: inquiryId, ...values }, form.INQUIRY_TYPES[values.inquiry_type]);
+  await email.sendInquiryEmails({ inquiry_id: inquiryId, ...values }, form.INQUIRY_TYPES[inquiryType]);
 
   // Redirect after saving so a page refresh cannot send the form twice.
   res.redirect('/contact/thanks');
