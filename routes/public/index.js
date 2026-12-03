@@ -375,7 +375,9 @@ router.get('/contact', async (req, res) => {
   } catch {
     // No or invalid referer: keep the default.
   }
-  renderContact(res, { ...values, source_page: source });
+  // Why: Returned, so a failed database read reaches the error page. Left
+  // floating, the failure had nowhere to go and stopped the whole server.
+  return renderContact(res, { ...values, source_page: source });
 });
 
 // Five submissions per 15 minutes per visitor is plenty for a person and

@@ -40,6 +40,8 @@ const policy = (formAction = '') => [
   `img-src 'self' data: blob: ${FILM}${EXTRA}${MAPS.img}`,
   `media-src 'self' ${FILM}${EXTRA}`,
   `connect-src 'self'${MAPS.connect}`,
+  // Why: The Video block plays a YouTube or Vimeo link in a frame.
+  "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
   "object-src 'none'",
   "base-uri 'self'",
   `form-action 'self'${formAction}`,
