@@ -80,6 +80,9 @@ function checkEntry(body, projectIds) {
     note: text(b.note, 2000) || null,
   };
   row.recorded_at = recordedTime(b.recorded_at);
+  // Where they were, in words, when GPS could not be read. Office only.
+  const placeText = text(b.place_text, 200);
+  if (placeText) row.place_text = placeText;
 
   // Location is optional. Only accept a real coordinate pair.
   const lat = Number(b.latitude);
@@ -289,6 +292,9 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
     recorded_at: recordedTime(b.recorded_at),
     note: text(b.note, 2000) || null,
     extra_note: text(b.extra_note, 2000) || null,
+    // Where they were, in words, when GPS could not be read. Office only:
+    // it is not copied to a story row and no public page reads it.
+    place_text: text(b.place_text, 200) || null,
   };
 
   // Location is optional. Only a real coordinate pair is kept.
@@ -444,7 +450,120 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
   return { errors: [...new Set(errors)], row, people, materials, wages, peopleNew: newPeople.rows, workersNew: newWorkers.rows, story };
 }
 
+// ---------------------------------------------------------------------------
+// Corrections. When the phone holds a changed copy of a report the office
+// already has, staff choose on the phone which version to keep, item by item.
+// What they keep from the phone arrives here as a correction: a short list of
+// changed items. It never overwrites the report. It waits in the Review Queue
+// until an editor accepts or dismisses it.
+//
+// Only these items can be corrected. Each is one plain value on the report,
+// so applying it cannot leave the report half-changed. The project, the people
+// named and the spending rows are not on the list: the office changes those.
+const CORRECTION_FIELDS = {
+  entry_date: 'Date',
+  visit_status: 'Status',
+  note: 'Update',
+  extra_note: 'Other notes',
+  headcount: 'Headcount',
+  amount: 'Amount (SBD)',
+  monthly: 'Monthly numbers',
+  location: 'Location',
+  place_text: 'Place',
+};
+
+// Checks a correction against the report it is for.
+//   entry: the field_entries row as it is now (any date columns are not read)
+//   fields: what the phone sent, for example { note: '...', headcount: 20 }
+// Returns { errors, fields, columns }: `fields` is the cleaned copy to store,
+// `columns` is what accepting it would write to field_entries.
+// The rules are the same as checkRecord's for the same items. It is run when
+// the correction arrives and again when it is accepted, because the report
+// may have been changed in between.
+function checkCorrection(entry, fields) {
+  const errors = [];
+  const given = fields && typeof fields === 'object' && !Array.isArray(fields) ? fields : {};
+  const keys = Object.keys(given);
+  const clean = {};
+  const columns = {};
+  if (!entry || !entry.record_type) return { errors: ['This report cannot be changed from the phone. Tell the office what to change.'], fields: clean, columns };
+  if (!keys.length) return { errors: ['The change is empty. Open the report and choose again.'], fields: clean, columns };
+  const misfit = () => errors.push('This change does not fit the report the office has. Tell the office what to change.');
+
+  for (const key of keys) {
+    const value = given[key];
+    if (!Object.prototype.hasOwnProperty.call(CORRECTION_FIELDS, key)) { misfit(); continue; }
+
+    if (key === 'entry_date') {
+      const date = isoDate(value);
+      if (!date || date.getTime() > Date.now() + SLACK_MS || date.getUTCFullYear() < 2020) errors.push('Enter the date of the visit or report.');
+      else { clean.entry_date = value; columns.entry_date = value; }
+    } else if (key === 'note') {
+      const note = text(value, 2000);
+      // The same reports that need a note when they are first sent.
+      const needed = entry.record_type === 'visit' || entry.activity_kind === 'service' || (entry.activity_kind === 'funded' && !entry.spending_type);
+      if (!note && needed) errors.push(entry.record_type === 'visit' ? 'Write a short update about the visit.' : 'Describe the activity.');
+      else { clean.note = note; columns.note = note || null; }
+    } else if (key === 'extra_note' || key === 'place_text') {
+      const words = text(value, key === 'place_text' ? 200 : 2000);
+      clean[key] = words;
+      columns[key] = words || null;
+    } else if (key === 'visit_status') {
+      if (entry.record_type !== 'visit') misfit();
+      else if (!VISIT_STATUSES[value]) errors.push('Choose how the project is doing: on track, needs attention or complete.');
+      else { clean.visit_status = value; columns.visit_status = value; }
+    } else if (key === 'headcount') {
+      const n = between(value, 1, 100000, { whole: true });
+      if (entry.served_mode !== 'headcount') misfit();
+      else if (n === null) errors.push('Headcount must be a whole number from 1 to 100,000.');
+      else { clean.headcount = n; columns.people_served = n; }
+    } else if (key === 'amount') {
+      const amount = between(value, 0, MAX_MONEY, { above: true });
+      // Only the single amount on an Education record. Any other total is
+      // added up from its rows.
+      if (!entry.spending_type) misfit();
+      else if (amount === null) errors.push('Amount must be more than 0 and at most 100,000,000.');
+      else {
+        clean.amount = cents(amount);
+        columns.amount = clean.amount;
+        if (entry.spending_type === 'school_fees') columns.tuition_paid = clean.amount;
+      }
+    } else if (key === 'monthly') {
+      const m = value && typeof value === 'object' ? value : {};
+      const now = new Date();
+      const match = typeof m.month === 'string' ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(m.month) : null;
+      const monthOk = match && Number(match[1]) >= 2020 && Number(match[1]) * 12 + Number(match[2]) <= now.getUTCFullYear() * 12 + now.getUTCMonth() + 2;
+      const workers = between(m.workers, 0, 10000, { whole: true });
+      const hours = between(m.hours, 0, 1000000, { whole: true });
+      const moneyIn = between(m.money_in, 0, MAX_MONEY);
+      const moneyOut = between(m.money_out, 0, MAX_MONEY);
+      // Only where the office's copy already has monthly numbers: adding or
+      // removing them would change which public figure the report feeds.
+      if (entry.record_type !== 'visit' || entry.entry_type !== 'business_metrics') misfit();
+      else if (!monthOk || workers === null || hours === null || moneyIn === null || moneyOut === null) errors.push('One of the monthly numbers looks wrong. Workers and hours are whole numbers.');
+      else {
+        clean.monthly = { month: m.month, workers, hours, money_in: cents(moneyIn), money_out: cents(moneyOut) };
+        Object.assign(columns, { business_month: `${m.month}-01`, employees: workers, hours_worked: hours, monthly_revenue: cents(moneyIn), monthly_costs: cents(moneyOut) });
+      }
+    } else if (key === 'location') {
+      // null takes the location off the report.
+      if (value === null) { clean.location = null; columns.latitude = null; columns.longitude = null; continue; }
+      const place = value && typeof value === 'object' ? value : {};
+      const lat = Number(place.latitude);
+      const lng = Number(place.longitude);
+      if (place.latitude == null || place.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) errors.push('The location could not be read. Add it again.');
+      else {
+        clean.location = { latitude: Math.round(lat * 1e6) / 1e6, longitude: Math.round(lng * 1e6) / 1e6 };
+        columns.latitude = clean.location.latitude;
+        columns.longitude = clean.location.longitude;
+      }
+    }
+  }
+  return { errors: [...new Set(errors)], fields: clean, columns };
+}
+
 module.exports = {
   ENTRY_TYPES, UUID, checkEntry, checkPhotoConsent, cleanJpeg, reencodeJpeg,
   RECORD_LABELS, VISIT_STATUSES, SPENDING_TYPES, checkRecord, checkNewPeople, checkNewWorkers, referencedIds,
+  CORRECTION_FIELDS, checkCorrection,
 };

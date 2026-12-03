@@ -12,8 +12,8 @@
   <%# this page and its scripts on the phone, so it opens with no signal at all. Reports %>
   <%# are saved in the phone's own database (public/field/store.js) and sent by themselves %>
   <%# when signal returns. There is no send button on purpose. %>
-  <%# No web fonts, no images in the page, no inline script: the first visit on a slow %>
-  <%# connection downloads this page, one stylesheet and two scripts. %>
+  <%# No web fonts, no inline script, one 3 KB image (the icon in the top bar): the first %>
+  <%# visit on a slow connection downloads this page, one stylesheet and two scripts. %>
   <link rel="manifest" href="/field/manifest.webmanifest">
   <link rel="icon" href="/img/brand/icon-64.png">
   <link rel="apple-touch-icon" href="/img/brand/icon-192.png">
@@ -21,8 +21,9 @@
 </head>
 <body>
   <header class="bar">
-    <a class="bar-home" href="#/">SR&amp;C Field</a>
-    <span class="bar-who" id="who"></span>
+    <a class="bar-home" href="#/"><img src="/img/brand/icon-64.png" alt="" width="32" height="32">SR&amp;C Field</a>
+    <%# A dot and a word: Online or Offline. app.js (showNet) keeps it up to date. %>
+    <span class="net" id="net"><span class="net-dot" aria-hidden="true"></span><span id="net-word">Offline</span></span>
   </header>
 
   <%# The strip says, in words, what is waiting, what was sent and what needs doing. %>
@@ -56,15 +57,21 @@
       <h2>Saved on this phone</h2>
       <p class="muted" id="empty">Nothing yet. Record a visit or people served, even with no signal.</p>
       <ul class="reports" id="recent"></ul>
-      <a class="link" href="#/saved" id="all-link" hidden>See all saved reports</a>
-      <p class="foot"><button class="link" type="button" id="signout" hidden>Sign out</button></p>
+      <p class="foot"><span class="muted" id="who"></span> <button class="link" type="button" id="signout" hidden>Sign out</button></p>
     </section>
 
-    <%# Every report this phone still holds, newest first. %>
+    <%# To Send: reports and photos this phone still holds, each with where it is and why. %>
+    <section id="view-send" class="view" aria-labelledby="send-title" hidden>
+      <h1 id="send-title">To send</h1>
+      <p class="muted" id="send-empty">Nothing is waiting. Everything on this phone has been sent.</p>
+      <ul class="reports" id="to-send"></ul>
+    </section>
+
+    <%# My Entries: reports the office already has, newest first. %>
     <section id="view-saved" class="view" aria-labelledby="saved-title" hidden>
-      <a class="link back" href="#/">Back to home</a>
-      <h1 id="saved-title">Saved reports</h1>
-      <p class="muted">Sent reports stay here for 30 days. The office has them.</p>
+      <h1 id="saved-title">My entries</h1>
+      <p class="muted" id="entries-empty">No sent reports yet.</p>
+      <p class="muted" id="entries-note">Sent reports stay here for 30 days. The office has them.</p>
       <ul class="reports" id="reports"></ul>
     </section>
 
@@ -79,6 +86,29 @@
       <a class="button-secondary wide" href="#/">Back to home</a>
     </section>
 
+    <%# Two versions: the office already has this report and the copy on this phone is %>
+    <%# different. Staff choose which to keep, item by item. What they keep from the phone is %>
+    <%# sent as a correction for the office to accept (docs/FIELD_APP_V2.md, section H). %>
+    <section id="view-choose" class="view" aria-labelledby="choose-title" hidden>
+      <a class="link back" href="#/send">Back</a>
+      <h1 id="choose-title" tabindex="-1">Two versions</h1>
+      <ul class="reports" id="choose-report"></ul>
+      <p id="choose-lead">The office has this report, and the copy on this phone is different. Nothing is lost. Choose which one to keep.</p>
+      <form id="choose-form" novalidate>
+        <div class="choose-all" id="choose-all">
+          <button class="button-secondary" type="button" data-all="mine">Keep all mine</button>
+          <button class="button-secondary" type="button" data-all="office">Keep all the office's</button>
+        </div>
+        <div id="choose-fields"></div>
+        <p class="hint" id="choose-other" hidden></p>
+        <p class="field-error" id="choose-error" role="alert" hidden>Choose one for each item.</p>
+        <div class="form-actions">
+          <button class="button" type="submit" id="choose-save">Save my choice</button>
+          <p class="hint" id="choose-hint">What you keep from this phone goes to the office as a correction. The office checks it first.</p>
+        </div>
+      </form>
+    </section>
+
     <%# One form for both records. app.js shows the parts that fit the record, the %>
     <%# project and the answers so far, and checks it in plain words before saving. %>
     <%# The server checks everything again (services/fieldEntries.js). %>
@@ -88,6 +118,8 @@
       <div class="error-box" id="errors" role="alert" tabindex="-1" hidden></div>
       <form id="entry-form" novalidate>
         <label for="project_id">Which project?</label>
+        <%# The search box only shows when the list is long (app.js, fillProjects). %>
+        <input id="project-find" type="search" autocomplete="off" placeholder="Type to search" aria-label="Search projects" hidden>
         <select id="project_id" name="project_id">
           <option value="">Choose a project</option>
         </select>
@@ -97,7 +129,8 @@
         <input id="entry_date" name="entry_date" type="date">
 
         <div data-for="visit">
-          <fieldset class="seg">
+          <%# Three colours in one row: the colour is the cue for staff who read little English. %>
+          <fieldset class="seg status">
             <legend>How is the project going?</legend>
             <label><input type="radio" name="visit_status" value="on_track"><span>On track</span></label>
             <label><input type="radio" name="visit_status" value="needs_attention"><span>Needs attention</span></label>
@@ -244,6 +277,11 @@
           <%# GPS is added only when staff press the button (the phone asks permission), never silently. %>
           <button class="button-secondary" type="button" id="place-add">Add my location</button>
           <button class="link" type="button" id="place-clear" hidden>Remove location</button>
+          <%# Shown only when GPS could not be read. Office only, never public. %>
+          <div id="place-typed" hidden>
+            <label for="place_text">Where are you? (village, street or building)</label>
+            <input id="place_text" name="place_text" type="text" maxlength="200" autocomplete="off">
+          </div>
         </fieldset>
 
         <%# A story is sent with the report but reviewed on its own in the office. %>
@@ -267,6 +305,24 @@
       </form>
     </section>
   </main>
+
+  <%# The three places in the app, always in reach of a thumb. The number on To send %>
+  <%# counts reports and photos this phone has not finished sending. %>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#/" id="tab-home">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>
+      Home
+    </a>
+    <a href="#/send" id="tab-send">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 6 9h4v7h4V9h4zM5 18h14v3H5z"/></svg>
+      To send
+      <span class="badge" id="send-count" hidden></span>
+    </a>
+    <a href="#/entries" id="tab-saved">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 5h3v3H4zm5 0h11v3H9zM4 10.5h3v3H4zm5 0h11v3H9zM4 16h3v3H4zm5 0h11v3H9z"/></svg>
+      My entries
+    </a>
+  </nav>
 
   <template id="material-template">
     <li class="row">

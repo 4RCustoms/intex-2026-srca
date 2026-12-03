@@ -922,3 +922,6 @@ th.dt-rn { z-index: 3; }
 .prog-actions { margin-top: var(--s3); }
 .prog-actions .admin-submit { width: auto; margin: 0; padding: 0 var(--s3); }
 @media (max-width: 480px) { .prog-pair { grid-template-columns: 1fr; } }
+/* ---- Review Queue: a correction sent from the field app (3 Dec field build) ---- */
+.review-correction { border-left: 4px solid #EBAA3A; padding-left: .8rem; }
+.review-correction td { white-space: pre-line; overflow-wrap: anywhere; }

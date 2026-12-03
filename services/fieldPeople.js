@@ -5,7 +5,7 @@
 
 const db = require('../db/knex');
 const { canUseField } = require('./staffAccounts');
-const { checkRecord, checkNewPeople, checkNewWorkers, referencedIds } = require('./fieldEntries');
+const { checkRecord, checkNewPeople, checkNewWorkers, referencedIds, checkCorrection, UUID } = require('./fieldEntries');
 
 // The saved list of people served, for the field app's picker. It carries no
 // consent details, and leaves out anyone taken off the list.
@@ -47,6 +47,123 @@ const today = () => new Date().toISOString().slice(0, 10);
 // A real calendar day: 2026-02-31 is not one, and the database would refuse it.
 const validDay = (value) => { try { return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value; } catch { return false; } };
 
+// The report as the office has it, in the shape the phone keeps reports in
+// (the POST body of docs/FIELD_APP_V2.md, section C). The phone compares it
+// with its own copy to see whether the two differ.
+// Only for a Project Visit or People Served record, and only for the account
+// that recorded or sent it: anyone else gets null.
+async function officeCopy(entryId, staffUserId) {
+  // Dates are read as text so the server's time zone cannot move them a day.
+  const e = await db('field_entries').where({ entry_id: entryId })
+    .first('*', db.raw("to_char(entry_date, 'YYYY-MM-DD') as day"), db.raw("to_char(business_month, 'YYYY-MM') as month"));
+  if (!e || !e.record_type || (e.sent_by !== staffUserId && e.recorded_by !== staffUserId)) return null;
+  const data = { entry_id: e.entry_id, record_type: e.record_type, project_id: e.project_id, entry_date: e.day, note: e.note || '', extra_note: e.extra_note || '', place_text: e.place_text || '' };
+  if (e.latitude !== null && e.longitude !== null) { data.latitude = Number(e.latitude); data.longitude = Number(e.longitude); }
+  if (e.record_type === 'visit') {
+    data.visit_status = e.visit_status;
+    if (e.entry_type === 'business_metrics') data.monthly = { month: e.month, workers: e.employees, hours: e.hours_worked, money_in: Number(e.monthly_revenue), money_out: Number(e.monthly_costs) };
+  } else {
+    data.served_mode = e.served_mode;
+    if (e.served_mode === 'named') data.people = (await db('entry_people').where({ entry_id: entryId }).pluck('person_id')).sort();
+    else data.headcount = e.people_served;
+    data.activity_kind = e.activity_kind;
+    if (e.activity_kind === 'funded') {
+      data.amount = Number(e.amount);
+      if (e.spending_type) data.spending_type = e.spending_type;
+      else {
+        data.materials = (await db('entry_materials').where({ entry_id: entryId }).select('material_id', 'item', 'quantity', 'unit_price').orderBy('material_id'))
+          .map((m) => ({ ...m, quantity: Number(m.quantity), unit_price: Number(m.unit_price) }));
+        data.wages = (await db('entry_wages').where({ entry_id: entryId }).select('wage_id', 'worker_id', 'hours', 'amount').orderBy('wage_id'))
+          .map((w) => ({ ...w, hours: Number(w.hours), amount: Number(w.amount) }));
+      }
+    }
+  }
+  const story = await db('field_entries').where({ parent_entry_id: entryId, entry_type: 'story' }).orderBy('created_at').first('entry_id', 'story_title', 'note');
+  if (story) data.story = { story_id: story.entry_id, title: story.story_title || '', text: story.note || '' };
+  return data;
+}
+
+// The answer to a report the office already has. It carries the office's
+// copy, so the phone can tell a plain repeat from a changed report and ask
+// staff which version to keep. A phone on an older app ignores the extra key.
+async function repeatAnswer(entryId, staffUserId) {
+  const office = await officeCopy(entryId, staffUserId);
+  return office ? { entry_id: entryId, duplicate: true, office } : { entry_id: entryId, duplicate: true };
+}
+
+// A correction from the phone: the items staff chose to keep from their own
+// copy of a report the office already has. It is stored and waits for the
+// office; it never changes the report by itself. `entryId` is already known
+// to be a UUID. Returns { status, json } for the route to send.
+const MAX_WAITING = 5;
+async function saveCorrection(entryId, body, staffUserId) {
+  const b = body && typeof body === 'object' ? body : {};
+  const correctionId = typeof b.correction_id === 'string' && UUID.test(b.correction_id) ? b.correction_id.toLowerCase() : null;
+  if (!correctionId) return { status: 400, json: { errors: ['This change has no valid ID. Open the report and choose again.'] } };
+  const entry = await db('field_entries').where({ entry_id: entryId }).first();
+  // The office does not have the report: the phone sends the whole report again.
+  if (!entry) return { status: 404, json: { errors: ['Send the report first.'] } };
+  // Sent before, and the answer was lost: nothing more to do.
+  const have = await db('field_entry_corrections').where({ correction_id: correctionId }).first('correction_id', 'entry_id');
+  if (have) return have.entry_id === entryId ? { status: 200, json: { correction_id: correctionId, duplicate: true } } : { status: 400, json: { errors: ['This change has an ID that is already used. Open the report and choose again.'] } };
+  if (entry.sent_by !== staffUserId && entry.recorded_by !== staffUserId) return { status: 400, json: { errors: ['This report belongs to another person. Tell the office what to change.'] } };
+  const checked = checkCorrection(entry, b.fields);
+  if (checked.errors.length) return { status: 400, json: { errors: checked.errors } };
+  // A phone stuck in a loop must not fill the Review Queue.
+  const waiting = Number((await db('field_entry_corrections').where({ entry_id: entryId, status: 'pending' }).count('* as n').first()).n);
+  if (waiting >= MAX_WAITING) return { status: 400, json: { errors: ['The office already has changes waiting for this report. Tell the office what to change.'] } };
+
+  const saved = await db.transaction(async (trx) => {
+    const inserted = await trx('field_entry_corrections')
+      .insert({ correction_id: correctionId, entry_id: entryId, sent_by: staffUserId, fields: JSON.stringify(checked.fields) })
+      .onConflict('correction_id').ignore()
+      .returning('correction_id');
+    if (!inserted.length) return false;
+    // Which items, never their text: notes can hold private details.
+    await trx('staff_audit_events').insert({ staff_user_id: staffUserId, action: 'field_entry_correction_uploaded', target_type: 'field_entry', target_key: entryId, details: { correction_id: correctionId, fields: Object.keys(checked.fields) } });
+    return true;
+  });
+  return { status: saved ? 201 : 200, json: { correction_id: correctionId, duplicate: !saved } };
+}
+
+// Corrections still waiting, for the Review Queue, oldest first.
+function pendingCorrections(entryIds) {
+  if (!entryIds.length) return Promise.resolve([]);
+  return db('field_entry_corrections as c')
+    .leftJoin('staff_users as s', 's.staff_user_id', 'c.sent_by')
+    .whereIn('c.entry_id', entryIds).where('c.status', 'pending')
+    .select('c.correction_id', 'c.entry_id', 'c.fields', 'c.created_at', 's.full_name as sent_by_name')
+    .orderBy('c.created_at');
+}
+
+// Accept or dismiss a waiting correction. Accepting writes its items to the
+// report; both write an Audit Log row, and accepting keeps the before and
+// after there. Everything happens together or not at all.
+// Returns 'done', 'gone' (already decided, or no such correction) or
+// 'misfit' (the report has changed so the correction no longer fits it).
+async function decideCorrection(correctionId, decision, staffUserId) {
+  return db.transaction(async (trx) => {
+    // Locked, so two people pressing Accept at once apply it once.
+    const correction = await trx('field_entry_corrections').where({ correction_id: correctionId, status: 'pending' }).forUpdate().first();
+    if (!correction) return 'gone';
+    const details = { correction_id: correctionId };
+    if (decision === 'accept') {
+      const entry = await trx('field_entries').where({ entry_id: correction.entry_id }).forUpdate().first();
+      const checked = checkCorrection(entry, correction.fields);
+      if (checked.errors.length) return 'misfit';
+      const before = {};
+      // A date column comes back as midnight in the server's time zone; keep the day as written.
+      const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      Object.keys(checked.columns).forEach((column) => { before[column] = entry[column] instanceof Date ? day(entry[column]) : entry[column]; });
+      await trx('field_entries').where({ entry_id: correction.entry_id }).update(checked.columns);
+      Object.assign(details, { before, after: checked.columns });
+    }
+    await trx('field_entry_corrections').where({ correction_id: correctionId }).update({ status: decision === 'accept' ? 'accepted' : 'dismissed', decided_by: staffUserId, decided_at: trx.fn.now() });
+    await trx('staff_audit_events').insert({ staff_user_id: staffUserId, action: `field_entry_correction_${decision}`, target_type: 'field_entry', target_key: correction.entry_id, details });
+    return 'done';
+  });
+}
+
 // One record from the phone. `body.entry_id` is already known to be a UUID.
 // Returns { status, json } for the route to send.
 async function saveRecord(body, staffUserId) {
@@ -69,7 +186,7 @@ async function saveRecord(body, staffUserId) {
         await trx('staff_audit_events').insert({ staff_user_id: staffUserId, action: 'field_names_added', target_type: 'field_entry', target_key: entryId, details: { people_added: added.people, workers_added: added.workers } });
       }
     });
-    return { status: 200, json: { entry_id: entryId, duplicate: true } };
+    return { status: 200, json: await repeatAnswer(entryId, staffUserId) };
   }
 
   // Pillar and kind always come from the project, never from the phone.
@@ -139,7 +256,7 @@ async function saveRecord(body, staffUserId) {
     if (!error.rowIdTaken) throw error;
     return { status: 400, json: { errors: ['A row on this report has an ID that is already used. Remove the row and add it again.'] } };
   }
-  return { status: saved ? 201 : 200, json: { entry_id: entryId, duplicate: !saved } };
+  return { status: saved ? 201 : 200, json: saved ? { entry_id: entryId, duplicate: false } : await repeatAnswer(entryId, staffUserId) };
 }
 
 // Adds what the Review Queue shows for each record: the people on it, the
@@ -167,4 +284,4 @@ async function addReviewDetails(entries, { names }) {
   }
 }
 
-module.exports = { listPeople, listRemovedPeople, listWorkers, saveRecord, addReviewDetails };
+module.exports = { listPeople, listRemovedPeople, listWorkers, saveRecord, addReviewDetails, officeCopy, saveCorrection, pendingCorrections, decideCorrection };

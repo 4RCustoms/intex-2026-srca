@@ -40,6 +40,9 @@ const LABELS = {
   field_entry_uploaded: 'Sent a field report',
   field_entry_photo_uploaded: 'Sent a field photo',
   field_names_added: 'Added people or workers from a field report',
+  field_entry_correction_uploaded: 'Sent a correction to a field report',
+  field_entry_correction_accept: 'Accepted a correction to a field report',
+  field_entry_correction_dismiss: 'Dismissed a correction to a field report',
   staff_created: 'Created a staff account',
   staff_role_changed: 'Changed a staff role',
   staff_deactivated: 'Deactivated a staff account',
@@ -140,6 +143,7 @@ function describe(row, names) {
   else if (details.device) more = String(details.device); // Which phone signed in or was ended.
   else if (details.changed) more = `${details.name}: changed ${[...new Set(Object.keys(details.changed).map((k) => PROJECT_FIELDS[k] || k.replace(/_/g, ' ')))].join(', ')}`; // Projects and Businesses edits.
   else if (row.target_type === 'project' && details.name) more = String(details.name);
+  else if (details.before && details.after) more = Object.keys(details.after).map((k) => `${k.replace(/_/g, ' ')}: ${short(details.before[k])} → ${short(details.after[k])}`).join('; '); // An accepted field correction, in words (people served, not people_served).
   return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
 }
 

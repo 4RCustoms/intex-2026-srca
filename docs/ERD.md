@@ -147,6 +147,17 @@ erDiagram
     text spending_type "optional"
     numeric amount "optional"
     text extra_note "optional"
+    varchar_200 place_text "optional"
+  }
+  field_entry_corrections {
+    uuid correction_id PK
+    uuid entry_id FK
+    integer sent_by FK
+    jsonb fields
+    text status
+    timestamptz created_at
+    integer decided_by FK "optional"
+    timestamptz decided_at "optional"
   }
   field_photos {
     uuid photo_id PK
@@ -411,4 +422,7 @@ erDiagram
   field_entries ||--o{ entry_wages : "entry_id"
   workers ||--o{ entry_wages : "worker_id"
   staff_users |o--o{ site_settings : "updated_by"
+  field_entries ||--o{ field_entry_corrections : "entry_id"
+  staff_users ||--o{ field_entry_corrections : "sent_by"
+  staff_users |o--o{ field_entry_corrections : "decided_by"
 ```

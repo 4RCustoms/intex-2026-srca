@@ -36,17 +36,38 @@ h2 { font-size: 1.1rem; line-height: 1.25; margin: 1.6rem 0 .5rem; color: var(--
 
 /* Top bar and status strip */
 .bar {
+  position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-  padding: .7rem 1rem; padding-top: max(.7rem, env(safe-area-inset-top));
+  padding: .55rem 1rem; padding-top: max(.55rem, env(safe-area-inset-top));
   background: var(--ocean); color: #fff;
 }
-.bar-home { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; padding: .2rem 0; }
-.bar-who { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-home { display: inline-flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; min-height: 44px; }
+.bar-home img { width: 32px; height: 32px; border-radius: 7px; background: #fff; }
+/* Online or offline, in a word and a dot, so it never depends on colour alone. */
+.net { display: inline-flex; align-items: center; gap: .4rem; flex: none; padding: .3rem .7rem; border-radius: 999px; font-size: .9rem; font-weight: 700; background: #FBE7C2; color: #5A3B00; }
+.net-dot { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid currentColor; }
+.net[data-on="1"] { background: var(--sky); color: var(--ocean); }
+.net[data-on="1"] .net-dot { background: var(--teal); border-color: var(--teal); }
 .strip { margin: 0; padding: .6rem 1rem; font-size: .95rem; background: var(--sky); color: var(--ocean); border-bottom: 1px solid var(--line); }
 .strip[data-tone="off"] { background: #ECEAE4; color: var(--ink); }
 .strip[data-tone="warn"] { background: #FBE7C2; color: #5A3B00; }
 
-main { padding: 1.1rem 1rem 3rem; padding-bottom: max(3rem, env(safe-area-inset-bottom)); max-width: 40rem; margin: 0 auto; }
+main { padding: 1.1rem 1rem 0; padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); max-width: 40rem; margin: 0 auto; }
+
+/* Bottom tabs: fixed, so Home, To send and My entries are one tap away. */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex;
+  background: #fff; border-top: 1px solid #8A9A9E; padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs a {
+  position: relative; flex: 1 1 0; min-height: 62px; padding: .35rem .2rem;
+  display: grid; justify-items: center; align-content: center; gap: .1rem;
+  font-size: .85rem; color: var(--muted); text-decoration: none;
+}
+.tabs svg { fill: currentColor; }
+.tabs a[aria-current="page"] { color: var(--ocean); font-weight: 700; box-shadow: inset 0 4px 0 var(--sun); }
+.tabs a:focus-visible { outline-offset: -3px; }
+.badge { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 22px; padding: 0 .35rem; border-radius: 999px; background: var(--red); color: #fff; font-size: .8rem; font-weight: 700; line-height: 22px; text-align: center; }
 
 /* Buttons */
 .button, .button-secondary {
@@ -93,10 +114,12 @@ main { padding: 1.1rem 1rem 3rem; padding-bottom: max(3rem, env(safe-area-inset-
 .report-body strong { overflow-wrap: anywhere; }
 .report-body .muted { font-size: .9rem; }
 .report-error { color: var(--red); font-size: .9rem; }
+.report-why { font-size: .9rem; }
 .tag { justify-self: start; font-size: .8rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; }
 .tag-waiting { background: #FBE7C2; color: #5A3B00; }
 .tag-sent { background: var(--sky); color: var(--teal); }
 .tag-fix { background: #F7DAD7; color: var(--red); }
+.tag-choose { background: var(--ocean); color: #fff; }
 
 /* The screen after Save */
 .done { background: var(--sky); border-radius: 14px; padding: 1.2rem 1rem; margin-bottom: 1rem; }
@@ -128,6 +151,31 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   border: 1.5px solid #8A9A9E; border-radius: var(--radius);
 }
 .seg input:checked + span { background: var(--ocean); border-color: var(--ocean); color: #fff; font-weight: 700; }
+
+/* How the project is going: yellow, red, green, side by side on a 360 px
+   phone. The colour never changes; the chosen one gets a dark ring and a tick,
+   so the choice does not depend on colour alone. */
+.status { flex-wrap: nowrap; gap: .5rem; }
+.status label { flex: 1 1 0; min-width: 0; }
+.status span { min-height: 64px; padding: .4rem .2rem; border: 0; font-size: .95rem; font-weight: 700; line-height: 1.2; }
+.status input[value="on_track"] + span { background: var(--sun); color: var(--ocean); }
+.status input[value="needs_attention"] + span { background: var(--red); color: #fff; }
+.status input[value="complete"] + span { background: var(--teal); color: #fff; }
+.status input:checked + span { outline: 3px solid var(--ocean); outline-offset: 2px; flex-direction: column; }
+.status input:checked + span::before { content: "\2713"; font-size: 1.1rem; line-height: 1; }
+.status input[value="on_track"]:checked + span { background: var(--sun); color: var(--ocean); }
+.status input[value="needs_attention"]:checked + span { background: var(--red); }
+.status input[value="complete"]:checked + span { background: var(--teal); }
+
+/* Two versions: for each item that differs, the phone's value and the
+   office's, side by side, each a whole tap target. */
+.choose-all { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: 1rem; }
+.choose-all .button-secondary { padding: .5rem .4rem; font-size: .95rem; }
+.pick { flex-wrap: nowrap; align-items: stretch; }
+.pick label { flex: 1 1 0; min-width: 0; display: flex; }
+.pick span { flex: 1; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; gap: .2rem; padding: .6rem .7rem; }
+.pick small { font-size: .8rem; font-weight: 700; }
+.pick b { font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* A boxed part of the form: a new person, a new worker, monthly numbers, a story. */
 .panel { background: #fff; border: 2px solid var(--teal); border-radius: var(--radius); padding: .2rem 1rem 1rem; margin-top: 1rem; }
