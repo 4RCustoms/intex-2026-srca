@@ -880,6 +880,8 @@ th.dt-rn { z-index: 3; }
   .admin-app .consent-table td { padding: 3px 0; border: 0; }
   .admin-app .consent-table td[data-label]:not(:first-child)::before { content: attr(data-label) ": "; color: var(--slate); }
   .admin-app .consent-actions { display: flex; justify-content: flex-start; margin-top: 6px; }
+  .admin-app .consent-table td.consent-do { width: auto; }
+  .admin-app .consent-do .consent-actions { flex-wrap: wrap; }
 }
 /* Media details: a note under the "Shown on the website" switch has no top gap inside the switch box. */
 .admin-app .media-info__switches .media-hidden-note { margin: 0; }
@@ -887,3 +889,11 @@ th.dt-rn { z-index: 3; }
 /* Sign-in page: "Show password" reads as a link under the password box, with a full-height touch target. */
 .admin-linkbtn { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .admin-linkbtn[hidden] { display: none; }
+
+/* Phone and tablet menu: one row that scrolls sideways, in place of several wrapped rows.
+   Why: The menu grew to five cramped rows at 375px and pushed the page down. Desktop (901px and up) is untouched. */
+@media (max-width: 900px) {
+  .admin-app .admin-nav { flex-wrap: nowrap; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 8px 12px; scrollbar-width: thin; }
+  .admin-app .admin-nav__brand { flex: none; margin: 0 8px 0 0; }
+  .admin-app .admin-nav__link { flex: none; white-space: nowrap; }
+}
