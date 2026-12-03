@@ -611,3 +611,135 @@ th.dt-rn { z-index: 3; }
 .media-info__facts ul { margin: 0; padding-left: 1.1rem; }
 .media-info details { margin-top: var(--s1); }
 .media-info .consent-form input[name="alt_text"] { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--slate); border-radius: 8px; font: inherit; }
+
+/* ==========================================================================
+   Admin v2 look (Kyle's prototype/admin-v2). One block, kept at the end.
+
+   Rules for anyone adding to it:
+   - Every rule starts with .admin-app, the wrapper that only signed-in staff
+     pages have. The sign-in page, the public site and the page builder (its
+     own document, which never loads this file) have no .admin-app, so nothing
+     here can reach them.
+   - Rules hang on class names, never on a bare tag such as table or button.
+     The Pages list and the classic editor sit inside .admin-app and load
+     admin-editor.css after this file; a tag rule here would outrank it.
+     Tags are named in two places only: th, td and a inside .dt-grid or
+     .review-tabs (classes those pages do not use), and the headings in the
+     "Type scale" rules, which skip those pages and are written so that any
+     class rule anywhere still wins over them.
+   - .dt-grid is shared with the editable Data Tables grid, which carries
+     data-grid. Table rules say :not([data-grid]) so that grid keeps the
+     sizes its script (admin-data.js) depends on.
+   - Colours, borders and type only. Widths, heights and scrolling of shared
+     pieces are left alone.
+   ========================================================================== */
+
+/* Why: v2 adds three colours the site tokens do not have. Named here, on the shell, so they exist nowhere else. */
+.admin-app { --v2-ink: #0E2A31; --v2-ok: #1E7A4B; --v2-page: #F5F9F8; --v2-line: #E5EFED; }
+
+/* Shell: a quieter page behind white cards. */
+.admin-app .admin-content { background: var(--v2-page); }
+
+/* Sidebar: small capital group headings so the links stand out, not the headings. */
+.admin-app .admin-nav { padding: 18px 12px 24px; }
+.admin-app .admin-nav__brand { margin-bottom: 14px; color: #BFE0DB; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.admin-app .admin-nav__group { margin: 18px 10px 6px; color: #8FBDB6; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; opacity: 1; }
+.admin-app .admin-nav__link { padding: 8px 10px; border-radius: 8px; color: #E8F3F1; font-size: 15px; line-height: 1.45; }
+.admin-app .admin-nav__link:hover { background: rgba(255, 255, 255, 0.08); }
+.admin-app .admin-nav__link[aria-current="page"] { color: var(--white); font-weight: 600; }
+.admin-app .admin-nav__count { min-width: 22px; font-size: 12px; font-weight: 700; text-align: center; }
+
+/* Top bar. */
+.admin-app .admin-topbar { padding: 12px clamp(16px, 2.6vw, 40px); font-size: 15px; }
+.admin-app .admin-role { font-size: 12.5px; }
+
+/* Why: Only on wide screens. On a phone the sidebar wraps above the page and
+   links keep their 44px touch height; a stuck top bar would eat the screen. */
+@media (min-width: 901px) {
+  .admin-app .admin-nav { width: 252px; }
+  .admin-app .admin-nav__link { min-height: 38px; }
+  .admin-app .admin-topbar { position: sticky; top: 0; z-index: 6; }
+}
+
+/* Type scale: smaller, tighter text and headings for dense staff screens.
+   Why the long :not(): the Pages and Blog posts screens (list, add, delete,
+   classic editor) put a link to admin-editor.css inside the page body. That
+   link is how these rules tell those screens apart and leave their text and
+   headings exactly as they were. A browser too old for :has() drops the
+   rules and shows the old sizes, which is safe.
+   Why :where(): it gives the heading rules the weight of one class, so they
+   beat the site-wide h1/h2/h3 sizes but lose to any rule that names a class
+   and a heading (for example .admin-panel--plain h2). */
+.admin-app .admin-main--wide:not(:has(> link[href*="admin-editor"])) { color: var(--v2-ink); font-size: 15px; line-height: 1.45; }
+.admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) h1) { margin: 0 0 4px; font-size: 28px; font-weight: 600; letter-spacing: 0; }
+.admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) h2) { margin: 0 0 10px; font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) > h2) { margin-top: 22px; }
+.admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) h3) { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+/* The same sizes by class, for a heading that must not depend on the rules above. */
+.admin-app .admin-title { margin: 0 0 4px; font-size: 28px; font-weight: 600; letter-spacing: 0; }
+.admin-app .admin-subtitle { margin: 22px 0 10px; font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.admin-app .admin-lead { max-width: 880px; margin: 0 0 20px; color: var(--slate); }
+.admin-app .admin-note { font-size: 14px; }
+
+/* Stat cards: the number first and large, its label under it in grey. */
+.admin-app .admin-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; margin: 0 0 22px; }
+.admin-app .admin-metric { padding: 18px; }
+.admin-app .admin-number { margin: 0; color: var(--ocean); font-size: 30px; font-weight: 700; line-height: 1.1; }
+.admin-app .admin-metric__label { margin: 0; color: var(--slate); font-size: 14px; font-weight: 400; line-height: 1.45; letter-spacing: 0; }
+.admin-app .admin-metric__sub { margin: 4px 0 0; color: var(--teal); font-size: 12.5px; }
+.admin-app .admin-metric__sub--late { color: var(--error); font-weight: 600; }
+
+/* Needs attention: one line per waiting job, the whole line a link. */
+.admin-app .admin-attn { display: grid; gap: 8px; max-width: 880px; margin: 0; padding: 0; list-style: none; }
+.admin-app .admin-attn__item { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--white); color: var(--v2-ink); font-weight: 400; text-decoration: none; }
+.admin-app .admin-attn__item:hover { border-color: var(--teal); }
+.admin-app .admin-attn__text { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.admin-app .admin-attn__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); }
+.admin-app .admin-attn__dot--late { background: var(--error); }
+.admin-app .admin-attn__open { flex: none; color: var(--teal); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Empty state: a centred card, so "nothing here" reads as an answer and not a missing page. */
+.admin-app .admin-empty { max-width: none; margin: 14px 0 0; padding: 26px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); color: var(--slate); text-align: center; }
+
+/* Table headers: small grey capitals on the sky band, lighter lines between rows.
+   Not the Data Tables grid (see the note at the top of this block). */
+.admin-app .dt-grid:not([data-grid]) th { border-right: 0; color: var(--slate); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.admin-app .dt-grid:not([data-grid]) td { border-right: 0; border-bottom-color: var(--v2-line); }
+
+/* Lists of people and inquiries: rows in one framed list, like a table, in place of separate cards. */
+.admin-app .crm-list { gap: 0; margin-top: 14px; overflow: hidden; border: 1px solid var(--rule); border-radius: 12px; background: var(--white); }
+.admin-app .crm-row { padding: 10px 12px; border: 0; border-radius: 0; color: var(--v2-ink); font-weight: 400; }
+.admin-app .crm-row + .crm-row { border-top: 1px solid var(--v2-line); }
+.admin-app .crm-row:hover { background: #F2F9F7; outline: 0; }
+/* Why: The frame clips anything outside a row, so the keyboard ring is drawn inside it. */
+.admin-app .crm-row:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
+.admin-app .crm-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Status pills. The words carry the meaning; the colour only helps scanning. */
+.admin-app .crm-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--sky); color: var(--ocean); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.admin-app .crm-status--new { background: #FFF1D1; color: #7A5200; }
+.admin-app .crm-status--partner_donor { background: #D9F0E3; color: var(--v2-ok); }
+.admin-app .crm-status--closed, .admin-app .crm-status--none { background: #E9EEEF; color: var(--slate); }
+.admin-app .crm-flag { border-color: transparent; background: #F9DDE0; font-size: 12.5px; }
+/* Why: The banner form of the flag is a full-width warning on the inquiry page, so it keeps its size. */
+.admin-app .crm-flag--banner { font-size: 15px; }
+
+/* Filters: one row of small fields in place of a tall panel. */
+.admin-app .crm-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin-top: 0; padding: 14px; border-radius: 12px; }
+.admin-app .crm-label { margin: 0; color: var(--slate); font-size: 13px; font-weight: 500; }
+.admin-app .crm-field { gap: 4px; }
+.admin-app .crm-filters .crm-input { width: auto; max-width: 100%; min-height: 40px; padding: 8px 10px; border-color: var(--rule); }
+.admin-app .crm-filters .crm-input--search { width: 280px; }
+.admin-app .crm-filters .admin-submit { width: auto; min-height: 40px; margin: 0; padding: 8px 16px; font-size: 15px; }
+.admin-app .crm-filters .admin-signout { min-height: 40px; }
+.admin-app .crm-filters .crm-check { min-height: 40px; margin: 0; font-weight: 400; }
+.admin-app .crm-field--actions { gap: 10px 12px; }
+
+/* Notices after a save. */
+.admin-app .crm-notice { padding: 10px 14px; border: 1px solid #EBD9AE; border-radius: 12px; background: var(--sand); color: #5C4306; font-size: 14px; }
+
+/* Tabs: an underline under the open tab, in place of pills. */
+.admin-app .review-tabs { gap: 4px; margin: 0 0 18px; border-bottom: 2px solid var(--rule); }
+.admin-app .review-tabs a { margin-bottom: -2px; padding: 9px 16px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--slate); font-weight: 500; }
+.admin-app .review-tabs a:hover { color: var(--ocean); }
+.admin-app .review-tabs a[aria-current="page"] { border-bottom-color: var(--teal); background: none; color: var(--teal); font-weight: 700; }
