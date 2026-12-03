@@ -34,6 +34,8 @@ async function requireStaff(req, res, next) {
 // account lockout (services/loginLockout.js) covers guessing from many.
 const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
 
+const REFUSED = 'Those sign-in details were not accepted. After several failed tries an account is locked for 15 minutes. Only field accounts can sign in here.';
+
 const renderLogin = (res, status, error, email = '') => {
   res.set('Cache-Control', 'no-store');
   res.status(status).render('field/login', { error, email });
@@ -59,17 +61,11 @@ router.post('/field/login', loginLimit, async (req, res, next) => {
     const password = typeof req.body.password === 'string' ? req.body.password.slice(0, 1024) : '';
     const result = await fieldSessions.authenticate(email, password);
     if (!result.ok) {
-      const person = result.staffUser;
-      if (result.reason === 'role') {
-        await signInAudit.recordFailure(person, 'field_role', req);
-        return renderLogin(res, 403, 'This account cannot use the field app. Ask an SR&C admin for a field account.', email);
-      }
-      if (result.reason === 'locked') {
-        await signInAudit.recordFailure(person, 'locked', req);
-        return renderLogin(res, 423, 'This account is locked for a few minutes after too many failed sign-ins. Try again later, or ask an admin.', email);
-      }
-      if (person) await signInAudit.recordFailure(person, person.is_active ? 'password' : 'inactive', req);
-      return renderLogin(res, 401, 'Those sign-in details were not accepted.', email);
+      // Why one sentence for every refusal: a different answer for a locked
+      // account or an office account would confirm the password was right.
+      // The reason goes to the Audit Log only.
+      if (result.staffUser) await signInAudit.recordFailure(result.staffUser, result.why, req);
+      return renderLogin(res, 401, REFUSED, email);
     }
     const { token } = await fieldSessions.create(result.staffUser.staff_user_id, req);
     res.cookie(fieldSessions.COOKIE, token, fieldSessions.cookieOptions());

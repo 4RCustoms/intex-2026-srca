@@ -44,22 +44,28 @@ function readToken(req) {
 }
 
 // Password check with the same rules as /login: comparable work for unknown
-// emails, and the account lockout after repeated failures. reason is one of
-// invalid (wrong details or a switched-off account), role (an editor or
-// viewer) or locked. role and locked are only said to someone who gave the
-// right password, so a guesser learns nothing from them.
+// emails, and the account lockout after repeated failures.
+//
+// Every refusal has the same reason, 'invalid'. Why: there is no authenticator
+// code here, so the password is the whole secret. Any different answer for a
+// right password (locked, wrong kind of account) would tell a guesser the
+// password is right, and the lock would stop nothing. `why` is only for the
+// Audit Log; it is never shown on the page.
 async function authenticate(email, password) {
   const staffUser = email ? (await db('staff_users').where({ email }).first()) || null : null;
   const passwordOk = staffUser
     ? await staffAuth.verifyPassword(password, staffUser.password_hash)
     : await staffAuth.hashPassword(crypto.randomBytes(32).toString('hex')).then(() => false);
-  if (!staffUser) return { ok: false, reason: 'invalid', staffUser: null };
+  const refuse = (why) => ({ ok: false, reason: 'invalid', why, staffUser });
+  if (!staffUser) return refuse(null);
+  // While locked, every try is refused the same way, right password or not.
+  if (lockout.isLocked(staffUser)) return refuse('locked');
   if (!passwordOk || !staffUser.is_active) {
-    if (!lockout.isLocked(staffUser)) await lockout.recordFailure(staffUser);
-    return { ok: false, reason: 'invalid', staffUser };
+    await lockout.recordFailure(staffUser);
+    return refuse(staffUser.is_active ? 'password' : 'inactive');
   }
-  if (!canUseField(staffUser.role)) return { ok: false, reason: 'role', staffUser };
-  if (lockout.isLocked(staffUser)) return { ok: false, reason: 'locked', staffUser };
+  // An editor or viewer with the right password: not counted as a failed try.
+  if (!canUseField(staffUser.role)) return refuse('field_role');
   await lockout.recordSuccess(staffUser);
   return { ok: true, staffUser };
 }
