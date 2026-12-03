@@ -246,8 +246,7 @@ async function remove(mediaId) {
 
 // What the public site needs to draw photos and videos:
 // { [id]: { kind, src, srcset, width, height, alt } }. Left out, so callers
-// simply skip a missing id: anything uploaded since the on/off switch was
-// added and then switched off on the Media page, and
+// simply skip a missing id: anything switched off on the Media page, and
 // anything that shows people until consent for it is recorded.
 async function getMediaMap(ids) {
   const wanted = [...new Set((ids || []).map(Number).filter(Number.isInteger))];
@@ -256,9 +255,10 @@ async function getMediaMap(ids) {
   const consented = rows.some((r) => r.shows_people) ? await activeKeys('photo') : new Set();
   const map = {};
   for (const m of rows) {
-    // Why: Switched off means hidden, except items that were already in the
-    // library before the switch existed: they stay where they are used.
-    if (!m.in_use && !m.keep_where_used) continue;
+    // Why: The Media switch has one meaning, "Shown on the website". Off hides
+    // the item on every page (owner's decision, 3 Dec 2026). The older
+    // keep_where_used column is no longer read.
+    if (!m.in_use) continue;
     if (m.shows_people && !consented.has(`media:${m.media_id}`)) continue;
     if (m.kind === 'video') {
       map[m.media_id] = { kind: 'video', src: urlFor(m), width: m.width, height: m.height, alt: m.alt_text };

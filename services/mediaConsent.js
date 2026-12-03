@@ -15,14 +15,18 @@ async function activeKeys(targetType) { // Why: Centralize the fail-closed visib
   return new Set(events.filter((event) => event.event_type === 'consent').map((event) => event.target_key)); // Why: A withdrawal event removes its item from the active set.
 } // Why: Finish building the active media key set.
 
-// SRCA supplied the catalog photos (services/photos.js) for this website, with
-// permission to use them, so they show unless staff withdraw one. Recorded
-// consent is still required for anything uploaded later through the admin or
-// field app, and for stories (activeKeys above). Decided by Jordan, 2026-12-01.
+// SR&C supplied the catalog photos (services/photos.js) for this website, with
+// permission to use them, so they show unless staff switch one off on the
+// Media page or withdraw its consent. Recorded consent is still required for
+// anything uploaded later through the admin or field app, and for stories
+// (activeKeys above). Decided by Jordan, 2026-12-01.
+// Why: site_photos only has rows for photos staff have changed, so a photo
+// with no row is on. Only a row that says "off" hides one.
 async function visibleCatalogKeys() {
   const { photos } = require('./photos');
-  const withdrawn = new Set((await latestEvents('photo')).filter((event) => event.event_type === 'withdrawal').map((event) => event.target_key));
-  return new Set(Object.keys(photos).filter((key) => !withdrawn.has(key)));
+  const [events, switchedOff] = await Promise.all([latestEvents('photo'), db('site_photos').where({ in_use: false }).pluck('photo_key')]);
+  const hidden = new Set([...switchedOff, ...events.filter((event) => event.event_type === 'withdrawal').map((event) => event.target_key)]);
+  return new Set(Object.keys(photos).filter((key) => !hidden.has(key)));
 }
 
 module.exports = { activeKeys, latestEvents, visibleCatalogKeys }; // Why: Expose only the shared consent lookups needed by route handlers.

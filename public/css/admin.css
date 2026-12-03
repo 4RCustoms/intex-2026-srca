@@ -618,6 +618,19 @@ th.dt-rn { z-index: 3; }
 .media-info details { margin-top: var(--s1); }
 .media-info .consent-form input[name="alt_text"] { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--slate); border-radius: 8px; font: inherit; }
 
+/* ---- Media: consent in the details panel (added 3 Dec 2026, one block) ---- */
+/* The consent record and its forms sit in their own box under the switches. */
+.media-consent { margin-top: var(--s2); padding: var(--s2); border: 1px solid var(--rule); border-radius: 8px; }
+.media-consent h3 { margin: 0 0 4px; font-size: 1rem; }
+.media-consent p { margin: 0; }
+.media-consent .media-info__facts { margin: var(--s1) 0 0; }
+.media-consent summary { min-height: 44px; padding: 10px 0; color: var(--teal); font-weight: 600; cursor: pointer; }
+.media-consent .consent-form { margin-top: 0; }
+.media-consent .admin-submit { width: 100%; }
+/* A hidden item that pages still use: words first, the sand band only helps scanning. */
+.media-hidden-note { margin: var(--s2) 0 0; padding: var(--s1) var(--s2); border-left: 4px solid var(--error); border-radius: 4px; background: var(--sand); color: var(--ocean); }
+/* ---- end Media: consent in the details panel ---- */
+
 /* ==========================================================================
    Admin v2 look (Kyle's prototype/admin-v2). One block, kept at the end.
 
