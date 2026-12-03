@@ -805,14 +805,14 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .partners__badge { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
 
 /* History: dated points on a line; the chosen point's story shows below. */
-.history__hint { color: var(--slate); margin: 0 auto var(--s3); }
-/* On phones the line is wider than the screen. The fade at the right edge and
-   the swipe hint show there is more; the end padding lets the last point
-   scroll clear of the fade. */
+/* Room under the heading, where a hint line used to be. */
+.history { margin-top: var(--s3); }
+/* On phones the line is wider than the screen. The fade at the right edge
+   shows there is more; the end padding lets the last point scroll clear of
+   the fade. */
 @media (max-width: 899px) {
   .history__line { mask-image: linear-gradient(to right, #000 82%, transparent); padding-inline-end: 18%; }
 }
-@media (min-width: 900px) { .history__swipe { display: none; } }
 .history__line {
   list-style: none; margin: 0; padding: 0 0 var(--s1); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(132px, 1fr);
   overflow-x: auto; position: relative; scroll-snap-type: x proximity;
