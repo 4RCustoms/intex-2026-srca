@@ -37,6 +37,13 @@
     <%# Why: Make sign-in the single primary action on the page. %>
     <button class="button admin-submit" type="submit">Sign in</button>
   </form>
+  <%# Why: Field staff land here looking for the phone app, which has its own sign-in. Plain links, no script. %>
+  <%# Why: admin-note only gives the block its space above the button; no new styles are added for this page. %>
+  <div class="admin-note">
+    <h2 class="admin-eyebrow">Field staff</h2>
+    <p class="admin-help">Recording visits on a phone? Get the field app. It works without signal.</p>
+    <p class="admin-help"><a href="/field/app.apk">Download for Android</a> · <a href="/field/">Open on iPhone or any phone</a></p>
+  </div>
 </section>
 <%# Why: Close the shared document without public footer content or scripts. %>
 <%- include('../partials/bottom') %>
