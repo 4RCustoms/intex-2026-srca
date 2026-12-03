@@ -1,6 +1,9 @@
 <%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<%# Sign-in activity (admins only; routes/admin/signins.js): failed sign-ins and sign-ins %>
+<%# from a new browser, written by services/signInAudit.js at the login form. Ten %>
+<%# failures lock the account for a while (services/loginLockout.js). %>
 <h1>Sign-in activity</h1>
 <%# Why: Staff need to know what an entry means before they react to one. %>
 <p class="admin-lead">Failed sign-ins to staff accounts, and sign-ins from a browser that account had not used before. A few failures are usually typing mistakes. Many, or a new browser nobody recognises, mean someone else may have the password: change it and tell the account owner.</p>

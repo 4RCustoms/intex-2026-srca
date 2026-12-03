@@ -1,3 +1,6 @@
+<%# Confirmation page before a page or blog post is deleted (GET .../:id/delete in %>
+<%# routes/admin/cms.js). Deleting needs this second step on purpose: the POST below %>
+<%# removes the entry and all its saved versions for good. Editors and admins only. %>
 <%- include('../../partials/top') %>
 <link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
 <p class="admin-eyebrow">Staff workspace</p>
@@ -7,6 +10,7 @@
   <p>It will be removed for good, together with its saved versions. <% if (entry.status === 'published') { %>It is live now, so visitors will no longer find it. <% } %>This cannot be undone.</p>
   <form method="post" action="<%= kind.base %>/<%= entry.entry_id %>/delete" class="ed-actions"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <button class="ed-btn ed-btn--danger ed-big" type="submit">Yes, delete this <%= kind.one %></button>
+    <%# The safe choice is a plain link back, so pressing it can never delete anything. %>
     <a class="button ed-big" href="<%= kind.base %>/<%= entry.entry_id %>">No, keep it</a>
   </form>
 </div>

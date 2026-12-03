@@ -1,3 +1,6 @@
+<%# Shown once, right after an admin adds someone or makes a reset link %>
+<%# (routes/admin/users.js). The page is never cached (Cache-Control: no-store), %>
+<%# and the link can't be shown again later because only its hash is stored. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow"><a href="/admin/users">← Staff Accounts</a></p>
 <h1><%= isNew ? 'Account created' : 'New setup link' %></h1>
@@ -5,6 +8,7 @@
   <h2 id="link-title">Send this link to <%= person.full_name %></h2>
   <p>Send it to <strong><%= person.email %></strong> yourself, by email or text. It works once, for <%= hours %> hours. This page is the only time it is shown.</p>
   <label class="sr-only" for="setup-link">Setup link</label>
+  <%# Read-only box so the admin can select and copy the whole link in one go. %>
   <input id="setup-link" class="staff-link" type="text" readonly value="<%= link %>">
   <p class="admin-help">With the link they choose a password and add SR&amp;C to an authenticator app.<% if (!isNew) { %> Their current password and authenticator keep working until they use it.<% } %> If the link is lost, make a new one from Staff Accounts; the old one stops working.</p>
   <p><a class="button" href="/admin/users">Back to Staff Accounts</a></p>

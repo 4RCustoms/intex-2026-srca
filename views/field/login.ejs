@@ -18,6 +18,10 @@
     </a>
   </header>
   <main>
+    <%# Field app sign-in (/field/login, routes/field/index.js). Same staff accounts and %>
+    <%# the same password + authenticator check as the admin site, but it starts a %>
+    <%# separate field-only session (services/fieldSessions.js): a cookie sent only to %>
+    <%# /field, valid 72 hours. A lost phone signed in here can't open the CRM. %>
     <h1>Sign in to send reports</h1>
     <p class="muted">Use your SR&amp;C staff email, password and authenticator code. This sign-in only works in the field app and lasts <%= Math.round(hours / 24) %> days.</p>
     <% if (error) { %><div class="error-box" role="alert"><p><%= error %></p></div><% } %>

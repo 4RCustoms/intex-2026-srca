@@ -1,3 +1,6 @@
+<%# One contact (/admin/contacts/:id, admins only; routes/admin/contacts.js): their %>
+<%# details and every inquiry they have sent, newest first. Opening this page is %>
+<%# recorded in the audit log (services/viewAudit.js), because it shows personal details. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow"><a href="/admin/contacts">← All contacts</a></p>
 <h1><%= contact.full_name %></h1>
@@ -11,6 +14,7 @@
     <dt>newsletter</dt><dd><%= contact.newsletter_opt_in ? 'Opted in' : 'Not opted in' %></dd>
     <dt>first wrote</dt><dd><%= new Date(contact.created_at).toISOString().slice(0, 10) %></dd>
   </dl>
+  <%# Edits happen on the inquiry page, which records old and new values; this page is read-only. %>
   <p class="admin-help">To change these details, open one of their inquiries.</p>
 </section>
 <section class="admin-panel admin-panel--plain">

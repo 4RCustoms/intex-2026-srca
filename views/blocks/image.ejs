@@ -1,3 +1,6 @@
+<%# Page-builder block 'Image'. Same rules as the gallery: a photo missing from `media` %>
+<%# (no consent, switched off, or a video) is simply not drawn, so a page never shows %>
+<%# a broken image. The `sizes` value tells the browser which width to download. %>
 <% const m = media[d.media_id] && media[d.media_id].kind !== 'video' ? media[d.media_id] : null; %>
 <% if (m) { %>
 <section class="cms"><div class="wrap">

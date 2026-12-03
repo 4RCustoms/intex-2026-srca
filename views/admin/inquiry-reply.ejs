@@ -1,3 +1,8 @@
+<%# Reply by email to one inquiry (editors and admins; routes/admin/inquiries.js). %>
+<%# Staff write the reply, or press 'Draft with AI' (services/replyDraft.js, Google %>
+<%# Gemini) and edit the draft. Nothing is ever sent automatically: only the Send %>
+<%# button sends, through services/email.js (AWS SES in production). The sent text is %>
+<%# saved as a note on the inquiry and recorded in the audit log. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow"><a href="/admin/inquiries/<%= inquiry.inquiry_id %>">← Back to the inquiry</a></p>
 <h1>Reply to <%= inquiry.contact_name %></h1>
@@ -5,6 +10,7 @@
 <% if (note) { %><p class="crm-notice" role="status"><%= note %></p><% } %>
 <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
 <section class="admin-panel admin-panel--plain">
+  <%# The visitor's own words, escaped, so nothing they typed can run as HTML here. %>
   <h2>Their message</h2>
   <p class="admin-note"><%= inquiry.message %></p>
 </section>

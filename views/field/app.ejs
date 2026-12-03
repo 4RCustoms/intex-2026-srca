@@ -7,6 +7,12 @@
   <meta name="theme-color" content="#123C46">
   <title>SR&amp;C Field Reports</title>
   <meta name="description" content="Record project visits, results, stories and photos with or without signal.">
+  <%# The offline field app's only page (/field/), drawn by routes/field/index.js. It is an %>
+  <%# installable web app (PWA): the manifest lets Android add it to the home screen, and %>
+  <%# the service worker (/field/sw.js, from views/field/sw.js) keeps this page and its %>
+  <%# scripts on the phone, so it opens with no signal at all. Reports are saved in the %>
+  <%# phone's own database (IndexedDB, public/field/store.js) and sent when signal returns. %>
+  <%# fieldVersion is a hash of the app's files, so phones fetch new copies after each deploy. %>
   <link rel="manifest" href="/field/manifest.webmanifest">
   <link rel="icon" href="/img/brand/icon-192.png">
   <link rel="apple-touch-icon" href="/img/brand/icon-192.png">
@@ -25,6 +31,8 @@
     </div>
   </header>
 
+  <%# The status strip says, in words, what is waiting to send, what needs signing in, %>
+  <%# and what needs fixing. aria-live reads changes aloud on screen readers. %>
   <p class="strip" id="strip" role="status" aria-live="polite">Loading…</p>
 
   <main id="main">
@@ -45,6 +53,10 @@
     <section id="view-form" class="view" aria-labelledby="form-title" hidden>
       <h1 id="form-title">New report</h1>
       <div class="error-box" id="errors" role="alert" tabindex="-1" hidden></div>
+      <%# The report form. Fields match the brief's 'field entries' table; which ones show %>
+      <%# depends on the entry type (visit, people served, business metrics, story). %>
+      <%# novalidate: app.js checks the form itself so it can explain problems in plain words. %>
+      <%# The server checks everything again (services/fieldEntries.js checkEntry). %>
       <form id="entry-form" novalidate>
         <fieldset class="types">
           <legend>What are you reporting?</legend>
@@ -101,6 +113,7 @@
         <fieldset class="place">
           <legend>Location <span class="optional">(optional)</span></legend>
           <p class="muted" id="place-text">Not added.</p>
+          <%# GPS is added only when staff press the button (the phone asks permission), never silently. %>
           <button class="button-secondary" type="button" id="place-add">Add my location</button>
           <button class="link" type="button" id="place-clear" hidden>Remove location</button>
         </fieldset>
@@ -109,6 +122,8 @@
           <legend>Photos <span class="optional">(optional, up to 6)</span></legend>
           <ul class="photo-list" id="photo-list"></ul>
           <label class="button-secondary photo-add" for="photo-input">Add photo</label>
+          <%# Photos are shrunk and re-drawn as JPEG on the phone first (less data to send), then %>
+          <%# checked and re-encoded again on the server before they are stored. %>
           <input class="visually-hidden" id="photo-input" type="file" accept="image/*" multiple>
           <p class="hint">Photos are made smaller on the phone before sending, and location data is removed from them.</p>
         </fieldset>
@@ -141,6 +156,7 @@
     </li>
   </template>
 
+  <%# store.js = the phone's database and the sending queue; app.js = the screens. %>
   <script src="/field/store.js?v=<%= fieldVersion %>"></script>
   <script src="/field/app.js?v=<%= fieldVersion %>"></script>
 </body>

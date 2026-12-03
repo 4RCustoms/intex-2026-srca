@@ -1,3 +1,5 @@
+<%# Page-builder block 'Button'. d.url was checked by cleanUrl (services/cms/blocks.js): %>
+<%# only http(s), mailto, tel or a path on this site. Outside links get rel="noopener". %>
 <section class="cms"><div class="wrap">
   <p><a class="button<%= d.style === 'plain' ? ' button--plain' : '' %>" href="<%= d.url %>"<% if (/^https?:/i.test(d.url)) { %> rel="noopener"<% } %>><%= d.label %></a></p>
 </div></section>

@@ -1,6 +1,10 @@
 <%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
+<%# Active sessions (admins only; routes/admin/sessions.js): who is signed in now, read %>
+<%# from the staff_sessions table that app.js keeps in PostgreSQL. 'Sign out everywhere' %>
+<%# deletes that person's session rows, so every device of theirs is signed out at %>
+<%# once, on every server behind the load balancer. %>
 <h1>Active sessions</h1>
 <%# Why: Say when to use the button before anyone presses it. %>
 <p class="admin-lead">Staff who are signed in now. If a laptop or phone is lost, or a password may have leaked, sign that person out everywhere. They can sign in again with their password and authenticator code.</p>

@@ -1,3 +1,7 @@
+<%# List of pages or blog posts made in the page builder (/admin/pages, /admin/posts). %>
+<%# One template serves both: `kind` (from routes/admin/cms.js) holds the words and %>
+<%# addresses for pages or posts. Gets: rows (entries from cms_entries), canEdit, notice. %>
+<%# Viewers see the list read-only; editors and admins can add, duplicate and delete. %>
 <%- include('../../partials/top') %>
 <link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
 <p class="admin-eyebrow">Staff workspace</p>
@@ -5,6 +9,7 @@
 <% if (notice) { %><p class="ed-notice" role="status"><%= notice %></p><% } %>
 <% if (canEdit) { %><p><a class="button ed-big" href="<%= kind.base %>/new">Add <%= kind.one %></a></p><% } %>
 
+<%# Empty state: tells a first-time editor exactly what to do next. %>
 <% if (!rows.length) { %>
   <div class="ed-empty">
     <h2>No <%= kind.Many.toLowerCase() %> yet</h2>
@@ -26,6 +31,7 @@
         <th scope="row"><a href="<%= kind.base %>/<%= row.entry_id %>"><%= row.title %></a></th>
         <td>
           <span class="ed-badge ed-badge--<%= row.status %>"><%= row.status === 'published' ? 'Published' : 'Draft' %></span>
+          <%# A published entry can have newer draft edits; this badge says the live version is older. %>
           <% if (row.unpublished_changes) { %><span class="ed-badge ed-badge--changes">Changes not published</span><% } %>
         </td>
         <td><%= formatDate(row.updated_at) %><% if (row.author_name) { %><br><span class="ed-muted"><%= row.author_name %></span><% } %></td>
@@ -34,6 +40,8 @@
           <div class="ed-row-actions">
             <a class="ed-link-button" href="<%= kind.base %>/<%= row.entry_id %>"><%= canEdit ? 'Edit' : 'View' %><span class="sr-only"> <%= row.title %></span></a>
             <% if (canEdit) { %>
+              <%# Every staff form carries the _csrf token (services/csrf.js), or the server refuses it. %>
+              <%# Delete goes to a confirmation page first, so one stray click can't remove a page. %>
               <form method="post" action="<%= kind.base %>/<%= row.entry_id %>/duplicate"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="ed-btn" type="submit">Duplicate<span class="sr-only"> <%= row.title %></span></button></form>
               <a class="ed-link-button ed-link-button--danger" href="<%= kind.base %>/<%= row.entry_id %>/delete">Delete<span class="sr-only"> <%= row.title %></span></a>
             <% } %>

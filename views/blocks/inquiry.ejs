@@ -1,3 +1,6 @@
+<%# Page-builder block 'Inquiry call to action'. Links to the contact form with the %>
+<%# inquiry type filled in (?type=donor etc.), which the brief asks for on every path. %>
+<%# encodeURIComponent keeps the chosen type safe inside the address. %>
 <section class="section section--ocean" aria-labelledby="<%= 'inquiry-' + block.id %>">
   <div class="wrap">
     <h2 id="<%= 'inquiry-' + block.id %>"><%= d.heading || 'Talk to a person at SR&C' %></h2>
