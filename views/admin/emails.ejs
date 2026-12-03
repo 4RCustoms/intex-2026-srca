@@ -1,4 +1,4 @@
-<%# Emails (/admin/emails, admins). Drawn by routes/admin/emails.js. Two tabs: %>
+<%# Emails (/admin/emails; every role reads it, admins change the wording). Drawn by routes/admin/emails.js. Two tabs: %>
 <%#   list:    one line per email the site tried to send (email_log, written by services/email.js). %>
 <%#            Address, kind, subject and result only; the message text is never stored. %>
 <%#   wording: the two automatic messages whose text an admin can change (site_settings). %>
@@ -58,18 +58,19 @@
 
 <% } else { %>
 <% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% const canWord = user.role === 'admin'; %>
 <% messages.forEach((w) => { %>
-<form class="emails-wording" action="/admin/emails/wording/<%= w.name %>" method="post">
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<% if (canWord) { %><form class="emails-wording" action="/admin/emails/wording/<%= w.name %>" method="post">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } else { %><div class="emails-wording"><% } %>
   <h2><label for="w-<%= w.name %>"><%= w.label %></label></h2>
   <% if (w.error) { %><p class="admin-error" role="alert" id="w-<%= w.name %>-error"><%= w.error %></p><% } %>
-  <textarea id="w-<%= w.name %>" name="text" rows="10" maxlength="<%= max %>" required aria-describedby="w-<%= w.name %>-fields<%= w.error ? ` w-${w.name}-error` : '' %>"><%= w.text %></textarea>
+  <textarea id="w-<%= w.name %>" name="text" rows="10" maxlength="<%= max %>" required<%= canWord ? '' : ' disabled' %> aria-describedby="w-<%= w.name %>-fields<%= w.error ? ` w-${w.name}-error` : '' %>"><%= w.text %></textarea>
   <p class="admin-help" id="w-<%= w.name %>-fields">Filled in when sent: <%= w.fields.join(', ') %></p>
-  <div class="emails-wording__actions">
+  <% if (canWord) { %><div class="emails-wording__actions">
     <button class="button admin-submit" type="submit" name="action" value="save">Save wording</button>
     <% if (w.changed) { %><button class="admin-signout" type="submit" name="action" value="standard" formnovalidate>Use the standard wording</button><% } %>
-  </div>
-</form>
+  </div><% } %>
+<%- canWord ? '</form>' : '</div>' %>
 <% }) %>
 <% } %>
 <%- include('../partials/bottom') %>

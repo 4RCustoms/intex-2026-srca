@@ -26,7 +26,7 @@
   <span class="dt-grow"></span>
   <%# Shown by public/js/admin-print.js, so the button is never there without a script to run it. %>
   <button class="admin-signout" type="button" data-print hidden>Print or save as PDF</button>
-  <a class="button" href="/admin/reports/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
+  <% if (user.role === 'admin') { %><a class="button" href="/admin/reports/export.csv<%= query ? '?' + query : '' %>">Download CSV</a><% } %>
 </form>
 
 <% const t = report.totals; %>

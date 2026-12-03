@@ -4,7 +4,7 @@
 <%# because a form cannot wrap a table row. %>
 <%- include('../../partials/top') %>
 <%- include('_head') %>
-<p class="crm-notice">Score each team 1 to 5 on four criteria. Totals are a guide: staff make the decision.</p>
+<% if (user.role !== 'viewer') { %><p class="crm-notice">Score each team 1 to 5 on four criteria. Totals are a guide: staff make the decision.</p><% } %>
 <% if (!apps.length) { %>
 <p class="admin-empty">No applications to score yet.</p>
 <% } else { %>
@@ -12,7 +12,7 @@
 <table class="dt-grid uni-scoring" aria-label="Scoring">
   <thead><tr><th scope="col">Team</th><% uni.CRITERIA.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %><th scope="col">Your total</th><th scope="col">Average (max <%= uni.MAX_TOTAL %>)</th><th scope="col"></th></tr></thead>
   <tbody>
-  <% apps.forEach((a) => { const open = a.status === 'to_score'; const fid = `score-${a.application_id}`; const s = uni.APPLICATION_STATUS[a.status]; %>
+  <% apps.forEach((a) => { const open = a.status === 'to_score' && user.role !== 'viewer'; const fid = `score-${a.application_id}`; const s = uni.APPLICATION_STATUS[a.status]; %>
     <tr>
       <td><a href="/admin/university/applications/<%= a.application_id %>"><strong><%= a.team_name %></strong></a><br><small><%= a.problem_title %></small></td>
       <% uni.CRITERIA.forEach((c) => { %>

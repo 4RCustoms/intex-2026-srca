@@ -39,7 +39,6 @@
 
 <% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
 <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
-<% if (!canEdit) { %><p class="admin-note">Ask an editor or admin to upload or change things.</p><% } %>
 
 <form class="dt-toolbar media-filters" action="/admin/media" method="get" role="search">
   <label class="sr-only" for="media-q">Search</label>

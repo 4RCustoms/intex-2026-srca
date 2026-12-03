@@ -34,7 +34,6 @@
 <%# One notice area: "Saved", "Published" and problems all appear here. %>
 <p class="ed-notice" id="ed-notice" role="status"<% if (!notice) { %> hidden<% } %>><%= notice || '' %></p>
 <div class="ed-error ed-error--summary" id="ed-summary" role="alert" tabindex="-1" hidden></div>
-<% if (readOnly) { %><p class="ed-notice">View only. Ask an editor to make changes.</p><% } %>
 <% if (entry.status === 'published') { %><p class="admin-help">Changes to the title, address and search settings go live as soon as you save. Changes to the content stay in your draft until you press Publish.</p><% } %>
 
 <form id="editor-form" class="ed-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/save" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">

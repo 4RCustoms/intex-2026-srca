@@ -145,5 +145,7 @@
 
 <%# Why: Apply phone-first staff sizing without changing public page layout. %>
 <main id="main"<% if (locals.adminPage) { %> class="admin-main<% if (locals.user) { %> admin-main--wide<% } %>"<% } %>>
+<%# Why: Viewers open every staff page read only (Kyle, 3 Dec 2026); viewOnly is set in routes/admin/workspaces.js. %>
+<% if (locals.adminPage && locals.user && locals.viewOnly) { %><p class="admin-note" role="note">You can view this page. You cannot change it.</p><% } %>
 <%# Visible breadcrumbs were removed at Brook's request; the route's crumbs
     still feed the BreadcrumbList structured data in the head. %>

@@ -1,11 +1,11 @@
-<%# Consent (/admin/consent, admins only; routes/admin/consent.js). Two tabs, in rows, as in Kyle's admin-v2: %>
+<%# Consent (/admin/consent; every role reads it, admins change it; routes/admin/consent.js). Two tabs, in rows, as in Kyle's admin-v2: %>
 <%# Photos: every photo or video that shows people or has a consent record. The record itself is made on the %>
 <%# Media page (one place for the switch and the form), so "View" opens that photo there. %>
 <%# Stories: every field story. Consent for a story is recorded and withdrawn here. %>
 <%# Both read media_consent_events, where the newest event for an item is its current state. %>
 <%- include('../partials/top') %>
 <%
-  const canChange = user.role === 'editor' || user.role === 'admin';
+  const canChange = user.role === 'admin'; // Why: The Consent area's changes need an admin (services/adminNav.js); viewers and editors only read.
   const tabLink = (name) => `/admin/consent?tab=${name}`;
   const mediaLink = (item) => `/admin/media?info=${encodeURIComponent(item.id)}#info-${item.id}`;
   const photoKey = (item) => encodeURIComponent(item.source === 'site' ? item.key : `media:${item.media_id}`);

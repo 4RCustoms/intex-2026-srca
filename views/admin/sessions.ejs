@@ -1,6 +1,6 @@
 <%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
 <%- include('../partials/top') %>
-<%# Active sessions (admins only; routes/admin/sessions.js): who is signed in now, read %>
+<%# Active sessions (every role reads it, only admins end a session; routes/admin/sessions.js): who is signed in now, read %>
 <%# from the staff_sessions table that app.js keeps in PostgreSQL. 'Sign out everywhere' %>
 <%# deletes that person's session rows, so every device of theirs is signed out at %>
 <%# once, on every server behind the load balancer. It also ends their field phones. %>
@@ -8,7 +8,7 @@
 <%# field app, each with its own End button. A field sign-in does not run out on its own. %>
 <%- include('partials/security-tabs', { tab: 'sessions' }) %>
 <%# Why: Say when to use the button before anyone presses it. %>
-<p class="admin-lead">If a laptop or phone is lost, sign that person out here.</p>
+<% if (user.role === 'admin') { %><p class="admin-lead">If a laptop or phone is lost, sign that person out here.</p><% } %>
 <% if (ended) { %><p class="admin-note" role="status">Those sessions have ended.</p><% } %>
 <% if (!people.length) { %><p>No one is signed in.</p><% } %>
 <% people.forEach((p) => { %>
@@ -30,23 +30,23 @@
   <h3 class="staff-phones-title">Field phones</h3>
   <div class="dt-wrap dt-wrap--fit">
   <table class="dt-grid">
-    <thead><tr><th scope="col">Phone</th><th scope="col">Signed in (UTC)</th><th scope="col">Last used (UTC)</th><th scope="col">End</th></tr></thead>
+    <thead><tr><th scope="col">Phone</th><th scope="col">Signed in (UTC)</th><th scope="col">Last used (UTC)</th><% if (user.role === 'admin') { %><th scope="col">End</th><% } %></tr></thead>
     <tbody>
     <% p.phones.forEach((f) => { %>
       <tr>
         <td><%= f.device_label || 'Unknown phone' %></td>
         <td><%= new Date(f.created_at).toISOString().slice(0, 16).replace('T', ' ') %></td>
         <td><%= f.last_used_at ? new Date(f.last_used_at).toISOString().slice(0, 16).replace('T', ' ') : 'Not since sign-in' %></td>
-        <td><form method="post" action="/admin/sessions/field/<%= f.field_session_id %>/end"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit" aria-label="End the field sign-in on <%= f.device_label || 'this phone' %> for <%= p.full_name %>">End this phone</button></form></td>
+        <% if (user.role === 'admin') { %><td><form method="post" action="/admin/sessions/field/<%= f.field_session_id %>/end"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="crm-archive-button" type="submit" aria-label="End the field sign-in on <%= f.device_label || 'this phone' %> for <%= p.full_name %>">End this phone</button></form></td><% } %>
       </tr>
     <% }) %>
     </tbody>
   </table>
   </div>
   <% } %>
-  <form method="post" action="/admin/sessions/<%= p.staff_user_id %>/end"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (user.role === 'admin') { %><form method="post" action="/admin/sessions/<%= p.staff_user_id %>/end"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <button class="button admin-submit" type="submit">Sign <%= p.staff_user_id === user.staffUserId ? 'me' : p.full_name.split(' ')[0] %> out everywhere</button>
-  </form>
+  </form><% } %>
 </section>
 <% }) %>
 <%- include('../partials/bottom') %>

@@ -23,7 +23,7 @@
   <span class="dt-grow"></span>
   <%# The CSV uses the same filters. Downloading it is itself written to the log, and %>
   <%# asks for the password again if the last check was over 10 minutes ago. %>
-  <a class="button" href="/admin/security/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
+  <% if (user.role === 'admin') { %><a class="button" href="/admin/security/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a><% } %>
 </form>
 <p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>.</p>
 

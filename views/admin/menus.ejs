@@ -8,7 +8,6 @@
 <h1>Menus</h1>
 <p class="admin-lead">Choose which pages are linked in the header and footer of the public site.</p>
 <% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
-<% if (!canEdit) { %><p class="admin-note">You can look at the menus but not change them. Ask an editor or admin to make changes.</p><% } %>
 
 <% if (!pages.length) { %>
   <p class="admin-empty">No published pages yet. Publish a page in <a href="/admin/pages">Pages</a> and it appears here.</p>

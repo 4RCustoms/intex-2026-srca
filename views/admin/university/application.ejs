@@ -28,7 +28,7 @@
 
 <section class="admin-panel crm-panel" aria-labelledby="uni-score">
   <h2 id="uni-score">Your score</h2>
-  <% if (open) { %>
+  <% if (open && user.role !== 'viewer') { %>
   <form class="admin-form" method="post" action="<%= base %>/score">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% uni.CRITERIA.forEach((c) => { %>
@@ -42,6 +42,8 @@
     <textarea id="comment" name="comment" rows="3" maxlength="2000"><%= mine && mine.comment ? mine.comment : '' %></textarea>
     <button class="button admin-submit" type="submit"><%= mine ? 'Change score' : 'Save score' %></button>
   </form>
+  <% } else if (open) { %>
+  <p>Not scored yet.</p>
   <% } else if (mine) { %>
   <p><strong><%= uni.totalOf(mine) %> of <%= uni.MAX_TOTAL %></strong></p>
   <% } else { %>
