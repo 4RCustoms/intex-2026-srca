@@ -3249,3 +3249,27 @@ CREATE INDEX "email_log_created_at_index" ON "public"."email_log" USING "btree" 
 CREATE INDEX "email_log_inquiry_id_index" ON "public"."email_log" USING "btree" ("inquiry_id");
 ALTER TABLE "public"."email_log" ENABLE ROW LEVEL SECURITY;
 INSERT INTO "public"."knex_migrations" ("name", "batch", "migration_time") VALUES ('20261210_04_email_log.js', 2, '2026-12-03 12:00:00-07');
+
+--
+-- Added on 3 Dec 2026 for migration 20261211_01_inquiry_reply_drafts.js: saved
+-- AI reply drafts for the inquiry page (Kyle's Note 1). No rows: the table
+-- fills as staff open inquiries. Running tools/export-sql.js again folds this
+-- into the dump above.
+--
+
+CREATE TABLE "public"."inquiry_reply_drafts" (
+    "reply_draft_id" serial PRIMARY KEY,
+    "inquiry_id" integer NOT NULL,
+    "body" "text" NOT NULL,
+    "kind" character varying(10) DEFAULT 'auto'::character varying NOT NULL,
+    "requested_by_user_id" integer,
+    "used_in_note_id" integer,
+    "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT "inquiry_reply_drafts_inquiry_id_foreign" FOREIGN KEY ("inquiry_id") REFERENCES "public"."inquiries"("inquiry_id") ON DELETE CASCADE,
+    CONSTRAINT "inquiry_reply_drafts_requested_by_user_id_foreign" FOREIGN KEY ("requested_by_user_id") REFERENCES "public"."staff_users"("staff_user_id") ON DELETE SET NULL,
+    CONSTRAINT "inquiry_reply_drafts_used_in_note_id_foreign" FOREIGN KEY ("used_in_note_id") REFERENCES "public"."inquiry_notes"("inquiry_note_id") ON DELETE SET NULL
+);
+
+CREATE INDEX "inquiry_reply_drafts_inquiry_id_created_at_index" ON "public"."inquiry_reply_drafts" USING "btree" ("inquiry_id", "created_at");
+ALTER TABLE "public"."inquiry_reply_drafts" ENABLE ROW LEVEL SECURITY;
+INSERT INTO "public"."knex_migrations" ("name", "batch", "migration_time") VALUES ('20261211_01_inquiry_reply_drafts.js', 2, '2026-12-03 12:00:00-07');
