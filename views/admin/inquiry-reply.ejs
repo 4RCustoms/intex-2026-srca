@@ -1,5 +1,5 @@
 <%# Reply by email to one inquiry (admins; routes/admin/inquiries.js). %>
-<%# Staff write the reply, or press 'Draft with AI' (services/replyDraft.js, Google %>
+<%# Staff write the reply, or press 'Draft again with AI' (services/replyDraft.js, Google %>
 <%# Gemini) and edit the draft. Nothing is ever sent automatically: only the Send %>
 <%# button sends, through services/email.js (AWS SES in production). The sent text is %>
 <%# saved as a note on the inquiry and recorded in the audit log, but only when SES %>
@@ -18,19 +18,25 @@
 <div class="inq-two">
   <section class="inq-card" aria-labelledby="reply-heading">
     <h2 id="reply-heading">Your reply</h2>
-    <form class="admin-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <form class="admin-form inq-composer" id="reply-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post" data-inquiry="<%= inquiry.inquiry_id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="draft_id" value="<%= draft ? draft.reply_draft_id : '' %>">
       <label for="reply-subject">Subject</label>
       <input id="reply-subject" name="subject" type="text" maxlength="150" value="<%= subject %>" required>
       <label for="reply-body">Message</label>
-      <textarea id="reply-body" name="body" rows="14" maxlength="4000" required><%= body %></textarea>
+      <%# The label is for staff only and is never part of the email. public/js/admin-inquiry.js keeps it up to date as they type. %>
+      <% if (aiReady) { %><p class="inq-ai-label" id="ai-label"<% if (!draft) { %> hidden<% } %>><%= draft && body !== draft.body ? 'Drafted by AI, edited by you.' : 'Drafted by AI. Review and edit before sending.' %></p><% } %>
+      <textarea id="reply-body" name="body" rows="14" maxlength="4000" required<% if (draft) { %> data-draft-text="<%= draft.body %>"<% } %>><%= body %></textarea>
+      <p class="inq-ai-status" id="ai-status" role="status" aria-live="polite"></p>
       <div class="inq-actions">
-        <button class="button admin-submit inq-btn" type="submit">Send reply</button>
-        <%# Why: The same form posts to the draft route, so the subject typed so far is kept. Disabled, not hidden, when AI is off. %>
-        <button class="admin-signout inq-ai" type="submit" formaction="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" formnovalidate<% if (!aiReady) { %> disabled aria-describedby="ai-off"<% } %>><%= body ? 'Draft again with AI' : 'Draft with AI' %></button>
+        <button class="button admin-submit inq-btn" type="submit" id="reply-send"<% if (replyBlocked) { %> disabled data-blocked aria-describedby="reply-blocked"<% } %>>Send reply</button>
+        <%# Why: The same form posts to the draft route when scripts do not run, so the subject typed so far is kept. %>
+        <% if (aiReady) { %><button class="admin-signout inq-ai" type="submit" id="draft-again" formaction="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" formnovalidate>Draft again with AI</button><% } %>
       </div>
-      <% if (!aiReady) { %><p class="admin-help" id="ai-off">AI drafts are not switched on.</p>
+      <%# Note 2: read from the saved inquiry. The route refuses a send too. %>
+      <% if (replyBlocked) { %><p class="inq-blocked" id="reply-blocked">Assign an owner and set a status first, then send your reply. <a href="/admin/inquiries/<%= inquiry.inquiry_id %>#inq-status">Choose them on the inquiry and press Save.</a></p><% } %>
+      <p class="admin-help">Nothing is sent until you press Send.</p>
       <%# Why: Staff should know what leaves the building before they press the button. %>
-      <% } else { %><p class="admin-help">The AI is given their message and first name only. A new draft replaces the text in the box.</p><% } %>
+      <% if (aiReady) { %><p class="admin-help">The AI is given their message and first name only. A new draft replaces the text in the box.</p><% } %>
     </form>
   </section>
   <section class="inq-card" aria-labelledby="their-heading">
