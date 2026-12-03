@@ -303,6 +303,8 @@ router.get('/university-projects', async (req, res) => {
     problems,
   });
 });
+// The application form for one problem on the board.
+router.use(require('./university'));
 
 // Linked from the pillar pages and listed in the sitemap; not in the menu or
 // footer.

@@ -1,0 +1,98 @@
+<%- include('../partials/top', { overHero: true }) %>
+<%# Application form for one problem on the university project board %>
+<%# (/university-projects/apply?problem=<slug>), drawn by routes/public/university.js %>
+<%# and checked with services/university.js. Looks and behaves like the contact form %>
+<%# (views/public/contact.ejs): same panel, same error summary, same hidden field %>
+<%# and time trap. Works without JavaScript. Gets: problem, values, errors. %>
+<%
+  const v = values;
+  const has = (name) => Boolean(errors[name]);
+  const cls = (name) => 'field' + (has(name) ? ' field--error' : '');
+  const describe = (name) => (has(name) ? ` aria-invalid="true" aria-describedby="${name}-error"` : '');
+%>
+<section class="section section--compact contact-scenic" data-hero>
+  <div class="contact-scenic__bg"><%- include('../partials/img', { name: 'stilt-houses', sizes: '100vw', eager: true }) %></div>
+  <div class="wrap split">
+    <div>
+      <h1 id="apply-title">Apply as a Team</h1>
+      <p class="lead"><%= problem.title %></p>
+      <p><%= problem.description %></p>
+      <ul class="contact-list">
+        <li><span>Area</span><%= problem.pillar_name %></li>
+        <li><span>Skills</span><%= problem.skills %></li>
+      </ul>
+      <p><a class="arrow" href="/university-projects#problems-heading">See all open problems</a></p>
+    </div>
+
+    <div class="contact-scenic__formwrap">
+    <%# novalidate: the server does the checking and returns friendly messages. %>
+    <form class="form form--official contact-form" method="post" action="/university-projects/apply" novalidate aria-labelledby="apply-title">
+      <% if (Object.keys(errors).length) { %>
+      <div class="error-summary" role="alert" tabindex="-1">
+        <h2>Please fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %> below</h2>
+        <ul>
+          <% Object.entries(errors).forEach(([name, message]) => { %><li><a href="#<%= name %>"><%= message %></a></li><% }) %>
+        </ul>
+      </div>
+      <% } %>
+
+      <input type="hidden" name="problem" value="<%= problem.slug %>">
+      <input type="hidden" name="opened_at" value="<%= v.opened_at || Date.now() %>">
+      <div class="hp" aria-hidden="true" inert>
+        <label for="website">Leave this field empty</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="field-row">
+      <div class="<%= cls('team_name') %>">
+        <label for="team_name">Team name <span class="contact-form__mark">(required)</span></label>
+        <input type="text" id="team_name" name="team_name" maxlength="160" required value="<%= v.team_name || '' %>"<%- describe('team_name') %>>
+        <% if (has('team_name')) { %><p class="error" id="team_name-error"><%= errors.team_name %></p><% } %>
+      </div>
+
+      <div class="<%= cls('university') %>">
+        <label for="university">University <span class="contact-form__mark">(required)</span></label>
+        <input type="text" id="university" name="university" maxlength="160" autocomplete="organization" required value="<%= v.university || '' %>"<%- describe('university') %>>
+        <% if (has('university')) { %><p class="error" id="university-error"><%= errors.university %></p><% } %>
+      </div>
+      </div>
+
+      <div class="field-row">
+      <div class="<%= cls('contact_name') %>">
+        <label for="contact_name">Contact person <span class="contact-form__mark">(required)</span></label>
+        <input type="text" id="contact_name" name="contact_name" maxlength="120" autocomplete="name" required value="<%= v.contact_name || '' %>"<%- describe('contact_name') %>>
+        <% if (has('contact_name')) { %><p class="error" id="contact_name-error"><%= errors.contact_name %></p><% } %>
+      </div>
+
+      <div class="<%= cls('contact_email') %>">
+        <label for="contact_email">Email <span class="contact-form__mark">(required)</span></label>
+        <input type="email" id="contact_email" name="contact_email" maxlength="254" autocomplete="email" required value="<%= v.contact_email || '' %>"<%- describe('contact_email') %>>
+        <% if (has('contact_email')) { %><p class="error" id="contact_email-error"><%= errors.contact_email %></p><% } %>
+      </div>
+      </div>
+
+      <div class="<%= cls('members') %>">
+        <label for="members">Who is on the team, and what each person studies <span class="contact-form__mark">(required)</span></label>
+        <textarea id="members" name="members" maxlength="2000" required<%- describe('members') %>><%= v.members || '' %></textarea>
+        <% if (has('members')) { %><p class="error" id="members-error"><%= errors.members %></p><% } %>
+      </div>
+
+      <div class="<%= cls('proposal') %>">
+        <label for="proposal">How your team would work on this problem <span class="contact-form__mark">(required)</span></label>
+        <textarea id="proposal" name="proposal" maxlength="6000" required<%- describe('proposal') %>><%= v.proposal || '' %></textarea>
+        <% if (has('proposal')) { %><p class="error" id="proposal-error"><%= errors.proposal %></p><% } %>
+      </div>
+
+      <div class="<%= cls('consent_to_contact') %>">
+        <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SR&amp;C may store this information and reply to me (required). <a href="/privacy">Privacy</a></label>
+        <% if (has('consent_to_contact')) { %><p class="error" id="consent_to_contact-error"><%= errors.consent_to_contact %></p><% } %>
+      </div>
+
+      <% if (has('send')) { %><p class="error contact-form__send-error" id="send-error"><%= errors.send %></p><% } %>
+      <button class="button" type="submit" id="send"<%- has('send') ? ' aria-describedby="send-error"' : '' %>>Send Application</button>
+    </form>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/bottom') %>
