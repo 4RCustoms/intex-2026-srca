@@ -36,7 +36,7 @@ const NOTICES = {
   milestone_removed: 'Milestone removed.',
   report_recorded: 'Progress report recorded.',
   released: 'Release recorded.',
-  reversed: 'Release undone. The audit log keeps both steps.',
+  reversed: 'Release undone.',
 };
 const ERRORS = {
   scores: 'Choose a score from 1 to 5 for all four criteria.',
