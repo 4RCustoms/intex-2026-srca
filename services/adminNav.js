@@ -6,50 +6,35 @@
 // admins (Megan, 1 Dec 2026). Viewers see the same three areas read-only.
 // `built` flips to true in the pull request that builds it, and that pull
 // request removes its `plan`.
+//
+// Groups follow the job being done (Kyle's admin-v2 design): People, Field
+// Work, Website, Admin. The sidebar draws groups in the order they first
+// appear here. 'Overview' holds Today and is drawn without a heading.
+// Why: Only areas with a working page are listed. v2 also shows Reports,
+// Projects, Businesses, Menus and Emails; they get a line here when built.
+// Why: Pages stays the first area a viewer may open, because homeFor() sends
+// editors and viewers to the first one. Keep viewer-level areas below it.
 const NAV = [
   { group: 'Overview', label: 'Today', path: '/admin', role: 'admin', built: true },
-  {
-    group: 'Work Queues', label: 'Inquiries', path: '/admin/inquiries', role: 'admin', count: 'newInquiries', built: true, // Why: Route the shell to the implemented CRM pages instead of its placeholder.
-    plan: {
-      summary: 'Everyone who wrote to SR&C, with a status, an owner, notes, filters, a reply box and CSV export for admins.',
-      cards: ['Lite CRM: a database of partners, donors and anyone who submits the inquiry form', 'Lite CRM: filter by type, status, pillar and owner; export to CSV', 'Lite CRM: flag inquiries with no staff response after 5 business days', 'AI: draft replies for staff to edit'],
-      questions: ['How many staff will own inquiries? May an inquiry stay unassigned?', 'What counts as a repeat submitter: the same email only, or the same organization too?', 'Do we show a likely-spam list for review, or hide spam completely?'],
-    },
-  },
-  {
-    group: 'Work Queues', label: 'Review Queue', path: '/admin/review', role: 'admin', count: 'pendingEntries', built: true,
-  },
-  { group: 'Content', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
-  { group: 'Content', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
-  { // Why: Add this card's consent page without marking the broader page editor as finished.
-    group: 'Work Queues', // Why: Keep consent beside the related public-content area.
-    label: 'Story and Photo Consent', // Why: Name the permission controls staff can open here.
-    path: '/admin/consent', // Why: Match the route mounted by this card's admin handler.
-    role: 'admin', // Why: Consent records name children and guardians, so admins only.
-    built: true, // Why: Replace the placeholder for this specific consent task.
-  }, // Why: Finish the consent navigation entry.
-  { group: 'Content', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
-  {
-    group: 'Records', label: 'Data Tables', path: '/admin/data', role: 'admin', built: true,
-  },
-  {
-    group: 'Records', label: 'Contacts', path: '/admin/contacts', role: 'admin', built: true,
-  },
-  {
-    group: 'Records', label: 'Emails', path: '/admin/emails', role: 'admin', built: false,
-    plan: {
-      summary: 'The auto-reply and staff notice wording, and a list of what was sent and what failed.',
-      cards: ['Lite CRM: auto-reply email to the submitter; notify the assigned staff member'],
-      questions: ['Can staff change the wording, or is it fixed in code?', 'Do failed emails need a retry button, or an alert to an admin?'],
-    },
-  },
+  { group: 'People', label: 'Inquiries', path: '/admin/inquiries', role: 'admin', count: 'newInquiries', built: true },
+  { group: 'People', label: 'Contacts', path: '/admin/contacts', role: 'admin', built: true },
+  { group: 'Field Work', label: 'Review Queue', path: '/admin/review', role: 'admin', count: 'pendingEntries', built: true },
+  // Why: Consent records name children and guardians, so admins only.
+  { group: 'Field Work', label: 'Consent', path: '/admin/consent', role: 'admin', built: true },
+  { group: 'Website', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
+  { group: 'Website', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
+  { group: 'Website', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
+  { group: 'Admin', label: 'Accounts', path: '/admin/users', role: 'admin', built: true },
+  // Everyone changes their own password here, so every role sees it.
+  { group: 'Admin', label: 'My account', path: '/admin/account', role: 'viewer', built: true },
   // Why: Failed and new-browser sign-ins show who may be under attack, so only admins see them.
   { group: 'Admin', label: 'Sign-in activity', path: '/admin/sign-ins', role: 'admin', built: true },
   // Why: Ending another person's sessions is an admin power.
   { group: 'Admin', label: 'Active sessions', path: '/admin/sessions', role: 'admin', built: true },
-  { group: 'Admin', label: 'Staff Accounts', path: '/admin/users', role: 'admin', built: true },
-  // Why: Decoy URL hits show how the site is probed, so only admins see them.
-  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
+  // Why: Decoy URL hits show how the site is probed, so only admins see them. The audit log is a tab on this page.
+  { group: 'Admin', label: 'Audit and Security', path: '/admin/security', role: 'admin', built: true },
+  // Why: Last, because editing raw tables is the rare job.
+  { group: 'Admin', label: 'Advanced: Data Tables', path: '/admin/data', role: 'admin', built: true },
 ];
 
 const LEVEL = { viewer: 1, editor: 2, admin: 3 };
@@ -57,7 +42,6 @@ const LEVEL = { viewer: 1, editor: 2, admin: 3 };
 // Staff addresses that are not sidebar areas.
 const OTHER = [
   { path: '/admin/preview', role: 'viewer' }, // Page and post previews.
-  { path: '/admin/account', role: 'viewer' }, // My account: everyone changes their own password.
   { path: '/admin/field-photos', role: 'admin' }, // Photos in the Review Queue.
 ];
 

@@ -2,29 +2,47 @@
 <%# The numbers are loaded once per request by routes/admin/workspaces.js (adminCounts), %>
 <%# which the sidebar badges also use, so this page runs no queries of its own. %>
 <%# This is the IS 403 'meaningful metric' a signed-in user sees. %>
+<%# Layout follows Kyle's admin-v2 Today page: numbers on top, then one line per job that is waiting. %>
+<%# v2 also shows People served and Business money in; the route does not load those, so they are left out. %>
 <%- include('../partials/top') %>
-<h1>Today</h1>
-<p class="admin-lead">Work waiting for staff attention. Counts come straight from the database.</p>
-<%# Why: Give staff a direct path to permissions that control public media. %>
-<p><a class="button" href="/admin/consent">Review story and photo consent</a></p>
-<section class="admin-metrics" aria-label="Work waiting for staff">
+<% const n = (key) => Number(metrics[key]) || 0; %>
+<h1 class="admin-title">Today</h1>
+<p class="admin-lead">What needs a person right now. Each line opens the thing to do.</p>
+<section class="admin-metrics" aria-label="Counts from the database">
   <a class="admin-metric" href="/admin/inquiries">
-    <h2>New inquiries</h2>
-    <p class="admin-number"><%= formatNumber(metrics.newInquiries) %></p>
-  </a>
-  <%# Overdue = no staff reply after 5 business days (services/responseDeadline.js), a client requirement. %>
-  <a class="admin-metric admin-metric--late" href="/admin/inquiries?overdue=1">
-    <h2>No reply after 5 business days</h2>
-    <p class="admin-number"><%= formatNumber(metrics.overdueInquiries) %></p>
+    <p class="admin-number"><%= formatNumber(n('newInquiries')) %></p>
+    <h2 class="admin-metric__label">New inquiries</h2>
+    <%# Overdue = no staff reply after 5 business days (services/responseDeadline.js), a client requirement. %>
+    <p class="admin-metric__sub<%= n('overdueInquiries') ? ' admin-metric__sub--late' : '' %>"><%= formatNumber(n('overdueInquiries')) %> with no reply after 5 business days</p>
   </a>
   <a class="admin-metric" href="/admin/review">
-    <h2>Field entries to review</h2>
-    <p class="admin-number"><%= formatNumber(metrics.pendingEntries) %></p>
+    <p class="admin-number"><%= formatNumber(n('pendingEntries')) %></p>
+    <h2 class="admin-metric__label">Field entries to review</h2>
   </a>
-  <div class="admin-metric">
-    <h2>Approved field entries</h2>
-    <p class="admin-number"><%= formatNumber(metrics.approvedEntries) %></p>
-  </div>
+  <a class="admin-metric" href="/admin/review?status=approved">
+    <p class="admin-number"><%= formatNumber(n('approvedEntries')) %></p>
+    <h2 class="admin-metric__label">Approved field entries</h2>
+  </a>
 </section>
-<p class="admin-note">The other areas appear in the sidebar and fill in as their Trello cards are built.</p>
+<h2 class="admin-subtitle" id="attn-title">Needs attention</h2>
+<%# Why: The late line comes first because a reply within 5 business days is promised to the client. %>
+<% const waiting = []; %>
+<% if (n('overdueInquiries')) waiting.push({ late: true, href: '/admin/inquiries?overdue=1', text: `${formatNumber(n('overdueInquiries'))} ${n('overdueInquiries') === 1 ? 'inquiry has' : 'inquiries have'} waited more than 5 business days with no reply` }); %>
+<% if (n('newInquiries')) waiting.push({ href: '/admin/inquiries?status=new', text: `${formatNumber(n('newInquiries'))} new ${n('newInquiries') === 1 ? 'inquiry' : 'inquiries'}` }); %>
+<% if (n('pendingEntries')) waiting.push({ href: '/admin/review', text: `${formatNumber(n('pendingEntries'))} field ${n('pendingEntries') === 1 ? 'entry is' : 'entries are'} waiting for review` }); %>
+<% if (!waiting.length) { %>
+  <p class="admin-empty">Nothing waiting.</p>
+<% } else { %>
+  <ul class="admin-attn" aria-labelledby="attn-title">
+    <% waiting.forEach((item) => { %>
+      <li class="admin-attn__row">
+        <%# The whole line is the link, a big target on a phone. The dot repeats what the words already say. %>
+        <a class="admin-attn__item" href="<%= item.href %>">
+          <span class="admin-attn__text"><span class="admin-attn__dot<%= item.late ? ' admin-attn__dot--late' : '' %>" aria-hidden="true"></span><%= item.text %></span>
+          <span class="admin-attn__open">Open</span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
 <%- include('../partials/bottom') %>

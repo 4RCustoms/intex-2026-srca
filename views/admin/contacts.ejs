@@ -4,18 +4,17 @@
 <%# count and furthest stage), stages, inquiryTypes, filters, total, page, pages. %>
 <%# A contact's stage is worked out from their inquiries, not stored, so it can't drift. %>
 <%- include('../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · Contacts</p>
-<h1>Contacts</h1>
+<h1 class="admin-title">Contacts</h1>
 <p class="admin-lead">Everyone who has written to SR&amp;C, one row per person. A person's stage is the furthest any of their inquiries has got. To change a person's details or status, open one of their inquiries.</p>
 <%# GET form: the search and stage filter live in the address, so the view can be shared. %>
 <form class="crm-filters crm-filters--contacts" action="/admin/contacts" method="get">
   <div class="crm-field">
-    <label for="filter-q">Search</label>
-    <input id="filter-q" name="q" type="search" maxlength="100" value="<%= filters.q %>" placeholder="Name, email or organization">
+    <label class="crm-label" for="filter-q">Search</label>
+    <input class="crm-input crm-input--search" id="filter-q" name="q" type="search" maxlength="100" value="<%= filters.q %>" placeholder="Name, email or organization">
   </div>
   <div class="crm-field">
-    <label for="filter-stage">Stage</label>
-    <select id="filter-stage" name="stage">
+    <label class="crm-label" for="filter-stage">Stage</label>
+    <select class="crm-input" id="filter-stage" name="stage">
       <option value="">All stages</option>
       <% Object.entries(stages).forEach(([value, label]) => { %><option value="<%= value %>"<%= filters.stage === value ? ' selected' : '' %>><%= label %></option><% }) %>
     </select>
@@ -26,19 +25,20 @@
   </div>
 </form>
 <p class="admin-note"><%= formatNumber(total) %> <%= total === 1 ? 'person' : 'people' %><%= filters.q || filters.stage ? ' match these filters.' : '.' %></p>
-<% if (!contacts.length) { %><p class="admin-note"><%= filters.q || filters.stage ? 'No contacts match these filters.' : 'No one has written to SR&C yet.' %></p><% } %>
-<section class="crm-list" aria-label="Contacts">
+<% if (!contacts.length) { %><p class="admin-empty"><%= filters.q || filters.stage ? 'No contacts match these filters.' : 'No one has written to SR&C yet.' %></p><% } %>
+<%# The list frame is drawn only when there are rows, so an empty list is not an empty box. %>
+<% if (contacts.length) { %><section class="crm-list" aria-label="Contacts">
   <% contacts.forEach((c) => { %>
     <%# The whole row is one link, a big target for touch screens. Opening a contact is recorded in the audit log. %>
     <a class="crm-row" href="/admin/contacts/<%= c.contact_id %>">
       <span class="crm-row__person"><strong><%= c.full_name %></strong><% if (c.organization) { %><span><%= c.organization %></span><% } %></span>
       <span><%= (c.types || '').split(',').filter(Boolean).map((t) => inquiryTypes[t] || t).join(', ') || 'No inquiries' %></span>
-      <span class="crm-status"><%= stages[c.stage] || 'No active inquiry' %></span>
+      <span class="crm-cell"><span class="crm-status crm-status--<%= stages[c.stage] ? c.stage : 'none' %>"><%= stages[c.stage] || 'No active inquiry' %></span></span>
       <span><%= c.inquiry_count %> <%= c.inquiry_count === 1 ? 'inquiry' : 'inquiries' %></span>
       <span class="crm-row__email"><%= c.email %></span>
     </a>
   <% }) %>
-</section>
+</section><% } %>
 <% if (pages > 1) { %>
   <%# qs() rebuilds the address for another page while keeping the current filters. %>
   <% const qs = (p) => '?' + new URLSearchParams({ ...(filters.q ? { q: filters.q } : {}), ...(filters.stage ? { stage: filters.stage } : {}), page: String(p) }).toString(); %>
