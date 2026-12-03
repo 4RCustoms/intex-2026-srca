@@ -781,3 +781,7 @@ th.dt-rn { z-index: 3; }
 .dt-wrap--fit { min-height: 0; max-height: none; }
 /* Review Queue: space above the people list and the spending tables. */
 .admin-app .review-item .dt-wrap { margin-top: 10px; }
+
+/* ==== Admin fixes, 3 Dec 2026 (builder adminfix). New rules only; nothing above is changed. ==== */
+/* Today: "Needs attention" lines run the full width of the content area at every size. */
+.admin-app .admin-attn { max-width: none; width: 100%; }

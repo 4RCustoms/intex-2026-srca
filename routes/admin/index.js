@@ -133,8 +133,11 @@ router.use('/admin/sign-ins', require('./signins')); // Why: Admins review faile
 
 // The overview. The counts were loaded for the sidebar, so they are not
 // queried again here.
-router.get('/admin', staffAuth.requireRole('viewer'), (req, res) => {
-  res.render('admin/index', { title: 'Today | SR&C staff', description: 'Staff overview for SR&C.', noindex: true, metrics: res.locals.adminCounts });
+router.get('/admin', staffAuth.requireRole('viewer'), async (req, res, next) => {
+  try {
+    const today = await require('../../services/today').load(); // People served and the lines under "Needs attention".
+    res.render('admin/index', { title: 'Today | SR&C staff', description: 'Staff overview for SR&C.', noindex: true, metrics: res.locals.adminCounts, today });
+  } catch (error) { next(error); }
 });
 
 // Why: Give authenticated staff a route for consent records on public photos and stories.
