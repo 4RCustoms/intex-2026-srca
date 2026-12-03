@@ -97,6 +97,7 @@ router.get('/field/api/projects', requireStaff, async (req, res, next) => {
   try {
     const projects = await db('projects as p')
       .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
+      .whereNull('p.finished_on') // A project marked finished in admin leaves the phone's list.
       .select('p.project_id', 'p.name', 'p.kind', 'p.province', 'pl.name as pillar', 'pl.slug as pillar_slug')
       .orderBy([{ column: 'pl.pillar_id' }, { column: 'p.name' }]);
     res.set('Cache-Control', 'no-store');
