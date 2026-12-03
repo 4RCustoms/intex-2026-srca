@@ -3,7 +3,7 @@
 <%# recorded in the audit log (services/viewAudit.js), because it shows personal details. %>
 <%- include('../partials/top') %>
 <p class="admin-eyebrow"><a href="/admin/contacts">← All contacts</a></p>
-<h1><%= contact.full_name %></h1>
+<h1 class="admin-title"><%= contact.full_name %></h1>
 <% if (contact.organization) { %><p class="admin-lead"><%= contact.organization %></p><% } %>
 <section class="admin-panel admin-panel--plain">
   <h2>Details</h2>
@@ -20,17 +20,17 @@
 <section class="admin-panel admin-panel--plain">
   <h2>Inquiries</h2>
   <% if (!inquiries.length) { %><p class="admin-note">No inquiries.</p><% } %>
-  <div class="crm-list" aria-label="Inquiries from this person">
+  <% if (inquiries.length) { %><div class="crm-list" aria-label="Inquiries from this person">
     <% inquiries.forEach((i) => { %>
       <a class="crm-row" href="/admin/inquiries/<%= i.inquiry_id %>">
         <span><strong>Inquiry <%= i.inquiry_id %></strong></span>
         <span><%= inquiryTypes[i.inquiry_type] || i.inquiry_type %></span>
-        <span class="crm-status"><%= i.archived_at ? 'Archived · ' : '' %><%= statuses[i.status] || i.status %></span>
+        <span class="crm-cell"><span class="crm-status crm-status--<%= i.archived_at ? 'closed' : i.status %>"><%= i.archived_at ? 'Archived · ' : '' %><%= statuses[i.status] || i.status %></span></span>
         <span><%= i.owner_name || 'Unassigned' %></span>
         <span class="dt-muted"><%= new Date(i.created_at).toISOString().slice(0, 10) %></span>
       </a>
     <% }) %>
-  </div>
+  </div><% } %>
 </section>
 <%# Why: Admins can see who opened this contact, in case its details leak. Other roles do not see this list. %>
 <% if (user.role === 'admin') { %><section class="admin-panel admin-panel--plain" aria-labelledby="views-heading">
