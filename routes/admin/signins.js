@@ -1,6 +1,6 @@
 // Sign-in activity: failed sign-ins to real accounts and sign-ins from new
-// browsers (see services/signInAudit.js). Admins only, because it shows who
-// may be under attack.
+// browsers (see services/signInAudit.js). Every role reads it (Kyle, 3 Dec 2026);
+// opens are recorded in the audit log.
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');

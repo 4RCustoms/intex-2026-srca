@@ -1,7 +1,7 @@
 // People: Emails (/admin/emails). What the site tried to send for SR&C and
 // whether it went (the email_log table, written by services/email.js), and
-// the wording of the two automatic messages. Admins only: the list shows the
-// addresses of people who wrote in.
+// the wording of the two automatic messages. Every role reads it (Kyle, 3 Dec 2026); only admins
+// change the wording.
 // No message text is stored, so there is none to show and nothing to send
 // again from here; a reply that failed is sent again from its inquiry.
 const express = require('express');

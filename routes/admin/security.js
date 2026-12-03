@@ -1,5 +1,5 @@
-// Security page: what the decoy URLs have caught. Admins only, because it
-// shows how the site is being probed.
+// Security page: what the decoy URLs have caught. Every role reads it (Kyle, 3 Dec 2026); opens are
+// recorded in the audit log.
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
@@ -8,7 +8,7 @@ const { CANARY_CONTACT_EMAIL } = require('../../services/canary');
 
 const router = express.Router();
 
-// The Security tab (/admin/security): decoy hits and the canary contact. Admins only.
+// The Security tab (/admin/security): decoy hits and the canary contact.
 router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Security'), async (req, res, next) => {
   try {
     // Why: A week is enough to see a pattern without loading every old row.

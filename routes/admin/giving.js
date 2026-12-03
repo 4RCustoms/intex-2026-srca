@@ -1,7 +1,6 @@
-// Giving (/admin/giving, admins only): whether online giving is on, what it
+// Giving (/admin/giving; every role reads it, admins change it): whether online giving is on, what it
 // takes to turn it on, the switch, and the gifts made on the Give page.
-// Admins only because the list shows givers' names and emails, and the switch
-// decides whether the public site takes money (see services/giving.js).
+// Only admins change the switch, because it decides whether the public site takes money (see services/giving.js).
 
 const express = require('express');
 const db = require('../../db/knex');

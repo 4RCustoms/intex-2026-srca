@@ -1,5 +1,6 @@
 // Active sessions: who is signed in, where, and since when, with one button
-// per person to sign them out everywhere. Admins only. Why: if a laptop is
+// per person to sign them out everywhere. Every role reads it; only admins
+// end a session. Why: if a laptop is
 // lost or a password leaks, an admin can end that person's sessions at once
 // instead of waiting up to 8 hours for them to run out.
 // Field phones are listed here too (services/fieldSessions.js). A field

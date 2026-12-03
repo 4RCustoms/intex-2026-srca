@@ -1,5 +1,5 @@
 // Audit Log: who changed, published, approved, deleted or exported what, and
-// when. Admins only, because it shows every staff member's activity.
+// when. Every role reads it (Kyle, 3 Dec 2026); only admins download the CSV.
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
@@ -46,7 +46,7 @@ function csvCell(value) {
 }
 
 // The Audit log tab: one page of 100 entries, newest first, with the filters applied.
-// Mounted at /admin/security/audit (routes/admin/index.js); admins only.
+// Mounted at /admin/security/audit (routes/admin/index.js); every role.
 router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Audit log'), async (req, res, next) => {
   try {
     const filters = readFilters(req.query);
