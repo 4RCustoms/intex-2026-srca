@@ -21,7 +21,6 @@ const NAV = [
   { group: 'Field Work', label: 'Review Queue', path: '/admin/review', role: 'admin', count: 'pendingEntries', built: true },
   // Why: Consent records name children and guardians, so admins only.
   { group: 'Field Work', label: 'Consent', path: '/admin/consent', role: 'admin', built: true },
-  { group: 'Field Work', label: 'Story consent', path: '/admin/consent', role: 'admin', built: true },
   // Why: Editors may look at Projects and Businesses; only admins change them (the routes check).
   { group: 'Programs', label: 'Projects', path: '/admin/projects', role: 'editor', built: true },
   { group: 'Programs', label: 'Businesses', path: '/admin/businesses', role: 'editor', built: true },
