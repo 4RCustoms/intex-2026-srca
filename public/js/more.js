@@ -8,6 +8,8 @@
   const phone = window.matchMedia('(max-width: 699px)');
   const refresh = [];
 
+  // Builds the 'See more' / 'See less' button. aria-expanded tells screen readers whether
+  // the hidden part is open.
   function makeButton(label) {
     const button = document.createElement('button');
     button.type = 'button';

@@ -6,10 +6,12 @@
   var rows = Array.prototype.slice.call(document.querySelectorAll('.media-row'));
   if (!rows.length) return;
 
+  // Each row's details panel is a <dialog> already in the page, with id info-<row id>.
   function dialogFor(row) {
     return document.getElementById('info-' + row.getAttribute('data-info'));
   }
 
+  // showModal() gives a real modal: focus moves into it, Esc closes it, the page behind is inert.
   function open(row) {
     var dialog = dialogFor(row);
     if (!dialog || typeof dialog.showModal !== 'function') return false;
@@ -18,6 +20,8 @@
     return true;
   }
 
+  // Like Finder: one selected row at a time. Only that row is in the Tab order (tabIndex 0),
+  // and the arrow keys move between rows.
   function select(row) {
     rows.forEach(function (r) { r.removeAttribute('aria-selected'); r.tabIndex = -1; });
     row.setAttribute('aria-selected', 'true');
