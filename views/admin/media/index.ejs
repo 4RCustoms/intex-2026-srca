@@ -14,17 +14,14 @@
   const entryLink = (u) => u.entry_id ? `/admin/${u.type === 'post' ? 'posts' : 'pages'}/${u.entry_id}` : null;
 %>
 <div class="media-top">
-  <div>
-    <p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
-    <h1>Media library</h1>
-  </div>
+  <h1>Media</h1>
   <% if (canEdit) { %>
   <details class="media-upload-box"<%= values.open ? ' open' : '' %>>
     <summary class="button">Upload photo or video</summary>
     <form class="media-upload" method="post" action="/admin/media/upload" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label for="media-file">Photo or video</label>
       <input id="media-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp,video/mp4" required aria-describedby="media-file-help">
-      <p id="media-file-help" class="media-help">Photos: JPEG, PNG or WebP, up to <%= maxMb %> MB. They are made smaller and the place they were taken is removed. Videos: MP4 (H.264), up to <%= maxVideoMb %> MB, with location turned off.</p>
+      <p id="media-file-help" class="media-help">Photos: JPEG, PNG or WebP, up to <%= maxMb %> MB. Videos: MP4 (H.264), up to <%= maxVideoMb %> MB, with location turned off.</p>
       <label for="media-alt">Describe it for people who can't see it</label>
       <input id="media-alt" name="alt_text" maxlength="200" required value="<%= values.alt_text || '' %>">
       <label class="media-check" for="media-people">
@@ -40,7 +37,7 @@
 
 <% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
 <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
-<% if (!canEdit) { %><p class="admin-note">You can look at the library. Ask an editor or admin to upload or change things.</p><% } %>
+<% if (!canEdit) { %><p class="admin-note">Ask an editor or admin to upload or change things.</p><% } %>
 
 <form class="dt-toolbar media-filters" action="/admin/media" method="get" role="search">
   <label class="sr-only" for="media-q">Search</label>
@@ -54,7 +51,7 @@
   <button class="admin-signout" type="submit">Search</button>
   <% if (filters.q || filters.kind || filters.people || filters.use || filters.source) { %><a class="dt-clear" href="/admin/media">Clear</a><% } %>
 </form>
-<p class="admin-help" role="status"><%= items.length === total ? `${total} items` : `${items.length} of ${total} items` %>. Double-click a row, or press ⓘ, for details.</p>
+<p class="admin-help" role="status"><%= items.length === total ? `${total} items` : `${items.length} of ${total} items` %>.</p>
 
 <% if (!items.length) { %>
 <p><%= total ? 'Nothing matches that search.' : 'Nothing here yet.' %></p>
@@ -110,7 +107,7 @@
   <div class="media-info__preview">
     <% if (i.kind === 'video' && i.url) { %><video controls preload="none" playsinline src="<%= i.url %>" width="<%= i.width || 640 %>" height="<%= i.height || 360 %>"></video>
     <% } else if (i.url) { %><img src="<%= i.url %>" alt="<%= i.alt %>" width="<%= i.width %>" height="<%= i.height %>" loading="lazy" decoding="async">
-    <% } else { %><p class="admin-help">No preview: consent was withdrawn, so it is not served.</p><% } %>
+    <% } else { %><p class="admin-help">No preview: consent was withdrawn.</p><% } %>
   </div>
 
   <div class="media-info__switches">
@@ -156,7 +153,7 @@
   </details>
   <details>
     <summary>Delete</summary>
-    <p class="media-help">Something still used on a page or post cannot be deleted; switch it off instead. This cannot be undone.</p>
+    <p class="media-help">This cannot be undone.</p>
     <form method="post" action="/admin/media/<%= i.media_id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>"><button class="admin-signout" type="submit">Yes, delete it</button></form>
   </details>
   <% } %>

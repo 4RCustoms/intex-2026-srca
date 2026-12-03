@@ -1,11 +1,9 @@
 <%# Why: Use the private staff layout and keep consent records out of search indexes. %>
 <%- include('../partials/top') %>
-<%# Why: Identify the current workspace and signed-in staff role. %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
 <%# Why: Give permission records a clear page heading. %>
-<h1>Story and photo consent</h1>
+<h1>Consent</h1>
 <%# Why: Explain that media stays hidden until permission is recorded. %>
-<p class="admin-lead">Photos SR&amp;C supplied for the website are shown unless you withdraw them. Stories, and photos uploaded later, appear only once consent is recorded here.</p>
+<p class="admin-lead">Stories and uploaded photos of people stay off the public site until consent is recorded here.</p>
 <%# Why: Announce form results and validation feedback to assistive technology. %>
 <% if (notice) { %><p class="consent-notice" role="status"><%= notice %></p><% } %>
 <%# Why: Photos and stories on separate tabs, so staff do not scroll past one to reach the other. %>
@@ -121,7 +119,7 @@
 <h3><%= story.project_name %> · <%= formatDate(story.entry_date) %></h3>
 <% if (story.is_sample) { %>
 <%# Why: Prevent sample content from being mistaken for client-approved material. %>
-<p class="consent-status"><strong>Sample data:</strong> this story is not recordable or shown publicly.</p>
+<p class="consent-status"><strong>Sample data:</strong> not shown publicly.</p>
 <% } else { %>
 <%# Why: Show story text for review without treating it as permission evidence. %>
 <p class="consent-story"><%= story.note || 'No story text is recorded.' %></p>

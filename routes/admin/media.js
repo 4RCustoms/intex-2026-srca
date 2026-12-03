@@ -50,7 +50,7 @@ async function renderLibrary(req, res, { status = 200, error = null, notice = nu
   const queryString = new URLSearchParams(Object.entries(filters).filter(([k, v]) => v && !(k === 'sort' && v === 'date'))).toString();
   res.set('Cache-Control', 'no-store');
   res.status(status).render('admin/media/index', {
-    title: 'Media library | SR&C staff',
+    title: 'Media | SR&C staff',
     description: 'Photos and videos for pages and blog posts.',
     noindex: true,
     items: shown,
@@ -74,7 +74,7 @@ async function renderLibrary(req, res, { status = 200, error = null, notice = nu
 function readDetails(body = {}) { // Express 5 leaves req.body undefined when no form was sent.
   const altText = typeof body.alt_text === 'string' ? body.alt_text.trim() : '';
   const showsPeople = body.shows_people === 'yes';
-  if (!altText) return { error: 'Describe it for people who can\'t see it. This is required.' };
+  if (!altText) return { error: 'Describe it for people who can\'t see it.' };
   if (altText.length > MAX_ALT) return { error: `Keep the description to ${MAX_ALT} characters or fewer.` };
   return { altText, showsPeople };
 }
@@ -166,14 +166,24 @@ async function switchItem(req, res, { table, where, targetType, key, openId }) {
   if (on && !item.canSwitchOn) {
     return renderLibrary(req, res, { status: 409, openId, error: req.staffUser.role === 'admin' ? 'This shows people and has no consent recorded, so it can\'t be switched on. Record consent first.' : 'This shows people and has no consent recorded, so it can\'t be switched on. Ask an admin to record consent first.' });
   }
-  await db(table).where(where).update(table === 'site_photos' ? { in_use: on, updated_by: req.staffUser.staff_user_id, updated_at: db.fn.now() } : { in_use: on });
+  if (table === 'site_photos') {
+    // Why: site_photos only has rows for the photos that existed when the table was
+    // made. A newer photo has no row, so an update alone changes nothing. Insert the
+    // row, or change the one that is there. A new row keeps "shows people" as the
+    // list shows it for a photo with no row (services/cms/library.js).
+    const by = req.staffUser.staff_user_id;
+    await db('site_photos').insert({ photo_key: key, in_use: on, shows_people: item.shows_people, updated_by: by })
+      .onConflict('photo_key').merge({ in_use: on, updated_by: by, updated_at: db.fn.now() });
+  } else {
+    await db(table).where(where).update({ in_use: on });
+  }
   await audit(req, on ? 'media_switched_on' : 'media_switched_off', targetType, key);
   res.redirect(backTo(req, on ? 'on' : item.keep_where_used ? 'off' : 'offHidden'));
 }
 
 // A photo or video id is a whole number; anything else is not one of our addresses.
 router.param('id', (req, res, next, value) => (/^\d{1,9}$/.test(value) ? next() : next('router')));
-// Only the 20 photo keys in services/photos.js are accepted; anything else is a 404.
+// Only the photo keys in services/photos.js are accepted; anything else is a 404.
 router.param('key', (req, res, next, value) => (Object.prototype.hasOwnProperty.call(photos, value) ? next() : next('router')));
 
 // Switch an uploaded photo or video on or off (see switchItem above).
