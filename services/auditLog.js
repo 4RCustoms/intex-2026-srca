@@ -38,6 +38,7 @@ const LABELS = {
   field_entry_reopen: 'Reopened a field entry',
   field_entry_uploaded: 'Sent a field report',
   field_entry_photo_uploaded: 'Sent a field photo',
+  field_names_added: 'Added people or workers from a field report',
   staff_created: 'Created a staff account',
   staff_role_changed: 'Changed a staff role',
   staff_deactivated: 'Deactivated a staff account',
