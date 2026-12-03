@@ -7,7 +7,7 @@
   const program = programs[pillar.slug];
 %>
 <%- include('../partials/top', { overHero: true }) %>
-<%- include('../partials/page-hero', { photo: shots[0], heading: pillar.name, lead: program ? program.intro : pillar.summary }) %>
+<%- include('../partials/page-hero', { photo: shots[0], people: true, heading: pillar.name, lead: program ? program.intro : pillar.summary }) %>
 
 <%# Two bands instead of four, so a pillar page takes about two screens:
     what SRCA does with its results beside it, then projects with further

@@ -232,6 +232,8 @@ main > .hero--past-wave:last-child { min-height: calc(100vh + var(--wave)); min-
 /* ---------- Photo header on inner pages ---------- */
 .hero { position: relative; color: var(--white); background: var(--ocean); min-height: 54vh; display: flex; align-items: flex-end; overflow: hidden; }
 .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Photos of people carry a focus point (services/photos.js) so a crop keeps their faces. */
+.hero--page > img, .shot img { object-position: var(--focus, 50% 50%); }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 32, 38, 0.9), rgba(8, 32, 38, 0.25) 60%, rgba(8, 32, 38, 0.5)); }
 .hero__text { position: relative; z-index: 1; width: 100%; max-width: 1160px; margin: 0 auto; padding: calc(var(--header) + var(--s6)) var(--s2) var(--s6); }
 .hero__text h1 { max-width: 16ch; }
@@ -1089,6 +1091,22 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
   .hero--scenic .hero__text { padding: calc(var(--header) + var(--s6)) var(--s4) var(--s3); }
   .hero--scenic .tile .shot, .hero--scenic .card__shot { aspect-ratio: auto; height: clamp(110px, 24vh, 260px); }
   .hero__aims { grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin-top: var(--s2); }
+}
+
+/* Pillar pages open on a photo of people (team review, 3 Dec 2026). On a
+   phone the whole photo shows, uncropped, below the menu bar, and the title
+   sits on ocean under it. On a wide screen the header is tall enough for
+   every face and the title sits at the bottom, under a shade that leaves the
+   faces clear. After the scenic rules above so it wins over them. */
+.hero--scenic.hero--people { display: block; min-height: 0; }
+.hero--people > img { inset: var(--header) 0 auto; height: auto; aspect-ratio: 4 / 3; }
+.hero--scenic.hero--people::after { background: linear-gradient(to bottom, rgba(8, 32, 38, 0) calc(var(--header) + 50vw), var(--ocean) calc(var(--header) + 75vw)); }
+.hero--scenic.hero--people .hero__text { padding: calc(var(--header) + 75vw - var(--s4)) var(--s2) var(--s4); }
+@media (min-width: 900px) {
+  .hero--scenic.hero--people { display: flex; align-items: flex-end; min-height: min(56vw, 82vh); }
+  .hero--people > img { inset: 0; height: 100%; aspect-ratio: auto; }
+  .hero--scenic.hero--people::after { background: linear-gradient(to top, rgba(8, 32, 38, 0.92), rgba(8, 32, 38, 0.6) 22%, rgba(8, 32, 38, 0) 46%); }
+  .hero--scenic.hero--people .hero__text { padding: var(--s4); }
 }
 
 /* Home opening on a computer: the photo fills the screen (no blue panel,
