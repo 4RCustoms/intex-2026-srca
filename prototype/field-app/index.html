@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&C Field App - Prototype</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<meta name="theme-color" content="#0b5c7a">
+<style>
+:root{--ocean:#0b5c7a;--ocean-d:#08475f;--sand:#f6f1e7;--ink:#1c2a33;--slate:#5b6b75;--line:#dde3e6;--ok:#2e7d4f;--warn:#b25e00;--bad:#b3261e;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#cfd8dc;font:17px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);display:flex;justify-content:center}
+#phone{width:100%;max-width:430px;min-height:100vh;background:var(--sand);display:flex;flex-direction:column;position:relative}
+@media(min-width:600px){body{padding:20px 0}#phone{min-height:0;height:min(860px,calc(100vh - 40px));border-radius:28px;overflow:hidden;box-shadow:0 10px 40px #0004;border:8px solid #263238}}
+header{background:var(--ocean);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;margin:0;flex:1}
+header button.back{background:none;border:0;color:#fff;font-size:26px;padding:0 6px;cursor:pointer}
+.net{border:0;border-radius:99px;padding:7px 12px;font-weight:700;font-size:14px;cursor:pointer;min-height:36px}
+.net.on{background:#c8f0d6;color:#14532d}.net.off{background:#ffe0b2;color:#7a3e00}
+#banner{padding:10px 16px;font-size:15px;font-weight:600;display:none}
+#banner.show{display:block;background:#fff3e0;color:#7a3e00;border-bottom:1px solid #f0d9b5}
+main{flex:1;overflow-y:auto;padding:16px 16px 90px}
+nav{display:flex;border-top:1px solid var(--line);background:#fff;position:absolute;bottom:0;left:0;right:0}
+nav button{flex:1;border:0;background:none;padding:10px 4px 12px;font-size:13px;color:var(--slate);cursor:pointer;min-height:60px;position:relative}
+nav button b{display:block;font-size:22px;line-height:1.1}
+nav button.on{color:var(--ocean);font-weight:700}
+.badge{position:absolute;top:6px;left:56%;background:var(--bad);color:#fff;border-radius:99px;font-size:12px;min-width:20px;padding:1px 5px}
+h2{font-size:20px;margin:6px 0 10px}
+h3{font-size:17px;margin:22px 0 4px;color:var(--ocean)}
+.hello{font-size:22px;font-weight:700;margin:2px 0 2px}
+.sub{color:var(--slate);font-size:15px;margin:0 0 14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+.bigcard{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px;font:inherit;font-size:20px;font-weight:700;color:var(--ink);cursor:pointer}
+.bigcard span{font-size:34px;margin-right:10px;vertical-align:middle}.bigcard small{display:block;font-size:15px;font-weight:400;color:var(--slate);margin-top:4px}
+.bigcard:hover,.bigcard:active{border-color:var(--ocean);background:#eef7fa}
+label{display:block;font-weight:600;margin:16px 0 6px}
+label small{font-weight:400;color:var(--slate);display:block}
+input,select,textarea{width:100%;font:inherit;padding:13px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:50px}
+input:focus,select:focus,textarea:focus{outline:3px solid #8cc7db;border-color:var(--ocean)}
+textarea{min-height:100px;resize:vertical}
+.err{border-color:var(--bad)!important}.errmsg{color:var(--bad);font-size:14px;margin-top:4px}
+.stepper{display:flex;gap:8px}.stepper button{width:60px;border:2px solid var(--line);background:#fff;border-radius:12px;font-size:28px;cursor:pointer}
+.stepper input{text-align:center;font-size:22px;font-weight:700}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;background:var(--ocean);color:#fff;cursor:pointer;margin-top:18px;min-height:56px}
+.btn:active{background:var(--ocean-d)}.btn.alt{background:#fff;color:var(--ocean);border:2px solid var(--ocean)}.btn.sm{margin-top:8px;min-height:46px;padding:10px;font-size:16px}
+.btn[disabled]{opacity:.5}
+.tag{display:inline-block;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.t-queued{background:#ffe0b2;color:#7a3e00}.t-sent{background:#e3f2fd;color:#0b4a8a}.t-approved{background:#d7f0e0;color:#14532d}.t-returned{background:#fde0de;color:#8a1c14}.t-conflict{background:#ede0fa;color:#4a1a7a}
+.row{display:flex;align-items:center;gap:12px}.row .ic{font-size:28px}.row .mid{flex:1;min-width:0}.row b{display:block}.row small{color:var(--slate)}
+.item{cursor:pointer}
+.pillar{font-size:14px;color:var(--ocean);font-weight:600;margin-top:6px}
+.photo{border:2px dashed #9db4bd;border-radius:14px;padding:18px;text-align:center;background:#fff;cursor:pointer;color:var(--ocean);font-weight:600}
+.thumb{height:80px;border-radius:10px;background:linear-gradient(135deg,#7fb7c9,#3f8aa6);display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;margin-bottom:8px}
+.check{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;cursor:pointer;font-weight:400}
+.check input{width:26px;min-height:26px;height:26px;margin:0;flex:none}
+.note{background:#fde0de;border-radius:12px;padding:12px;margin:10px 0;font-size:15px;color:#6b1912}
+.good{background:#d7f0e0;border-radius:14px;padding:22px;text-align:center}.good .big-ic{font-size:52px}
+#toast{position:absolute;left:16px;right:16px;bottom:80px;background:#263238;color:#fff;padding:14px;border-radius:12px;text-align:center;opacity:0;transition:.25s;pointer-events:none;z-index:5}
+#toast.show{opacity:1}
+.seg{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.seg button{border:2px solid var(--line);background:#fff;border-radius:99px;padding:10px 16px;font-size:16px;cursor:pointer;font-family:inherit}.seg button.on{background:var(--ocean);color:#fff;border-color:var(--ocean)}
+.seg.fill button{flex:1}
+.mini{font-size:14px;color:var(--slate)}
+.gps{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px}
+.gps button{border:0;background:var(--ocean);color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.bar{height:8px;background:#e3eaed;border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ocean);transition:width .4s}
+.bar.paused i{background:var(--warn)}.bar.done i{background:var(--ok)}.bar.wait i{background:#9db4bd}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.opt2{border:3px solid var(--line);background:#fff;border-radius:14px;padding:12px 10px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);min-height:92px}
+.opt2 small{display:block;color:var(--slate);font-size:13px;margin-bottom:6px}.opt2 span{font-size:17px;font-weight:700;word-break:break-word}
+.opt2.sel{border-color:var(--ocean);background:#e6f3f8}.opt2.sel small::before{content:'✔ ';color:var(--ocean)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#e6f3f8;border:1px solid #b7d9e6;border-radius:99px;padding:6px 6px 6px 12px;margin:0 6px 6px 0;font-size:15px}
+.chip button{border:0;background:#fff;border-radius:99px;width:26px;height:26px;cursor:pointer;color:var(--bad);font-weight:700}
+.pick{padding:10px 14px;margin-bottom:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tot{background:#e6f3f8;border-radius:12px;padding:10px 14px;font-weight:700;display:flex;justify-content:space-between;margin-top:8px}
+.sect{background:#fff;border:2px solid var(--line);border-radius:14px;padding:4px 14px 14px;margin-top:14px}
+.sect h3{margin-top:12px}
+.biznote{background:#fff7e0;border:1px solid #f0dca0;border-radius:12px;padding:10px 12px;font-size:15px;margin:10px 0}
+summary{cursor:pointer}
+.lnk{background:none;border:0;color:var(--ocean);font:inherit;font-weight:600;padding:8px 0;cursor:pointer;text-decoration:underline}
+.consentbtn{display:block;width:100%;text-align:left;border:3px solid var(--warn);background:#fff7e0;border-radius:14px;padding:14px;margin-top:10px;font:inherit;color:var(--ink);cursor:pointer}
+.consentbtn b{display:block;font-size:18px}.consentbtn small{display:block;color:var(--slate);margin-top:4px;font-size:14px}
+.consentbtn.on{border-color:var(--ok);background:#d7f0e0}
+</style>
+</head>
+<body>
+<div id="phone">
+  <header id="hdr"></header>
+  <div id="banner"></div>
+  <main id="main"></main>
+  <div id="toast"></div>
+  <nav id="nav"></nav>
+</div>
+<script>
+// ---------- reference data ----------
+const PROJECTS = [
+  {name:'Gizo Primary Supplies', pillar:'Education', kind:'School'},
+  {name:'Auki Youth Mentoring', pillar:'Education', kind:'Project'},
+  {name:'Auki Village Water Tank', pillar:'Basic Human Needs', kind:'Project'},
+  {name:'Honiara Roof Repairs', pillar:'Basic Human Needs', kind:'Project'},
+  {name:'Honiara Food Pantry', pillar:'Basic Human Needs', kind:'Project'},
+  {name:'Gizo Fish Drying', pillar:'Job Creation', kind:'Business'},
+  {name:'Honiara Coconut Oil', pillar:'Job Creation', kind:'Business'},
+  {name:'Auki Carpentry', pillar:'Job Creation', kind:'Business'}
+];
+const pr = (n) => PROJECTS.find((p) => p.name === n);
+const isBiz = (n) => (pr(n) || {}).kind === 'Business';
+const isEdu = (n) => (pr(n) || {}).pillar === 'Education';
+const CUR_MONTH = 'November';
+const VSTAT = {on_track:['On track','🟢'], attention:['Needs attention','🟠'], complete:['Complete','✅']};
+const SERVICE_IDEAS = ['Building a water system','Teaching a class','Health check','Food handout'];
+const NUMK = ['headcount','amount','qty','price','hours','workers','in','out'];
+const MONEYK = ['amount','price','in','out'];
+const FL = {vstatus:'Visit status', progress:'Status update', note:'Other notes', headcount:'Number of people', desc:'Description', amount:'Amount (SBD)'};
+const fmt = (n) => Number(n || 0).toLocaleString();
+let me = '';
+const KEY = 'srca_field_proto3';
+let S = load() || {
+  online: true, tab: 'home', screen: null, last: null, filter: 'all', demoOpen: false,
+  people: [
+    {id:'P-0101',name:'Mary Tavo',village:'Gizo',age:'Child'},{id:'P-0102',name:'Peter Rade',village:'Gizo',age:'Child'},
+    {id:'P-0103',name:'Ruth Soko',village:'Gizo',age:'Child'},{id:'P-0104',name:'Agnes Bule',village:'Honiara',age:'Adult'},
+    {id:'P-0105',name:'Samuel Ofu',village:'Honiara',age:'Adult'},{id:'P-0106',name:'Linda Kaua',village:'Auki',age:'Adult'},
+    {id:'P-0107',name:'David Maeke',village:'Auki',age:'Child'}
+  ],
+  workers: [{id:'W-01',name:'John Pitu'},{id:'W-02',name:'Ben Kolo'},{id:'W-03',name:'Felix Rani'}],
+  entries: [
+    {id:1,type:'served',project:'Gizo Primary Supplies',date:'Dec 1',who:'named',people:['P-0101','P-0102','P-0103'],kind:'funded',edu:{spend:'School supplies',amount:1850},materials:[],wages:[],note:'',receipt:{pct:0},status:'queued'},
+    {id:2,type:'visit',project:'Gizo Fish Drying',date:'Nov 30',vstatus:'on_track',progress:'Drying racks full, 7 workers on site.',note:'',monthly:{month:'November',workers:7,hours:210,in:4200,out:3100},photo:{pct:45,people:'none'},status:'sent'},
+    {id:3,type:'served',project:'Auki Youth Mentoring',date:'Nov 28',who:'headcount',headcount:18,people:[],kind:'service',desc:'Mentoring sessions (12 this week)',note:'',status:'approved'},
+    {id:4,type:'served',project:'Honiara Roof Repairs',date:'Nov 29',who:'named',people:['P-0104','P-0105'],kind:'funded',desc:'New roofs for 2 homes',materials:[{item:'Roofing iron sheets',qty:40,price:120},{item:'Nails (kg)',qty:10,price:35}],wages:[],note:'',status:'returned',returnNote:'Please add the workers who fitted the roofs, and a photo of the receipt.'},
+    {id:5,type:'visit',project:'Auki Village Water Tank',date:'Nov 20',vstatus:'complete',progress:'Tank installed, pipes reach 3 houses.',note:'',status:'approved'},
+    {id:6,type:'served',project:'Auki Youth Mentoring',date:'Dec 2',who:'headcount',headcount:18,people:[],kind:'service',desc:'Mentoring sessions',note:'',status:'conflict',conflict:{by:'R. Sope',at:'Dec 2, 9:14 am',fields:{headcount:{mine:18,theirs:20},desc:{mine:'Mentoring sessions',theirs:'Mentoring sessions, 2 more children joined on Friday'}}}}
+  ], nextId: 7
+};
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+// Demo accounts. Employees and admins can sign in to the field app. Editors and viewers cannot.
+const ACCOUNTS = [
+  {email:'j.maelasi@srca.example', name:'J. Maelasi', role:'Employee', pw:'field123'},
+  {email:'r.sope@srca.example', name:'R. Sope', role:'Employee', pw:'field123'},
+  {email:'t.wale@srca.example', name:'T. Wale', role:'Employee', pw:'field123'},
+  {email:'megan@srca.example', name:'Megan De Graw', role:'Admin', pw:'field123'},
+  {email:'maria@srca.example', name:'Maria Tan', role:'Editor', pw:'field123'}
+];
+if (S.user === undefined) S.user = null;
+if (!S.known) S.known = ['j.maelasi@srca.example'];
+me = S.user ? S.user.name : '';
+let LG = {mode:'in', email:'', pw:'', err:'', show:false, sent:false};
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const queued = () => S.entries.filter((e) => e.status === 'queued');
+const STATUS = {queued:['Saved on phone','t-queued'], sent:['Sent, waiting for review','t-sent'], approved:['Approved','t-approved'], returned:['Needs a fix','t-returned'], conflict:['Two versions: you choose','t-conflict']};
+const today = () => { const d = new Date(); return d.toLocaleString('en', {month:'short'}) + ' ' + d.getDate(); };
+let toastT;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+
+// ---------- calculations ----------
+const mtot = (e) => (e.materials || []).reduce((a, r) => a + (Number(r.qty) || 0) * (Number(r.price) || 0), 0);
+const wtot = (e) => (e.wages || []).reduce((a, r) => a + (Number(r.amount) || 0), 0);
+const amt = (e) => e.kind !== 'funded' ? 0 : isEdu(e.project) ? Number((e.edu || {}).amount) || 0 : mtot(e) + wtot(e);
+const pname = (id) => (S.people.find((p) => p.id === id) || {}).name || id;
+const wname = (id) => (S.workers.find((w) => w.id === id) || {}).name || '(no worker chosen)';
+function summary(e){
+  if (e.type === 'visit') return VSTAT[e.vstatus][0] + ' · ' + (e.progress || '').slice(0, 45);
+  const who = e.who === 'named' ? e.people.length + (e.people.length === 1 ? ' person' : ' people') : 'about ' + e.headcount + ' people';
+  const what = e.kind === 'service' ? 'Service: ' + (e.desc || '') : 'Funded SBD ' + fmt(amt(e)) + (isEdu(e.project) && e.edu ? ' (' + e.edu.spend.toLowerCase() + ')' : '');
+  return who + ' · ' + what;
+}
+
+// ---------- photos ----------
+function photoInfo(s, e){
+  const p = s.pct || 0;
+  if (p >= 100) return {t:'uploaded', c:'done', p:100};
+  if (e.status === 'queued' || e.status === 'conflict') return {t:'waiting. It uploads after the entry is sent.', c:'wait', p};
+  if (!S.online) return {t:'paused at ' + p + '%. It carries on from here when you have signal.', c:'paused', p};
+  return {t:'uploading: ' + p + '%', c:'', p};
+}
+function photoBar(e){
+  return [['Photo', e.photo], ['Receipt', e.receipt]].filter((x) => x[1]).map((x) => {
+    const i = photoInfo(x[1], e);
+    return '<div class="mini" style="margin-top:8px">' + ({done:'✅ ', paused:'⏸ ', wait:'🕓 '}[i.c] || '⬆️ ') + x[0] + (x[1].kb ? ' (' + x[1].kb + ' KB)' : '') + (x[1].people && x[1].people !== 'none' ? (x[1].ok ? ' · consent granted' : ' · consent missing') : '') + ' ' + i.t + '</div><div class="bar' + i.c + '"><i style="width:' + i.p + '%"></i></div>';
+  }).join('');
+}
+function entryRow(e){
+  const st = STATUS[e.status];
+  return '<div class="card item" data-open="' + e.id + '"><div class="row"><div class="ic">' + (e.type === 'visit' ? '📍' : '👥') + '</div><div class="mid"><b>' + esc(e.project) + '</b><small>' + (e.type === 'visit' ? 'Project visit' : 'People served') + ' · ' + esc(summary(e)) + '</small><div style="margin-top:6px"><span class="tag ' + st[1] + '">' + st[0] + '</span> <span class="mini">' + e.date + '</span></div>' + photoBar(e) + '</div></div></div>';
+}
+function uploadCard(){
+  const n = S.entries.filter((e) => e.status !== 'queued' && e.status !== 'conflict').reduce((a, e) => a + [e.photo, e.receipt].filter((s) => s && (s.pct || 0) < 100).length, 0);
+  if (!n) return '';
+  return '<div class="card"><div class="row"><div class="ic">📷</div><div class="mid"><b>' + n + ' photo' + (n === 1 ? '' : 's') + ' uploading in the background</b><small>' + (S.online ? 'You can keep working. If you lose signal they pause and carry on, they do not start again.' : 'Paused: no signal. They carry on from where they stopped.') + '</small></div></div></div>';
+}
+
+// ---------- screens ----------
+const BRAND = '<img src="img/icon-64.png" alt="SR&amp;C" width="34" height="34" style="border-radius:8px;flex:none">';
+function renderLogin(){
+  $('#hdr').innerHTML = BRAND + '<h1>SR&C Field App</h1><button class="net ' + (S.online ? 'on' : 'off') + '" data-act="net">' + (S.online ? '● Online' : '○ No signal') + '</button>';
+  $('#banner').className = ''; $('#nav').innerHTML = '';
+  let h = '<div style="text-align:center;margin:18px 0 6px"><img src="img/icon-192.png" alt="SR&amp;C" style="width:84px;height:84px;border-radius:18px"></div>';
+  if (LG.mode === 'forgot') {
+    h += '<h2 style="text-align:center">Reset password</h2>';
+    if (LG.sent) h += '<div class="good" style="margin-top:12px"><div class="big-ic">📧</div><p style="margin:6px 0 0"><b>Check your email.</b><br>If ' + esc(LG.email) + ' has an account, a reset link is on its way.</p></div><button class="btn alt" data-act="backin">Back to sign in</button>';
+    else h += '<label>Email<input type="email" inputmode="email" autocomplete="username" data-lg="email" value="' + esc(LG.email) + '"></label>' + (LG.err ? '<div class="note">' + LG.err + '</div>' : '') + '<button class="btn" data-act="sendlink">Email me a reset link</button><button class="btn alt" data-act="backin">Back to sign in</button>';
+  } else {
+    h += '<h2 style="text-align:center">Sign in</h2><label>Email<input type="email" inputmode="email" autocomplete="username" data-lg="email" value="' + esc(LG.email) + '"></label><label>Password<input type="' + (LG.show ? 'text' : 'password') + '" autocomplete="current-password" data-lg="pw" value="' + esc(LG.pw) + '"></label><div class="row" style="justify-content:space-between"><button class="lnk" data-act="showpw">' + (LG.show ? 'Hide password' : 'Show password') + '</button><button class="lnk" data-act="forgot">Forgot password?</button></div>' + (LG.err ? '<div class="note">' + LG.err + '</div>' : '') + '<button class="btn" data-act="signin">Sign in</button>';
+    h += '<details class="card" style="margin-top:22px"><summary><b>Demo accounts</b></summary><p class="mini">Password for all: field123</p>' + ACCOUNTS.map((a) => '<button class="btn alt sm" data-fill="' + a.email + '">' + a.name + ' (' + a.role + ')</button>').join('') + '</details>';
+  }
+  $('#main').innerHTML = h; save();
+}
+function render(keep){
+  if (!S.user) return renderLogin();
+  const h = $('#hdr'), m = $('#main'), st0 = m.scrollTop, scr = S.screen;
+  const title = !scr ? ({home:'SR&C Field App', outbox:'Waiting to send', history:'My entries'})[S.tab]
+    : scr.k === 'form' ? (scr.type === 'visit' ? 'Visit a project' : 'Serve people') : scr.k === 'done' ? 'Saved' : scr.k === 'conflict' ? 'Two versions' : 'Entry';
+  h.innerHTML = BRAND + (scr ? '<button class="back" data-act="back" aria-label="Back">‹</button>' : '') + '<h1>' + title + '</h1><button class="net ' + (S.online ? 'on' : 'off') + '" data-act="net">' + (S.online ? '● Online' : '○ No signal') + '</button>';
+  const b = $('#banner'), q = queued().length;
+  if (!S.online) { b.className = 'show'; b.textContent = 'No signal. Keep working: everything is saved on this phone' + (q ? ' (' + q + ' waiting to send).' : '.'); } else b.className = '';
+  m.innerHTML = !scr ? ({home:homeHtml, outbox:outboxHtml, history:historyHtml})[S.tab]() : scr.k === 'form' ? formHtml() : scr.k === 'done' ? doneHtml() : scr.k === 'conflict' ? conflictHtml() : detailHtml();
+  if (keep) m.scrollTop = st0;
+  $('#nav').innerHTML = [['home','🏠','Home'],['outbox','📤','To send'],['history','📋','My entries']].map((x) => '<button class="' + (!scr && S.tab === x[0] ? 'on' : '') + '" data-tab="' + x[0] + '"><b>' + x[1] + '</b>' + x[2] + (x[0] === 'outbox' && q ? '<span class="badge">' + q + '</span>' : '') + '</button>').join('');
+  save();
+}
+function dueNumbers(){
+  return PROJECTS.filter((p) => p.kind === 'Business' && !S.entries.some((e) => e.type === 'visit' && e.project === p.name && e.monthly && e.monthly.month === CUR_MONTH));
+}
+function homeHtml(){
+  const q = queued().length, ret = S.entries.filter((e) => e.status === 'returned'), con = S.entries.filter((e) => e.status === 'conflict'), due = dueNumbers();
+  let h = '<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="hello" style="margin:0">' + esc(me) + '</p><button class="lnk" data-act="signout">Sign out</button></div>';
+  if (con.length) h += '<div class="note" style="background:#ede0fa;color:#3b1466"><b>' + con.length + (con.length === 1 ? ' entry has' : ' entries have') + ' two versions.</b> Someone else changed it too. Nothing is lost: you choose what to keep. <a href="#" data-open="' + con[0].id + '" style="color:inherit;font-weight:700">Compare them</a></div>';
+  if (ret.length) h += '<div class="note"><b>' + ret.length + ' entry needs a fix.</b> The office sent it back with a note. <a href="#" data-open="' + ret[0].id + '" style="color:inherit;font-weight:700">Open it</a></div>';
+  if (q) h += '<div class="card"><div class="row"><div class="ic">📤</div><div class="mid"><b>' + q + ' ' + (q === 1 ? 'entry is' : 'entries are') + ' waiting to send</b><small>' + (S.online ? 'You have signal now.' : 'They will send when you have signal.') + '</small></div></div>' + (S.online ? '<button class="btn sm" data-act="sync">Send now</button>' : '') + '</div>';
+  h += uploadCard();
+  h += '<button class="bigcard" data-new="visit"><span>📍</span>Visit a project<small>Check on a project: status, update and a photo.</small></button>';
+  h += '<button class="bigcard" data-new="served"><span>👥</span>Serve people<small>Record help given: a service, or funded spending.</small></button>';
+  if (due.length) h += '<div class="biznote"><b>' + CUR_MONTH + ' numbers are due</b> for ' + due.map((p) => '<a href="#" data-new="visit" data-proj="' + esc(p.name) + '" style="color:inherit;font-weight:700">' + p.name + '</a>').join(', ') + '. Add them during your next visit.</div>';
+  h += '<h2 style="margin-top:20px">Recent</h2>' + S.entries.slice().reverse().slice(0, 3).map(entryRow).join('');
+  h += '<details class="card" style="margin-top:18px"' + (S.demoOpen ? ' open' : '') + '><summary><b>Demo tools</b></summary><button class="btn alt sm" data-act="democonflict">Demo: someone else edited my entry</button><button class="btn alt sm" data-act="demo10">Demo: 10 entries with photos, no signal</button><button class="btn alt sm" data-act="reset">Reset demo data</button></details>';
+  return h;
+}
+function outboxHtml(){
+  const q = queued();
+  if (!q.length) return '<div class="good"><div class="big-ic">✅</div><h2>Everything has been sent</h2><p class="sub" style="margin:0">Nothing is waiting on this phone.</p></div><div style="margin-top:12px">' + uploadCard() + '</div>';
+  const wp = q.filter((e) => e.photo || e.receipt).length;
+  return '<p class="sub">These are saved on your phone and not yet sent to the office.' + (wp ? ' ' + wp + ' have photos, which upload in the background after sending.' : '') + '</p>' + q.map(entryRow).join('') + '<button class="btn" data-act="sync"' + (S.online ? '' : ' disabled') + '>' + (S.online ? 'Send ' + q.length + ' now' : 'Waiting for signal') + '</button>';
+}
+function historyHtml(){
+  const f = S.filter, list = S.entries.filter((e) => f === 'all' || e.status === f).reverse();
+  return '<div class="seg">' + [['all','All'],['conflict','Needs a choice'],['returned','Needs a fix'],['sent','Waiting for review'],['approved','Approved']].map((x) => '<button class="' + (f === x[0] ? 'on' : '') + '" data-filter="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + (list.map(entryRow).join('') || '<p class="sub">Nothing here.</p>');
+}
+
+// ---------- form ----------
+const E = (er, k) => er[k] ? '<div class="errmsg">' + er[k] + '</div>' : '';
+const seg = (items, cur, key, fill) => '<div class="seg' + (fill ? ' fill' : '') + '">' + items.map((x) => '<button type="button" class="' + (cur === x[0] ? 'on' : '') + '" data-set="' + key + '|' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+const stepper = (v, path) => '<div class="stepper"><button type="button" data-step="' + path + '|-1" aria-label="Less">−</button><input inputmode="numeric" data-n="' + path + '" value="' + (v == null ? '' : v) + '" placeholder="0"><button type="button" data-step="' + path + '|1" aria-label="More">+</button></div>';
+const numIn = (path, v, ph, cls) => '<input inputmode="decimal" data-n="' + path + '" value="' + (v == null ? '' : v) + '" placeholder="' + ph + '" class="' + (cls || '') + '">';
+function photoBlock(d, slot, title, consent, er){
+  const s = d[slot]; let h = '<label>' + title + '<small>Optional</small></label>';
+  if (!s) return h + '<label class="photo" style="display:block;margin:0">📷 Take or choose a photo<input type="file" accept="image/*" data-file="' + slot + '" hidden></label><button type="button" class="btn alt sm" data-act="addphoto|' + slot + '">Use a sample photo (demo)</button>';
+  h += '<div class="card">' + (s.thumb ? '<img src="' + s.thumb + '" alt="" style="height:80px;border-radius:10px;margin-bottom:8px;display:block">' : '<div class="thumb">' + (slot === 'receipt' ? '🧾' : '🖼️') + '</div>') + '<div class="row"><div class="mid"><b>' + (slot === 'receipt' ? 'Receipt' : 'Photo') + ' added</b><small>' + 'Saved on this phone' + '</small></div><button class="net off" data-act="rmphoto|' + slot + '">Remove</button></div>';
+  h += '<label style="margin-top:12px">Are people\'s faces in this photo?</label>' + seg([['none','No faces'],['adult','Adults'],['child','A child']], s.people, 'pp_' + slot);
+  if (s.people !== 'none') h += '<button type="button" class="consentbtn' + (s.ok ? ' on' : '') + '" data-act="consent|' + slot + '"><b>' + (s.ok ? '✔ Consent granted' : '☐ Tap to confirm consent was granted') + '</b><small>' + (s.people === 'child' ? 'A parent or guardian agreed that we may use this photo.' : 'The people in the photo agreed that we may use it.') + ' Ask first. The office will check the consent form.</small></button>' + E(er, slot);
+  return h + '</div>';
+}
+function gpsBlock(d){ return '<label>Where are you?</label><div class="gps"><div style="flex:1"><b>' + (d.gps ? 'Location saved' : 'No location yet') + '</b><div class="mini">' + (d.gps || 'Optional. Works without signal.') + '</div></div><button data-act="gps">' + (d.gps ? 'Update' : 'Use GPS') + '</button></div>'; }
+function plistHtml(q){
+  const sel = S.screen.data.people;
+  const list = S.people.filter((p) => !sel.includes(p.id) && (!q || (p.name + ' ' + p.village).toLowerCase().includes(q.toLowerCase()))).slice(0, 5);
+  return list.map((p) => '<div class="card item pick" data-addp="' + p.id + '"><b style="display:inline">' + esc(p.name) + '</b> <small class="mini">' + esc(p.village) + ' · ' + p.age + '</small></div>').join('') || '<p class="mini">No match. Add a new person below.</p>';
+}
+function plist(){ const el = $('#plist'); if (el) el.innerHTML = plistHtml($('#psearch').value); }
+function peopleBlock(sc){
+  const d = sc.data, er = sc.errors || {}, np = sc.np;
+  let h = '<label>Who was served?</label>' + seg([['named','Named people'],['headcount','Headcount only']], d.who, 'who', true);
+  if (d.who === 'headcount') return h + '<label>About how many people?<small>Use this for large groups, like a village or a class.</small>' + stepper(d.headcount, 'x|x|headcount') + '</label>' + E(er, 'headcount');
+  h += '<div>' + d.people.map((id) => '<span class="chip">' + esc(pname(id)) + '<button type="button" data-rmp="' + id + '" aria-label="Remove">×</button></span>').join('') + '</div>' + E(er, 'people');
+  const avail = S.people.filter((p) => !d.people.includes(p.id)).sort((a, b) => a.name.localeCompare(b.name));
+  h += '<select data-pdrop="1"><option value="">' + (d.people.length ? 'Add another person…' : 'Choose a person…') + '</option>' + avail.map((p) => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.village) + ', ' + p.age.toLowerCase() + ')</option>').join('') + '<option value="__new">+ Add a new person…</option></select>';
+  if (!np) return h;
+  return h + '<div class="card" style="border:2px solid var(--ocean)"><b>New person</b><label>First name<input data-np="first" value="' + esc(np.first) + '" class="' + (np.err && !np.first ? 'err' : '') + '"></label><label>Family or village name<input data-np="fam" value="' + esc(np.fam) + '" class="' + (np.err && !np.fam ? 'err' : '') + '"></label><label>Child or adult?</label>' + seg([['Adult','Adult'],['Child','Child']], np.age, 'npage') + '<label class="check"><input type="checkbox" data-np="consent" ' + (np.consent ? 'checked' : '') + '><span>This person agrees that SR&amp;C may record their name and the help they received.<small>For a child, a parent or guardian agreed. Names stay private to the office and are never shown on the public site.</small></span></label>' + (np.err && !np.consent ? '<div class="errmsg">We need their agreement first.</div>' : '') + '<button type="button" class="btn sm" data-act="savep">Save person</button><button type="button" class="btn alt sm" data-act="cancelp">Cancel</button></div>';
+}
+function matRows(d){
+  return d.materials.map((r, i) => '<div class="card"><input placeholder="Item (for example, roofing iron)" data-n="materials|' + i + '|item" value="' + esc(r.item) + '"><div class="g2" style="margin-top:8px">' + numIn('materials|' + i + '|qty', r.qty, 'Quantity') + numIn('materials|' + i + '|price', r.price, 'Price each (SBD)') + '</div><div class="row" style="margin-top:8px"><div class="mid mini" id="lt-materials-' + i + '"></div><button type="button" class="net off" data-act="rmrow|materials|' + i + '">Remove</button></div></div>').join('');
+}
+function wageRows(d){
+  return d.wages.map((r, i) => '<div class="card"><select data-n="wages|' + i + '|worker"><option value="">Choose a worker</option>' + S.workers.map((w) => '<option value="' + w.id + '"' + (r.worker === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('') + '</select><button type="button" class="btn alt sm" data-act="newworker|' + i + '">+ Add a new worker</button><div class="g2" style="margin-top:8px">' + numIn('wages|' + i + '|hours', r.hours, 'Hours worked') + numIn('wages|' + i + '|amount', r.amount, 'Amount paid (SBD)') + '</div><div style="text-align:right;margin-top:8px"><button type="button" class="net off" data-act="rmrow|wages|' + i + '">Remove</button></div></div>').join('');
+}
+function updateTotals(){
+  const sc = S.screen; if (!sc || sc.k !== 'form') return; const d = sc.data;
+  (d.materials || []).forEach((r, i) => { const el = $('#lt-materials-' + i); if (el) el.textContent = '= SBD ' + fmt((Number(r.qty) || 0) * (Number(r.price) || 0)); });
+  const a = $('#tm'), b = $('#tw'), c = $('#ta');
+  if (a) a.textContent = 'SBD ' + fmt(mtot(d)); if (b) b.textContent = 'SBD ' + fmt(wtot(d)); if (c) c.textContent = 'SBD ' + fmt(amt(d));
+}
+function fundedBlock(d, er, sc){
+  if (!d.project) return '<p class="mini">Choose a project first to see the spending options.</p>' + E(er, 'project');
+  let h = '';
+  if (isEdu(d.project)) {
+    h += '<label>What was the money for?</label>' + seg([['School fees','School fees'],['School supplies','School supplies']], d.edu.spend, 'spend', true) + E(er, 'spend');
+    h += '<label>Amount (Solomon Islands dollars)' + numIn('edu|x|amount', d.edu.amount, '0', er.amount ? 'err' : '') + '</label>' + E(er, 'amount');
+  } else {
+    h += '<label>Description<small>What did the money do?</small><textarea data-f="desc" class="' + (er.desc ? 'err' : '') + '">' + esc(d.desc) + '</textarea></label>' + E(er, 'desc');
+    h += '<h3>Raw materials</h3>' + matRows(d) + '<button type="button" class="btn alt sm" data-act="addrow|materials">+ Add an item</button><div class="tot"><span>Materials total</span><span id="tm"></span></div>';
+    h += '<h3>Wages</h3><p class="mini" style="margin:0 0 8px">Workers are paid to help people. They are not counted as people served.</p>' + wageRows(d) + '<button type="button" class="btn alt sm" data-act="addrow|wages">+ Add a worker</button><div class="tot"><span>Wages total</span><span id="tw"></span></div>';
+    if (sc.nw) h += '<div class="card" style="border:2px solid var(--ocean);margin-top:10px"><b>New worker</b><label>Full name<input data-nw="1" value="' + esc(sc.nw.name) + '" class="' + (sc.nw.err ? 'err' : '') + '"></label><button type="button" class="btn sm" data-act="savew">Save worker</button><button type="button" class="btn alt sm" data-act="cancelw">Cancel</button></div>';
+    h += E(er, 'lines');
+  }
+  h += '<div class="tot" style="margin-top:14px"><span>Total spent</span><span id="ta"></span></div>' + photoBlock(d, 'receipt', 'Photo of the receipt', true, er);
+  return h;
+}
+function formHtml(){
+  const sc = S.screen, d = sc.data, er = sc.errors || {}, p = pr(d.project);
+  let h = '<label>Which project?<select data-f="project" data-r="1" class="' + (er.project ? 'err' : '') + '"><option value="">Choose a project</option>' + PROJECTS.map((x) => '<option' + (d.project === x.name ? ' selected' : '') + '>' + x.name + '</option>').join('') + '</select></label>' + (p ? '<div class="pillar">Pillar: ' + p.pillar + '</div>' : '') + (d.project || d.kind === 'funded' ? '' : E(er, 'project'));
+  h += '<label>Date<input type="text" data-f="date" value="' + esc(d.date) + '"></label>';
+  if (sc.type === 'visit') {
+    h += '<label>How is the project going?</label><div class="seg fill">' + Object.keys(VSTAT).map((k) => '<button type="button" class="' + (d.vstatus === k ? 'on' : '') + '" data-set="vstatus|' + k + '">' + VSTAT[k][1] + ' ' + VSTAT[k][0] + '</button>').join('') + '</div>' + E(er, 'vstatus');
+    h += '<label>Status update<small>What did you see? What has changed?</small><textarea data-f="progress" class="' + (er.progress ? 'err' : '') + '">' + esc(d.progress) + '</textarea></label>' + E(er, 'progress');
+    if (isBiz(d.project)) {
+      h += '<div class="sect"><h3>Monthly numbers</h3><p class="mini" style="margin:0 0 8px">For ' + esc(d.project) + '. Fill this in once a month.</p>' + seg([['0','Not this visit'],['1','Add ' + CUR_MONTH + ' numbers']], d.monthlyOn ? '1' : '0', 'monthlyOn', true);
+      if (d.monthlyOn) h += '<label>Number of workers' + stepper(d.monthly.workers, 'monthly|x|workers') + '</label><label>Hours worked this month (all workers)' + numIn('monthly|x|hours', d.monthly.hours, '0') + '</label><label>Money that came in (SBD)' + numIn('monthly|x|in', d.monthly.in, '0') + '</label><label>Money that went out (SBD)' + numIn('monthly|x|out', d.monthly.out, '0') + '</label>' + E(er, 'monthly');
+      h += '</div>';
+    }
+    h += photoBlock(d, 'photo', 'Photo of the visit', true, er);
+  } else {
+    h += peopleBlock(sc);
+    h += '<label>What kind of help was it?</label>' + seg([['service','Service (no money)'],['funded','Funded']], d.kind, 'kind', true);
+    if (d.kind === 'service') h += '<label>Describe the activity<small>For example: ' + SERVICE_IDEAS.join(', ').toLowerCase() + '.</small><textarea data-f="desc" class="' + (er.desc ? 'err' : '') + '">' + esc(d.desc) + '</textarea></label><div class="seg">' + SERVICE_IDEAS.map((x) => '<button type="button" data-idea="' + x + '">' + x + '</button>').join('') + '</div>' + E(er, 'desc');
+    else h += fundedBlock(d, er, sc);
+    h += photoBlock(d, 'photo', 'Photo of the activity', true, er);
+    h += '<p class="mini" style="margin-top:14px">Recorded by you (' + me + '). You are counted as the person who served and paid.</p>';
+  }
+  h += '<label>Other notes<small>Anything else. Optional.</small><textarea data-f="note">' + esc(d.note) + '</textarea></label>' + gpsBlock(d);
+  h += '<button class="btn" data-act="saveentry">' + (sc.editId ? 'Save and send again' : 'Save entry') + '</button><p class="mini" style="text-align:center;margin-top:10px">' + (S.online ? 'It will be sent to the office right away.' : 'No signal: it is saved on this phone and will send later.') + '</p>';
+  return h;
+}
+function doneHtml(){
+  const e = S.screen.entry, sent = e.status !== 'queued';
+  return '<div class="good"><div class="big-ic">' + (sent ? '✅' : '💾') + '</div><h2>' + (sent ? 'Sent to the office' : 'Saved on your phone') + '</h2><p class="sub" style="margin:0">' + (sent ? 'It is now waiting for review.' : 'It will send by itself when you have signal.') + '</p></div>' + entryRow(e).replace('data-open', 'data-x') + '<button class="btn" data-new="' + e.type + '">Add another ' + (e.type === 'visit' ? 'visit' : 'record of people served') + '</button><button class="btn alt" data-act="home">Back to home</button>';
+}
+function detailHtml(){
+  const e = S.entries.find((x) => x.id === S.screen.id), st = STATUS[e.status];
+  let h = '<div class="card"><div class="row"><div class="ic">' + (e.type === 'visit' ? '📍' : '👥') + '</div><div class="mid"><b>' + esc(e.project) + '</b><small>' + (e.type === 'visit' ? 'Project visit' : 'People served') + ' · ' + e.date + '</small></div></div><p style="margin:12px 0 4px"><span class="tag ' + st[1] + '">' + st[0] + '</span></p>';
+  if (e.type === 'visit') {
+    h += '<p style="font-size:20px;font-weight:700;margin:8px 0">' + VSTAT[e.vstatus][1] + ' ' + VSTAT[e.vstatus][0] + '</p><p>' + esc(e.progress) + '</p>';
+    if (e.monthly) h += '<p class="mini"><b>' + e.monthly.month + ' numbers:</b> ' + e.monthly.workers + ' workers, ' + fmt(e.monthly.hours) + ' hours, money in SBD ' + fmt(e.monthly.in) + ', money out SBD ' + fmt(e.monthly.out) + '</p>';
+  } else {
+    h += '<p style="font-size:18px;font-weight:700;margin:8px 0">' + esc(summary(e)) + '</p>';
+    if (e.who === 'named') h += '<p class="mini"><b>Served:</b> ' + e.people.map(pname).map(esc).join(', ') + '</p>';
+    if (e.desc) h += '<p>' + esc(e.desc) + '</p>';
+    if (e.materials && e.materials.length) h += '<p class="mini"><b>Materials:</b><br>' + e.materials.map((r) => esc(r.item) + ': ' + r.qty + ' × SBD ' + fmt(r.price)).join('<br>') + '</p>';
+    if (e.wages && e.wages.length) h += '<p class="mini"><b>Wages:</b><br>' + e.wages.map((r) => esc(wname(r.worker)) + ': ' + r.hours + ' hours, SBD ' + fmt(r.amount)).join('<br>') + '</p>';
+  }
+  if (e.note) h += '<p class="mini"><b>Notes:</b> ' + esc(e.note) + '</p>';
+  h += photoBar(e) + '</div>';
+  if (e.status === 'returned') h += '<div class="note"><b>Message from the office</b><br>' + esc(e.returnNote) + '</div><button class="btn" data-edit="' + e.id + '">Fix and send again</button>';
+  if (e.status === 'queued') h += '<p class="mini">Not sent yet. You can still fix it.</p><button class="btn alt" data-edit="' + e.id + '">Edit</button><button class="btn alt" style="color:var(--bad);border-color:var(--bad)" data-del="' + e.id + '">Delete this entry</button>';
+  if (e.status === 'sent') h += '<p class="mini">The office has it and has not reviewed it yet. You cannot change it now.</p>';
+  if (e.status === 'approved') h += '<p class="mini">Approved. It now counts in the impact numbers.</p>';
+  return h;
+}
+const dv = (k, v) => v == null || v === '' ? '(empty)' : k === 'vstatus' ? VSTAT[v][0] : MONEYK.includes(k) ? 'SBD ' + fmt(v) : typeof v === 'number' ? fmt(v) : v;
+function conflictHtml(){
+  const sc = S.screen, e = S.entries.find((x) => x.id === sc.id), c = e.conflict, ks = Object.keys(c.fields), all = ks.every((k) => sc.pick[k]);
+  let h = '<div class="card"><div class="row"><div class="ic">' + (e.type === 'visit' ? '📍' : '👥') + '</div><div class="mid"><b>' + esc(e.project) + '</b><small>' + (e.type === 'visit' ? 'Project visit' : 'People served') + ' · ' + e.date + '</small></div></div></div>';
+  h += '<div class="note" style="background:#ede0fa;color:#3b1466"><b>' + c.by + ' also changed this entry</b> (' + c.at + ') before your phone could send yours. Nothing has been lost. Pick the right one for each item below.</div>';
+  h += '<div class="seg"><button data-pickall="mine">Keep all mine</button><button data-pickall="theirs">Use all of ' + c.by + '\'s</button></div>';
+  ks.forEach((k) => { const fl = c.fields[k]; h += '<div class="card"><b>' + (FL[k] || k) + '</b><div class="cmp">' + ['mine', 'theirs'].map((w) => '<button class="opt2 ' + (sc.pick[k] === w ? 'sel' : '') + '" data-pick="' + k + '|' + w + '"><small>' + (w === 'mine' ? 'On your phone' : c.by + '\'s version') + '</small><span>' + esc(dv(k, fl[w])) + '</span></button>').join('') + '</div></div>'; });
+  return h + '<p class="mini">Everything else in this entry is the same in both versions.</p><button class="btn" data-act="resolve" ' + (all ? '' : 'disabled') + '>' + (all ? 'Save my choice' : 'Choose for each item') + '</button><p class="mini" style="text-align:center;margin-top:10px">The version you do not pick is kept in the entry history, so the office can still see it.</p>';
+}
+
+// ---------- actions ----------
+function blank(type, proj){
+  const base = {type, date: today(), project: proj || (S.last || {}).project || '', note: '', gps: '', photo: null};
+  if (type === 'visit') return Object.assign(base, {vstatus: '', progress: '', monthlyOn: !!proj && isBiz(proj), monthly: {month: CUR_MONTH, workers: '', hours: '', in: '', out: ''}});
+  return Object.assign(base, {who: 'named', people: [], headcount: '', kind: 'service', desc: '', edu: {spend: '', amount: ''}, materials: [], wages: [], receipt: null});
+}
+function startNew(type, existing, proj){
+  const data = existing ? JSON.parse(JSON.stringify(existing)) : blank(type, proj);
+  if (existing && type === 'visit') { data.monthlyOn = !!existing.monthly; data.monthly = data.monthly || {month: CUR_MONTH, workers: '', hours: '', in: '', out: ''}; }
+  if (existing && type === 'served') { data.edu = data.edu || {spend: '', amount: ''}; data.materials = data.materials || []; data.wages = data.wages || []; data.desc = data.desc || ''; data.receipt = data.receipt || null; }
+  S.screen = {k: 'form', type, editId: existing ? existing.id : null, data, errors: {}, np: null, nw: null};
+  render(); $('#main').scrollTop = 0; updateTotals();
+}
+function validate(sc){
+  const d = sc.data, er = {}, num = (v) => v !== '' && v != null && !isNaN(v);
+  if (!d.project) er.project = 'Please choose a project.';
+  ['photo', 'receipt'].forEach((k) => { if (d[k] && d[k].people !== 'none' && !d[k].ok) er[k] = 'Faces are in this photo. Please confirm consent was granted, or remove the photo.'; });
+  if (sc.type === 'visit') {
+    if (!d.vstatus) er.vstatus = 'Please choose how the project is going.';
+    if (!d.progress.trim()) er.progress = 'Please write a short update.';
+    if (d.monthlyOn && isBiz(d.project)) { const m = d.monthly; if (!['workers', 'hours', 'in', 'out'].every((k) => num(m[k]))) er.monthly = 'Please fill in all four numbers, or choose "Not this visit".'; else if ([m.workers, m.hours, m.in, m.out].some((v) => Number(v) < 0 || Number(v) > 2000000)) er.monthly = 'One of these numbers looks wrong. Please check.'; }
+  } else {
+    if (d.who === 'named' && !d.people.length) er.people = 'Choose at least one person, or switch to Headcount only.';
+    if (d.who === 'headcount' && !(Number(d.headcount) > 0)) er.headcount = 'Please enter how many people.';
+    else if (d.who === 'headcount' && Number(d.headcount) > 5000) er.headcount = 'That looks too big. Please check.';
+    if (d.kind === 'service' && !d.desc.trim()) er.desc = 'Please describe the activity.';
+    if (d.kind === 'funded' && d.project) {
+      if (isEdu(d.project)) { if (!d.edu.spend) er.spend = 'Please choose what the money was for.'; if (!(Number(d.edu.amount) > 0)) er.amount = 'Please enter the amount.'; }
+      else {
+        if (!d.desc.trim()) er.desc = 'Please describe what the money did.';
+        const badM = d.materials.some((r) => !r.item || !(Number(r.qty) > 0) || !num(r.price)), badW = d.wages.some((r) => !r.worker || !(Number(r.hours) > 0) || !num(r.amount));
+        if (!d.materials.length && !d.wages.length) er.lines = 'Add at least one material or one wage.';
+        else if (badM || badW) er.lines = 'Please finish every row, or remove it.';
+      }
+    }
+  }
+  return er;
+}
+function sync(){
+  const q = queued(); if (!q.length) return;
+  q.forEach((e) => { e.status = 'sent'; });
+  toast(q.length + (q.length === 1 ? ' entry' : ' entries') + ' sent to the office');
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-tab],[data-new],[data-act],[data-open],[data-step],[data-filter],[data-edit],[data-del],[data-set],[data-pick],[data-pickall],[data-addp],[data-rmp],[data-idea],[data-fill]');
+  if (!t) return;
+  const ds = t.dataset, sc = S.screen;
+  if (ds.open) { ev.preventDefault(); const oe = S.entries.find((x) => x.id === +ds.open); S.screen = oe && oe.status === 'conflict' ? {k:'conflict', id: oe.id, pick: {}} : {k:'detail', id: +ds.open}; render(); $('#main').scrollTop = 0; return; }
+  if (ds.tab) { S.tab = ds.tab; S.screen = null; render(); $('#main').scrollTop = 0; return; }
+  if (ds.new) { ev.preventDefault(); startNew(ds.new, null, ds.proj); return; }
+  if (ds.filter) { S.filter = ds.filter; render(); return; }
+  if (ds.edit) { const e = S.entries.find((x) => x.id === +ds.edit); startNew(e.type, e); return; }
+  if (ds.del) { S.entries = S.entries.filter((x) => x.id !== +ds.del); S.screen = null; S.tab = 'history'; toast('Entry deleted'); render(); return; }
+  if (ds.pick) { const [k, w] = ds.pick.split('|'); sc.pick[k] = w; render(true); return; }
+  if (ds.pickall) { const ce = S.entries.find((x) => x.id === sc.id); Object.keys(ce.conflict.fields).forEach((k) => { sc.pick[k] = ds.pickall; }); render(true); return; }
+  if (ds.fill) { const ac = ACCOUNTS.find((x) => x.email === ds.fill); LG.email = ac.email; LG.pw = ac.pw; LG.err = ''; render(); return; }
+  if (ds.idea) { sc.data.desc = ds.idea; render(true); return; }
+  if (ds.addp) { sc.data.people.push(ds.addp); delete (sc.errors || {}).people; render(true); return; }
+  if (ds.rmp) { sc.data.people = sc.data.people.filter((x) => x !== ds.rmp); render(true); return; }
+  if (ds.step) { const parts = ds.step.split('|'), n = Number(parts.pop()), [a, i, k] = parts; const row = a === 'x' ? sc.data : sc.data[a]; row[k] = Math.max(0, (Number(row[k]) || 0) + n); render(true); updateTotals(); return; }
+  if (ds.set) {
+    const [k, v] = ds.set.split('|'), d = sc.data;
+    if (k === 'monthlyOn') d.monthlyOn = v === '1';
+    else if (k.indexOf('pp_') === 0) { const ph = d[k.slice(3)]; ph.people = v; if (v === 'none') ph.ok = false; }
+    else if (k === 'spend') d.edu.spend = v;
+    else if (k === 'npage') sc.np.age = v;
+    else d[k] = v;
+    if (sc.errors) delete sc.errors[k];
+    render(true); updateTotals(); return;
+  }
+  const [a, a1, a2] = (ds.act || '').split('|');
+  if (a === 'signin') {
+    const em = LG.email.trim().toLowerCase(), ac = ACCOUNTS.find((x) => x.email === em);
+    if (!S.online && !S.known.includes(em)) LG.err = 'First sign-in on this phone needs signal.';
+    else if (!ac || ac.pw !== LG.pw) LG.err = 'Wrong email or password.';
+    else if (!['Employee', 'Admin'].includes(ac.role)) LG.err = 'This account cannot sign in to the field app.';
+    else { S.user = {email: ac.email, name: ac.name}; me = ac.name; if (!S.known.includes(em)) S.known.push(em); LG.pw = ''; LG.err = ''; S.tab = 'home'; S.screen = null; }
+    render(); return;
+  }
+  else if (a === 'signout') { S.user = null; me = ''; S.screen = null; S.tab = 'home'; LG = {mode: 'in', email: '', pw: '', err: '', show: false, sent: false}; render(); }
+  else if (a === 'showpw') { LG.show = !LG.show; render(); }
+  else if (a === 'forgot') { LG.mode = 'forgot'; LG.err = ''; LG.sent = false; render(); }
+  else if (a === 'backin') { LG.mode = 'in'; LG.err = ''; LG.sent = false; render(); }
+  else if (a === 'sendlink') { if (!LG.email.trim()) LG.err = 'Enter your email.'; else if (!S.online) LG.err = 'Needs signal.'; else { LG.err = ''; LG.sent = true; } render(); }
+  else if (a === 'back') { S.screen = null; render(); }
+  else if (a === 'home') { S.screen = null; S.tab = 'home'; render(); }
+  else if (a === 'net') { S.online = !S.online; if (S.online && queued().length) sync(); else toast(S.online ? 'You are online' : 'Offline: entries save on the phone'); render(true); updateTotals(); }
+  else if (a === 'sync') { sync(); render(); }
+  else if (a === 'addphoto') { sc.data[a1] = {pct: 0, people: 'none', ok: false, orig: 3400, kb: 190, w: 1280}; render(true); updateTotals(); }
+  else if (a === 'consent') { const ph = sc.data[a1]; ph.ok = !ph.ok; if (sc.errors) delete sc.errors[a1]; render(true); updateTotals(); }
+  else if (a === 'rmphoto') { sc.data[a1] = null; render(true); updateTotals(); }
+  else if (a === 'gps') { sc.data.gps = (-9.43 + Math.random() * 0.02).toFixed(5) + ', ' + (159.95 + Math.random() * 0.02).toFixed(5); render(true); updateTotals(); toast('Location saved'); }
+  else if (a === 'addrow') { sc.data[a1].push(a1 === 'materials' ? {item: '', qty: '', price: ''} : {worker: '', hours: '', amount: ''}); render(true); updateTotals(); }
+  else if (a === 'rmrow') { sc.data[a1].splice(+a2, 1); render(true); updateTotals(); }
+  else if (a === 'newperson') { sc.np = {first: '', fam: '', age: 'Adult', consent: false, err: false}; render(true); updateTotals(); }
+  else if (a === 'cancelp') { sc.np = null; render(true); updateTotals(); }
+  else if (a === 'savep') {
+    const n = sc.np;
+    if (!n.first.trim() || !n.fam.trim() || !n.consent) { n.err = true; render(true); updateTotals(); return; }
+    const nm = n.first.trim() + ' ' + n.fam.trim(), id = 'P-0' + (100 + S.people.length + 1);
+    S.people.push({id, name: nm, village: n.fam.trim(), age: n.age, consent: {by: me, at: today()}});
+    sc.data.people.push(id); sc.np = null; delete (sc.errors || {}).people; render(true); updateTotals();
+    toast(S.workers.some((w) => w.name.toLowerCase() === nm.toLowerCase()) ? nm + ' is also on the Workers list. Please check.' : nm + ' added to the saved list');
+  }
+  else if (a === 'newworker') { sc.nw = {name: '', row: +a1, err: false}; render(true); updateTotals(); }
+  else if (a === 'cancelw') { sc.nw = null; render(true); updateTotals(); }
+  else if (a === 'savew') {
+    if (!sc.nw.name.trim()) { sc.nw.err = true; render(true); updateTotals(); return; }
+    const id = 'W-0' + (S.workers.length + 1), nm = sc.nw.name.trim(); S.workers.push({id, name: nm});
+    if (sc.data.wages[sc.nw.row]) sc.data.wages[sc.nw.row].worker = id; sc.nw = null; render(true); updateTotals();
+    toast(S.people.some((p) => p.name.toLowerCase() === nm.toLowerCase()) ? nm + ' is also on the people served list. Please check.' : nm + ' added to Workers');
+  }
+  else if (a === 'reset') { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+  else if (a === 'democonflict') {
+    S.entries.push({id: S.nextId++, type:'visit', project:'Auki Village Water Tank', date: today(), vstatus:'on_track', progress:'Pipes laid to 3 houses.', note:'', status:'conflict', conflict:{by:'T. Wale', at:'today, 8:40 am', fields:{vstatus:{mine:'on_track', theirs:'attention'}, progress:{mine:'Pipes laid to 3 houses.', theirs:'Pipes laid to 3 houses. One joint is leaking.'}}}});
+    S.demoOpen = false; S.screen = null; S.tab = 'home'; render(); toast('Added an entry with two versions');
+  }
+  else if (a === 'demo10') {
+    S.online = false; const names = PROJECTS.map((p) => p.name);
+    for (let i = 0; i < 10; i++) S.entries.push({id: S.nextId++, type:'served', project: names[i % names.length], date: today(), who:'headcount', headcount: 5 + i, people: [], kind:'service', desc:'Community activity ' + (i + 1), note:'', photo:{pct:0, people:'none'}, status:'queued'});
+    S.demoOpen = false; S.screen = null; S.tab = 'outbox'; render(); toast('10 entries saved in airplane mode. Now tap "No signal" to go online.');
+  }
+  else if (a === 'resolve') {
+    const e = S.entries.find((x) => x.id === sc.id), c = e.conflict; e.history = e.history || [];
+    Object.keys(c.fields).forEach((k) => { const fl = c.fields[k], w = sc.pick[k]; e[k] = fl[w]; e.history.push({field: k, kept: w, other: fl[w === 'mine' ? 'theirs' : 'mine']}); });
+    delete e.conflict; e.status = S.online ? 'sent' : 'queued'; S.screen = {k:'done', entry: e}; render(); toast('Both versions are kept in the history');
+  }
+  else if (a === 'saveentry') {
+    sc.errors = validate(sc);
+    if (Object.keys(sc.errors).length) { render(true); updateTotals(); const f = $('.err,.errmsg'); if (f) f.scrollIntoView({block:'center'}); toast('Please check the red items'); return; }
+    const d = JSON.parse(JSON.stringify(sc.data));
+    if (d.type === 'visit') { if (!(d.monthlyOn && isBiz(d.project))) delete d.monthly; delete d.monthlyOn; }
+    else {
+      if (d.who === 'named') delete d.headcount; else d.people = [];
+      if (d.kind === 'service') { delete d.edu; delete d.materials; delete d.wages; delete d.receipt; }
+      else if (isEdu(d.project)) { delete d.materials; delete d.wages; delete d.desc; d.edu.amount = Number(d.edu.amount); }
+      else { delete d.edu; d.materials = d.materials.map((r) => ({item: r.item, qty: Number(r.qty), price: Number(r.price)})); d.wages = d.wages.map((r) => ({worker: r.worker, hours: Number(r.hours), amount: Number(r.amount)})); }
+    }
+    d.status = S.online ? 'sent' : 'queued'; delete d.returnNote;
+    if (sc.editId) { const i = S.entries.findIndex((x) => x.id === sc.editId); d.id = sc.editId; S.entries[i] = d; } else { d.id = S.nextId++; S.entries.push(d); }
+    S.last = {project: d.project}; S.screen = {k:'done', entry: d}; render();
+  }
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.dataset && ev.target.dataset.lg) { LG[ev.target.dataset.lg] = ev.target.value; LG.err = ''; return; }
+  const t = ev.target, sc = S.screen; if (!sc || sc.k !== 'form') return;
+  const d = sc.data;
+  if (t.dataset.pdrop) {
+    if (t.value === '__new') sc.np = {first: '', fam: '', age: 'Adult', consent: false, err: false};
+    else if (t.value) { d.people.push(t.value); if (sc.errors) delete sc.errors.people; }
+    else return;
+    render(true); updateTotals(); return;
+  }
+  if (t.dataset.np) { sc.np[t.dataset.np] = t.type === 'checkbox' ? t.checked : t.value; if (t.type === 'checkbox') save(); return; }
+  if (t.dataset.nw) { sc.nw.name = t.value; return; }
+  if (t.dataset.n) {
+    const [a, i, k] = t.dataset.n.split('|');
+    const row = a === 'x' ? d : i === 'x' ? d[a] : d[a][+i];
+    row[k] = t.type === 'checkbox' ? t.checked : NUMK.includes(k) ? (t.value === '' ? '' : Number(String(t.value).replace(/,/g, ''))) : t.value;
+    if (sc.errors) { delete sc.errors[k]; delete sc.errors.lines; delete sc.errors.monthly; delete sc.errors.photo; }
+    updateTotals(); save(); return;
+  }
+  const k = t.dataset.f; if (!k) return;
+  d[k] = t.value; if (sc.errors) delete sc.errors[k];
+  if (t.dataset.r) { if (d.type === 'visit' && !isBiz(d.project)) d.monthlyOn = false; render(true); updateTotals(); }
+  save();
+});
+// Real photo shrinking: every photo is resized to 1280 px and saved as a small JPEG before it is stored or sent.
+async function shrink(file){
+  const bmp = await createImageBitmap(file), sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc), cv = document.createElement('canvas');
+  cv.width = w; cv.height = h; cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.7));
+  const ts = 96 / Math.max(w, h), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(w * ts)); t.height = Math.max(1, Math.round(h * ts));
+  t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
+  return {orig: Math.round(file.size / 1024), kb: Math.max(1, Math.round(blob.size / 1024)), w, h, thumb: t.toDataURL('image/jpeg', 0.6)};
+}
+async function takePhoto(file, slot){
+  const sc = S.screen; if (!sc || sc.k !== 'form' || !file) return;
+  try { const r = await shrink(file); sc.data[slot] = Object.assign({pct: 0, people: 'none', ok: false}, r); render(true); updateTotals(); toast('Photo added'); }
+  catch (e) { toast('Could not read that photo. Please try another.'); }
+}
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.lg) { const b = document.querySelector('[data-act="signin"],[data-act="sendlink"]'); if (b) b.click(); } });
+document.addEventListener('change', (ev) => { const t = ev.target; if (t.dataset && t.dataset.file) takePhoto(t.files[0], t.dataset.file); });
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+// Background photo uploader (simulated): moves along while online, holds its place when the signal drops.
+setInterval(() => {
+  if (!S.online) return;
+  let ch = false;
+  S.entries.forEach((e) => {
+    if (e.status === 'queued' || e.status === 'conflict') return;
+    [e.photo, e.receipt].forEach((s) => {
+      if (s && (s.pct || 0) < 100) { s.pct = Math.min(100, (s.pct || 0) + 6 + Math.floor(Math.random() * 7)); ch = true; if (s.pct >= 100) toast('Photo uploaded: ' + e.project); }
+    });
+  });
+  if (ch) { if (!S.screen || S.screen.k !== 'form') render(true); else save(); }
+}, 700);
+</script>
+</body>
+</html>
