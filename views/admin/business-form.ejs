@@ -15,6 +15,7 @@
   </div>
 <% } %>
 <form class="admin-form admin-form--wide" method="post" action="/admin/businesses/<%= business.project_id %>">
+  <%# Why: The token shows the form was sent from this site, not from another one. %>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label for="f-name">Name</label>
   <input id="f-name" name="name" type="text" maxlength="120" required value="<%= v('name') %>"<%- bad('name') %>>

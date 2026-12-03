@@ -42,6 +42,7 @@ function summary(e) {
   if (e.amount !== null) parts.push(`spent ${sbd(e.amount)}`);
   return parts.join(', ');
 }
+// The heading of a report row: the record name from the two-record app, or the type label from the old app.
 const heading = (e) => (e.record_type
   ? RECORD_LABELS[e.record_type === 'visit' && e.entry_type === 'business_metrics' ? 'visit_monthly' : e.record_type]
   : (ENTRY_TYPES[e.entry_type] || {}).label) || e.entry_type;
@@ -170,6 +171,7 @@ router.post(['/:id/finish', '/:id/reopen'], admin, async (req, res, next) => {
 // project with field reports or a university problem cannot be deleted: its
 // reports feed the public numbers. The page offers "finished" instead.
 async function deletePage(res, project, error = '') {
+  // Why 409: the request was well formed, but linked records mean the project cannot be deleted as it stands.
   res.status(error ? 409 : 200).render('admin/project-delete', {
     title: `Delete ${project.name} | SR&C staff`, description: 'Confirm deleting a project.', noindex: true,
     project, linked: await projects.linked(project.project_id), error,

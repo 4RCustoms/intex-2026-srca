@@ -42,6 +42,7 @@ function renderForm(res, problem, values, errors = {}) {
   });
 }
 
+// The form page. It opens only for a problem that is still open.
 router.get('/university-projects/apply', async (req, res) => {
   const problem = await openProblem(req.query.problem);
   // No problem chosen, or it is no longer open: back to the board to pick one.
@@ -66,6 +67,7 @@ const applyLimit = rateLimit({
     }),
 });
 
+// Saves an application. The cheap checks run first, so a bot is turned away before any database work.
 router.post('/university-projects/apply', applyLimit, async (req, res) => {
   // Browsers send Origin with a form post. One from another site is not our form.
   const origin = req.get('origin');
@@ -98,6 +100,7 @@ router.post('/university-projects/apply', applyLimit, async (req, res) => {
   await canary.recordIfCanary(values.contact_email, 'contact');
 
   // What staff read in Inquiries. The full answers are on the University board.
+  // Cut to 4000 characters, the same limit the contact form puts on a message.
   const message = `Application for: ${problem.title}\nTeam: ${values.team_name} (${values.university})\n\nTeam members:\n${values.members}\n\nProposal:\n${values.proposal}`.slice(0, 4000);
 
   // Why one transaction: an application without its inquiry would be on the

@@ -30,6 +30,7 @@ function readFilters(query) {
 router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Emails'), async (req, res, next) => {
   try {
     const f = readFilters(req.query);
+    // Built fresh on each call, so the rows and the count use exactly the same filters.
     const base = () => {
       const q = db('email_log as m');
       if (f.kind) q.where('m.kind', f.kind);

@@ -35,6 +35,7 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Giving'), asy
     const [settings, mode, gifts, totals] = await Promise.all([
       giving.settings(),
       giving.mode(),
+      // Why: The list stops at the newest 200 so the page stays quick. The totals on the next line are counted from every gift, not from this list.
       db('online_gifts as g').leftJoin('contacts as c', 'c.contact_id', 'g.contact_id')
         .select('g.*', 'c.contact_id as crm_contact').orderBy('g.created_at', 'desc').limit(200),
       db('online_gifts').select('livemode', 'frequency').sum({ cents: 'amount_cents' }).count({ n: 'online_gift_id' }).groupBy('livemode', 'frequency').orderBy(['livemode', 'frequency']),

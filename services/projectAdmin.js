@@ -36,6 +36,7 @@ function withActivity(query) {
     db('field_entries as e').whereRaw('e.project_id = p.project_id').select(db.raw("to_char(max(e.entry_date), 'YYYY-MM-DD')")).as('last_report'),
     entries({ 'e.review_status': 'approved' }).count('*').as('approved_reports'),
     entries({ 'e.review_status': 'pending' }).count('*').as('waiting_reports'),
+    // Why IS DISTINCT FROM: reports from the old app have no served_mode (NULL), and a plain <> would leave them out.
     entries({ 'e.review_status': 'approved', 'e.entry_type': 'people_served' }).whereRaw("e.served_mode IS DISTINCT FROM 'named'").select(db.raw('coalesce(sum(e.people_served), 0)')).as('headcount'),
     db('entry_people as ep').join('field_entries as e', 'e.entry_id', 'ep.entry_id').whereRaw('e.project_id = p.project_id')
       .where({ 'e.review_status': 'approved', 'e.served_mode': 'named' }).countDistinct('ep.person_id').as('named'),
@@ -97,6 +98,7 @@ async function linked(id) {
 // works everywhere. A number is added when another project has the name.
 async function slugFor(name, trx = db) {
   const base = name.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'project';
+  // One query reads every slug that starts the same way, so the free number is found without a query per try.
   const taken = new Set(await trx('projects').where('slug', 'like', `${base}%`).pluck('slug'));
   if (!taken.has(base)) return base;
   for (let n = 2; ; n += 1) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
@@ -151,6 +153,7 @@ async function check(body, fields) {
   if (has('latitude')) {
     const lat = text('latitude');
     const lon = text('longitude');
+    // At most six decimal places, the precision the map point is kept at.
     const number = (v) => /^-?\d{1,3}(\.\d{1,6})?$/.test(v);
     // A map point needs both numbers. Both empty is allowed: the project then has no point on the map.
     if (!lat && !lon) Object.assign(values, { latitude: null, longitude: null });

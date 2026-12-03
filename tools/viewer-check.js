@@ -40,6 +40,7 @@ if (!LOCAL.includes(new URL(BASE).hostname)) {
   process.exit(1);
 }
 
+// Loaded only after the checks above, so nothing connects to a database that is not on this computer.
 const db = require('../db/knex');
 const staffAuth = require('../services/staffAuth');
 
@@ -68,6 +69,7 @@ class Client {
       const [pair] = line.split(';');
       const eq = pair.indexOf('=');
       const value = pair.slice(eq + 1).trim();
+      // Why: An empty value or a 1970 expiry is how a server clears a cookie, so the jar drops it as a browser would.
       if (!value || /Expires=Thu, 01 Jan 1970/i.test(line)) this.cookies.delete(pair.slice(0, eq).trim()); else this.cookies.set(pair.slice(0, eq).trim(), value);
     }
     return { status: res.status, location: res.headers.get('location'), text: await res.text() };
@@ -239,6 +241,7 @@ function closed(f) {
 // What a leaked secret would look like in a page: a password hash, the name of a secret column, or a working setup link.
 const SECRET_PATTERNS = [/\$argon2|\$2[aby]\$|scrypt\$|pbkdf2/i, /password_hash/i, /totp_secret/i, /setup_token/i, /recovery_code/i, /\/account-setup\/[A-Za-z0-9_-]{16,}/];
 
+// Runs every check in order. The exit code at the end is 1 when any failed, so a wrapper script can tell.
 async function main() {
   const viewer = await makeUser('viewer');
   const editor = await makeUser('editor');
@@ -271,6 +274,7 @@ async function main() {
   }
 
   console.log('\nSecrets never reach Accounts or Data Tables');
+  // Why the admin too: a secret must not reach the page for any role, not only for the lowest one.
   for (const [who, client] of [['viewer', viewer], ['admin', admin]]) {
     for (const url of ['/admin/users', ...pages(f).filter((u) => u.startsWith('/admin/data'))]) {
       const text = (await client.get(url)).text;
@@ -297,6 +301,7 @@ async function main() {
   check('no table changed after the forced POSTs', changed.length === 0, changed.join(', '));
 
   console.log('\nPage opens are recorded');
+  // Why: A viewer can read private records, so each open must leave a row in the audit log.
   const logged = await db('staff_audit_events').where({ staff_user_id: viewer.id, action: 'admin_page_viewed' }).pluck('target_key');
   for (const name of ['Contacts', 'Consent', 'Emails', 'Accounts', 'Review Queue', 'Data Tables: contacts']) check(`viewer's open of ${name} is in the audit log`, logged.includes(name));
   check('viewer\'s open of the inquiry is in the audit log', Boolean(await db('staff_audit_events').where({ staff_user_id: viewer.id, action: 'crm_inquiry_viewed' }).first()));

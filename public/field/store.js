@@ -70,8 +70,11 @@
   // without failing, and nothing else is sent while it does. Giving up
   // counts as "no connection", so the next try sends it again.
   const api = (path, options, ms) => {
+    // A browser too old for AbortController still sends, only without the time limit.
+    // credentials is set because older browsers send no cookie unless asked, and the API needs the sign-in cookie.
     if (typeof AbortController === 'undefined') return fetch(path, { credentials: 'same-origin', ...options });
     const c = new AbortController();
+    // 45 seconds unless the caller asks for longer. Photos do.
     const t = setTimeout(() => c.abort(), ms || 45000);
     const done = () => clearTimeout(t);
     return fetch(path, { credentials: 'same-origin', ...options, signal: c.signal }).then((r) => { done(); return r; }, (e) => { done(); throw e; });
@@ -157,6 +160,7 @@
   function items(d) {
     const lat = Number(d.latitude);
     const lng = Number(d.longitude);
+    // 0, 0 is what a broken GPS reading gives, so it counts as no location. The server does the same.
     const located = d.latitude != null && d.longitude != null && !(lat === 0 && lng === 0);
     // In the order the screen lists them.
     const f = { entry_date: d.entry_date || '' };
@@ -297,6 +301,7 @@
       });
       list.forEach((row) => {
         const mine = have.get(row[key]);
+        // The server's values win. A row this phone added keeps its local mark.
         s.put({ ...(mine && mine.local ? mine : {}), ...row, synced: true });
       });
     });
@@ -307,6 +312,7 @@
   async function refreshLists(result) {
     let res;
     try { res = await api('/field/api/me'); } catch (e) { result.offline = true; return; }
+    // Why: A sign-in the server has ended is treated like signing out, so the saved names leave the phone.
     if (res.status === 401) { result.signin = true; await forgetNames(); return; }
     if (!res.ok) { result.server = true; return; }
     const me = await res.json();
@@ -356,6 +362,7 @@
     // office's copy differs.
     for (let pass = 0; pass < 2; pass += 1) {
       let again = false;
+      // Oldest first, so reports reach the office in the order they were saved.
       const waiting = (await store.allEntries()).filter((e) => e.state === 'waiting').sort((a, b) => a.saved_at.localeCompare(b.saved_at));
       for (const snap of waiting) {
         // Why read it again: staff can change or delete a waiting report while
@@ -479,6 +486,7 @@
 
   // One send at a time, even if the page and the service worker both try.
   store.syncAll = function (opts) {
+    // A browser without Web Locks sends without the lock. A double send is still safe: the server ignores IDs it already has.
     const locks = scope.navigator && scope.navigator.locks;
     return locks ? locks.request('srca-field-sync', () => run(opts)) : run(opts);
   };
@@ -521,6 +529,7 @@
     for (const entry of await store.allEntries()) {
       if (entry.state !== 'sent' || new Date(entry.sent_at).getTime() > cutoff) continue;
       const photos = await store.photosFor(entry.entry_id);
+      // Only when every photo has gone too, so an unsent photo is never deleted with its report.
       if (photos.every((p) => p.state === 'sent')) await store.deleteEntry(entry.entry_id);
     }
   };

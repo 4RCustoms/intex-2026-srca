@@ -16,6 +16,7 @@
 }
 
 * { box-sizing: border-box; }
+/* Why: Stops an iPhone from making the text bigger by itself when the phone is turned sideways. */
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -23,6 +24,7 @@ body {
   color: var(--ink);
   background: var(--sand);
 }
+/* Why: app.js shows and hides parts with the hidden attribute. Without this, a rule that sets display would show a hidden part anyway. */
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); } /* Why: the ocean ring keeps focus visible on white, where sun alone is under 3:1. */
 /* Why: The file inputs and the choice radios are hidden, so their visible labels show the focus instead. */
@@ -38,6 +40,7 @@ h2 { font-size: 1.1rem; line-height: 1.25; margin: 1.6rem 0 .5rem; color: var(--
 .bar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  /* Why: The safe-area value keeps the bar clear of a notch or camera cut-out at the top of the phone. */
   padding: .55rem 1rem; padding-top: max(.55rem, env(safe-area-inset-top));
   background: var(--ocean); color: #fff;
 }
@@ -52,6 +55,7 @@ h2 { font-size: 1.1rem; line-height: 1.25; margin: 1.6rem 0 .5rem; color: var(--
 .strip[data-tone="off"] { background: #ECEAE4; color: var(--ink); }
 .strip[data-tone="warn"] { background: #FBE7C2; color: #5A3B00; }
 
+/* Why: The space at the bottom leaves room for the fixed tabs, so the last button is never hidden under them. */
 main { padding: 1.1rem 1rem 0; padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); max-width: 40rem; margin: 0 auto; }
 
 /* Bottom tabs: fixed, so Home, To send and My entries are one tap away. */

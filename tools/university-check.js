@@ -20,6 +20,7 @@ if (!local(process.env.DATABASE_URL || '') || !local(BASE)) {
   console.error('Refusing to run: DATABASE_URL and BASE_URL must both be on this computer (localhost).');
   process.exit(1);
 }
+// Loaded only after the check above, so nothing connects to a database that is not on this computer.
 const db = require('../db/knex');
 const staffAuth = require('../services/staffAuth');
 
@@ -85,6 +86,7 @@ async function staff(role, stamp, password, hash) {
   return client;
 }
 
+// Runs the whole story in order, from the public form to the last release. Later checks use what earlier ones saved.
 async function main() {
   const stamp = Date.now().toString(36);
   const password = crypto.randomBytes(18).toString('base64url');
@@ -257,6 +259,7 @@ async function main() {
   await db('university_milestones').where({ milestone_id: midpoint.milestone_id }).update({ status: 'report_received' });
   res = await admin.post(`/admin/university/milestones/${midpoint.milestone_id}/release`);
   check('release refused when the status says Due but no report is on record', /error=need_report/.test(res.location) && (await db('university_milestones').where({ milestone_id: midpoint.milestone_id }).first()).status === 'report_received');
+  // Put back, so the checks below start from a milestone that is still planned.
   await db('university_milestones').where({ milestone_id: midpoint.milestone_id }).update({ status: 'planned' });
 
   res = await admin.post(`/admin/university/milestones/${kickoff.milestone_id}/report`, { summary: '' });

@@ -19,6 +19,7 @@
       <% if (canManage) { %>
       <td class="uni-row-actions">
         <a href="/admin/university/problems/<%= p.problem_id %>/edit">Edit<span class="sr-only"> <%= p.title %></span></a>
+        <%# Why: Only an open problem takes applications (routes/public/university.js), so this one button closes a problem or opens it again. %>
         <form method="post" action="/admin/university/problems/<%= p.problem_id %>/status">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="hidden" name="status" value="<%= p.status === 'closed' ? 'open' : 'closed' %>">

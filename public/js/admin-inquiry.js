@@ -8,6 +8,7 @@
   const form = document.getElementById('reply-form');
   if (form) composer(form);
 
+  // Everything for the reply box. It runs only on a page that has the reply form.
   function composer(replyForm) {
     const box = replyForm.querySelector('#reply-body');
     const label = replyForm.querySelector('#ai-label');
@@ -18,6 +19,7 @@
     const csrf = replyForm.querySelector('input[name="_csrf"]').value;
     const base = `/admin/inquiries/${replyForm.dataset.inquiry}`;
     // The draft the box began as. Cleared for good once the box is emptied or fully replaced.
+    // Why: A text box gives its text back with \n line ends, so the saved draft is put in the same form before the two are compared.
     let draftText = (box.dataset.draftText || '').replace(/\r\n/g, '\n');
     let writing = false;
 

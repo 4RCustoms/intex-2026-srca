@@ -73,6 +73,7 @@ function correctionRows(e, fields) {
     entry_date: dayWords, visit_status: (v) => VISIT_STATUSES[v] || String(v), note: words, extra_note: words, place_text: words,
     headcount: count, amount: sbd, monthly: monthlyWords, location: placeWords,
   };
+  // Why: Only items this page has words for are listed, so an unexpected key from the phone is left out instead of breaking the page.
   return Object.keys(fields || {}).filter((key) => now[key]).map((key) => ({ label: CORRECTION_FIELDS[key], before: now[key](), after: next[key](fields[key]) }));
 }
 
@@ -160,6 +161,7 @@ router.post('/:entryId/:decision', staffAuth.requireRole('admin'), async (req, r
       // No log line when no report matched: the log only records changes that happened.
       if (changed) await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: `field_entry_${decision}`, target_type: 'field_entry', target_key: entryId.toLowerCase(), details: {} });
     });
+    // Moving a report back to review has no message of its own, so the notice is left empty.
     res.redirect(`/admin/review?notice=${newStatus === 'pending' ? '' : newStatus}`);
   } catch (error) {
     next(error);

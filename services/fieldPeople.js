@@ -106,6 +106,7 @@ async function saveCorrection(entryId, body, staffUserId) {
   // Sent before, and the answer was lost: nothing more to do.
   const have = await db('field_entry_corrections').where({ correction_id: correctionId }).first('correction_id', 'entry_id');
   if (have) return have.entry_id === entryId ? { status: 200, json: { correction_id: correctionId, duplicate: true } } : { status: 400, json: { errors: ['This change has an ID that is already used. Open the report and choose again.'] } };
+  // Why 400 and not 403: the phone stops retrying on 400 and shows the message. Any other refusal it would send again later.
   if (entry.sent_by !== staffUserId && entry.recorded_by !== staffUserId) return { status: 400, json: { errors: ['This report belongs to another person. Tell the office what to change.'] } };
   const checked = checkCorrection(entry, b.fields);
   if (checked.errors.length) return { status: 400, json: { errors: checked.errors } };

@@ -77,6 +77,7 @@ function checkEntry(body, projectIds) {
   // One day of slack covers phones in a time zone ahead of the server.
   const date = isoDate(b.entry_date);
   const latest = Date.now() + 36 * 60 * 60 * 1000;
+  // | date.getTime() > latest|A year before 2020 is refused too, as a mistyped date.
   if (!date || date.getTime() > latest || date.getUTCFullYear() < 2020) errors.push('Enter the date of the visit or report.');
 
   const row = {
@@ -119,6 +120,7 @@ function checkEntry(body, projectIds) {
   const givenBy = text(b.story_consent_by, 120);
   if (b.entry_type === 'story' && givenBy) consent = { consent_given_by: givenBy, consent_recorded_at: b.entry_date };
 
+  // The same message is listed once, even when several rows have the same problem.
   return { row, consent, errors: [...new Set(errors)] };
 }
 
@@ -222,6 +224,7 @@ const SLACK_MS = 36 * 60 * 60 * 1000; // covers phones in a time zone ahead of t
 // A number from min to max, or null. `above` means it must be more than min
 // once rounded to cents: 0.004 is stored as 0.00, so it is not "more than 0".
 function between(value, min, max, { whole = false, above = false } = {}) {
+  // | value === undefined|Why booleans and objects are refused: Number(true) is 1 and Number([]) is 0, so they would pass as numbers.
   if (value === null || value === undefined || value === '' || typeof value === 'boolean' || typeof value === 'object') return null;
   const n = Number(value);
   if (!Number.isFinite(n) || n < min || n > max || (above && cents(n) <= min) || (whole && !Number.isInteger(n))) return null;

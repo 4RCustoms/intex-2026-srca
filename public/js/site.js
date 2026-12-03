@@ -225,6 +225,7 @@ if (motionOK && 'IntersectionObserver' in window) {
         el.addEventListener('transitionend', done);
       });
     },
+    // Why: The bottom edge is pulled in a little, so a block arrives once it is clearly on screen and not at its first pixel.
     { rootMargin: '0px 0px -8% 0px' }
   );
   targets.forEach((el) => {
@@ -258,6 +259,7 @@ if (motionOK && 'IntersectionObserver' in window) {
       };
       requestAnimationFrame(step);
     });
+  // Why 0.6: the count starts when most of the number is on screen, so the visitor sees it run.
   }, { threshold: 0.6 });
   document.querySelectorAll('.figures dd').forEach((el) => counter.observe(el));
 }

@@ -4,6 +4,7 @@
 
 const db = require('../db/knex');
 
+// Why this default: an address at localhost can never pass SES_READY below, so a missing setting means emails are only logged.
 const FROM = process.env.EMAIL_FROM || '"SR&C" <no-reply@localhost>';
 // Until the CRM has owners (staff accounts), every new inquiry goes to one
 // shared inbox. Left empty, no staff notice is sent.

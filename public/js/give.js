@@ -6,6 +6,7 @@
 (function () {
   const form = document.getElementById('give-form');
   if (!form) return;
+  // The figures come from data attributes on the form, because the site allows no inline script to hand them over.
   const facts = JSON.parse(form.dataset.facts);
   const amounts = JSON.parse(form.dataset.amounts);
   const achFrom = Number(form.dataset.ach);
@@ -23,6 +24,7 @@
     return picked ? Number(picked.value) : 0;
   };
 
+  // Monthly and one-time gifts suggest different amounts, so the four buttons are relabelled when the frequency changes.
   function drawAmounts() {
     const f = freq();
     const current = amount();
@@ -51,6 +53,7 @@
     return li;
   }
 
+  // Redraws everything that depends on the amount: the button, the estimates and the bank note. Runs after every change.
   function update() {
     const f = freq();
     const a = amount();

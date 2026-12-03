@@ -37,6 +37,7 @@ const WEBHOOK_MAX_AGE_SECONDS = 300;
 // Stripe secret key).
 function keyKind() {
   const key = process.env.STRIPE_SECRET_KEY || '';
+  // sk_ is a secret key and rk_ a restricted key. Both work here. The word after it says live or test.
   if (key.startsWith('sk_live_') || key.startsWith('rk_live_')) return 'live';
   if (key.startsWith('sk_test_') || key.startsWith('rk_test_')) return 'test';
   return null;
@@ -59,6 +60,7 @@ async function settings() {
 async function chooseMode(wanted, staffUser) {
   const before = (await settings()).giving_mode;
   await db.transaction(async (trx) => {
+    // Insert or update in one statement: the setting has no row the first time it is saved.
     const save = (key, value) => trx('site_settings').insert({ key, value, updated_by: staffUser.staff_user_id, updated_at: trx.fn.now() }).onConflict('key').merge();
     if (wanted === 'live') await save('giving_live_checklist', JSON.stringify({ by: staffUser.full_name, at: new Date().toISOString() }));
     await save('giving_mode', wanted);
@@ -225,8 +227,10 @@ function donorText(value, max) {
 // One paid month of a monthly gift. `session` is given when the donor has
 // just finished Checkout; the webhook for a later month has only the invoice.
 async function recordInvoice(invoice, session) {
+  // Newer Stripe API versions keep the subscription id under parent and older ones on the invoice, so both are read.
   const linked = (invoice.parent && invoice.parent.subscription_details && invoice.parent.subscription_details.subscription) || invoice.subscription || null;
   const subscriptionId = linked && typeof linked === 'object' ? linked.id : linked;
+  // Why: An invoice with no subscription and no Checkout session is not a monthly gift from the Give page.
   if (!subscriptionId && !session) return;
   // Only gifts started on the Give page; the account may have other billing.
   if (!session) {
@@ -265,12 +269,14 @@ function verifyWebhook(rawBody, header) {
   const given = parts.filter(([name]) => name === 'v1').map(([, value]) => value);
   const expected = crypto.createHmac('sha256', process.env.STRIPE_WEBHOOK_SECRET).update(`${time}.`).update(rawBody).digest('hex');
   // Why timingSafeEqual: a plain === comparison leaks how many characters matched.
+  // The length is checked first because timingSafeEqual throws when the two lengths differ.
   const signed = /^\d+$/.test(time || '') && given.some((value) => value.length === expected.length && crypto.timingSafeEqual(Buffer.from(value), Buffer.from(expected)));
   if (!signed || Math.abs(Date.now() / 1000 - Number(time)) > WEBHOOK_MAX_AGE_SECONDS) {
     const error = new Error('The Stripe signature did not match.');
     error.badSignature = true;
     throw error;
   }
+  // Why: The body is read as JSON only after the signature matched, so unsigned input is never parsed.
   return JSON.parse(rawBody.toString('utf8'));
 }
 

@@ -27,6 +27,7 @@ if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname)) {
   process.exit(1);
 }
 
+// Loaded only after the checks above, so nothing connects to a database that is not on this computer.
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
@@ -65,6 +66,7 @@ class Client {
       const eq = pair.indexOf('=');
       const name = pair.slice(0, eq).trim();
       const value = pair.slice(eq + 1).trim();
+      // Why: An empty value or a 1970 expiry is how a server clears a cookie, so the jar drops it as a browser would.
       if (!value || /Expires=Thu, 01 Jan 1970/i.test(line)) this.cookies.delete(name); else this.cookies.set(name, value);
     }
     return res;
@@ -127,6 +129,7 @@ const maxAgeOf = (res, name) => {
   return m ? Number(m[1]) : null;
 };
 
+// Runs every check in order. Later checks use the accounts and reports that earlier ones made.
 async function main() {
   const today = new Date().toISOString().slice(0, 10);
   const lastMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 7);

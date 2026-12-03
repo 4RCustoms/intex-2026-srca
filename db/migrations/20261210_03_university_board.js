@@ -23,10 +23,13 @@ exports.up = async (knex) => {
     // The inquiry saved with the application, so staff can reply from the CRM.
     // Why SET NULL: deleting the inquiry must not delete the application.
     t.integer('inquiry_id').references('inquiries.inquiry_id').onDelete('SET NULL');
+    // Why: Sample rows from the seed file are marked, so they are never mistaken for a real team.
     t.boolean('is_sample').notNullable().defaultTo(false);
     t.timestamp('created_at', { useTz: true }).notNullable().defaultTo(knex.fn.now());
+    // No ON DELETE rule on staff: accounts are deactivated, never deleted, so the name stays on the record.
     t.integer('decided_by').references(staff);
     t.timestamp('decided_at', { useTz: true });
+    // Indexed because the staff pages count applications per problem and sort by status.
     t.index(['problem_id']);
     t.index(['status']);
   });

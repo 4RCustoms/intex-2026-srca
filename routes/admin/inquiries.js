@@ -112,16 +112,19 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
       if (notes.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_note').whereIn('a.target_key', notes.map((note) => String(note.inquiry_note_id)))); // Why: Include changes to notes still attached to this inquiry.
       if (additionalContacts.length) query.orWhere((child) => child.where('a.target_type', 'inquiry_additional_contact').whereIn('a.target_key', additionalContacts.map((contact) => String(contact.additional_contact_id)))); // Why: Include changes to additional contacts still attached here.
     }).whereNotIn('a.action', Object.values(viewAudit.ACTIONS)).select('a.action', 'a.created_at', 's.full_name as staff_name').orderBy('a.created_at', 'desc').limit(100); // Why: Views are listed separately, for admins only.
+    // Why: Every open of an inquiry is recorded, because the page shows a person's contact details.
     await viewAudit.record(req.staffUser, 'inquiry', inquiryId);
     const recentViews = req.staffUser.role === 'admin' ? await viewAudit.recent('inquiry', inquiryId) : []; // Why: Keep the detail timeline readable and bounded for large records.
     const viewCount = req.staffUser.role === 'admin' ? Number((await db('staff_audit_events').where({ action: viewAudit.ACTIONS.inquiry, target_type: 'inquiry', target_key: String(inquiryId) }).count({ n: '*' }).first()).n) : 0;
     // Note 1: the reply box opens with the saved AI draft, or the page asks for one in the background (public/js/admin-inquiry.js).
+    // Why: Only a role that may send a reply gets a draft, and only when drafts are switched on.
     const canDraft = ['editor', 'admin'].includes(req.staffUser.role) && replyDraft.available();
     const wantsDraft = canDraft && await replyDraft.wantsFirstDraft(inquiry);
     const savedDraft = wantsDraft ? await replyDraft.latest(inquiryId) : null;
     // Note 3: one Activity list, newest first. Note and reply audit rows are left out because the note itself is listed.
     const usedDrafts = notes.length ? new Set((await db('inquiry_reply_drafts').whereIn('used_in_note_id', notes.map((note) => note.inquiry_note_id)).pluck('used_in_note_id')).map(Number)) : new Set();
     const activity = [
+      // A sent reply is saved as a note that starts with these words (the reply route below), which is how the list tells a reply from a note.
       ...notes.map((note) => ({ type: note.body.startsWith('Emailed a reply to ') ? 'reply' : 'note', at: note.created_at, note, fromDraft: usedDrafts.has(Number(note.inquiry_note_id)) })),
       ...auditEvents.filter((event) => !['crm_note_added', 'crm_reply_sent'].includes(event.action)).map((event) => ({ type: event.action === 'crm_reply_drafted' ? 'draft' : 'change', at: event.created_at, event })),
     ].sort((a, b) => new Date(b.at) - new Date(a.at));
@@ -148,6 +151,7 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
   const supportValues = req.body.support_types === undefined ? [] : [].concat(req.body.support_types); // Why: Normalize one or many checkbox values before validation.
   const pillarIds = [...new Set(pillarValues.filter((value) => typeof value === 'string' && /^\d+$/u.test(value)).map(Number).filter(Number.isSafeInteger))]; // Why: Deduplicate safe numeric pillar keys from the submitted form.
   const supportTypes = [...new Set(supportValues.filter((value) => typeof value === 'string' && Object.hasOwn(form.SUPPORT_TYPES, value)))]; // Why: Keep only values already supported by the public inquiry form.
+  // The status box sends only two fields, so it has its own shorter check. The full form is checked on the next line.
   if (statusOnly && (!inquiryId || !Object.hasOwn(statuses, status) || (ownerValue && !/^\d+$/u.test(ownerValue)))) return res.redirect(inquiryId ? `/admin/inquiries/${inquiryId}?error=1` : '/admin/inquiries?error=1');
   if (!statusOnly && (!inquiryId || !Object.hasOwn(form.INQUIRY_TYPES, inquiryType) || !Object.hasOwn(statuses, status) || (ownerValue && !/^\d+$/u.test(ownerValue)) || (givingRange && !form.GIVING_RANGES.includes(givingRange)) || !message || message.length > 4000 || givingRange.length > 40 || universityProgram.length > 160 || pillarIds.length !== pillarValues.length || supportTypes.length !== supportValues.length)) return res.redirect(inquiryId ? `/admin/inquiries/${inquiryId}?error=1` : '/admin/inquiries?error=1'); // Why: Reject malformed, empty or unsupported edits before any database write.
   try { // Validate the selected staff user and update the inquiry together.

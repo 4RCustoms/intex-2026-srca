@@ -4,6 +4,7 @@
 // Everything is saved on the phone first (FieldStore, in store.js) and sent
 // by itself when there is signal. Staff never press a send button.
 
+// Wrapped in a function so these names stay private and cannot clash with store.js.
 (function () {
   const S = window.FieldStore;
   const $ = (id) => document.getElementById(id);
@@ -37,6 +38,7 @@
   // The phone's local date is the date staff mean.
   const today = () => {
     const d = new Date();
+    // toISOString gives the UTC day, so the time zone offset is taken off first to get the phone's own day.
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   };
   const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -180,6 +182,7 @@
     if (!confirm(warning)) { await paint(); return; }
     await S.signOut();
     signedIn = false;
+    // Why: The sign-in page needs signal. A phone with unsent work stays in the app, so staff can see it is still saved.
     location.replace(navigator.onLine && !left ? '/field/login' : '/field/');
   }
 
@@ -361,6 +364,7 @@
       const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
       select.append(option(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })));
     }
+    // A saved report older than six months keeps its own month in the list, so opening it does not change the month.
     if (chosen && ![...select.options].some((o) => o.value === chosen)) select.append(option(chosen, chosen));
     select.value = chosen || select.options[now.getDate() <= 15 ? 1 : 0].value;
   }
@@ -414,6 +418,7 @@
     const p = project($('project_id').value);
     $('materials-total').textContent = money(t.materials);
     $('wages-total').textContent = money(t.wages);
+    // An Education record has one amount typed in. Any other project adds up its materials and wages.
     $('spent-total').textContent = money(p && isEducation(p) ? num($('amount').value) || 0 : round2(t.materials + t.wages));
   }
 
@@ -436,6 +441,7 @@
     if (!row) node.querySelector('input').focus();
   }
 
+  // The worker picker for one wages row. Its last option opens the box for adding a new worker.
   function workerOptions(select) {
     const current = select.value;
     select.replaceChildren(option('', 'Choose a worker'));
@@ -445,6 +451,7 @@
   }
   const fillWorkerSelects = () => $('wages').querySelectorAll('select').forEach(workerOptions);
 
+  // One wages row. As with materials, its ID is made on the phone so a repeat send is not stored twice.
   function addWage(row) {
     if ($('wages').children.length >= MAX_ROWS) return;
     const node = $('wage-template').content.firstElementChild.cloneNode(true);
@@ -553,12 +560,14 @@
     $('place-typed').hidden = !(editing.placeFailed || $('place_text').value.trim());
   }
 
+  // A record holds at most one receipt, so the page shows either its preview or the button to add one.
   function showReceipt() {
     $('receipt').hidden = !editing.receipt;
     $('receipt-add').hidden = Boolean(editing.receipt);
     if (editing.receipt) $('receipt-img').src = editing.receipt.thumb;
   }
 
+  // Tells staff whose name the report will be saved under.
   function showRecordedBy() {
     $('recorded-by').textContent = me && me.name ? `Recorded by you, ${me.name}.` : '';
   }
@@ -585,6 +594,7 @@
     show();
     node.querySelector('[data-remove]').addEventListener('click', () => {
       editing.photos = editing.photos.filter((p) => p.photo_id !== id);
+      // Why remembered, not deleted now: the photo leaves the phone only when Save is pressed, so leaving the form keeps the saved report whole.
       editing.removed.push(id);
       node.remove();
       $('photo-input').disabled = false;
@@ -684,11 +694,13 @@
     if (!p) errors.push('Choose a project.');
     if (!date) errors.push('Enter the date.');
     else if (date > today()) errors.push('The date cannot be in the future.');
+    // A year before 2020 is a mistyped date. The server refuses it too (services/fieldEntries.js).
     else if (date < '2020-01-01') errors.push('Check the date.');
 
     const data = { entry_id: editing.entry.entry_id, record_type: type, project_id: p ? p.project_id : null, entry_date: date, note, extra_note: $('extra_note').value.trim() };
     if (editing.place) Object.assign(data, editing.place);
     const typedPlace = $('place_text').value.trim();
+    // A typed place counts only while its box is showing, so text in a hidden box is never sent.
     if (typedPlace && !$('place-typed').hidden) data.place_text = typedPlace;
     const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
     const amountOk = (v) => Number.isFinite(v) && v >= 0 && v <= MAX_MONEY;
@@ -754,9 +766,11 @@
       if (next.children && next.consent_by && !next.guardian) errors.push('A photo with children needs the parent or guardian who gave permission.');
       return next;
     });
+    // The same message for several photos is shown once.
     return { photos, errors: [...new Set(errors)] };
   }
 
+  // Any changed answer redraws the form, because later questions depend on earlier ones. The name picker adds a person instead.
   form.addEventListener('change', (e) => {
     if (e.target.id === 'person-pick') {
       const id = e.target.value;
@@ -793,6 +807,7 @@
     // then asks which one to keep (the "Two versions" screen). Nothing the
     // office has is overwritten.
     const entry = { entry_id: old.entry_id, data, state: 'waiting', error: null, saved_at: old.saved_at || new Date().toISOString(), sent_at: null };
+    // Why the first save time: recorded_at says when the work was written down, not when it was last edited.
     data.recorded_at = entry.saved_at;
     // Who was signed in when this was saved. The server records it as the
     // person who did the work, even if another sign-in sends it later.
@@ -831,6 +846,7 @@
   // report; only the Save button does. In the new-person and new-worker boxes
   // it adds that person. Text areas keep their new lines.
   form.addEventListener('keydown', (e) => {
+    // isComposing: an Enter that only confirms a word on the on-screen keyboard is left alone.
     if ((e.key !== 'Enter' && e.keyCode !== 13) || e.isComposing) return;
     if (e.target.tagName !== 'INPUT') return;
     e.preventDefault();
@@ -866,6 +882,7 @@
         showPlace();
       },
       placeFailed,
+      // High accuracy asks for GPS itself. Give up after 30 seconds. A position read in the last 2 minutes is accepted.
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 120000 }
     );
   });
@@ -875,6 +892,7 @@
   // so they send on a weak signal and fit on a low-storage phone. Drawing on
   // a canvas also drops the location and camera data stored in the file.
   async function shrink(file) {
+    // Why from-image: a phone stores a photo's rotation as a note in the file. This turns the pixels upright before that note is dropped.
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const draw = (max) => {
       const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
@@ -885,6 +903,7 @@
       return canvas;
     };
     const blob = await new Promise((resolve) => draw(1280).toBlob(resolve, 'image/jpeg', 0.72));
+    // The small preview is kept as text, so the lists can still show it after the full photo has left the phone.
     const thumb = draw(160).toDataURL('image/jpeg', 0.6);
     bitmap.close();
     return { blob, thumb };
@@ -901,6 +920,7 @@
   // A photo that cannot be opened is skipped and the others are kept.
   $('photo-input').addEventListener('change', async (e) => {
     const files = [...e.target.files].slice(0, MAX_PHOTOS - editing.photos.length);
+    // Cleared so choosing the same photo again still counts as a change.
     e.target.value = '';
     for (const file of files) {
       try {
@@ -953,6 +973,7 @@
     if (!entry || entry.state !== 'conflict' || !entry.office) { location.hash = '#/send'; return; }
     choosing = entry;
     const d = S.diff(entry.data, entry.office);
+    // Drawn as a sent report, so the row is not a link back to this same screen. Its status tag is taken off.
     $('choose-report').replaceChildren(rowFor(await withStatus({ ...entry, state: 'sent' })));
     $('choose-report').querySelector('.tag').remove();
     const box = $('choose-fields');
@@ -1013,6 +1034,7 @@
   // ---------- Screens and start-up ----------
 
   const VIEWS = ['home', 'send', 'saved', 'done', 'form', 'choose'];
+  // Shows one screen and hides the others. Every screen is already in the page, so this works with no signal.
   function showView(name) {
     view = name;
     VIEWS.forEach((v) => { $(`view-${v}`).hidden = v !== name; });
@@ -1064,6 +1086,7 @@
     $('install-block').hidden = false;
   }
   window.addEventListener('beforeinstallprompt', (e) => {
+    // Holds back Chrome's own banner, so the prompt opens only when staff press Install.
     e.preventDefault();
     installPrompt = e;
     $('install-block').hidden = false;
@@ -1084,6 +1107,7 @@
     // while staff are choosing between two versions.
     const hadWorker = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !editing && view !== 'choose') location.reload(); });
+    // Why updateViaCache none: the browser must fetch sw.js fresh, or it could miss a new version of the app.
     navigator.serviceWorker.register('/field/sw.js', { scope: '/field/', updateViaCache: 'none' }).catch(() => {});
     // The service worker sent something in the background: show it.
     navigator.serviceWorker.addEventListener('message', async (e) => {

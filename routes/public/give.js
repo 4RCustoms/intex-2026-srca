@@ -68,6 +68,7 @@ router.get('/give', async (req, res, next) => {
 // (services/csrf.js). Givers have no session, and the rate limit covers abuse.
 router.post('/give/checkout', stripeLimit, async (req, res, next) => {
   try {
+    // Why 303: it tells the browser to open the next address with GET, so the form is not posted again.
     if ((await giving.mode()) === 'off') return res.redirect(303, ASK_ABOUT_GIVING);
     const frequency = req.body.frequency === 'once' ? 'once' : 'monthly';
     // Why: The amount is checked on the server ($5 to $50,000, services/giving.js),

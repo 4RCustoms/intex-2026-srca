@@ -69,6 +69,7 @@ function validateApplication(body) {
     team_name: clean(body.team_name, 160),
     university: clean(body.university, 160),
     contact_name: clean(body.contact_name, 120),
+    // Why lower case: the contact is matched by email, so Name@x.org and name@x.org must be one person.
     contact_email: clean(body.contact_email, 254).toLowerCase(),
     members: clean(body.members, 2000),
     proposal: clean(body.proposal, 6000),

@@ -19,6 +19,7 @@ const staffAuth = require('../../services/staffAuth');
 const uni = require('../../services/university');
 
 const router = express.Router();
+// Why: Each route names the lowest role allowed, and the server checks it on every request. Hiding a button is not a check.
 const scorer = staffAuth.requireRole('editor');
 const admin = staffAuth.requireRole('admin');
 const look = staffAuth.requireRole('viewer'); // Why: Every role may look (Kyle, 3 Dec 2026); scoring stays with editors.
@@ -75,6 +76,7 @@ async function applicationRows() {
     db('university_applications as a').join('university_problems as p', 'p.problem_id', 'a.problem_id')
       .select('a.application_id', 'a.team_name', 'a.university', 'a.status', 'a.created_at', 'a.problem_id', 'p.title as problem_title')
       .orderByRaw("case a.status when 'to_score' then 0 else 1 end").orderBy('a.created_at', 'desc'),
+    // Why: All scores are read in one query and matched below, so the list does not run one query per application.
     db('university_scores').select('*'),
   ]);
   for (const app of apps) {
@@ -84,6 +86,7 @@ async function applicationRows() {
   return apps;
 }
 
+// Every page in this area is drawn here, so none can miss the no-store header or the noindex flag.
 const page = (res, view, tab, locals) => {
   // Why: These pages show applicants' names and proposals, so no browser or proxy may keep a copy.
   res.set('Cache-Control', 'no-store');
@@ -166,6 +169,7 @@ router.post('/problems/:id', admin, async (req, res, next) => {
     if (!problem) return notFound(res);
     const { values, errors } = await readProblem(req.body);
     if (Object.keys(errors).length) return problemForm(res, { problem, values, errors });
+    // Why String: the form sends text and the database returns numbers, so both sides are compared as text.
     const changed = Object.keys(values).filter((key) => String(values[key] ?? '') !== String(problem[key] ?? ''));
     if (changed.length) {
       await db.transaction(async (trx) => {
@@ -234,6 +238,7 @@ router.get('/applications/:id', look, async (req, res, next) => {
       db('university_scores as s').join('staff_users as u', 'u.staff_user_id', 's.reviewer_id').where('s.application_id', app.application_id)
         .select('s.*', 'u.full_name as reviewer_name').orderBy('s.created_at'),
       db('university_milestones as m').leftJoin('staff_users as u', 'u.staff_user_id', 'm.released_by').where('m.application_id', app.application_id)
+        // Why: Milestones run in due-date order. One with no date goes last, then the order they were added.
         .select('m.*', 'u.full_name as released_by_name').orderByRaw('m.due_on nulls last').orderBy('m.milestone_id'),
       db('university_progress_reports as r').join('university_milestones as m', 'm.milestone_id', 'r.milestone_id').leftJoin('staff_users as u', 'u.staff_user_id', 'r.received_by')
         .where('m.application_id', app.application_id).select('r.*', 'u.full_name as received_by_name').orderBy('r.submitted_at'),
@@ -298,6 +303,7 @@ router.post('/applications/:id/decision', admin, async (req, res, next) => {
         // Why: Milestones mean funding is planned for this team, so the approval cannot be taken back while they exist.
         const milestones = await trx('university_milestones').where({ application_id: id }).count({ n: '*' }).first();
         if (Number(milestones.n)) return 'reopen';
+        // Why: The old decision is cleared so the page shows none. Its audit row keeps who decided and why.
         await trx('university_applications').where({ application_id: id }).update({ status: 'to_score', decision_note: null, decided_by: null, decided_at: null });
         await audit(trx, req, 'university_application_reopened', 'university_application', id, { from: uni.APPLICATION_STATUS[app.status].label, to: uni.APPLICATION_STATUS.to_score.label, note });
         return null;
@@ -308,6 +314,7 @@ router.post('/applications/:id/decision', admin, async (req, res, next) => {
       const details = { from: uni.APPLICATION_STATUS.to_score.label, to: uni.APPLICATION_STATUS[decision].label, note };
       // An approved team takes the problem off the open list on the public board.
       if (decision === 'approved') {
+        // Why status open: only an open problem moves. One that staff closed stays closed.
         const moved = await trx('university_problems').where({ problem_id: app.problem_id, status: 'open' }).update({ status: 'team_selected' });
         if (moved) details.problem = 'Team selected';
       }
@@ -369,6 +376,7 @@ function milestoneAction(notice, step) {
       const back = req.body.back === 'funding' ? `${BASE}/funding` : `${BASE}/applications/${found.application_id}`;
       const anchor = req.body.back === 'funding' ? '' : '#milestones';
       const problem = await db.transaction(async (trx) => {
+        // Why read again: the first read is only for the 404 and the way back. This locked read is the one the step trusts.
         const milestone = await trx('university_milestones').where({ milestone_id: id }).forUpdate().first();
         return milestone ? step(trx, milestone, req) : 'has_history';
       });
@@ -384,6 +392,7 @@ router.post('/milestones/:id/report', admin, milestoneAction('report_recorded', 
   const today = new Date().toISOString().slice(0, 10);
   const day = req.body.submitted_on ? uni.parseDate(req.body.submitted_on) : today;
   if (!day || day > today) return 'report_date';
+  // Why: Recording a report sets the status back to report_received, which would undo a release with no reason given.
   if (m.status === 'released') return 'already_released';
   // Noon UTC, so the day reads the same in Honiara and in Utah.
   const [row] = await trx('university_progress_reports').insert({ milestone_id: m.milestone_id, summary, submitted_at: `${day}T12:00:00Z`, received_by: req.staffUser.staff_user_id }).returning('report_id');
@@ -409,6 +418,7 @@ router.post('/milestones/:id/reverse', admin, milestoneAction('reversed', async 
   if (m.status !== 'released') return 'not_released';
   const reason = uni.clean(req.body.reason, 500);
   if (!reason) return 'reason';
+  // Why report_received: the progress report is still on record, so the milestone goes back to the step before release.
   await trx('university_milestones').where({ milestone_id: m.milestone_id }).update({ status: 'report_received', released_by: null, released_at: null });
   await audit(trx, req, 'university_release_reversed', 'university_milestone', m.milestone_id, { application_id: m.application_id, title: m.title, amount_cents: m.amount_cents, reason, released_by: m.released_by, released_at: m.released_at });
   return null;

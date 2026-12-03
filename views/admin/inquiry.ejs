@@ -130,6 +130,7 @@
       <%# public/js/admin-inquiry.js asks for the first one after the page loads and never overwrites typed text. %>
       <% if (emailOff) { %><p class="admin-error" role="alert">Email is not switched on. Send your reply from your own mailbox to <strong><%= inquiry.contact_email %></strong>, then add a note below.</p><% } %>
       <form class="admin-form inq-composer" id="reply-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post" data-inquiry="<%= inquiry.inquiry_id %>"<% if (wantsDraft && !savedDraft) { %> data-first-draft<% } %>><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%# Why: The id of the draft the box began as goes with the reply, so the record can say the reply started from a draft. %>
         <input type="hidden" name="draft_id" value="<%= savedDraft ? savedDraft.reply_draft_id : '' %>">
         <p class="inq-to"><span class="inq-quiet">To</span> <%= inquiry.contact_email %></p>
         <label for="reply-subject">Subject</label>
