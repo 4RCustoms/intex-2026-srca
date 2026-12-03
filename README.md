@@ -39,7 +39,7 @@ We cannot ask the client questions this week. Anything we do not know is sample 
 
 | Person | Role | GitHub | AI tool |
 |---|---|---|---|
-| Megan De Graw | Product Owner | megandegraw | Codex |
+| Megan De Graw | Product Owner | megandegraw | Codex, Claude |
 | Brook Yeomans | Scrum Master | byeomans3 | Claude |
 | Kyle Ledesma | Developer | kylejledesma | Claude |
 | Jordan Harris | Developer | 4RCustoms | Claude |
