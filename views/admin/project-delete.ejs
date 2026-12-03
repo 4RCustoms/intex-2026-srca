@@ -1,0 +1,33 @@
+<%# Confirm deleting a project (admins, after the password check; routes/admin/projects.js). %>
+<%# A project with field reports or a university problem cannot be deleted, so the %>
+<%# page offers "Mark as finished" instead. Gets: project, linked ({ reports, problems, any }), error. %>
+<%- include('../partials/top') %>
+<p class="admin-eyebrow"><a href="/admin/projects/<%= project.project_id %>">← <%= project.name %></a></p>
+<% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
+<% if (linked.any) { %>
+<h1 class="admin-title">This project cannot be deleted</h1>
+<%
+  const parts = [];
+  if (linked.reports) parts.push(`${formatNumber(linked.reports)} field ${linked.reports === 1 ? 'report' : 'reports'}`);
+  if (linked.problems) parts.push(`${formatNumber(linked.problems)} university ${linked.problems === 1 ? 'problem' : 'problems'}`);
+%>
+<p class="admin-lead"><%= project.name %> has <%= parts.join(' and ') %>. <%= project.finished_on ? 'It is already marked as finished.' : 'Mark it as finished instead.' %></p>
+<div class="dt-delete-form">
+  <% if (!project.finished_on) { %>
+  <form method="post" action="/admin/projects/<%= project.project_id %>/finish">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="button admin-submit" type="submit">Mark as finished</button>
+  </form>
+  <% } %>
+  <a class="admin-signout" href="/admin/projects/<%= project.project_id %>">Back</a>
+</div>
+<% } else { %>
+<h1 class="admin-title">Delete this project?</h1>
+<p class="admin-lead"><%= project.name %> has no field reports. It is removed from the field app list and the public site.</p>
+<form class="dt-delete-form" method="post" action="/admin/projects/<%= project.project_id %>/delete">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <button class="button admin-submit dt-danger" type="submit">Delete project</button>
+  <a class="admin-signout" href="/admin/projects/<%= project.project_id %>">Cancel</a>
+</form>
+<% } %>
+<%- include('../partials/bottom') %>

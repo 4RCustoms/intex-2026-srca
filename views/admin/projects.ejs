@@ -1,0 +1,39 @@
+<%# Projects (/admin/projects; routes/admin/projects.js). Editors and admins see %>
+<%# the list; only admins get the New project button. Gets: projects (each with %>
+<%# its pillar, status and field activity from services/projectAdmin.js), canEdit, notice. %>
+<%- include('../partials/top') %>
+<div class="prog-head">
+  <div>
+    <h1 class="admin-title">Projects</h1>
+    <p class="admin-lead">Every SR&amp;C project and business, with its pillar and recent field reports.</p>
+  </div>
+  <% if (canEdit) { %><a class="button admin-submit prog-head__action" href="/admin/projects/new">New project</a><% } %>
+</div>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% if (!projects.length) { %>
+<p class="admin-empty"><%= canEdit ? 'No projects yet. Add the first one with New project.' : 'No projects yet.' %></p>
+<% } else { %>
+<div class="dt-wrap staff-table prog-table">
+<table class="dt-grid" aria-label="Projects">
+  <thead><tr>
+    <th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Place</th>
+    <th scope="col">Last report</th><th scope="col">Reports approved</th><th scope="col">People served</th>
+  </tr></thead>
+  <tbody>
+  <% projects.forEach((p) => { %>
+    <tr>
+      <th scope="row"><a href="/admin/projects/<%= p.project_id %>"><%= p.name %></a><% if (p.is_sample) { %> <span class="prog-sample">Sample</span><% } %></th>
+      <td><%= p.pillar_name %></td>
+      <td><%= p.kind === 'business' ? 'Business' : 'Project' %></td>
+      <td><span class="crm-status crm-status--<%= p.status.key %>"><%= p.status.label %></span></td>
+      <td><%= p.province %></td>
+      <td><%= p.last_report ? formatDate(p.last_report) : 'None yet' %></td>
+      <td><%= formatNumber(p.approved_reports) %><% if (p.waiting_reports) { %> <span class="dt-muted">(<%= formatNumber(p.waiting_reports) %> waiting)</span><% } %></td>
+      <td><%= formatNumber(p.people_served) %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>

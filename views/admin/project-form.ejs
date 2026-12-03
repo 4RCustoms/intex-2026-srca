@@ -1,0 +1,78 @@
+<%# New project and Edit project (admins; routes/admin/projects.js). One form for %>
+<%# both: `project` is null when adding. Gets: values, errors, pillars, kinds, stages. %>
+<%# Errors are listed at the top with links to the field, and each field is marked %>
+<%# aria-invalid, as on the Data Tables form. %>
+<%- include('../partials/top') %>
+<%
+  const v = (name) => (values[name] === undefined || values[name] === null ? '' : String(values[name]));
+  const bad = (name) => (errors[name] ? ' aria-invalid="true"' : '');
+  const back = project ? `/admin/projects/${project.project_id}` : '/admin/projects';
+%>
+<p class="admin-eyebrow"><a href="<%= back %>">← <%= project ? project.name : 'All projects' %></a></p>
+<h1 class="admin-title"><%= project ? 'Edit project' : 'New project' %></h1>
+<% if (Object.keys(errors).length) { %>
+  <div class="admin-error" role="alert">
+    <p>Fix these first:</p>
+    <ul><% Object.entries(errors).forEach(([name, message]) => { %><li><a href="#f-<%= name %>"><%= message %></a></li><% }) %></ul>
+  </div>
+<% } %>
+<form class="admin-form admin-form--wide" method="post" action="<%= project ? back : '/admin/projects/new' %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="f-name">Name</label>
+  <input id="f-name" name="name" type="text" maxlength="120" required value="<%= v('name') %>"<%- bad('name') %>>
+  <% if (errors.name) { %><p class="admin-help dt-field-error"><%= errors.name %></p><% } %>
+
+  <label for="f-pillar_id">Pillar</label>
+  <select id="f-pillar_id" name="pillar_id" required<%- bad('pillar_id') %>>
+    <% if (!v('pillar_id')) { %><option value="">Choose one</option><% } %>
+    <% pillars.forEach((p) => { %><option value="<%= p.pillar_id %>"<%= String(p.pillar_id) === v('pillar_id') ? ' selected' : '' %>><%= p.name %></option><% }) %>
+  </select>
+  <% if (errors.pillar_id) { %><p class="admin-help dt-field-error"><%= errors.pillar_id %></p><% } %>
+
+  <label for="f-kind">Type</label>
+  <select id="f-kind" name="kind"<%- bad('kind') %>>
+    <% Object.entries(kinds).forEach(([value, label]) => { %><option value="<%= value %>"<%= v('kind') === value ? ' selected' : '' %>><%= label %></option><% }) %>
+  </select>
+  <% if (errors.kind) { %><p class="admin-help dt-field-error"><%= errors.kind %></p><% } %>
+
+  <label for="f-stage">Stage, for a business</label>
+  <select id="f-stage" name="stage"<%- bad('stage') %>>
+    <option value="">Not a business</option>
+    <% Object.entries(stages).forEach(([value, label]) => { %><option value="<%= value %>"<%= v('stage') === value ? ' selected' : '' %>><%= label %></option><% }) %>
+  </select>
+  <% if (errors.stage) { %><p class="admin-help dt-field-error"><%= errors.stage %></p><% } %>
+
+  <label for="f-description">Description</label>
+  <textarea id="f-description" name="description" rows="4" maxlength="2000" required<%- bad('description') %>><%= v('description') %></textarea>
+  <% if (errors.description) { %><p class="admin-help dt-field-error"><%= errors.description %></p><% } %>
+
+  <label for="f-province">Province or town</label>
+  <input id="f-province" name="province" type="text" maxlength="60" required value="<%= v('province') %>"<%- bad('province') %>>
+  <% if (errors.province) { %><p class="admin-help dt-field-error"><%= errors.province %></p><% } %>
+
+  <fieldset class="prog-pair">
+    <legend>Map point <span class="dt-req">(optional)</span></legend>
+    <div>
+      <label for="f-latitude">Latitude</label>
+      <input id="f-latitude" name="latitude" type="text" inputmode="decimal" value="<%= v('latitude') %>" placeholder="-9.43"<%- bad('latitude') %>>
+    </div>
+    <div>
+      <label for="f-longitude">Longitude</label>
+      <input id="f-longitude" name="longitude" type="text" inputmode="decimal" value="<%= v('longitude') %>" placeholder="159.95"<%- bad('longitude') %>>
+    </div>
+  </fieldset>
+  <% if (errors.latitude) { %><p class="admin-help dt-field-error"><%= errors.latitude %></p><% } %>
+  <% if (errors.longitude) { %><p class="admin-help dt-field-error"><%= errors.longitude %></p><% } %>
+
+  <label for="f-start_date">Start date <span class="dt-req">(optional)</span></label>
+  <input id="f-start_date" name="start_date" type="date" value="<%= v('start_date') %>"<%- bad('start_date') %>>
+  <% if (errors.start_date) { %><p class="admin-help dt-field-error"><%= errors.start_date %></p><% } %>
+
+  <label class="crm-check"><input type="checkbox" name="is_sample" value="true"<%= v('is_sample') === 'true' ? ' checked' : '' %>> Sample, not a real project</label>
+
+  <div class="dt-delete-form prog-actions">
+    <button class="button admin-submit" type="submit"><%= project ? 'Save' : 'Add project' %></button>
+    <a class="admin-signout" href="<%= back %>">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

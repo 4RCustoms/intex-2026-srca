@@ -781,3 +781,25 @@ th.dt-rn { z-index: 3; }
 .dt-wrap--fit { min-height: 0; max-height: none; }
 /* Review Queue: space above the people list and the spending tables. */
 .admin-app .review-item .dt-wrap { margin-top: 10px; }
+
+/* ---- Programs: Projects and Businesses (views/admin/projects.ejs, project*.ejs,
+   businesses.ejs, business-form.ejs). Added 3 Dec 2026. ---- */
+.prog-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.admin-app .prog-head__action { width: auto; min-height: 40px; margin: 0 0 12px; padding: 8px 18px; font-size: 15px; text-decoration: none; }
+.admin-app .prog-table .dt-grid tbody th { position: static; height: auto; padding: 8px 12px; border-bottom: 1px solid var(--v2-line); background: none; color: inherit; font-size: inherit; font-weight: 600; letter-spacing: 0; text-align: left; text-transform: none; }
+.admin-app .prog-table .dt-grid tbody th small { font-weight: 400; }
+.admin-app .prog-table .dt-grid td { height: auto; padding-top: 8px; padding-bottom: 8px; }
+.prog-money { white-space: nowrap; }
+.prog-sample { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--sand); color: #5C4306; font-size: 12px; font-weight: 600; }
+.prog-bar { display: block; width: 100%; min-width: 120px; height: 10px; border: 0; border-radius: 999px; background: #E9EEEF; accent-color: var(--teal); overflow: hidden; }
+.prog-bar::-webkit-progress-bar { background: #E9EEEF; }
+.prog-bar::-webkit-progress-value { background: var(--teal); }
+.prog-bar::-moz-progress-bar { background: var(--teal); }
+.prog-bar--low::-webkit-progress-value { background: #C98A00; }
+.prog-bar--low::-moz-progress-bar { background: #C98A00; }
+.prog-links a { display: inline-block; margin-right: 12px; white-space: nowrap; }
+.prog-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s2); margin: var(--s2) 0 0; padding: 0; border: 0; }
+.prog-pair legend { padding: 0; font-weight: 600; }
+.prog-actions { margin-top: var(--s3); }
+.prog-actions .admin-submit { width: auto; margin: 0; padding: 0 var(--s3); }
+@media (max-width: 480px) { .prog-pair { grid-template-columns: 1fr; } }

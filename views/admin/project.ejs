@@ -1,0 +1,62 @@
+<%# One project (/admin/projects/:id; routes/admin/projects.js): its details and %>
+<%# its newest field reports. Editors and admins see it; the buttons are for admins. %>
+<%# Gets: project, reports (newest 25, no names of people served), kinds, canEdit, notice. %>
+<%- include('../partials/top') %>
+<p class="admin-eyebrow"><a href="/admin/projects">← All projects</a></p>
+<div class="prog-head">
+  <div>
+    <h1 class="admin-title"><%= project.name %></h1>
+    <p class="admin-lead"><%= project.pillar_name %> · <%= kinds[project.kind] %> · <span class="crm-status crm-status--<%= project.status.key %>"><%= project.status.label %></span></p>
+  </div>
+  <% if (canEdit) { %><a class="button admin-submit prog-head__action" href="/admin/projects/<%= project.project_id %>/edit">Edit</a><% } %>
+</div>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+
+<section class="admin-panel admin-panel--plain" aria-labelledby="project-details">
+  <h2 id="project-details">Details</h2>
+  <dl class="dt-record">
+    <dt>Description</dt><dd><%= project.description %></dd>
+    <dt>Place</dt><dd><%= project.province %></dd>
+    <dt>Map point</dt><dd><%= project.latitude !== null ? `${Number(project.latitude)}, ${Number(project.longitude)}` : 'Not on the map' %></dd>
+    <dt>Start date</dt><dd><%= project.start_date ? formatDate(project.start_date) : 'Not started yet' %></dd>
+    <% if (project.finished_on) { %><dt>Finished</dt><dd><%= formatDate(project.finished_on) %></dd><% } %>
+    <dt>Reports approved</dt><dd><%= formatNumber(project.approved_reports) %><% if (project.waiting_reports) { %>, <a href="/admin/review"><%= formatNumber(project.waiting_reports) %> waiting for review</a><% } %></dd>
+    <dt>People served</dt><dd><%= formatNumber(project.people_served) %></dd>
+    <% if (project.is_sample) { %><dt>Sample</dt><dd>Shown on the public site with a sample label</dd><% } %>
+    <% if (project.kind === 'business') { %><dt>Public page</dt><dd><a href="/businesses/<%= project.slug %>">/businesses/<%= project.slug %></a></dd><% } %>
+    <% if (project.kind !== 'business') { %><dt>Public page</dt><dd><a href="/our-work/<%= project.pillar_slug %>"><%= project.pillar_name %></a></dd><% } %>
+  </dl>
+  <% if (canEdit) { %>
+  <div class="dt-delete-form">
+    <form method="post" action="/admin/projects/<%= project.project_id %>/<%= project.finished_on ? 'reopen' : 'finish' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="admin-signout" type="submit"><%= project.finished_on ? 'Mark as active' : 'Mark as finished' %></button>
+    </form>
+    <a class="admin-signout" href="/admin/projects/<%= project.project_id %>/delete">Delete</a>
+  </div>
+  <% } %>
+</section>
+
+<h2 id="project-reports">Recent field reports</h2>
+<% if (!reports.length) { %>
+<p class="admin-empty">No field reports yet. Reports sent from the field app for this project will show here.</p>
+<% } else { %>
+<div class="dt-wrap staff-table prog-table">
+<table class="dt-grid" aria-labelledby="project-reports">
+  <thead><tr><th scope="col">Date</th><th scope="col">Report</th><th scope="col">What it recorded</th><th scope="col">Sent by</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+  <% reports.forEach((e) => { %>
+    <tr>
+      <td><%= formatDate(e.entry_date) %></td>
+      <td><%= e.heading %></td>
+      <td><%= e.summary %></td>
+      <td><%= e.recorded_by_name || '' %></td>
+      <td><span class="crm-status crm-status--<%= e.review.pill %>"><%= e.review.label %></span></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% if (reports.length === 25) { %><p class="admin-note">The newest 25 reports.</p><% } %>
+<% } %>
+<%- include('../partials/bottom') %>

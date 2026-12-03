@@ -276,6 +276,7 @@ erDiagram
     date start_date "optional"
     boolean is_sample
     varchar_20 stage "optional"
+    date finished_on "optional"
   }
   security_alert_windows {
     timestamptz window_start PK
