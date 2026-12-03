@@ -34,9 +34,11 @@ if (sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 3
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-// Behind the Beanstalk load balancer the visitor's address arrives in a
-// header. Trusting one proxy hop makes rate limiting count real visitors.
-app.set('trust proxy', 1);
+// The visitor's address arrives in a header, added to by each proxy in front
+// of the app. On Beanstalk there are two: the load balancer, then nginx on the
+// server. Trusting only one made every visitor look like the load balancer,
+// so they all shared one rate limit.
+app.set('trust proxy', 2);
 app.disable('x-powered-by');
 // Why: First, so pages, photos and static files all get the security headers.
 app.use(require('./services/securityHeaders'));
