@@ -61,6 +61,12 @@ const LABELS = {
   data_insert: 'Added a Data Tables row',
   data_update: 'Edited a Data Tables value',
   data_delete: 'Deleted a Data Tables row',
+  project_created: 'Added a project',
+  project_updated: 'Edited a project',
+  project_finished: 'Marked a project as finished',
+  project_reopened: 'Marked a project as active again',
+  project_deleted: 'Deleted a project',
+  business_updated: 'Edited a business profile',
 };
 
 // The "What" filter. Each is a test on the action code.
@@ -128,6 +134,8 @@ function describe(row, names) {
   else if (details.row_count !== undefined) more = `${details.row_count} rows`;
   else if (details.filters) more = `Filters: ${details.filters}`;
   else if (details.device) more = String(details.device); // Which phone signed in or was ended.
+  else if (details.changed) more = `${details.name}: changed ${Object.keys(details.changed).join(', ').replace(/_/g, ' ')}`; // Projects and Businesses edits.
+  else if (row.target_type === 'project' && details.name) more = String(details.name);
   return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
 }
 
@@ -136,6 +144,7 @@ function linkFor(row) {
   if (!row.target_key) return null;
   if (row.target_type === 'inquiry') return `/admin/inquiries/${encodeURIComponent(row.target_key)}`;
   if (row.target_type === 'staff_user') return '/admin/users';
+  if (row.target_type === 'project' && row.action !== 'project_deleted') return `/admin/projects/${encodeURIComponent(row.target_key)}`;
   return null;
 }
 
