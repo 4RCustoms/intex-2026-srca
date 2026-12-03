@@ -28,17 +28,24 @@ const count = (n) => Number(n || 0).toLocaleString('en-US');
 const sbd = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const monthName = (d) => new Date(d).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-// The figures shown for a Project Visit or People Served record. Reports
-// from the old app have no record_type and keep the plain FIGURES list.
+// The figures shown for a Project Visit, People Served or Business record.
+// Reports from the old app have no record_type and keep the plain FIGURES list.
 function recordFigures(e) {
   const out = [];
+  const monthly = () => {
+    if (e.entry_type !== 'business_metrics') return;
+    if (e.business_month) out.push({ label: 'Numbers for', value: monthName(e.business_month) });
+    for (const key of ['employees', 'hours_worked']) if (e[key] !== null) out.push({ label: FIGURES[key], value: count(e[key]) });
+    for (const key of ['monthly_revenue', 'monthly_costs']) if (e[key] !== null) out.push({ label: FIGURES[key], value: sbd(e[key]) });
+  };
   if (e.record_type === 'visit') {
     if (e.visit_status) out.push({ label: 'Status', value: VISIT_STATUSES[e.visit_status] });
-    if (e.entry_type === 'business_metrics') {
-      if (e.business_month) out.push({ label: 'Numbers for', value: monthName(e.business_month) });
-      for (const key of ['employees', 'hours_worked']) if (e[key] !== null) out.push({ label: FIGURES[key], value: count(e[key]) });
-      for (const key of ['monthly_revenue', 'monthly_costs']) if (e[key] !== null) out.push({ label: FIGURES[key], value: sbd(e[key]) });
-    }
+    monthly();
+    return out;
+  }
+  if (e.record_type === 'business') {
+    monthly();
+    if (e.amount !== null) out.push({ label: 'Total spent (SBD)', value: sbd(e.amount) });
     return out;
   }
   if (e.served_mode === 'headcount') out.push({ label: 'People served', value: `About ${count(e.people_served)} ${Number(e.people_served) === 1 ? 'person' : 'people'} (headcount)` });
