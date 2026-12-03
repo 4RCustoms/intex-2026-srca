@@ -180,25 +180,55 @@ if (rise && motionOK) {
 
 // ---------- Scroll reveal and counting numbers ----------
 if (motionOK && 'IntersectionObserver' in window) {
-  const targets = document.querySelectorAll(
-    '.section h2, .section .lead, .statement, .tile, .card, .rows > li, .timeline > li, .values > li, .shot, .photo, .facts, .figures > div, .film, .form, .share__buttons, .places > li'
-  );
+  // The blocks that arrive on their own. Home's blocks came first; the rest
+  // are the main blocks of the other pages (team review, 3 Dec 2026).
+  const named =
+    '.section h2, .section .lead, .statement, .tile, .card, .rows > li, .timeline > li, .values > li, .shot, .photo, .facts, .figures > div, .film, .form, .share__buttons, .places > li, ' +
+    '.work__results, .work__group, .work__note, .uni-card, .uni-steps > li, .hero__aims > li, .flow > li, .values-row > li, .leaders__shot, .history, .legal-list > li, .partners > li, ' +
+    '.dash__kpis > div, .dash__chart, .bstats > div, .contact-office';
+  const targets = new Set(document.querySelectorAll(named));
+  // Everything else: a whole block directly inside a section, unless a part of
+  // it (or the block it sits in) already arrives on its own.
+  document.querySelectorAll('main section > .wrap > *, .hero__text > *').forEach((el) => {
+    if (el.matches('.sr-only') || el.closest(named) || el.querySelector(named)) return;
+    targets.add(el);
+  });
+  // Items that sit side by side arrive one after another.
+  const inRow = '.tile, .card, .values > li, .figures > div, .uni-card, .uni-steps > li, .hero__aims > li, .flow > li, .values-row > li, .legal-list > li, .partners > li, .dash__kpis > div, .dash__chart, .bstats > div, .work__group';
+  // Photos and statements keep their classes: the stylesheet goes on using
+  // them after the block has arrived.
+  const keeps = '.shot, .statement';
   const seen = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-in');
-        seen.unobserve(entry.target);
+        const el = entry.target;
+        seen.unobserve(el);
+        el.classList.add('is-in');
+        if (el.matches(keeps)) return;
+        // Once it has arrived the block goes back to its own styles, so its
+        // own hover movement (a problem card lifts) is not overridden.
+        const done = (event) => {
+          if (event.target !== el || event.propertyName !== 'opacity') return;
+          el.removeEventListener('transitionend', done);
+          el.classList.remove('reveal', 'is-in');
+          // Tells the stylesheet not to run the page-opening rise on it again.
+          el.classList.add('arrived');
+          el.style.removeProperty('--delay');
+        };
+        el.addEventListener('transitionend', done);
       });
     },
     { rootMargin: '0px 0px -8% 0px' }
   );
   targets.forEach((el) => {
-    // Leave anything already on screen alone, so nothing blinks on load.
+    // Leave anything already on screen alone, so nothing blinks on load. The
+    // opening of each page rises in through the stylesheet instead (.hero__text
+    // and the first section in site.css), which starts with the first paint.
     if (el.getBoundingClientRect().top < window.innerHeight) return;
-    // Items in a row arrive one after another.
-    const index = [...el.parentElement.children].indexOf(el);
-    if (el.matches('.tile, .card, .values > li, .figures > div')) el.style.setProperty('--delay', index * 90 + 'ms');
+    // At most six steps, so the end of a long list does not wait a second.
+    const index = Math.min([...el.parentElement.children].indexOf(el), 6);
+    if (el.matches(inRow)) el.style.setProperty('--delay', index * 90 + 'ms');
     el.classList.add('reveal');
     seen.observe(el);
   });

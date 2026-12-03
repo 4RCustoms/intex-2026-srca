@@ -537,6 +537,16 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 @media (prefers-reduced-motion: no-preference) {
   .reveal { opacity: 0; transform: translateY(28px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); transition-delay: var(--delay, 0ms); }
   .reveal.is-in { opacity: 1; transform: none; }
+  /* The opening of every page other than Home rises in once, with the first
+     paint: the words over a photo header, the two cards on the impact map, or
+     the blocks of a page that starts without a photo. A page that fits on one
+     screen has nothing to reveal on scroll, so this is its reveal. Blocks
+     below the screen are left to the scroll reveal above. */
+  .hero__text > :not(.reveal):not(.arrived), main > section:first-of-type > .wrap > :not(.reveal):not(.arrived), .impact__side { animation: rise-in 700ms var(--ease) backwards; }
+  .hero__text > :nth-child(2), main > section:first-of-type > .wrap > :nth-child(2), .impact__side ~ .impact__side { animation-delay: 90ms; }
+  .hero__text > :nth-child(3), main > section:first-of-type > .wrap > :nth-child(3) { animation-delay: 180ms; }
+  .hero__text > :nth-child(n + 4), main > section:first-of-type > .wrap > :nth-child(n + 4) { animation-delay: 270ms; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(20px); } }
   .button, a { transition: background-color 150ms, color 150ms; }
 }
 
@@ -1175,7 +1185,8 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .uni-cards { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .uni-card { display: flex; flex-direction: column; background: var(--white); border-radius: var(--radius); border: 1px solid rgba(18, 60, 70, 0.1); padding: var(--s3); }
 @media (prefers-reduced-motion: no-preference) {
-  .uni-card { transition: transform 0.25s var(--ease); }
+  /* Not while the card is still arriving: the scroll reveal has its own, slower transition. */
+  .uni-card:not(.reveal) { transition: transform 0.25s var(--ease); }
   .uni-card:hover { transform: translateY(-3px); }
 }
 .uni-card[hidden] { display: none; }
