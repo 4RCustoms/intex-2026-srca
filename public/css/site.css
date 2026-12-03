@@ -652,6 +652,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 @media (min-width: 1320px) {
   .contact-scenic__kids { right: -150px; }
 }
+/* "Add details" open makes the form taller and would push the children past
+   the section's edge, so they are removed until it closes. This also covers
+   the form coming back open after an error, from the first paint. */
+.contact-scenic__formwrap:has(.contact-more[open]) .contact-scenic__kids { display: none; }
 
 .photo-withheld { /* Why: Keep the photo layout stable until permission is documented. */
   display: grid; /* Why: Center the short unavailable label in the reserved image area. */

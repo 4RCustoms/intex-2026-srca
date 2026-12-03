@@ -51,8 +51,12 @@ const shape = (p) => ({
   status: statusOf(p),
 });
 
+// Current projects first, finished ones after them, each group in pillar
+// order then by name.
 async function list() {
-  const rows = await withActivity(db('projects as p').join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')).orderBy([{ column: 'pl.sort_order' }, { column: 'p.name' }]);
+  const rows = await withActivity(db('projects as p').join('pillars as pl', 'pl.pillar_id', 'p.pillar_id'))
+    .orderByRaw('p.finished_on IS NOT NULL')
+    .orderBy([{ column: 'pl.sort_order' }, { column: 'p.name' }]);
   return rows.map(shape);
 }
 

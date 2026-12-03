@@ -1093,3 +1093,9 @@ th.dt-rn { z-index: 3; }
 .admin-app .inq-views[open] > summary { margin-bottom: 8px; }
 .admin-app .inq-composer .inq-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 /* ===== End of the inquiry page block. ===== */
+/* Projects list: finished projects sit at the bottom, muted, with the date they finished. */
+.admin-app .prog-table .prog-row--finished th,
+.admin-app .prog-table .prog-row--finished td,
+.admin-app .prog-table .prog-row--finished a { color: var(--slate); }
+.admin-app .prog-table .prog-row--finished th { font-weight: 500; }
+.admin-app .prog-finished-on { color: var(--slate); font-size: 13px; white-space: nowrap; }
