@@ -1,3 +1,7 @@
+// Database connection settings for Knex, used by the app (db/knex.js), the
+// session store (app.js) and the `npm run migrate` / `npm run seed` commands.
+// Production: PostgreSQL on Amazon RDS, in the VPC's private subnets
+// (infra/vpc.yaml); only the app servers' security group may connect, on 5432.
 require('dotenv').config();
 
 // One connection setting for every environment. Locally and on a shared dev
@@ -23,6 +27,7 @@ module.exports = {
   client: 'pg',
   connection,
   pool: { min: 0, max: 10 },
+  // Migrations run automatically after every deploy (.platform/hooks/postdeploy/01_migrate.sh).
   migrations: { directory: './db/migrations' },
   seeds: { directory: './db/seeds' },
 };
