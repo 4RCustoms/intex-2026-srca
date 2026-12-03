@@ -87,7 +87,7 @@ router.post('/wording/:name', admin, async (req, res, next) => {
     await db.transaction(async (trx) => {
       if (standard || text === w.standard) await trx('site_settings').where({ key: w.key }).del();
       else await trx('site_settings').insert({ key: w.key, value: text, updated_by: req.staffUser.staff_user_id, updated_at: trx.fn.now() }).onConflict('key').merge();
-      await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'email_wording_changed', target_type: 'email_wording', target_key: name, details: JSON.stringify({ to: standard || text === w.standard ? 'standard wording' : 'new wording', from: 'previous wording' }) });
+      await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'email_wording_changed', target_type: 'email', target_key: w.label, details: JSON.stringify({ from: 'Earlier wording', to: standard || text === w.standard ? 'Standard wording' : 'New wording' }) });
     });
     res.redirect(`/admin/emails/wording?notice=${standard ? 'standard' : 'saved'}`);
   } catch (err) {
