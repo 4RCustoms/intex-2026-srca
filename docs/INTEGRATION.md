@@ -215,6 +215,8 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 
 ### Field app
 - Built. Full detail in `docs/FIELD_APP.md`.
+- Version 2 (two records, email-and-password sign-in, the Field employee role): the contract is `docs/FIELD_APP_V2.md`. Run `npm run migrate` after it merges (migrations `20261208_01` to `_03`).
+- `GET /field/app.apk` is answered in `app.js`, before the static files: it sends `public/field/app.apk` as a download, or opens `/field/` while that file is missing.
 - Lives at `/field/` (`routes/field/index.js`). The service worker is served at `/field/sw.js` from `views/field/sw.js`, not `public/sw.js`, so it only controls the field app and never caches public pages.
 - `POST /field/api/entries` (JSON) inserts into `field_entries` with the `entry_id` the phone created, using `.onConflict('entry_id').ignore()`, so a retried sync is safe. Photos: `PUT /field/api/photos/:photoId?entry_id=…` with a JPEG body (up to 4 MB). The server checks the JPEG structure (`cleanJpeg`), then decodes it and writes a fresh JPEG with sharp (`reencodeJpeg`, no metadata, 50-megapixel limit) before storing it in `field_photos`. Anything that fails either step gets "This photo could not be read."
 - New entries are always `review_status = 'pending'` and carry `recorded_by` and `recorded_at`.
@@ -239,7 +241,7 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 - Do not link to the decoy paths or add them to the sitemap. The one exception is `ROBOTS_TRAP_PATH` (`/staff-archive`), listed as `Disallow` in `robots.txt` on purpose: search engines obey it and never visit, so a hit means a bot mined robots.txt. Never add a real route at any decoy path.
 - Honey staff accounts (`admin@` and `administrator@solomonrise.org`): a sign-in attempt with one is refused with the usual message and recorded as `/login (honey staff account)`. `tools/create-staff-user.js` refuses to create them.
 - `/login` has a hidden `website` field, like the contact form. If it is filled, sign-in is refused and recorded as `/login (hidden field filled)`.
-- No alert is sent yet; once the email service is chosen, a hit can notify an admin.
+- `services/decoyAlerts.js` emails active admins when decoy hits pass its limit, at most once every 15 minutes, and only when email is switched on (see Email).
 - Run `npm run migrate` after this merges (adds `security_decoy_events`, with row level security on).
 
 ### Impact map

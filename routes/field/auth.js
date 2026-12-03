@@ -34,11 +34,9 @@ async function requireStaff(req, res, next) {
 // account lockout (services/loginLockout.js) covers guessing from many.
 const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
 
-// hours is only for the sign-in page from before this change; remove it once
-// the new page (which reads days) is merged.
 const renderLogin = (res, status, error, email = '') => {
   res.set('Cache-Control', 'no-store');
-  res.status(status).render('field/login', { error, email, days: fieldSessions.FIELD_DAYS, hours: fieldSessions.FIELD_DAYS * 24 });
+  res.status(status).render('field/login', { error, email });
 };
 
 // The field sign-in page. Already signed in? Go straight to the app.

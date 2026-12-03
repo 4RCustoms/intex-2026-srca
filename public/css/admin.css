@@ -743,3 +743,10 @@ th.dt-rn { z-index: 3; }
 .admin-app .review-tabs a { margin-bottom: -2px; padding: 9px 16px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--slate); font-weight: 500; }
 .admin-app .review-tabs a:hover { color: var(--ocean); }
 .admin-app .review-tabs a[aria-current="page"] { border-bottom-color: var(--teal); background: none; color: var(--teal); font-weight: 700; }
+/* Accounts and Active sessions: the Reset password boxes and the Field phones table. */
+.admin-app .staff-reset > summary { cursor: pointer; }
+.admin-app .staff-reset[open] > summary { margin-bottom: 8px; }
+.admin-app .staff-reset .admin-form { width: 260px; max-width: 100%; }
+.admin-app .staff-phones-title { margin-top: 20px; }
+/* Review Queue: space above the people list and the spending tables. */
+.admin-app .review-item .dt-wrap { margin-top: 10px; }

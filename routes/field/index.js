@@ -101,7 +101,6 @@ router.get('/field/api/projects', requireStaff, async (req, res, next) => {
   }
 });
 
-
 // One report. The phone made entry_id when staff pressed Save, so sending the
 // same report twice (a dropped connection, a retry) changes nothing.
 // 256kb: 200 new people with full-length names come to about 90 KB.

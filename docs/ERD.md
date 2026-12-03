@@ -1,6 +1,6 @@
 # Database ERD
 
-Every table, column and relationship in the SR&C PostgreSQL database: 28 tables and 32 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
+Every table, column and relationship in the SR&C PostgreSQL database: 33 tables and 41 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
 
 How to read it:
 - **PK** primary key, **FK** foreign key, **UK** unique. A column marked "optional" may be empty; every other column is required.
@@ -99,6 +99,24 @@ erDiagram
     boolean is_sample
     timestamptz created_at
   }
+  entry_materials {
+    uuid material_id PK
+    uuid entry_id FK
+    varchar_120 item
+    numeric quantity
+    numeric unit_price
+  }
+  entry_people {
+    uuid entry_id PK, FK
+    uuid person_id PK, FK
+  }
+  entry_wages {
+    uuid wage_id PK
+    uuid entry_id FK
+    uuid worker_id FK
+    numeric hours
+    numeric amount
+  }
   field_entries {
     uuid entry_id PK
     integer project_id FK
@@ -119,6 +137,16 @@ erDiagram
     varchar_120 story_title "optional"
     integer recorded_by FK "optional"
     timestamptz recorded_at "optional"
+    text record_type "optional"
+    uuid parent_entry_id FK "optional"
+    integer sent_by FK "optional"
+    text visit_status "optional"
+    date business_month "optional"
+    text served_mode "optional"
+    text activity_kind "optional"
+    text spending_type "optional"
+    numeric amount "optional"
+    text extra_note "optional"
   }
   field_photos {
     uuid photo_id PK
@@ -130,6 +158,7 @@ erDiagram
     boolean shows_people
     integer uploaded_by FK
     timestamptz created_at
+    text kind
   }
   field_sessions {
     integer field_session_id PK
@@ -138,6 +167,8 @@ erDiagram
     timestamptz created_at
     timestamptz expires_at
     timestamptz revoked_at "optional"
+    text device_label "optional"
+    timestamptz last_used_at "optional"
   }
   inquiries {
     integer inquiry_id PK
@@ -196,6 +227,18 @@ erDiagram
     date guardian_consent_recorded_at "optional"
     integer changed_by FK
     timestamptz created_at
+  }
+  people {
+    uuid person_id PK
+    varchar_60 first_name
+    varchar_80 family_name
+    text age_group
+    varchar_120 consent_given_by
+    date consent_given_at
+    integer created_by FK
+    timestamptz created_at
+    timestamptz removed_at "optional"
+    integer person_no UK
   }
   pillars {
     integer pillar_id PK
@@ -297,6 +340,12 @@ erDiagram
     date posted_on
     boolean is_sample
   }
+  workers {
+    uuid worker_id PK
+    varchar_120 full_name
+    integer created_by FK
+    timestamptz created_at
+  }
   pillars ||--o{ projects : "pillar_id"
   pillars ||--o{ university_problems : "pillar_id"
   projects ||--o{ field_entries : "project_id"
@@ -329,4 +378,13 @@ erDiagram
   staff_users ||--o{ field_sessions : "staff_user_id"
   staff_users |o--o{ site_photos : "updated_by"
   pillars |o--o{ donations : "pillar_id"
+  field_entries |o--o{ field_entries : "parent_entry_id"
+  staff_users |o--o{ field_entries : "sent_by"
+  staff_users ||--o{ people : "created_by"
+  staff_users ||--o{ workers : "created_by"
+  field_entries ||--o{ entry_people : "entry_id"
+  people ||--o{ entry_people : "person_id"
+  field_entries ||--o{ entry_materials : "entry_id"
+  field_entries ||--o{ entry_wages : "entry_id"
+  workers ||--o{ entry_wages : "worker_id"
 ```
