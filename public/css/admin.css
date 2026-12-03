@@ -896,4 +896,6 @@ th.dt-rn { z-index: 3; }
   .admin-app .admin-nav { flex-wrap: nowrap; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 8px 12px; scrollbar-width: thin; }
   .admin-app .admin-nav__brand { flex: none; margin: 0 8px 0 0; }
   .admin-app .admin-nav__link { flex: none; white-space: nowrap; }
+  /* Why: The open page's link stays in view at either edge while the row scrolls, so staff always see where they are. */
+  .admin-app .admin-nav__link[aria-current="page"] { position: sticky; left: 0; right: 0; z-index: 1; }
 }
