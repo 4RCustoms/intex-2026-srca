@@ -21,11 +21,11 @@
   </tr></thead>
   <tbody>
   <% projects.forEach((p) => { %>
-    <tr>
+    <tr<% if (p.finished_on) { %> class="prog-row--finished"<% } %>>
       <th scope="row"><a href="/admin/projects/<%= p.project_id %>"><%= p.name %></a><% if (p.is_sample) { %> <span class="prog-sample">Sample</span><% } %></th>
       <td><%= p.pillar_name %></td>
       <td><%= p.kind === 'business' ? 'Business' : 'Project' %></td>
-      <td><span class="crm-status crm-status--<%= p.status.key %>"><%= p.status.label %></span></td>
+      <td><span class="crm-status crm-status--<%= p.status.key %>"><%= p.status.label %></span><% if (p.finished_on) { %> <span class="prog-finished-on"><%= formatDate(p.finished_on) %></span><% } %></td>
       <td><%= p.province %></td>
       <td><%= p.last_report ? formatDate(p.last_report) : 'None yet' %></td>
       <td><%= formatNumber(p.approved_reports) %><% if (p.waiting_reports) { %> <span class="dt-muted">(<%= formatNumber(p.waiting_reports) %> waiting)</span><% } %></td>

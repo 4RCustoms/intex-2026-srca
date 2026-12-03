@@ -1020,3 +1020,9 @@ th.dt-rn { z-index: 3; }
 .admin-app .menus-fixed h3 { margin: 0 0 8px; }
 .admin-app .menus-fixed ul { margin: 0; padding-left: 18px; }
 .admin-app .menus-fixed li { margin: 3px 0; }
+/* Projects list: finished projects sit at the bottom, muted, with the date they finished. */
+.admin-app .prog-table .prog-row--finished th,
+.admin-app .prog-table .prog-row--finished td,
+.admin-app .prog-table .prog-row--finished a { color: var(--slate); }
+.admin-app .prog-table .prog-row--finished th { font-weight: 500; }
+.admin-app .prog-finished-on { color: var(--slate); font-size: 13px; white-space: nowrap; }
