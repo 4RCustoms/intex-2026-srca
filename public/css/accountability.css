@@ -25,8 +25,7 @@
   .dash__filters { grid-template-columns: 1fr 1fr auto; }
 }
 
-.dash__scope, .dash__sample, .dash__empty { color: #D5E8E4; margin-bottom: var(--s1); font-size: 0.9375rem; }
-.dash__sample .tag { margin-right: 6px; }
+.dash__scope, .dash__empty { color: #D5E8E4; margin-bottom: var(--s1); font-size: 0.9375rem; }
 .dash__note { font-size: 0.875rem; color: #D5E8E4; margin: var(--s2) 0 0; max-width: none; }
 
 /* The panels every figure sits on. */

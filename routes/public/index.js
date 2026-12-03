@@ -201,8 +201,6 @@ router.get('/our-work/:slug', async (req, res, next) => {
     pillar,
     projects,
     asOf: headline.asOf,
-    // Fixed figures are SRCA's own program numbers, so only counted ones can be sample.
-    sample: headline.sample && (pillarFigures[pillar.slug] || []).some((f) => f.key),
     // Link to the stories page only when this pillar has a story to read there.
     hasStories: stories.some((st) => st.pillar_slug === pillar.slug),
     figures: (pillarFigures[pillar.slug] || []).map((f) => ({ label: f.label, value: f.value ?? headline[f.key] })),
