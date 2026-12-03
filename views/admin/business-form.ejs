@@ -1,0 +1,42 @@
+<%# Edit a business profile (admins; routes/admin/businesses.js): the words the %>
+<%# public business page shows. Money and headcount are not here; they come from %>
+<%# approved field reports. Gets: business, values, errors, stages. %>
+<%- include('../partials/top') %>
+<%
+  const v = (name) => (values[name] === undefined || values[name] === null ? '' : String(values[name]));
+  const bad = (name) => (errors[name] ? ' aria-invalid="true"' : '');
+%>
+<p class="admin-eyebrow"><a href="/admin/businesses">← Businesses</a></p>
+<h1 class="admin-title">Edit <%= business.name %></h1>
+<% if (Object.keys(errors).length) { %>
+  <div class="admin-error" role="alert">
+    <p>Fix these first:</p>
+    <ul><% Object.entries(errors).forEach(([name, message]) => { %><li><a href="#f-<%= name %>"><%= message %></a></li><% }) %></ul>
+  </div>
+<% } %>
+<form class="admin-form admin-form--wide" method="post" action="/admin/businesses/<%= business.project_id %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="f-name">Name</label>
+  <input id="f-name" name="name" type="text" maxlength="120" required value="<%= v('name') %>"<%- bad('name') %>>
+  <% if (errors.name) { %><p class="admin-help dt-field-error"><%= errors.name %></p><% } %>
+
+  <label for="f-description">Summary</label>
+  <textarea id="f-description" name="description" rows="5" maxlength="2000" required<%- bad('description') %>><%= v('description') %></textarea>
+  <% if (errors.description) { %><p class="admin-help dt-field-error"><%= errors.description %></p><% } %>
+
+  <label for="f-stage">Stage</label>
+  <select id="f-stage" name="stage"<%- bad('stage') %>>
+    <% Object.entries(stages).forEach(([value, label]) => { %><option value="<%= value %>"<%= v('stage') === value ? ' selected' : '' %>><%= label %></option><% }) %>
+  </select>
+  <% if (errors.stage) { %><p class="admin-help dt-field-error"><%= errors.stage %></p><% } %>
+
+  <label for="f-start_date">Start date <span class="dt-req">(optional)</span></label>
+  <input id="f-start_date" name="start_date" type="date" value="<%= v('start_date') %>"<%- bad('start_date') %>>
+  <% if (errors.start_date) { %><p class="admin-help dt-field-error"><%= errors.start_date %></p><% } %>
+
+  <div class="dt-delete-form prog-actions">
+    <button class="button admin-submit" type="submit">Save</button>
+    <a class="admin-signout" href="/admin/businesses">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

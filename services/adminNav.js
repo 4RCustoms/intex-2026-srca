@@ -23,6 +23,7 @@ const NAV = [
   { group: 'Field Work', label: 'Story consent', path: '/admin/consent', role: 'admin', built: true },
   // Why: Editors may look at Projects and Businesses; only admins change them (the routes check).
   { group: 'Programs', label: 'Projects', path: '/admin/projects', role: 'editor', built: true },
+  { group: 'Programs', label: 'Businesses', path: '/admin/businesses', role: 'editor', built: true },
   // (University board goes here.)
   { group: 'Website', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
   { group: 'Website', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
