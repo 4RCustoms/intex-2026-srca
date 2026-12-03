@@ -232,6 +232,8 @@ main > .hero--past-wave:last-child { min-height: calc(100vh + var(--wave)); min-
 /* ---------- Photo header on inner pages ---------- */
 .hero { position: relative; color: var(--white); background: var(--ocean); min-height: 54vh; display: flex; align-items: flex-end; overflow: hidden; }
 .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Photos of people carry a focus point (services/photos.js) so a crop keeps their faces. */
+.hero--page > img, .shot img { object-position: var(--focus, 50% 50%); }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 32, 38, 0.9), rgba(8, 32, 38, 0.25) 60%, rgba(8, 32, 38, 0.5)); }
 .hero__text { position: relative; z-index: 1; width: 100%; max-width: 1160px; margin: 0 auto; padding: calc(var(--header) + var(--s6)) var(--s2) var(--s6); }
 .hero__text h1 { max-width: 16ch; }
@@ -307,8 +309,9 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .card h2, .card h3 { font-size: 1.375rem; margin: 0; }
 .card h2 a, .card h3 a { color: var(--ocean); }
 .card p { margin: 0; color: var(--slate); }
-/* A business photo fills the top of its card, edge to edge. */
-.card__shot { aspect-ratio: 16 / 10; margin: calc(var(--s3) * -1) calc(var(--s3) * -1) var(--s1); border-radius: calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0; }
+/* A business photo fills the top of its card, edge to edge. 4:3 is the shape
+   the photos were taken in, so nobody is cropped out; every card uses it. */
+.card__shot { aspect-ratio: 4 / 3; margin: calc(var(--s3) * -1) calc(var(--s3) * -1) var(--s1); border-radius: calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0; }
 .card .card__meta { font-size: 0.9375rem; margin-top: auto; padding-top: var(--s1); }
 .card__meta strong { color: var(--teal); font-weight: 600; }
 
@@ -363,8 +366,13 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .map__key:hover { border-color: var(--teal); }
 .map__key[aria-pressed="true"] { background: var(--sky); border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 .map figcaption:has([aria-pressed="true"]) .map__key[aria-pressed="false"] { opacity: 0.55; }
-.map__reset { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; }
+.map__reset { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; white-space: nowrap; }
 .map__reset[hidden] { display: none; }
+/* On the impact map "Show all" hangs off the key instead of sitting in it, so
+   the key keeps its size and place when a filter goes on (team review,
+   3 Dec 2026): under the key on phones, beside it on wide screens. */
+.impact .map__reset { position: absolute; top: calc(100% + 6px); left: 0; background: var(--white); border-radius: 999px; box-shadow: 0 2px 8px rgba(18, 60, 70, 0.12); }
+@media (min-width: 960px) { .impact .map__reset { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); } }
 .map [data-kind].is-filtered, .place-pick li.is-filtered { display: none; }
 /* Impact map page: the map and a details panel for the chosen place. */
 .impact { display: grid; gap: var(--s3); margin-top: var(--s3); }
@@ -378,6 +386,13 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-panel { background: var(--white); border-radius: var(--radius); padding: var(--s3); align-self: start; }
 /* Phones: the heading, map, list and chosen place stack on a pale background. */
 .impact-full { background: var(--sky); padding: var(--s3) var(--s2) 0; }
+/* Below the wide layout the map runs edge to edge, past the section's side
+   padding, so the islands are as large as the screen allows. */
+@media (max-width: 959px) {
+  .impact-full .map { margin-inline: calc(var(--s2) * -1); }
+  .impact-full .map > svg, .impact-full .gmap { border-radius: 0; }
+  .impact .map figcaption { left: var(--s2); }
+}
 .impact__side { background: var(--white); border-radius: var(--radius); padding: var(--s3); }
 .impact__side h1 { font-size: 2rem; margin-bottom: var(--s1); }
 .impact__intro { color: var(--slate); margin-bottom: var(--s2); }
@@ -454,7 +469,7 @@ html:not(.js) .place-panel:has(.place-bio:target) { display: block; }
 
 /* Share panel */
 .share__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: var(--s3); }
-.share__status { margin: var(--s2) auto 0; min-height: 1.6em; font-weight: 600; }
+.share__status { margin: var(--s2) auto 0; min-height: 1.6em; font-weight: 600; overflow-wrap: anywhere; }
 /* The footer's share card. */
 .share-card { margin-top: var(--s3); padding: var(--s3); border: 1px solid #35616B; border-radius: var(--radius); }
 .share-card h2 { font-size: 1.25rem; color: var(--white); margin-bottom: var(--s1); }
@@ -464,6 +479,12 @@ html:not(.js) .place-panel:has(.place-bio:target) { display: block; }
 .share__buttons .share__icon { width: 18px; height: 18px; stroke-width: 2; }
 .share__buttons .button { display: inline-flex; align-items: center; gap: 8px; }
 .share-card .share__status { margin: var(--s1) 0 0; min-height: 0; color: var(--white); }
+/* After a press the button itself says "Link copied", in teal, for four seconds. */
+.share__buttons .button.is-copied, .share-card .share__buttons .button.is-copied { background: var(--teal); color: var(--white); }
+/* Plain links to the three networks, under the button. */
+.share__more { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px var(--s2); margin: var(--s2) auto 0; font-size: 0.9375rem; }
+.share__more a { padding: 6px 0; }
+.share-card .share__more { justify-content: flex-start; margin: var(--s1) 0 0; }
 
 /* Home page: tighter sections and shorter photos, for less scrolling. */
 .section.section--tight, .results.section--tight { padding: var(--s6) 0; }
@@ -534,6 +555,16 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 @media (prefers-reduced-motion: no-preference) {
   .reveal { opacity: 0; transform: translateY(28px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); transition-delay: var(--delay, 0ms); }
   .reveal.is-in { opacity: 1; transform: none; }
+  /* The opening of every page other than Home rises in once, with the first
+     paint: the words over a photo header, the two cards on the impact map, or
+     the blocks of a page that starts without a photo. A page that fits on one
+     screen has nothing to reveal on scroll, so this is its reveal. Blocks
+     below the screen are left to the scroll reveal above. */
+  .hero__text > :not(.reveal):not(.arrived), main > section:first-of-type > .wrap > :not(.reveal):not(.arrived), .impact__side { animation: rise-in 700ms var(--ease) backwards; }
+  .hero__text > :nth-child(2), main > section:first-of-type > .wrap > :nth-child(2), .impact__side ~ .impact__side { animation-delay: 90ms; }
+  .hero__text > :nth-child(3), main > section:first-of-type > .wrap > :nth-child(3) { animation-delay: 180ms; }
+  .hero__text > :nth-child(n + 4), main > section:first-of-type > .wrap > :nth-child(n + 4) { animation-delay: 270ms; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(20px); } }
   .button, a { transition: background-color 150ms, color 150ms; }
 }
 
@@ -774,14 +805,14 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .partners__badge { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
 
 /* History: dated points on a line; the chosen point's story shows below. */
-.history__hint { color: var(--slate); margin: 0 auto var(--s3); }
-/* On phones the line is wider than the screen. The fade at the right edge and
-   the swipe hint show there is more; the end padding lets the last point
-   scroll clear of the fade. */
+/* Room under the heading, where a hint line used to be. */
+.history { margin-top: var(--s3); }
+/* On phones the line is wider than the screen. The fade at the right edge
+   shows there is more; the end padding lets the last point scroll clear of
+   the fade. */
 @media (max-width: 899px) {
   .history__line { mask-image: linear-gradient(to right, #000 82%, transparent); padding-inline-end: 18%; }
 }
-@media (min-width: 900px) { .history__swipe { display: none; } }
 .history__line {
   list-style: none; margin: 0; padding: 0 0 var(--s1); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(132px, 1fr);
   overflow-x: auto; position: relative; scroll-snap-type: x proximity;
@@ -866,6 +897,8 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 
 /* A short link with a ring before it that fills in on hover. */
 .dot-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--s2); font-weight: 500; color: var(--white); text-decoration: none; }
+/* Why: the site-wide a:hover turns links ocean, which is the panel's own colour. */
+.dot-link:hover, .dot-link:focus-visible { color: var(--white); }
 .dot-link::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--sun); border-radius: 50%; transition: background-color 200ms; }
 .dot-link:hover::before, .dot-link:focus-visible::before { background: var(--sun); }
 
@@ -911,7 +944,10 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .film-band__icon::after { content: ""; position: absolute; left: 15px; top: 11px; border-style: solid; border-width: 9px 0 9px 14px; border-color: transparent transparent transparent var(--sun); }
 .film-band__play:focus-visible .film-band__button { outline: 3px solid var(--white); outline-offset: 3px; }
 @media (max-width: 480px) { .film-band__button { font-size: 1rem; padding: 10px 18px 10px 12px; } .film-band__icon { width: 34px; height: 34px; } .film-band__icon::after { left: 13px; top: 9px; border-width: 8px 0 8px 12px; } }
-.business__shot { margin-top: var(--s3); }
+/* The photo keeps its own shape so the people in it are whole: 4:3 for a
+   landscape photo, a narrower upright frame for a portrait one. */
+.business__shot { margin-top: var(--s3); aspect-ratio: 4 / 3; }
+.business__shot.shot--tall { aspect-ratio: 3 / 4; max-width: 340px; }
 /* "What it does" sits as a small label above the description, not a big heading. */
 .business__label { font-size: 0.875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--teal); margin: var(--s2) 0 4px; }
 
@@ -1089,6 +1125,22 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
   .hero__aims { grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin-top: var(--s2); }
 }
 
+/* Pillar pages open on a photo of people (team review, 3 Dec 2026). On a
+   phone the whole photo shows, uncropped, below the menu bar, and the title
+   sits on ocean under it. On a wide screen the header is tall enough for
+   every face and the title sits at the bottom, under a shade that leaves the
+   faces clear. After the scenic rules above so it wins over them. */
+.hero--scenic.hero--people { display: block; min-height: 0; }
+.hero--people > img { inset: var(--header) 0 auto; height: auto; aspect-ratio: 4 / 3; }
+.hero--scenic.hero--people::after { background: linear-gradient(to bottom, rgba(8, 32, 38, 0) calc(var(--header) + 50vw), var(--ocean) calc(var(--header) + 75vw)); }
+.hero--scenic.hero--people .hero__text { padding: calc(var(--header) + 75vw - var(--s4)) var(--s2) var(--s4); }
+@media (min-width: 900px) {
+  .hero--scenic.hero--people { display: flex; align-items: flex-end; min-height: min(56vw, 82vh); }
+  .hero--people > img { inset: 0; height: 100%; aspect-ratio: auto; }
+  .hero--scenic.hero--people::after { background: linear-gradient(to top, rgba(8, 32, 38, 0.92), rgba(8, 32, 38, 0.6) 22%, rgba(8, 32, 38, 0) 46%); }
+  .hero--scenic.hero--people .hero__text { padding: var(--s4); }
+}
+
 /* Home opening on a computer: the photo fills the screen (no blue panel,
    Brook, 2 Dec 2026), shifted right so the people sit clear of the headline,
    and a neutral dark shade on the left carries the text. */
@@ -1151,7 +1203,8 @@ main > .business-dark { min-height: 100svh; padding-top: calc(var(--header) + va
 .uni-cards { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .uni-card { display: flex; flex-direction: column; background: var(--white); border-radius: var(--radius); border: 1px solid rgba(18, 60, 70, 0.1); padding: var(--s3); }
 @media (prefers-reduced-motion: no-preference) {
-  .uni-card { transition: transform 0.25s var(--ease); }
+  /* Not while the card is still arriving: the scroll reveal has its own, slower transition. */
+  .uni-card:not(.reveal) { transition: transform 0.25s var(--ease); }
   .uni-card:hover { transform: translateY(-3px); }
 }
 .uni-card[hidden] { display: none; }

@@ -7,7 +7,7 @@
   const program = programs[pillar.slug];
 %>
 <%- include('../partials/top', { overHero: true }) %>
-<%- include('../partials/page-hero', { photo: shots[0], heading: pillar.name, lead: program ? program.intro : pillar.summary }) %>
+<%- include('../partials/page-hero', { photo: shots[0], people: true, heading: pillar.name, lead: program ? program.intro : pillar.summary }) %>
 
 <%# Two bands instead of four, so a pillar page takes about two screens:
     what SRCA does with its results beside it, then projects with further
@@ -19,7 +19,7 @@
       <p class="lead"><strong>Goal:</strong> <%= pillar.goal %></p>
       <div class="work__results" aria-labelledby="results-heading">
         <h3 id="results-heading">Results So Far</h3>
-        <%- include('../partials/results', { figures, asOf, rateNote, sample }) %>
+        <%- include('../partials/results', { figures, asOf, rateNote }) %>
         <% if (hasStories) { %><a class="arrow" href="/success-stories#<%= pillar.slug %>">Read success stories</a><% } %>
       </div>
     </div>
@@ -42,6 +42,8 @@
     <h2 id="projects-heading">Projects</h2>
     <% if (projects.length) { %>
     <%- include('../partials/cards', { items: projects, level: 'h3' }) %>
+    <%# Job Creation's projects are SR&C's businesses; the full list has its own page. %>
+    <% if (projects.some((p) => p.kind === 'business')) { %><div class="actions"><a class="arrow" href="/businesses">See all our businesses</a></div><% } %>
     <% } else { %>
     <p>No projects are listed yet.</p>
     <% } %>

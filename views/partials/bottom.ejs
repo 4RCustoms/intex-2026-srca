@@ -20,7 +20,9 @@
         large share section was moved here at Brook's request. %>
     <%# heading is passed empty on purpose: otherwise the page's own heading
         ("Blog", "Page Not Found") leaks in and replaces the card's title. %>
-    <%- include('share', { url: siteUrl + '/', compact: true, heading: '' }) %>
+    <%# Shares the page the visitor is on. A page kept out of search (a thank-you
+        or error page) shares the home page instead. %>
+    <%- include('share', { url: locals.noindex ? siteUrl + '/' : canonical, shareTitle: locals.noindex ? org.name : title, compact: true, heading: '' }) %>
     </div>
   </div>
   <%# All the links on one line across the footer on wide screens (Brook's

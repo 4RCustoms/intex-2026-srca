@@ -7,22 +7,26 @@
 // each one needs a consent record in the admin site (who agreed and when;
 // a guardian for every child shown). Until then, close-up photos of
 // individual children are deliberately not used.
+//
+// focus (optional) is where the faces are, as 'across down' percentages. A
+// frame that is a different shape from the photo crops around that point
+// instead of the middle, so heads are not cut off (team review, 3 Dec 2026).
 
 const photos = {
   'community-beach': { w: 1600, h: 1200, widths: [800, 1200, 1600], alt: 'Families and children gathered with SR&C’s founders under a large tree on a beach in the Solomon Islands' },
   'village-water': { w: 1400, h: 1050, widths: [800, 1400], alt: 'Houses on stilts and a wooden jetty over calm water, with forest behind' },
-  'school-uniforms': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'School children in green uniforms standing together outside their school' },
+  'school-uniforms': { w: 1400, h: 1050, widths: [480, 960, 1400], focus: '50% 38%', alt: 'School children in green uniforms standing together outside their school' },
   classroom: { w: 960, h: 720, widths: [480, 960], alt: 'Children in green uniforms seated at long tables in an open-sided classroom' },
-  'water-tank-sink': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'Two women standing beside a new rainwater tank and concrete washing sink' },
+  'water-tank-sink': { w: 1400, h: 1050, widths: [480, 960, 1400], focus: '38% 62%', alt: 'Two women standing beside a new rainwater tank and concrete washing sink' },
   'water-tank-crew': { w: 960, h: 720, widths: [480, 960], alt: 'Four members of a work crew standing in front of a rainwater tank they installed' },
   'wash-station': { w: 800, h: 1067, widths: [480, 800], alt: 'Three people beside a large blue water tank and a concrete washing station' },
   'home-before': { w: 900, h: 675, widths: [480, 900], alt: 'A small house with rusted, buckled iron walls before repair' },
   'home-after': { w: 900, h: 675, widths: [480, 900], alt: 'A rebuilt house on stilts with blue walls and a red veranda' },
   'home-construction': { w: 800, h: 1067, widths: [480, 800], alt: 'The timber frame of a new house under construction' },
-  'work-crew': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'A work crew of eleven in high-visibility shirts beside a water tank on a building site' },
+  'work-crew': { w: 1400, h: 1050, widths: [480, 960, 1400], focus: '50% 45%', alt: 'A work crew of eleven in high-visibility shirts beside a water tank on a building site' },
   'laying-pipe': { w: 800, h: 1067, widths: [480, 800], alt: 'Workers mixing concrete and laying pipe on a hillside' },
-  'business-class': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'Adults seated around tables at a small business class' },
-  'field-officers': { w: 800, h: 1067, widths: [480, 800], alt: 'Two SR&C field officers in blue uniform shirts' },
+  'business-class': { w: 1400, h: 1050, widths: [480, 960, 1400], focus: '50% 45%', alt: 'Adults seated around tables at a small business class' },
+  'field-officers': { w: 800, h: 1067, widths: [480, 800], focus: '50% 22%', alt: 'Two SR&C field officers in blue uniform shirts' },
   'office-team': { w: 1400, h: 1050, widths: [480, 960, 1400], alt: 'The SR&C office team, about seventeen people, gathered in their Honiara office' },
   founders: { w: 900, h: 1200, widths: [480, 900], alt: 'Corey and Janis Lindley with children and families beside a rainwater tank' },
   'founders-portrait': { w: 800, h: 800, widths: [240, 480, 800], alt: 'Corey and Janis Lindley smiling, with the sea and islands behind them' },
