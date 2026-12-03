@@ -5,6 +5,7 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const { ENTRY_TYPES, RECORD_LABELS, SPENDING_TYPES } = require('../../services/fieldEntries');
 const impact = require('../../services/impactReport');
 
@@ -55,7 +56,7 @@ async function readFilters(query) {
   };
 }
 
-router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('All entries'), async (req, res, next) => {
   try {
     const filters = await readFilters(req.query);
     const f = filters.raw;

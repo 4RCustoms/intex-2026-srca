@@ -1,4 +1,4 @@
-<%# Audit log tab of the Security page (/admin/security/audit, admins only). %>
+<%# Audit log tab of the Security page (/admin/security/audit, every role). %>
 <%# Drawn by routes/admin/audit.js, which merges two tables into one list: %>
 <%# staff_audit_events (CRM, pages, photos, staff accounts, exports) and data_changes %>
 <%# (every Data Tables edit with its old and new value). services/auditLog.js turns %>
@@ -23,7 +23,7 @@
   <span class="dt-grow"></span>
   <%# The CSV uses the same filters. Downloading it is itself written to the log, and %>
   <%# asks for the password again if the last check was over 10 minutes ago. %>
-  <a class="button" href="/admin/security/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
+  <% if (user.role === 'admin') { %><a class="button" href="/admin/security/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a><% } %>
 </form>
 <p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>.</p>
 

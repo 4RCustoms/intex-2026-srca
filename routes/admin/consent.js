@@ -4,6 +4,7 @@ const db = require('../../db/knex'); // Why: Save consent evidence and find fiel
 const { photos } = require('../../services/photos'); // Why: Limit photo records to assets the public site can actually display.
 const mediaConsent = require('../../services/mediaConsent'); // Why: Reuse the same newest-event rule used by public pages.
 const staffAuth = require('../../services/staffAuth'); // Why: Enforce the existing viewer and editor role levels.
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const library = require('../../services/cms/library'); // Why: Photo consent is recorded from the Media page, so answers go back there.
 const audit = require('../../services/cms/audit'); // Why: Each consent change is a line in the staff change log.
 const router = express.Router(); // Why: Mount this feature under the existing admin route tree.
@@ -46,7 +47,7 @@ const auditAction = (targetType, what) => `${targetType === 'story' ? 'story' : 
 // media_consent_events records the Media page writes; consent for a photo is still recorded
 // on Media, and "View" opens that photo there. Stories are recorded and withdrawn here.
 const NOTICES = { photos: { withdrawn: 'Consent withdrawn. The photo is hidden from the website.' }, stories: { saved: 'Consent was recorded.', withdrawn: 'The story was withdrawn from the website.', invalid: 'Complete the consent details before saving.' } };
-router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => { // Why: The access check in routes/admin/workspaces.js already limits this page to admins.
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Consent'), async (req, res, next) => { // Why: Every role may read consent records (Kyle, 3 Dec 2026).
   try { // Why: Pass database errors through the application's normal error page.
     const tab = req.query.tab === 'stories' ? 'stories' : 'photos';
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
@@ -69,7 +70,7 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => { // 
 });
 
 // Why: Record a new permission event instead of overwriting earlier evidence.
-router.post('/:targetType/:targetKey/consent', staffAuth.requireRole('editor'), async (req, res, next) => { // Why: Only editors and admins can add permission records.
+router.post('/:targetType/:targetKey/consent', staffAuth.requireRole('admin'), async (req, res, next) => { // Why: Only admins add permission records (the Consent area's level before viewers could read it).
   try { // Why: Validate all submitted evidence before writing a public-visibility decision.
     const { targetType, targetKey } = req.params; // Why: Bind the form action to the selected catalog item.
     if (!await knownTarget(targetType, targetKey)) return res.status(404).render('public/message', { title: 'Item not found', description: 'The selected media item does not exist.', noindex: true, heading: 'Item not found', body: 'Return to the consent workspace and choose a listed item.' }); // Why: Refuse unsupported keys even if a request is edited manually.
@@ -97,7 +98,7 @@ router.post('/:targetType/:targetKey/consent', staffAuth.requireRole('editor'), 
 }); // Why: Finish registering the consent action.
 
 // Why: Append withdrawal evidence so the newest event removes an item from public output.
-router.post('/:targetType/:targetKey/withdraw', staffAuth.requireRole('editor'), async (req, res, next) => { // Why: Restrict public withdrawal actions to editors and admins.
+router.post('/:targetType/:targetKey/withdraw', staffAuth.requireRole('admin'), async (req, res, next) => { // Why: Only admins withdraw consent (the Consent area's level before viewers could read it).
   try { // Why: Validate the target before changing its public visibility.
     const { targetType, targetKey } = req.params; // Why: Keep the withdrawal tied to the item selected in the staff list.
     if (!await knownTarget(targetType, targetKey)) return res.status(404).render('public/message', { title: 'Item not found', description: 'The selected media item does not exist.', noindex: true, heading: 'Item not found', body: 'Return to the consent workspace and choose a listed item.' }); // Why: Do not create a withdrawal event for an unknown item.

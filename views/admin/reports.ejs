@@ -1,4 +1,4 @@
-<%# Reports (/admin/reports, admins). Drawn by routes/admin/reports.js. %>
+<%# Reports (/admin/reports, every role; CSV for admins). Drawn by routes/admin/reports.js. %>
 <%# A summary to share with donors: totals from approved field entries (services/results.js), %>
 <%# the projects they cover and a few approved story titles. No person's name is on this page. %>
 <%# "Print or save as PDF" uses the print rules at the end of admin.css: only .report-sheet prints. %>
@@ -26,7 +26,7 @@
   <span class="dt-grow"></span>
   <%# Shown by public/js/admin-print.js, so the button is never there without a script to run it. %>
   <button class="admin-signout" type="button" data-print hidden>Print or save as PDF</button>
-  <a class="button" href="/admin/reports/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
+  <% if (user.role === 'admin') { %><a class="button" href="/admin/reports/export.csv<%= query ? '?' + query : '' %>">Download CSV</a><% } %>
 </form>
 
 <% const t = report.totals; %>

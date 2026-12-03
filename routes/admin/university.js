@@ -8,7 +8,7 @@
 //                       milestones, record progress reports, record or undo a
 //                       funding release. Only admins see the team's contact
 //                       details, as in the rest of the CRM.
-// Viewers cannot open the area (services/adminNav.js).
+//   viewers             open every page, read only (Kyle, 3 Dec 2026).
 //
 // The site records funding; it never moves money. Every change here writes a
 // row to staff_audit_events in the same transaction as the change.
@@ -21,6 +21,7 @@ const uni = require('../../services/university');
 const router = express.Router();
 const scorer = staffAuth.requireRole('editor');
 const admin = staffAuth.requireRole('admin');
+const look = staffAuth.requireRole('viewer'); // Why: Every role may look (Kyle, 3 Dec 2026); scoring stays with editors.
 const BASE = '/admin/university';
 
 const NOTICES = {
@@ -86,7 +87,7 @@ const page = (res, view, tab, locals) => {
 
 // ---------- Problems ----------
 
-router.get('/', scorer, async (req, res, next) => {
+router.get('/', look, async (req, res, next) => {
   try {
     const problems = await db('university_problems as u').join('pillars as pl', 'pl.pillar_id', 'u.pillar_id')
       .select('u.*', 'pl.name as pillar_name',
@@ -186,13 +187,13 @@ router.post('/problems/:id/status', admin, async (req, res, next) => {
 
 // ---------- Applications and scoring ----------
 
-router.get('/applications', scorer, async (req, res, next) => {
+router.get('/applications', look, async (req, res, next) => {
   try {
     page(res, 'applications', 'applications', { apps: await applicationRows(), ...flash(req) });
   } catch (error) { next(error); }
 });
 
-router.get('/scoring', scorer, async (req, res, next) => {
+router.get('/scoring', look, async (req, res, next) => {
   try {
     const apps = await applicationRows();
     for (const app of apps) app.mine = app.scores.find((s) => s.reviewer_id === req.staffUser.staff_user_id) || null;
@@ -209,7 +210,7 @@ async function loadApplication(id) {
   return app || null;
 }
 
-router.get('/applications/:id', scorer, async (req, res, next) => {
+router.get('/applications/:id', look, async (req, res, next) => {
   try {
     const app = await loadApplication(idOf(req.params.id));
     if (!app) return notFound(res);
@@ -300,7 +301,7 @@ router.post('/applications/:id/decision', admin, async (req, res, next) => {
 
 // ---------- Funding and reports ----------
 
-router.get('/funding', scorer, async (req, res, next) => {
+router.get('/funding', look, async (req, res, next) => {
   try {
     const milestones = await db('university_milestones as m').join('university_applications as a', 'a.application_id', 'm.application_id').join('university_problems as p', 'p.problem_id', 'a.problem_id')
       .select('m.*', 'a.team_name', 'p.title as problem_title',

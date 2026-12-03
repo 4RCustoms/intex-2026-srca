@@ -1,6 +1,6 @@
 <%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
 <%- include('../partials/top') %>
-<%# Sign-in activity (admins only; routes/admin/signins.js): failed sign-ins and sign-ins %>
+<%# Sign-in activity (every role; routes/admin/signins.js): failed sign-ins and sign-ins %>
 <%# from a new browser, written by services/signInAudit.js at the login form. Ten %>
 <%# failures lock the account for a while (services/loginLockout.js). %>
 <%- include('partials/security-tabs', { tab: 'signins' }) %>

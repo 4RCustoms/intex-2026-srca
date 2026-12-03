@@ -5,7 +5,7 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
-const { NAV, LEVEL, navFor, roleFor, homeFor } = require('../../services/adminNav');
+const { NAV, navFor, roleFor, editRoleFor } = require('../../services/adminNav');
 const { overdueIds } = require('../../services/responseDeadline');
 const { canUseAdmin } = require('../../services/staffAccounts');
 
@@ -20,9 +20,12 @@ router.use('/admin', (req, res, next) => {
   // Why: A field-only account has no place in the list of admin levels, and
   // "undefined < 3" is false, so without this line it would be let through to /admin.
   if (!canUseAdmin(role)) return res.status(403).render('public/message', { title: 'Access denied', description: 'This staff account cannot open that page.', noindex: true, heading: 'Access denied', body: 'Ask an administrator if you need access to this page.' });
-  if (path === '/admin' && LEVEL[role] < LEVEL.admin) return res.redirect(homeFor(role));
-  if (path === '/admin') return next();
-  return staffAuth.requireRole(roleFor(path))(req, res, next);
+  // Why: Every role may open every page; a change (POST and the rest) needs the role it needed before.
+  const reading = req.method === 'GET' || req.method === 'HEAD';
+  // Why: One line at the top of each page tells a viewer it is read only. My account is theirs to change.
+  res.locals.viewOnly = role === 'viewer' && !path.startsWith('/admin/account');
+  if (path === '/admin') return reading ? next() : staffAuth.requireRole('admin')(req, res, next);
+  return staffAuth.requireRole(reading ? roleFor(path) : editRoleFor(path))(req, res, next);
 });
 
 // Everything under /admin shares the sidebar, so load its links and counts

@@ -1,5 +1,6 @@
 // Active sessions: who is signed in, where, and since when, with one button
-// per person to sign them out everywhere. Admins only. Why: if a laptop is
+// per person to sign them out everywhere. Every role reads it; only admins
+// end a session. Why: if a laptop is
 // lost or a password leaks, an admin can end that person's sessions at once
 // instead of waiting up to 8 hours for them to run out.
 // Field phones are listed here too (services/fieldSessions.js). A field
@@ -8,6 +9,7 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const sessionTimeout = require('../../services/sessionTimeout');
 const reauth = require('../../services/reauth'); // Why: Ask for the password again before ending someone's sessions.
 const fieldSessions = require('../../services/fieldSessions');
@@ -18,7 +20,7 @@ const router = express.Router();
 // is inside its JSON, so read it with Postgres' JSON operators.
 const staffIdSql = "(sess->>'staffUserId')::int";
 
-router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Active sessions'), async (req, res, next) => {
   try {
     const now = Date.now();
     const rows = await db('staff_sessions as ss')

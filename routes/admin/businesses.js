@@ -13,7 +13,7 @@ const results = require('../../services/results');
 const projects = require('../../services/projectAdmin');
 
 const router = express.Router();
-const look = staffAuth.requireRole('editor');
+const look = staffAuth.requireRole('viewer'); // Why: Every role may look (Kyle, 3 Dec 2026).
 const admin = staffAuth.requireRole('admin');
 
 // What the public business page shows that staff can change here.
