@@ -39,6 +39,9 @@ const LABELS = {
   field_entry_uploaded: 'Sent a field report',
   field_entry_photo_uploaded: 'Sent a field photo',
   field_names_added: 'Added people or workers from a field report',
+  field_entry_correction_uploaded: 'Sent a correction to a field report',
+  field_entry_correction_accept: 'Accepted a correction to a field report',
+  field_entry_correction_dismiss: 'Dismissed a correction to a field report',
   staff_created: 'Created a staff account',
   staff_role_changed: 'Changed a staff role',
   staff_deactivated: 'Deactivated a staff account',
@@ -128,6 +131,7 @@ function describe(row, names) {
   else if (details.row_count !== undefined) more = `${details.row_count} rows`;
   else if (details.filters) more = `Filters: ${details.filters}`;
   else if (details.device) more = String(details.device); // Which phone signed in or was ended.
+  else if (details.before && details.after) more = Object.keys(details.after).map((k) => `${k}: ${short(details.before[k])} → ${short(details.after[k])}`).join('; '); // An accepted field correction.
   return { at: row.at, who, what: label(row.action), record, more, link: linkFor(row) };
 }
 

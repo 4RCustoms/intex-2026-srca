@@ -112,7 +112,7 @@ function totp(secret) {
 const uuid = () => crypto.randomUUID();
 const csrfFrom = (html) => (html.match(/name="_csrf" value="([0-9a-f]+)"/) || [])[1] || '';
 const count = async (table, where = {}) => Number((await db(table).where(where).count('* as n').first()).n);
-const TABLES = ['field_entries', 'people', 'workers', 'entry_people', 'entry_materials', 'entry_wages', 'field_photos', 'media_consent_events', 'staff_audit_events'];
+const TABLES = ['field_entries', 'people', 'workers', 'entry_people', 'entry_materials', 'entry_wages', 'field_photos', 'field_entry_corrections', 'media_consent_events', 'staff_audit_events'];
 const snapshot = async () => Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await count(t)])));
 const maxAgeOf = (res, name) => {
   const line = res.setCookie.find((c) => c.startsWith(`${name}=`));
@@ -408,6 +408,100 @@ async function main() {
     if (res.text.includes(placeWords)) leaked = true;
   }
   check('once approved, the place is on no public page', !leaked && (await row(placeId)).review_status === 'approved');
+
+  console.log('\nTwo versions: a changed copy of a report the office already has');
+  body = common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 18, activity_kind: 'service', note: 'First version.', place_text: 'Clinic' });
+  const fixId = body.entry_id;
+  await send(body);
+  res = await send({ ...body, headcount: 20, note: 'Second version.' });
+  check('a changed repeat is 200 duplicate, carries the office\'s copy, and changes nothing', res.status === 200 && res.json.duplicate === true && res.json.office && res.json.office.headcount === 18 && res.json.office.note === 'First version.' && res.json.office.entry_date === today && (await row(fixId)).people_served === 18 && (await row(fixId)).note === 'First version.', res.text.slice(0, 200));
+  res = await phoneB.post('/field/api/entries', { json: body });
+  check('another account gets no copy of the report', res.status === 200 && res.json.duplicate === true && !('office' in res.json));
+  res = await send(common(ids.old, other.project_id, { entry_type: 'people_served', people_served: 5, note: 'Old app report.' }));
+  check('an old-app report gets the plain duplicate answer', res.status === 200 && res.json.duplicate === true && !('office' in res.json));
+
+  const correct = (client, entryId, json) => client.post(`/field/api/entries/${entryId}/corrections`, { json });
+  const corrections = (where) => db('field_entry_corrections').where(where).orderBy('created_at');
+  const fixA = uuid();
+  n0 = await count('field_entry_corrections');
+  res = await correct(new Client(), fixId, { correction_id: uuid(), fields: { note: 'x' } });
+  check('signed out: a correction is 401', res.status === 401);
+  res = await correct(phoneB, fixId, { correction_id: uuid(), fields: { note: 'x' } });
+  check('another account cannot correct this report: 400', res.status === 400 && Array.isArray(res.json.errors), `status ${res.status}`);
+  res = await correct(phone, uuid(), { correction_id: uuid(), fields: { note: 'x' } });
+  check('a correction for a report the office lacks is 404', res.status === 404);
+  const refused = [
+    ['an item that cannot be corrected (the project)', { project_id: school.project_id }],
+    ['an item that does not fit this record (a visit status on People Served)', { visit_status: 'complete' }],
+    ['a headcount of 0', { headcount: 0 }],
+    ['an emptied note where one is needed', { note: '  ' }],
+    ['31 February', { entry_date: '2026-02-31' }],
+    ['no items at all', {}],
+  ];
+  for (const [name, fields] of refused) {
+    res = await correct(phone, fixId, { correction_id: uuid(), fields });
+    check(`refused with a sentence: ${name}`, res.status === 400 && Array.isArray(res.json.errors) && res.json.errors.length > 0, `status ${res.status}`);
+  }
+  res = await correct(phone, fixId, { correction_id: 'not-an-id', fields: { note: 'x' } });
+  check('a correction with no valid ID is 400; nothing was saved so far', res.status === 400 && await count('field_entry_corrections') === n0);
+  res = await correct(phone, fixId, { correction_id: fixA, fields: { headcount: 20, note: '  Second version.  ', place_text: '' } });
+  let saved = await corrections({ correction_id: fixA });
+  check('a correction is 201 and waits as pending, cleaned', res.status === 201 && res.json.duplicate === false && saved.length === 1 && saved[0].status === 'pending' && saved[0].sent_by === empId && saved[0].fields.note === 'Second version.' && saved[0].fields.headcount === 20 && saved[0].decided_by === null);
+  check('the report itself is not changed by a correction', (await row(fixId)).people_served === 18 && (await row(fixId)).note === 'First version.' && (await row(fixId)).place_text === 'Clinic');
+  res = await correct(phone, fixId, { correction_id: fixA, fields: { headcount: 99 } });
+  check('the same correction again is 200 duplicate and adds nothing', res.status === 200 && res.json.duplicate === true && (await corrections({ entry_id: fixId })).length === 1 && (await corrections({ correction_id: fixA }))[0].fields.headcount === 20);
+  const sentAudit = await db('staff_audit_events').where({ action: 'field_entry_correction_uploaded', target_key: fixId });
+  check('audit: one row for the correction, naming the items but not their text', sentAudit.length === 1 && sentAudit[0].staff_user_id === empId && sentAudit[0].details.fields.includes('note') && !JSON.stringify(sentAudit[0].details).includes('Second version'));
+
+  res = await admin.get('/admin/review');
+  check('the Review Queue shows the correction beside the report, with Accept and Dismiss', res.status === 200 && res.text.includes('Correction from the phone') && res.text.includes(`/admin/review/corrections/${fixA}/accept`) && res.text.includes(`/admin/review/corrections/${fixA}/dismiss`) && res.text.includes('Second version.'));
+  res = await new Client().post(`/admin/review/corrections/${fixA}/accept`, { form: { _csrf: csrf } });
+  check('accepting while signed out does nothing', res.status !== 200 && (await corrections({ correction_id: fixA }))[0].status === 'pending' && (await row(fixId)).people_served === 18, `status ${res.status}`);
+  res = await admin.post(`/admin/review/corrections/${fixA}/accept`, { form: {} });
+  check('accepting without _csrf is refused', res.status === 403 && (await corrections({ correction_id: fixA }))[0].status === 'pending');
+  res = await admin.post(`/admin/review/corrections/${fixA}/accept`, { form: { _csrf: csrf, status: 'pending' } });
+  saved = await corrections({ correction_id: fixA });
+  const fixed = await row(fixId);
+  check('Accept writes the items to the report and marks the correction accepted', res.status === 302 && /notice=correction_accepted/.test(res.headers.location || '') && fixed.people_served === 20 && fixed.note === 'Second version.' && fixed.place_text === null && fixed.review_status === 'pending' && saved[0].status === 'accepted' && saved[0].decided_by === adminId && Boolean(saved[0].decided_at), `status ${res.status} ${res.headers.location || ''}`);
+  const acceptAudit = await db('staff_audit_events').where({ action: 'field_entry_correction_accept', target_key: fixId });
+  check('audit: the accept row keeps before and after', acceptAudit.length === 1 && acceptAudit[0].staff_user_id === adminId && acceptAudit[0].details.before.people_served === 18 && acceptAudit[0].details.after.people_served === 20 && acceptAudit[0].details.before.note === 'First version.' && acceptAudit[0].details.before.place_text === 'Clinic' && acceptAudit[0].details.after.place_text === null);
+  res = await admin.post(`/admin/review/corrections/${fixA}/accept`, { form: { _csrf: csrf } });
+  check('a correction is decided once: a second Accept changes nothing', res.status === 302 && /notice=correction_gone/.test(res.headers.location || '') && await count('staff_audit_events', { action: 'field_entry_correction_accept', target_key: fixId }) === 1);
+
+  const fixB = uuid();
+  await correct(phone, fixId, { correction_id: fixB, fields: { entry_date: '2026-01-15' } });
+  res = await admin.post(`/admin/review/corrections/${fixB}/dismiss`, { form: { _csrf: csrf } });
+  check('Dismiss leaves the report as it was and is audited', res.status === 302 && /notice=correction_dismissed/.test(res.headers.location || '') && (await corrections({ correction_id: fixB }))[0].status === 'dismissed' && (await db('field_entries').where({ entry_id: fixId }).first(db.raw("to_char(entry_date, 'YYYY-MM-DD') as day"))).day === today && await count('staff_audit_events', { action: 'field_entry_correction_dismiss', target_key: fixId }) === 1);
+
+  // A correction on a report that is already approved sits on the Approved tab.
+  const fixC = uuid();
+  res = await correct(phone, ids.fees, { correction_id: fixC, fields: { amount: 1900 } });
+  const approvedTab = await admin.get('/admin/review?status=approved');
+  const pendingTab = await admin.get('/admin/review');
+  check('a correction to an approved report shows on the Approved tab, and the tab says so', res.status === 201 && approvedTab.text.includes(`/admin/review/corrections/${fixC}/accept`) && /Approved · 1 correction/.test(pendingTab.text) && !pendingTab.text.includes(fixC));
+  res = await admin.post(`/admin/review/corrections/${fixC}/accept`, { form: { _csrf: csrf, status: 'approved' } });
+  const feesNow = await row(ids.fees);
+  check('accepting it changes the amount and tuition paid; the report stays approved', /status=approved/.test(res.headers.location || '') && Number(feesNow.amount) === 1900 && Number(feesNow.tuition_paid) === 1900 && feesNow.review_status === 'approved');
+  const fixD = uuid();
+  await correct(phone, ids.monthly, { correction_id: fixD, fields: { monthly: { month: lastMonth, workers: 8, hours: 220, money_in: 4300, money_out: 3100 }, visit_status: 'on_track' } });
+  await admin.post(`/admin/review/corrections/${fixD}/accept`, { form: { _csrf: csrf } });
+  const monthlyNow = await row(ids.monthly);
+  check('monthly numbers and status are corrected together', monthlyNow.employees === 8 && monthlyNow.hours_worked === 220 && Number(monthlyNow.monthly_revenue) === 4300 && monthlyNow.visit_status === 'on_track' && monthlyNow.entry_type === 'business_metrics');
+
+  // The report changed after the correction was sent, so it no longer fits.
+  body = common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 6, activity_kind: 'service', note: 'Misfit check.' });
+  await send(body);
+  const fixE = uuid();
+  await correct(phone, body.entry_id, { correction_id: fixE, fields: { headcount: 7 } });
+  await db('field_entries').where({ entry_id: body.entry_id }).update({ served_mode: 'named' });
+  res = await admin.post(`/admin/review/corrections/${fixE}/accept`, { form: { _csrf: csrf } });
+  check('a correction that no longer fits the report is not applied and stays waiting', /notice=correction_misfit/.test(res.headers.location || '') && (await row(body.entry_id)).people_served === 6 && (await corrections({ correction_id: fixE }))[0].status === 'pending');
+  await db('field_entries').where({ entry_id: body.entry_id }).update({ served_mode: 'headcount' });
+  for (let i = 0; i < 4; i += 1) await correct(phone, body.entry_id, { correction_id: uuid(), fields: { headcount: 8 + i } });
+  res = await correct(phone, body.entry_id, { correction_id: uuid(), fields: { headcount: 50 } });
+  check('at most five corrections wait on one report', res.status === 400 && (await corrections({ entry_id: body.entry_id, status: 'pending' })).length === 5);
+  res = await admin.get('/admin/security/audit');
+  check('Audit Log shows the correction actions in words', res.status === 200 && /Accepted a correction to a field report/.test(res.text) && /Sent a correction to a field report/.test(res.text));
 
   // Reset password after the admin's own password check has gone stale.
   await db.raw("UPDATE staff_sessions SET sess = jsonb_set(sess::jsonb, '{passwordConfirmedAt}', '1')::json");

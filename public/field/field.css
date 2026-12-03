@@ -119,6 +119,7 @@ main { padding: 1.1rem 1rem 0; padding-bottom: calc(6.5rem + env(safe-area-inset
 .tag-waiting { background: #FBE7C2; color: #5A3B00; }
 .tag-sent { background: var(--sky); color: var(--teal); }
 .tag-fix { background: #F7DAD7; color: var(--red); }
+.tag-choose { background: var(--ocean); color: #fff; }
 
 /* The screen after Save */
 .done { background: var(--sky); border-radius: 14px; padding: 1.2rem 1rem; margin-bottom: 1rem; }
@@ -165,6 +166,16 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .status input[value="on_track"]:checked + span { background: var(--sun); color: var(--ocean); }
 .status input[value="needs_attention"]:checked + span { background: var(--red); }
 .status input[value="complete"]:checked + span { background: var(--teal); }
+
+/* Two versions: for each item that differs, the phone's value and the
+   office's, side by side, each a whole tap target. */
+.choose-all { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: 1rem; }
+.choose-all .button-secondary { padding: .5rem .4rem; font-size: .95rem; }
+.pick { flex-wrap: nowrap; align-items: stretch; }
+.pick label { flex: 1 1 0; min-width: 0; display: flex; }
+.pick span { flex: 1; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; gap: .2rem; padding: .6rem .7rem; }
+.pick small { font-size: .8rem; font-weight: 700; }
+.pick b { font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* A boxed part of the form: a new person, a new worker, monthly numbers, a story. */
 .panel { background: #fff; border: 2px solid var(--teal); border-radius: var(--radius); padding: .2rem 1rem 1rem; margin-top: 1rem; }

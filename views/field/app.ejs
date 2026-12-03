@@ -86,6 +86,29 @@
       <a class="button-secondary wide" href="#/">Back to home</a>
     </section>
 
+    <%# Two versions: the office already has this report and the copy on this phone is %>
+    <%# different. Staff choose which to keep, item by item. What they keep from the phone is %>
+    <%# sent as a correction for the office to accept (docs/FIELD_APP_V2.md, section H). %>
+    <section id="view-choose" class="view" aria-labelledby="choose-title" hidden>
+      <a class="link back" href="#/send">Back</a>
+      <h1 id="choose-title" tabindex="-1">Two versions</h1>
+      <ul class="reports" id="choose-report"></ul>
+      <p id="choose-lead">The office has this report, and the copy on this phone is different. Nothing is lost. Choose which one to keep.</p>
+      <form id="choose-form" novalidate>
+        <div class="choose-all" id="choose-all">
+          <button class="button-secondary" type="button" data-all="mine">Keep all mine</button>
+          <button class="button-secondary" type="button" data-all="office">Keep all the office's</button>
+        </div>
+        <div id="choose-fields"></div>
+        <p class="hint" id="choose-other" hidden></p>
+        <p class="field-error" id="choose-error" role="alert" hidden>Choose one for each item.</p>
+        <div class="form-actions">
+          <button class="button" type="submit" id="choose-save">Save my choice</button>
+          <p class="hint" id="choose-hint">What you keep from this phone goes to the office as a correction. The office checks it first.</p>
+        </div>
+      </form>
+    </section>
+
     <%# One form for both records. app.js shows the parts that fit the record, the %>
     <%# project and the answers so far, and checks it in plain words before saving. %>
     <%# The server checks everything again (services/fieldEntries.js). %>

@@ -147,6 +147,21 @@ router.post('/field/api/entries', requireStaff, express.json({ limit: '256kb' })
   }
 });
 
+// A correction to a report the office already has: the items staff chose to
+// keep from the phone's copy on the "Two versions" screen. It waits in the
+// Review Queue; it never changes the report by itself. The phone made
+// correction_id, so sending it twice adds one row.
+router.post('/field/api/entries/:entryId/corrections', requireStaff, express.json({ limit: '32kb' }), async (req, res, next) => {
+  try {
+    if (!req.is('application/json')) return res.status(415).json({ errors: ['Send the report as JSON.'] });
+    if (!UUID.test(req.params.entryId)) return res.status(400).json({ errors: ['The report has no valid ID. Delete it and record it again.'] });
+    const answer = await records.saveCorrection(req.params.entryId.toLowerCase(), req.body, req.staffUser.staff_user_id);
+    res.status(answer.status).json(answer.json);
+  } catch (error) {
+    next(error);
+  }
+});
+
 // One photo, sent as the JPEG body after its report is saved. Photos go one
 // at a time so a dropped connection only repeats the photo it was sending.
 router.put('/field/api/photos/:photoId', requireStaff, express.raw({ type: 'image/jpeg', limit: '4mb' }), async (req, res, next) => {

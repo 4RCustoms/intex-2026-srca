@@ -781,3 +781,7 @@ th.dt-rn { z-index: 3; }
 .dt-wrap--fit { min-height: 0; max-height: none; }
 /* Review Queue: space above the people list and the spending tables. */
 .admin-app .review-item .dt-wrap { margin-top: 10px; }
+
+/* ---- Review Queue: a correction sent from the field app (3 Dec field build) ---- */
+.review-correction { border-left: 4px solid #EBAA3A; padding-left: .8rem; }
+.review-correction td { white-space: pre-line; overflow-wrap: anywhere; }

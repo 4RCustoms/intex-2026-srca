@@ -2,7 +2,8 @@
 <%# here as 'pending'. Drawn by routes/admin/review.js. Only APPROVED reports feed the %>
 <%# public results, pillar pages and impact map (services/results.js), so nothing a %>
 <%# field worker types reaches the public site until a person checks it. %>
-<%# Gets: entries (each with heading, figures, photos, receipts, people, materials, wages), %>
+<%# Gets: entries (each with heading, figures, photos, receipts, people, materials, wages, %>
+<%# corrections), correctionCounts (waiting corrections per tab), %>
 <%# statuses, status, entryTypes, canDecide, notice, showNames (admins only), totals %>
 <%# (Approved tab only) and sbd (money with two decimals). %>
 <%- include('../partials/top') %>
@@ -13,7 +14,8 @@
 <%# Tabs are links (?status=pending|approved|rejected) so each list has its own address. %>
 <nav class="review-tabs" aria-label="Report status">
   <% Object.entries(statuses).forEach(([key, label]) => { %>
-    <a href="/admin/review?status=<%= key %>"<% if (key === status) { %> aria-current="page"<% } %>><%= label %></a>
+    <%# A tab says when a correction from the phone is waiting on one of its reports. %>
+    <a href="/admin/review?status=<%= key %>"<% if (key === status) { %> aria-current="page"<% } %>><%= label %><% if (correctionCounts[key]) { %> · <%= correctionCounts[key] %> <%= correctionCounts[key] === 1 ? 'correction' : 'corrections' %><% } %></a>
   <% }) %>
 </nav>
 
@@ -118,6 +120,27 @@
         <% }) %>
       </div>
     <% } %>
+    <%# A correction from the phone: staff held a changed copy of this report and chose what to %>
+    <%# keep on the "Two versions" screen. Nothing changes until an editor accepts it here. %>
+    <% (e.corrections || []).forEach((c) => { %>
+      <div class="review-block review-correction">
+        <p class="review-meta">Correction from the phone · <%= c.sent_by_name || 'Field account' %> · <%= formatDate(c.created_at) %></p>
+        <div class="dt-wrap staff-table">
+        <table class="dt-grid" aria-label="Correction from the phone">
+          <thead><tr><th scope="col">Item</th><th scope="col">Report now</th><th scope="col">Change to</th></tr></thead>
+          <tbody>
+            <% c.rows.forEach((r) => { %><tr><th scope="row"><%= r.label %></th><td><%= r.before %></td><td><%= r.after %></td></tr><% }) %>
+          </tbody>
+        </table>
+        </div>
+        <% if (canDecide) { %>
+          <div class="review-actions">
+            <form method="post" action="/admin/review/corrections/<%= c.correction_id %>/accept"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="button admin-submit" type="submit">Accept correction</button></form>
+            <form method="post" action="/admin/review/corrections/<%= c.correction_id %>/dismiss"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="admin-signout" type="submit">Dismiss correction</button></form>
+          </div>
+        <% } %>
+      </div>
+    <% }) %>
     <%# Who recorded it and where: the GPS position links to OpenStreetMap so a reviewer can check the place. %>
     <%# place_text is what staff typed when GPS could not be read. Office only, never public. %>
     <%# sent_by is the sign-in that sent it; it differs from recorded_by when a shared phone %>
