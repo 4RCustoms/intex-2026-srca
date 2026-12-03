@@ -129,6 +129,21 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 }
 .seg input:checked + span { background: var(--ocean); border-color: var(--ocean); color: #fff; font-weight: 700; }
 
+/* How the project is going: yellow, red, green, side by side on a 360 px
+   phone. The colour never changes; the chosen one gets a dark ring and a tick,
+   so the choice does not depend on colour alone. */
+.status { flex-wrap: nowrap; gap: .5rem; }
+.status label { flex: 1 1 0; min-width: 0; }
+.status span { min-height: 64px; padding: .4rem .2rem; border: 0; font-size: .95rem; font-weight: 700; line-height: 1.2; }
+.status input[value="on_track"] + span { background: var(--sun); color: var(--ocean); }
+.status input[value="needs_attention"] + span { background: var(--red); color: #fff; }
+.status input[value="complete"] + span { background: var(--teal); color: #fff; }
+.status input:checked + span { outline: 3px solid var(--ocean); outline-offset: 2px; flex-direction: column; }
+.status input:checked + span::before { content: "\2713"; font-size: 1.1rem; line-height: 1; }
+.status input[value="on_track"]:checked + span { background: var(--sun); color: var(--ocean); }
+.status input[value="needs_attention"]:checked + span { background: var(--red); }
+.status input[value="complete"]:checked + span { background: var(--teal); }
+
 /* A boxed part of the form: a new person, a new worker, monthly numbers, a story. */
 .panel { background: #fff; border: 2px solid var(--teal); border-radius: var(--radius); padding: .2rem 1rem 1rem; margin-top: 1rem; }
 .panel h2 { margin-top: .9rem; }
