@@ -8,6 +8,7 @@ const db = require('../db/knex');
 const LABELS = {
   crm_csv_export: 'Exported inquiries to CSV',
   audit_log_export: 'Downloaded the audit log',
+  impact_report_export: 'Downloaded an impact report',
   crm_inquiry_updated: 'Edited an inquiry',
   crm_inquiry_archived: 'Archived an inquiry',
   crm_inquiry_restored: 'Restored an inquiry',

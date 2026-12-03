@@ -803,3 +803,34 @@ th.dt-rn { z-index: 3; }
 .admin-app .impact-how { max-width: 880px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
 .admin-app .impact-how summary { cursor: pointer; color: var(--ocean); font-weight: 600; }
 .admin-app .impact-how ul { margin: 10px 0 0; padding-left: 20px; color: var(--slate); }
+/* Reports: the summary sheet, on screen and on paper. */
+.admin-app .report-sheet { max-width: 880px; margin-top: 14px; padding: clamp(16px, 3vw, 32px); border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .report-sheet__head { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px solid var(--teal); }
+.admin-app .report-sheet__head h2 { margin: 0 0 2px; font-size: 24px; }
+.admin-app .report-sheet__head p { margin: 0; color: var(--slate); }
+.admin-app .report-sheet__org { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.admin-app .report-sheet h3 { margin: 22px 0 8px; }
+.admin-app .report-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.admin-app .report-totals div { padding: 12px 14px; border: 1px solid var(--v2-line); border-radius: 12px; }
+.admin-app .report-totals dt { color: var(--slate); font-size: 13px; }
+.admin-app .report-totals dd { margin: 2px 0 0; color: var(--ocean); font-size: 24px; font-weight: 600; }
+.admin-app .report-scroll { overflow-x: auto; }
+.admin-app .report-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-app .report-table th, .admin-app .report-table td { padding: 8px 10px; border-bottom: 1px solid var(--v2-line); text-align: left; vertical-align: top; }
+.admin-app .report-table th { color: var(--slate); font-size: 13px; font-weight: 600; }
+.admin-app .report-table .report-num { text-align: right; white-space: nowrap; }
+.admin-app .report-table__total td { font-weight: 600; }
+.admin-app .report-stories { margin: 0; padding-left: 20px; }
+.admin-app .report-stories span { color: var(--slate); font-size: 13px; }
+.admin-app .report-sheet__foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--v2-line); color: var(--slate); font-size: 13px; }
+.admin-app .report-other { max-width: 880px; margin-top: 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .report-other p { margin: 0 0 10px; color: var(--slate); }
+/* Paper: only the summary sheet, at full width, with no screen furniture. */
+@media print {
+  .admin-app:has(.report-sheet) .admin-nav, .admin-app:has(.report-sheet) .admin-topbar, .admin-body:has(.report-sheet) .skip,
+  .admin-app:has(.report-sheet) .admin-main--wide > :not(.report-sheet) { display: none !important; }
+  .admin-app:has(.report-sheet), .admin-app:has(.report-sheet) .admin-content, .admin-app:has(.report-sheet) .admin-main--wide { display: block; margin: 0; padding: 0; background: #fff; }
+  .admin-app .report-sheet { max-width: none; margin: 0; padding: 0; border: 0; }
+  .admin-app .report-sheet .admin-note { border: 1px solid #999; background: none; }
+  .admin-app .report-table tr, .admin-app .report-totals div { break-inside: avoid; }
+}
