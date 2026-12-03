@@ -68,3 +68,9 @@
 .dash__table th:first-child { text-align: left; padding-left: 0; }
 .dash__table thead th { color: #D5E8E4; font-weight: 500; }
 .dash__table tbody th { font-weight: 500; }
+
+/* The closing "Ask about SR&C's finances" band: the same space above its
+   heading as below its button, so it does not sit tight against the cards
+   above it (team review, 3 Dec 2026). */
+main > .ask-band { padding-top: var(--s8); padding-bottom: calc(var(--s8) + var(--wave)); }
+.ask-band .lead { margin-bottom: 0; }
