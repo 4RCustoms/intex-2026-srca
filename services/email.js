@@ -8,29 +8,86 @@ const FROM = process.env.EMAIL_FROM || '"SR&C" <no-reply@localhost>';
 const STAFF_INBOX = process.env.STAFF_NOTIFY_EMAIL || '';
 const PRODUCTION = process.env.NODE_ENV === 'production';
 
-// Real sending is switched on with EMAIL_PROVIDER=ses. It also needs an AWS
-// region and a sender address that SES has verified. If any of that is
-// missing the site keeps working and falls back to logging, and says why once
-// at start-up, so a mistake in the settings cannot take the site down or stop
-// an inquiry being saved.
+// Real sending is switched on with EMAIL_PROVIDER=ses. It also needs a sender
+// address that SES has verified. If that is missing the site keeps working and
+// falls back to logging, and says why once at start-up, so a mistake in the
+// settings cannot take the site down or stop an inquiry being saved.
 const WANTS_SES = process.env.EMAIL_PROVIDER === 'ses';
-const SES_READY = WANTS_SES && Boolean(process.env.AWS_REGION) && !FROM.includes('localhost');
-if (WANTS_SES && !SES_READY) console.warn('EMAIL_PROVIDER is ses but AWS_REGION or a real EMAIL_FROM is missing: emails will only be logged.');
+// Beanstalk does not set AWS_REGION by itself. Everything SR&C runs is in
+// us-east-2, so that is the region when the setting is left out.
+const REGION = process.env.AWS_REGION || 'us-east-2';
+const SES_READY = WANTS_SES && FROM.includes('@') && !FROM.includes('localhost');
+if (WANTS_SES && !SES_READY) console.warn('EMAIL_PROVIDER is ses but EMAIL_FROM is not a real address: emails will only be logged.');
+// Answers go to a mailbox a person reads. Left empty, they go to the sender.
+const REPLY_TO = (process.env.EMAIL_REPLY_TO || '').trim();
+// Staff emails carry links. PUBLIC_BASE_URL wins; SITE_URL is always set in production.
+const siteBase = () => (process.env.PUBLIC_BASE_URL || process.env.SITE_URL || '').trim().replace(/\/+$/, '');
+
+// True when a message handed to deliver() really goes to SES. Callers that
+// write "sent" anywhere (a note, a screen) check this or deliver()'s answer.
+const ready = () => SES_READY;
 
 let ses; // the SES client, created on the first send so the app starts without the AWS SDK loading
+// Lets a test script swap in a stand-in for SES so nothing reaches AWS. The app never calls this.
+function useClientForTest(client) { ses = client; }
+
+const RETRY_WAIT_MS = 400;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// SES asks us to slow down, or had a passing fault. Worth one more try.
+function worthRetrying(err) {
+  const status = err && err.$metadata && err.$metadata.httpStatusCode;
+  return Boolean(err) && (
+    ['ThrottlingException', 'Throttling', 'TooManyRequestsException', 'TimeoutError'].includes(err.name) ||
+    Boolean(err.$retryable && err.$retryable.throttling) ||
+    status === 429 || status >= 500 ||
+    ['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN'].includes(err.code)
+  );
+}
+
+// A plain reason for the log. It is built from the error's name only: the
+// AWS message text can contain the recipient's address.
+function whyItFailed(err) {
+  const name = (err && err.name) || 'Error';
+  if (name === 'MessageRejected') return 'SES refused the message. In the SES sandbox this means the recipient is not a verified address';
+  if (name === 'MailFromDomainNotVerifiedException') return 'the sender domain is not verified in SES';
+  if (name === 'AccountSuspendedException' || name === 'SendingPausedException') return 'sending is paused on the SES account';
+  if (name === 'AccessDeniedException') return 'the server role is not allowed to call ses:SendEmail';
+  if (name === 'CredentialsProviderError') return 'no AWS role or credentials were found';
+  if (worthRetrying(err)) return 'SES was busy or out of reach, and a second try failed too';
+  return 'SES returned an error';
+}
 
 // The one place that talks to an email service. SES uses the credentials of
 // the server's AWS role, so no key or password is kept here.
+// Resolves to { sent: true } only when SES accepted the message, and to
+// { sent: false } when email is off and the message was only logged. Throws
+// when SES refused it, after logging why.
 async function deliver({ to, subject, text }) {
   if (SES_READY) {
     const { SESv2Client, SendEmailCommand } = require('@aws-sdk/client-sesv2');
-    ses = ses || new SESv2Client({ region: process.env.AWS_REGION });
-    await ses.send(new SendEmailCommand({
+    // maxAttempts 1: the one retry below is the only retry, so a busy SES holds a staff page for under a second.
+    ses = ses || new SESv2Client({ region: REGION, maxAttempts: 1 });
+    const message = {
       FromEmailAddress: FROM,
       Destination: { ToAddresses: [to] },
       Content: { Simple: { Subject: { Data: subject, Charset: 'UTF-8' }, Body: { Text: { Data: text, Charset: 'UTF-8' } } } },
-    }));
-    return;
+    };
+    if (REPLY_TO) message.ReplyToAddresses = [REPLY_TO];
+    try {
+      try {
+        await ses.send(new SendEmailCommand(message));
+      } catch (err) {
+        if (!worthRetrying(err)) throw err;
+        console.warn(`[email] ${err.name}: trying once more`);
+        await wait(RETRY_WAIT_MS);
+        await ses.send(new SendEmailCommand(message));
+      }
+    } catch (err) {
+      console.error(`[email] not sent: ${whyItFailed(err)} (${(err && err.name) || 'Error'}). Subject: "${subject}"`);
+      throw err;
+    }
+    return { sent: true };
   }
   // No email service set up: write the message to the server log, enough to
   // check the wording. Server logs are kept by AWS and read by more people
@@ -38,13 +95,14 @@ async function deliver({ to, subject, text }) {
   // been sent is logged, never the visitor's address or words.
   if (PRODUCTION) {
     console.log(`[email] not sent (no email service set up): "${subject}"`);
-    return;
+    return { sent: false };
   }
   console.log(`[email] from ${FROM} to ${to}
 Subject: ${subject}
 
 ${text}
 `);
+  return { sent: false };
 }
 
 function autoReply(inquiry) {
@@ -93,8 +151,7 @@ async function sendInquiryEmails(inquiry, typeLabel) {
 // nothing private sits in a staff inbox. Never throws: a failed notice must
 // not undo the assignment that was just saved.
 async function sendOwnerNotice(owner, inquiry, assignedBy) {
-  const base = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
-  const link = `${base}/admin/inquiries/${inquiry.inquiry_id}`;
+  const link = `${siteBase()}/admin/inquiries/${inquiry.inquiry_id}`;
   try {
     await deliver({
       to: owner.email,
@@ -116,4 +173,49 @@ async function sendOwnerNotice(owner, inquiry, assignedBy) {
   }
 }
 
-module.exports = { sendInquiryEmails, sendOwnerNotice, deliver };
+// Tell a staff member about their account. Two kinds:
+//   setup_link:  the one-time address where they choose a password.
+//   field_ready: their field app account exists. An admin gives them the
+//                password in person or by phone; it is never put in an email.
+// Never throws, so a failed email cannot undo the account that was just saved.
+// Resolves to { sent: true } only when SES accepted the message.
+async function sendAccountEmail({ to, fullName, kind, link } = {}) {
+  const name = String(fullName || '').replace(/\s+/g, ' ').trim() || 'there';
+  let message;
+  if (kind === 'setup_link' && /^https?:\/\//.test(String(link || ''))) {
+    // Read here, not at the top: the accounts service is not needed to start email.
+    const hours = require('./staffAccounts').SETUP_LINK_HOURS || 24;
+    message = {
+      subject: 'Set up your SR&C staff account',
+      text:
+        `Hello ${name},\n\n` +
+        'An SR&C admin made a staff account for you. Open this link to choose your password:\n\n' +
+        `${link}\n\n` +
+        `The link works once and stops working after ${hours} hours. If it has stopped, ask an SR&C admin for a new one.\n\n` +
+        'If you did not expect this, reply to this email and tell us.\n\n' +
+        'Solomon Rise & Care Association',
+    };
+  } else if (kind === 'field_ready' && siteBase()) {
+    message = {
+      subject: 'Your SR&C field account is ready',
+      text:
+        `Hello ${name},\n\n` +
+        'Your SR&C field app account is ready. Open the field app here:\n\n' +
+        `${siteBase()}/field/\n\n` +
+        `Sign in with this email address (${to}). An SR&C admin will give you the password.\n\n` +
+        'Solomon Rise & Care Association',
+    };
+  }
+  if (!to || !message) {
+    console.error(`[email] account email not sent: nothing to send for kind "${kind}"`);
+    return { sent: false };
+  }
+  try {
+    const result = await deliver({ to, ...message });
+    return { sent: Boolean(result && result.sent) };
+  } catch {
+    return { sent: false }; // deliver() has already logged why.
+  }
+}
+
+module.exports = { sendInquiryEmails, sendOwnerNotice, sendAccountEmail, deliver, ready, useClientForTest };
