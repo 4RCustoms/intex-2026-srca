@@ -2,6 +2,8 @@
 // loading, which matters on a slow connection. Motion is skipped for visitors
 // who ask their device to reduce it.
 
+// Why "no-preference" and not "reduce": a browser that cannot answer the
+// question gets the still page, which is the safe side.
 const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
 const clamp = (n) => Math.min(1, Math.max(0, n));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -14,6 +16,7 @@ if (header && hero) {
     // Navy when the photo's bottom edge has passed under the header.
     header.classList.toggle('is-clear', hero.getBoundingClientRect().bottom >= header.offsetHeight + 8);
   };
+  // Why passive: the listener promises not to block scrolling, so the page stays smooth.
   window.addEventListener('scroll', setSolid, { passive: true });
   window.addEventListener('resize', setSolid);
   setSolid();
@@ -138,6 +141,7 @@ if (intro && motionOK) {
     update();
   };
 
+  // Why: At most one update per drawn frame, however many scroll events arrive.
   const onScroll = () => {
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
   };
@@ -179,6 +183,8 @@ if (rise && motionOK) {
 }
 
 // ---------- Scroll reveal and counting numbers ----------
+// Why: Blocks are hidden only by this script. With reduced motion, or in a
+// browser without IntersectionObserver, nothing is hidden and all of it shows.
 if (motionOK && 'IntersectionObserver' in window) {
   // The blocks that arrive on their own. Home's blocks came first; the rest
   // are the main blocks of the other pages (team review, 3 Dec 2026).
@@ -289,6 +295,8 @@ if (steps.length > 1) {
     status.textContent = `Step ${index + 1} of ${steps.length}: ${steps[index].dataset.step}`;
     if (focus) status.focus();
   };
+  // Why -1: the script can move focus to the step line so it is read out,
+  // but the line is not a stop in the Tab order.
   status.tabIndex = -1;
 
   // Show a message under a field, the same way the server does.
@@ -406,6 +414,8 @@ document.querySelectorAll('[data-share]').forEach((button) => {
         status.textContent = '';
       }, 4000);
     } catch {
+      // Why: Copying can be refused (an older browser, or no permission), so the
+      // address is shown for the visitor to copy by hand.
       status.textContent = 'Copy this link: ' + url;
     }
   });
@@ -476,6 +486,8 @@ if (placePanel) {
     const link = event.target.closest('[data-impact] [data-place]');
     if (link) {
       event.preventDefault();
+      // Why replaceState: the address names the place so it can be shared, without
+      // adding a Back step for every place the visitor looks at.
       history.replaceState(null, '', `#${link.dataset.place}`);
       selectPlace(link.dataset.place, true);
     } else if (event.target.closest('[data-place-back]')) {
@@ -627,6 +639,8 @@ if (gmapFigure && gmapData) {
     // Google Cloud, but Google has marked it for eventual retirement. If a
     // future version drops it, keep the drawing rather than show a blank map.
     if (!google.maps.Marker) { restoreDrawing(); return; }
+    // Why: The server wrote the places into the page as JSON, so the map needs
+    // no second request to our server.
     const places = JSON.parse(gmapData.textContent);
     // An <svg> has no .hidden property, so the attribute is set directly.
     drawing.setAttribute('hidden', '');
@@ -735,6 +749,8 @@ document.querySelectorAll('[data-history]').forEach((history) => {
     tabs.forEach((t, k) => {
       const on = k === i;
       t.setAttribute('aria-selected', on);
+      // Why: Only the chosen tab is a Tab stop and the arrow keys move between
+      // tabs. This is the keyboard pattern screen reader users expect for tabs.
       t.tabIndex = on ? 0 : -1;
       panels[k].hidden = !on;
     });

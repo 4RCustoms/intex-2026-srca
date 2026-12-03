@@ -67,6 +67,8 @@ async function chooseMode(wanted, staffUser) {
       details: JSON.stringify({ from: before ? before.value : 'off', to: wanted }),
     });
   });
+  // Why: Drop the kept copy, so this server shows the new mode on the next page
+  // view and not up to 30 seconds later.
   cache = { at: 0, values: null };
 }
 
@@ -80,10 +82,16 @@ async function mode() {
   const s = await settings();
   const chosen = s.giving_mode ? s.giving_mode.value : 'off';
   if (chosen === 'test' && kind === 'test') return 'test';
+  // Why: Live also needs the saved checklist, so real money is never taken on
+  // the mode value alone.
   if (chosen === 'live' && kind === 'live' && s.giving_live_checklist) return 'live';
   return 'off';
 }
 
+// Turns what the donor typed ("$1,000", "25") into whole cents, or null when
+// it is not a number or is outside the limits. Checked here on the server,
+// because the browser's own checks can be skipped. Why cents: whole numbers
+// have no rounding errors, and Stripe takes amounts in cents.
 function cleanAmount(value) {
   const dollars = Number(String(value || '').replace(/[$,\s]/g, ''));
   if (!Number.isFinite(dollars)) return null;
@@ -145,6 +153,8 @@ async function createCheckout({ cents, frequency, siteUrl }) {
     // Cards include Apple Pay and Google Pay.
     allowed_payment_method_types: ['card', 'us_bank_account'],
     success_url: `${siteUrl}/give/thanks?session_id={CHECKOUT_SESSION_ID}`,
+    // Why: A donor who backs out of Stripe returns to the Give page with the
+    // same amount and frequency still chosen.
     cancel_url: `${siteUrl}/give?amount=${cents / 100}&frequency=${frequency}`,
     metadata: { source: SOURCE, frequency },
   };
@@ -152,6 +162,7 @@ async function createCheckout({ cents, frequency, siteUrl }) {
     // Lets each month's invoice be traced back to the Give page.
     params.subscription_data = { metadata: { source: SOURCE } };
   } else {
+    // Why: Stripe's button then reads "Donate", not "Pay".
     params.submit_type = 'donate';
     params.customer_creation = 'always';
   }
@@ -162,9 +173,14 @@ async function createCheckout({ cents, frequency, siteUrl }) {
 // Saves a gift once. Every caller passes Stripe's own id, so the webhook and
 // the thank-you page can both call this safely.
 async function record(row) {
+  // Why: A giver is linked to a CRM contact with the same email, but no new
+  // contact is made: the CRM needs a country and other fields the payment page
+  // does not ask for.
   const contact = row.donor_email
     ? await db('contacts').whereRaw('lower(email) = ?', [row.donor_email.toLowerCase()]).first('contact_id')
     : null;
+  // Why ignore on conflict: stripe_ref is unique, so saving the same payment a
+  // second time does nothing and a gift is never counted twice.
   await db('online_gifts').insert({ ...row, contact_id: contact ? contact.contact_id : null }).onConflict('stripe_ref').ignore();
 }
 
@@ -173,6 +189,8 @@ async function record(row) {
 // recorded per paid invoice (recordInvoice), including the first month.
 async function recordSession(sessionId) {
   const session = await stripe('GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`, { expand: ['payment_intent.payment_method', 'invoice'] });
+  // Why: The session id arrives in the thank-you page's address, where anyone
+  // can type one. Only a session the Give page opened is recorded.
   if (!session.metadata || session.metadata.source !== SOURCE) return { session, recorded: false };
 
   if (session.mode === 'subscription') {
@@ -260,6 +278,8 @@ function verifyWebhook(rawBody, header) {
 async function handleWebhook(rawBody, signature) {
   const event = verifyWebhook(rawBody, signature);
   const object = event.data.object;
+  // Why async_payment_succeeded: a bank transfer finishes days after Checkout,
+  // and this is how Stripe says the money has arrived.
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     await recordSession(object.id);
   } else if (event.type === 'invoice.paid') {
@@ -273,5 +293,7 @@ module.exports = {
   keyKind, mode, settings, chooseMode, cleanAmount, createCheckout, recordSession, handleWebhook,
   // True when the server holds a usable Stripe key, whatever the mode.
   configured: () => keyKind() !== null,
+  // True when notifications from Stripe can be checked. Without the secret the
+  // webhook address answers "Page not found" (docs/DONATIONS.md).
   webhookReady: () => keyKind() !== null && Boolean(process.env.STRIPE_WEBHOOK_SECRET),
 };

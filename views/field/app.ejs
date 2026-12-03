@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%# A staff tool, so search engines are told not to list it. %>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#123C46">
   <title>SR&amp;C Field</title>
@@ -30,6 +31,8 @@
   <%# aria-live reads changes aloud on screen readers. %>
   <p class="strip" id="strip" role="status" aria-live="polite">Opening…</p>
 
+  <%# Every view starts hidden. app.js shows the one that matches the address (#/, #/send, #/entries ...), %>
+  <%# so moving between screens needs no request to the server. %>
   <main id="main">
     <%# Home: the two things staff do, then what this phone has saved. %>
     <section id="view-home" class="view" aria-labelledby="home-title" hidden>
@@ -116,6 +119,8 @@
       <a class="link back" href="#/">Cancel</a>
       <h1 id="form-title">Visit a project</h1>
       <div class="error-box" id="errors" role="alert" tabindex="-1" hidden></div>
+      <%# novalidate: the browser's own pop-up messages are off, so app.js can list every problem %>
+      <%# in plain words in the box above. %>
       <form id="entry-form" novalidate>
         <label for="project_id">Which project?</label>
         <%# The search box only shows when the list is long (app.js, fillProjects). %>
@@ -324,6 +329,7 @@
     </a>
   </nav>
 
+  <%# Blank rows that app.js copies each time staff add an item, a worker's pay or a photo. %>
   <template id="material-template">
     <li class="row">
       <label data-for="item">Item</label>
@@ -348,6 +354,8 @@
     </li>
   </template>
 
+  <%# A photo that shows people needs the name of who gave permission, and one with children needs a parent %>
+  <%# or guardian. The server applies the same rule (services/fieldEntries.js, checkPhotoConsent). %>
   <template id="photo-template">
     <li class="photo">
       <img alt="" width="72" height="72">

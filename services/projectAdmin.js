@@ -7,6 +7,7 @@
 // field reports, read the same way services/results.js reads them.
 const db = require('../db/knex');
 
+// The two kinds of row in `projects`. The keys are what the database stores; the labels are what staff read.
 const KINDS = { project: 'Project', business: 'Business' };
 // The same three stages the public business pages know (migration 20261204_01).
 const STAGES = { possible: 'Possible pilot', planned: 'Pilot planned', running: 'Running' };
@@ -60,6 +61,8 @@ async function list() {
   return rows.map(shape);
 }
 
+// One project for its page. The ID comes from the address bar, so anything but a short whole number
+// counts as not found. Nine digits always fits a PostgreSQL integer, so a made-up address cannot cause a database error.
 async function one(id) {
   if (!/^\d{1,9}$/.test(String(id))) return null;
   const row = await withActivity(db('projects as p').join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')).where('p.project_id', Number(id)).first();
@@ -99,6 +102,8 @@ async function slugFor(name, trx = db) {
   for (let n = 2; ; n += 1) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
 }
 
+// A real calendar date written as YYYY-MM-DD. Turning it back into text catches 31 February,
+// which JavaScript would quietly move into March.
 const isDate = (text) => {
   const d = new Date(`${text}T00:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(text);
@@ -121,6 +126,7 @@ async function check(body, fields) {
   }
   if (has('pillar_id')) {
     const v = text('pillar_id');
+    // Why look it up: the pillar must exist, so a changed form cannot save an ID that points nowhere.
     const found = /^\d{1,9}$/.test(v) ? await db('pillars').where({ pillar_id: Number(v) }).first('pillar_id') : null;
     if (!found) errors.pillar_id = 'Choose a pillar.';
     else values.pillar_id = found.pillar_id;
@@ -146,6 +152,7 @@ async function check(body, fields) {
     const lat = text('latitude');
     const lon = text('longitude');
     const number = (v) => /^-?\d{1,3}(\.\d{1,6})?$/.test(v);
+    // A map point needs both numbers. Both empty is allowed: the project then has no point on the map.
     if (!lat && !lon) Object.assign(values, { latitude: null, longitude: null });
     else if (!lat || !lon) errors[lat ? 'longitude' : 'latitude'] = 'Enter both latitude and longitude, or leave both empty.';
     else {
@@ -176,12 +183,16 @@ function changes(before, values) {
   const out = {};
   for (const [key, to] of Object.entries(values)) {
     const from = before[key] === undefined ? null : before[key];
+    // Why compare as text and as numbers: the database gives back -9.500000 where the form sends -9.5.
+    // Without this, saving an unchanged form would write a change to the audit log.
     const same = from === to || (from !== null && to !== null && String(from) === String(to)) || (['latitude', 'longitude'].includes(key) && from !== null && to !== null && Number(from) === Number(to));
     if (!same) out[key] = { from, to };
   }
   return out;
 }
 
+// One audit log row for a change to a project. It uses the caller's transaction, so the change
+// and its log row are saved together or not at all.
 const audit = (trx, req, action, id, details) => trx('staff_audit_events').insert({
   staff_user_id: req.staffUser.staff_user_id, action, target_type: 'project', target_key: String(id), details,
 });

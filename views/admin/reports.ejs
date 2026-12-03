@@ -8,6 +8,7 @@
 <h1>Reports</h1>
 <p class="admin-lead">Summaries for donors, funders and the board.</p>
 
+<%# Why GET: choosing a period changes nothing, so it needs no CSRF token, and the address can be reloaded or shared. %>
 <form class="dt-toolbar audit-filters impact-filters" action="/admin/reports" method="get">
   <label for="r-year">Year</label>
   <select id="r-year" name="year"><option value="">All time</option><% choice.years.forEach((y) => { %><option value="<%= y %>"<%= choice.period.raw.year === String(y) ? ' selected' : '' %>><%= y %></option><% }) %></select>
@@ -26,6 +27,7 @@
   <span class="dt-grow"></span>
   <%# Shown by public/js/admin-print.js, so the button is never there without a script to run it. %>
   <button class="admin-signout" type="button" data-print hidden>Print or save as PDF</button>
+  <%# Why: The CSV is for admins only, and every download is written to the audit log (routes/admin/reports.js). %>
   <% if (user.role === 'admin') { %><a class="button" href="/admin/reports/export.csv<%= query ? '?' + query : '' %>">Download CSV</a><% } %>
 </form>
 
@@ -36,6 +38,7 @@
     <h2>Impact summary</h2>
     <p><%= choice.coversLabel %> · <%= choice.period.label %></p>
   </header>
+  <%# Why: Until a report on a real project is approved the totals come from the labeled sample projects, and the sheet has to say so. %>
   <% if (t.sample) { %><p class="admin-note">Sample figures. No report on a real project is approved for this choice yet.</p><% } %>
 
   <% if (!t.approvedReports) { %>
@@ -44,6 +47,7 @@
   <dl class="report-totals">
     <div><dt>People served</dt><dd><%= formatNumber(t.peopleServed) %></dd></div>
     <div><dt>Reports approved</dt><dd><%= formatNumber(t.approvedReports) %></dd></div>
+    <%# A figure that does not apply to this choice (no students, no business, no spending) is left out, not shown as zero. %>
     <% if (t.studentsEnrolled) { %><div><dt>Students enrolled</dt><dd><%= formatNumber(t.studentsEnrolled) %></dd></div><% } %>
     <% if (t.businesses) { %><div><dt>People employed</dt><dd><%= formatNumber(t.peopleEmployed) %></dd></div><% } %>
     <% if (t.spendingTotal) { %><div><dt>Spending (SBD)</dt><dd><%= sbd(t.spendingTotal) %></dd></div><% } %>
@@ -77,6 +81,7 @@
   </table>
   </div>
 
+  <%# Story titles only. They are approved and already public on the site. %>
   <% if (stories.length) { %>
   <h3>Stories</h3>
   <ul class="report-stories">
@@ -88,6 +93,7 @@
   <footer class="report-sheet__foot">Counted from field reports approved by SR&amp;C staff<% if (t.asOf) { %>, up to <%= formatDate(t.asOf) %><% } %>. Made on <%= formatDate(madeOn) %>.</footer>
 </article>
 
+<%# The inquiry export is an admin-only address, so only admins get the link. %>
 <% if (user.role === 'admin') { %>
 <section class="report-other">
   <h2>Inquiry export</h2>

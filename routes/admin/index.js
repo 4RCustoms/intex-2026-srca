@@ -31,6 +31,7 @@ const loginNext = (value) => (value === '/field/' ? '/field/' : null);
 
 // Render the sign-in form without caching credential fields or account details.
 router.get('/login', (req, res) => { // Let logged-in staff return to the admin page directly.
+  // Why: Checked against the one allowed address before the form or the redirect uses it.
   res.locals.loginNext = loginNext(req.query.next);
   if (req.staffUser) return res.redirect(res.locals.loginNext || '/admin'); // Avoid showing a redundant sign-in form to authenticated staff.
   res.set('Cache-Control', 'no-store'); // Keep the login response out of shared browser and proxy caches.
@@ -100,7 +101,9 @@ router.post('/login', loginLimit, async (req, res, next) => { // Authenticate ev
     if (consumedCodes !== 1) return res.status(401).render('admin/login', { title: 'Staff sign in | SR&C', description: 'Sign in to SR&C staff tools.', noindex: true, error: 'Those sign-in details were not accepted.', values: { email: email.slice(0, 254) } }); // Treat an already-used code like any other sign-in failure.
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve())); // Rotate the session ID to prevent session fixation after sign-in.
     req.session.staffUserId = staffUser.staff_user_id; // Store only the database account ID in the server-side session.
+    // Why: Both clocks start now: 30 minutes without activity, or 8 hours in all, ends the session.
     sessionTimeout.start(req.session);
+    // Why: The password was just checked, so sensitive pages do not ask for it again straight away.
     reauth.markConfirmed(req.session);
     req.session.browser = signInAudit.browserLabel(req.get('user-agent')); // Why: Lets admins tell one person's sessions apart.
     await lockout.recordSuccess(staffUser); // Why: A successful sign-in clears the failure count.
@@ -151,6 +154,7 @@ router.use('/admin/inquiries', require('./inquiries')); // Mount list, detail, n
 // first so its paths win; old /admin/audit links redirect to it.
 router.use('/admin/security/audit', require('./audit'));
 router.use('/admin/security', require('./security'));
+// Why 301 and the query kept: an old bookmark with filters opens the same filtered list.
 router.use('/admin/audit', (req, res) => res.redirect(301, `/admin/security/audit${req.url === '/' ? '' : req.url.replace(/^\/\?/, '?')}`));
 // Staff Accounts and My account (admins, except My account).
 router.use('/admin/users', require('./users'));

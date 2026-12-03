@@ -109,6 +109,7 @@
       </div>
       </div>
     <% } %>
+    <%# Photos open in a new tab so the reviewer keeps their place in the queue. rel="noopener" stops that tab from reaching back into this page. %>
     <% if (e.photos.length) { %>
       <div class="review-photos">
         <% e.photos.forEach((p) => { %>
@@ -135,6 +136,7 @@
         </div>
         <% if (canDecide) { %>
           <div class="review-actions">
+            <%# Each form carries the CSRF token (services/csrf.js). The hidden status brings the reviewer back to the tab they were on. %>
             <form method="post" action="/admin/review/corrections/<%= c.correction_id %>/accept"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="button admin-submit" type="submit">Accept correction</button></form>
             <form method="post" action="/admin/review/corrections/<%= c.correction_id %>/dismiss"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="admin-signout" type="submit">Dismiss correction</button></form>
           </div>
@@ -153,6 +155,8 @@
     <%# /admin/review/:id/approve|reject|reopen and is recorded in the audit log. %>
     <% if (canDecide) { %>
       <div class="review-actions">
+        <%# Only the moves that change something are offered: an approved report has no Approve button. %>
+        <%# No decision is final. "Move back to review" returns a report to pending. %>
         <% if (e.review_status !== 'approved') { %>
           <form method="post" action="/admin/review/<%= e.entry_id %>/approve"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button admin-submit" type="submit">Approve</button></form>
         <% } %>

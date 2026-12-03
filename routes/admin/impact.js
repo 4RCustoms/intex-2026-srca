@@ -8,8 +8,10 @@ const results = require('../../services/results');
 const impact = require('../../services/impactReport');
 
 const router = express.Router();
+// The trend on each card shows at most the five newest years that have approved reports.
 const TREND_YEARS = 5;
 
+// Every role may open it (viewer and up): the page only reads totals and changes nothing.
 router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
     const period = impact.readPeriod(req.query);
@@ -25,14 +27,17 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
           return { year, people: p.named + p.headcount };
         })),
       ]);
+      // Why at least 1: the page divides by trendMax to size the bars, and a pillar with no people yet must not divide by zero.
       cards.push({ pillar, figures, trend, trendMax: Math.max(1, ...trend.map((t) => t.people)) });
     }
+    // Why no-store: this is a staff page, so no browser or proxy keeps a copy.
     res.set('Cache-Control', 'no-store');
     res.render('admin/impact', {
       title: 'Overview by pillar | SR&C staff', description: 'What each pillar adds up to, from approved field entries.', noindex: true,
       cards, years, period, sbd: impact.sbd,
       // One scale for every spending bar, so pillars can be compared by eye.
       spendMax: Math.max(1, ...cards.flatMap((c) => c.figures.spending.map((s) => s.amount))),
+      // True only when every pillar is still showing sample figures. The page then says so.
       sample: cards.every((c) => c.figures.sample),
     });
   } catch (err) {

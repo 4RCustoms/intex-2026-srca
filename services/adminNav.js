@@ -44,6 +44,8 @@ const NAV = [
   { group: 'Admin', label: 'Data Tables', path: '/admin/data', role: 'viewer', edit: 'admin', built: true },
 ];
 
+// Roles as numbers, so "at least this role" is one comparison. A field
+// employee is not listed: that account has no place in the admin.
 const LEVEL = { viewer: 1, editor: 2, admin: 3 };
 
 // Staff addresses that are not sidebar areas.
@@ -61,6 +63,8 @@ const OTHER = [
 function areaFor(path) {
   let best = null;
   for (const item of [...NAV, ...OTHER]) {
+    // '/admin' would match every address. The access check handles Today itself
+    // (routes/admin/workspaces.js).
     if (item.path === '/admin') continue;
     if ((path === item.path || path.startsWith(`${item.path}/`)) && (!best || item.path.length > best.path.length)) best = item;
   }

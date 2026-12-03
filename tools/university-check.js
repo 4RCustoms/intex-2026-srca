@@ -24,11 +24,16 @@ const db = require('../db/knex');
 const staffAuth = require('../services/staffAuth');
 
 let failed = 0;
+// A failed check is counted, not thrown, so one run lists every problem.
+// The exit code at the end tells a script whether anything failed.
 function check(name, ok, detail = '') {
   if (!ok) failed += 1;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail ? ` (${detail})` : ''}`);
 }
 
+// The 6-digit code an authenticator app would show right now.
+// Why: Staff sign-in needs the second step, and this script has no phone,
+// so it works the code out from the secret it just made for the test account.
 function totp(secret) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
@@ -49,6 +54,7 @@ class Client {
     if (this.cookies.size) h.Cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
     let body;
     if (form) { h['Content-Type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(form).toString(); }
+    // Why manual: the checks read each redirect's status and address, which following it would hide.
     const res = await fetch(BASE + path, { method, headers: h, body, redirect: 'manual' });
     for (const line of res.headers.getSetCookie()) {
       const [pair] = line.split(';'); const at = pair.indexOf('=');
@@ -64,6 +70,10 @@ class Client {
   post(path, form = {}) { return this.request('POST', path, { _csrf: this.csrf, ...form }); }
 }
 
+// Makes a test staff account with this role and signs it in over HTTP.
+// The digit in 'admin1' and 'admin2' only keeps their emails apart; both are admins.
+// Why a random X-Forwarded-For: sign-in is rate limited per address, so each
+// test account signs in from its own made-up address.
 async function staff(role, stamp, password, hash) {
   const secret = staffAuth.generateTotpSecret();
   const email = `uni-${role}-${stamp}@example.test`;
@@ -94,6 +104,8 @@ async function main() {
 
   const team = `Check Team ${stamp}`;
   const email = `team-${stamp}@example.test`;
+  // opened_at is 20 seconds ago so the form's 5 second time trap lets the valid post through.
+  // Each refused post below changes one answer, so the check shows which rule stopped it.
   const good = { problem: problem.slug, opened_at: String(Date.now() - 20000), website: '', team_name: team, university: 'Check University', contact_name: 'Check Contact', contact_email: email, members: 'Two students.', proposal: 'We would test three designs.', consent_to_contact: 'on' };
   const count = async () => Number((await db('university_applications').where({ team_name: team }).count({ n: '*' }).first()).n);
 
@@ -120,6 +132,7 @@ async function main() {
   res = await visitor.get('/admin/university');
   check('signed out: sent to sign in', res.status === 302 && res.location === '/login');
   const admin = await staff('admin1', stamp, password, hash);
+  // Why a second admin: the release check proves the record names the admin who pressed the button.
   const admin2 = await staff('admin2', stamp, password, hash);
   const editor = await staff('editor', stamp, password, hash);
   const viewer = await staff('viewer', stamp, password, hash);

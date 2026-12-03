@@ -13,11 +13,17 @@
   <p class="admin-empty">No published pages yet. Publish a page in <a href="/admin/pages">Pages</a> and it appears here.</p>
 <% } else { %>
 <form action="/admin/menus" method="post">
+  <%# Every staff form carries the CSRF token; the server refuses a post without it (services/csrf.js). %>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <div class="dt-wrap dt-wrap--fit menus-wrap">
   <table class="dt-grid menus-grid">
     <thead><tr><th scope="col">Page</th><th scope="col">Header, under More</th><th scope="col">Footer</th></tr></thead>
     <tbody>
+    <%# The hidden "page" field names every page on the form. An unticked box sends nothing, %>
+    <%# so this is how the server tells "unticked" from "was not on the form". %>
+    <%# Each box has its own hidden label naming the page, so a screen reader does not %>
+    <%# read a column of boxes that all sound alike. %>
+    <%# Viewers get the boxes disabled and no Save button; the route also refuses their post. %>
     <% pages.forEach((p) => { %>
       <tr>
         <th scope="row"><input type="hidden" name="page" value="<%= p.entry_id %>"><a href="/admin/pages/<%= p.entry_id %>"><%= p.title %></a> <span class="menus-address"><%= p.href %></span></th>

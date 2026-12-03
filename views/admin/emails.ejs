@@ -12,7 +12,9 @@
 </nav>
 
 <% if (tab === 'list') { %>
+<%# Why: Without this line an empty list could mean "no emails yet" or "email is off". %>
 <% if (!switchedOn) { %><p class="admin-note">Email is not switched on, so nothing is being sent.</p><% } %>
+<%# GET form: the filters live in the address, so a filtered list can be shared or bookmarked. %>
 <form class="dt-toolbar audit-filters impact-filters" action="/admin/emails" method="get">
   <label for="m-kind">Kind</label>
   <select id="m-kind" name="kind"><option value="">All kinds</option><% Object.entries(kinds).forEach(([key, label]) => { %><option value="<%= key %>"<%= filters.kind === key ? ' selected' : '' %>><%= label %></option><% }) %></select>
@@ -30,6 +32,7 @@
 <% if (emails.length) { %>
 <div class="dt-wrap dt-wrap--fit">
 <table class="dt-grid">
+  <%# Why UTC: the Audit Log shows UTC too, so a time here can be matched with a time there. %>
   <thead><tr><th scope="col">When (UTC)</th><th scope="col">Kind</th><th scope="col">To</th><th scope="col">Subject</th><th scope="col">Result</th><th scope="col">Inquiry</th></tr></thead>
   <tbody>
   <% emails.forEach((m) => { %>
@@ -38,6 +41,7 @@
       <td><%= kinds[m.kind] || m.kind %></td>
       <td><%= m.to_address %></td>
       <td title="<%= m.subject %>"><%= m.subject %></td>
+      <%# Why: The result is a word in a pill, never colour alone, and the reason it was not sent sits beside it. %>
       <td<% if (m.reason) { %> title="<%= m.reason %>"<% } %>><span class="entries-status entries-status--<%= m.status === 'sent' ? 'approved' : 'late' %>"><%= results[m.status] %></span><% if (m.reason) { %> <%= m.reason %><% } %></td>
       <td><% if (m.inquiry_id) { %><a href="/admin/inquiries/<%= m.inquiry_id %>">Open inquiry <%= m.inquiry_id %></a><% } %></td>
     </tr>
@@ -58,6 +62,8 @@
 
 <% } else { %>
 <% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<%# Why: Other roles see the same wording in a disabled box with no form or button. %>
+<%# The route checks the role again, so hiding the button is not the protection. %>
 <% const canWord = user.role === 'admin'; %>
 <% messages.forEach((w) => { %>
 <% if (canWord) { %><form class="emails-wording" action="/admin/emails/wording/<%= w.name %>" method="post">
@@ -65,6 +71,7 @@
   <h2><label for="w-<%= w.name %>"><%= w.label %></label></h2>
   <% if (w.error) { %><p class="admin-error" role="alert" id="w-<%= w.name %>-error"><%= w.error %></p><% } %>
   <textarea id="w-<%= w.name %>" name="text" rows="10" maxlength="<%= max %>" required<%= canWord ? '' : ' disabled' %> aria-describedby="w-<%= w.name %>-fields<%= w.error ? ` w-${w.name}-error` : '' %>"><%= w.text %></textarea>
+  <%# Why: Lists the names the site fills in, so an admin knows which words to leave as they are. %>
   <p class="admin-help" id="w-<%= w.name %>-fields">Filled in when sent: <%= w.fields.join(', ') %></p>
   <% if (canWord) { %><div class="emails-wording__actions">
     <button class="button admin-submit" type="submit" name="action" value="save">Save wording</button>

@@ -24,6 +24,8 @@ router.use('/admin', (req, res, next) => {
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Why: One line at the top of each page tells a viewer it is read only. My account is theirs to change.
   res.locals.viewOnly = role === 'viewer' && !path.startsWith('/admin/account');
+  // Today (/admin) is not in the area lookup, so it is checked here: anyone
+  // reads it, only an admin changes it.
   if (path === '/admin') return reading ? next() : staffAuth.requireRole('admin')(req, res, next);
   return staffAuth.requireRole(reading ? roleFor(path) : editRoleFor(path))(req, res, next);
 });
@@ -49,6 +51,7 @@ router.use('/admin', async (req, res, next) => {
   }
 });
 
+// One plain page per area that is not built yet, behind the role that area will need.
 for (const area of NAV.filter((a) => !a.built)) {
   router.get(area.path, staffAuth.requireRole(area.role), (req, res) => {
     res.render('admin/coming-soon', { title: `${area.label} | SR&C staff`, description: area.plan.summary, noindex: true, area });

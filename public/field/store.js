@@ -12,6 +12,8 @@
 // choose which version to keep. What they keep from the phone is sent as a
 // correction, which the office accepts or dismisses in the Review Queue.
 
+// Why a wrapper that takes `scope`: this file runs in the page and in the service
+// worker, and `self` (passed in at the bottom) is the global object in both.
 (function (scope) {
   const DB_NAME = 'srca-field';
   // Version 2 added the saved lists of people and workers.
@@ -19,6 +21,7 @@
   const STORES = { entries: 'entry_id', photos: 'photo_id', meta: 'key', people: 'person_id', workers: 'worker_id' };
   let dbPromise = null;
 
+  // Opens the phone's database once and shares that one connection with every caller.
   function open() {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
@@ -101,6 +104,7 @@
     // refuse to save over it.
     sendingId: null,
 
+    // Removes a report and its photos in one transaction, so no photo is left behind without its report.
     deleteEntry(id) {
       return tx(['entries', 'photos'], 'readwrite', async (entries, photoStore) => {
         const keys = await req(photoStore.index('entry_id').getAllKeys(id));

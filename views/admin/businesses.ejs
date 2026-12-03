@@ -19,17 +19,21 @@
   <tbody>
   <% businesses.forEach((b) => { %>
     <tr>
+      <%# Why a row header: a screen reader says the business name with each figure in its row. %>
       <th scope="row">
         <%= b.name %><% if (b.is_sample) { %> <span class="prog-sample">Sample</span><% } %>
         <br><small class="dt-muted"><%= b.reported_on ? 'Report of ' + formatDate(b.reported_on) : 'No approved report yet' %></small>
       </th>
       <td><span class="crm-status crm-status--<%= b.status.key %>"><%= b.status.label %></span></td>
+      <%# Why blank and not 0: null means no approved report, and a zero would read as a real figure. %>
       <td><%= b.employees === null ? '' : formatNumber(b.employees) %></td>
       <td><%= b.hours_worked === null ? '' : formatNumber(b.hours_worked) %></td>
       <td class="prog-money"><%= b.monthly_revenue === null ? '' : sbd(b.monthly_revenue) %></td>
       <td class="prog-money"><%= b.monthly_costs === null ? '' : sbd(b.monthly_costs) %></td>
       <td>
         <% if (b.costsCovered !== null) { %>
+        <%# The number is always printed beside the bar, so its colour (amber when low) %>
+        <%# is not the only signal. %>
         <progress class="prog-bar<%= b.costsCovered < 60 ? ' prog-bar--low' : '' %>" max="100" value="<%= b.costsCovered %>" aria-label="Money in as a share of money out"></progress>
         <small><%= b.costsCovered %>%<%= b.costsCovered >= 100 ? ' (covers its costs)' : '' %></small>
         <% } %>
@@ -37,6 +41,7 @@
       <td class="prog-links">
         <a href="/businesses/<%= b.slug %>">Public page</a>
         <a href="/admin/projects/<%= b.project_id %>">Field reports</a>
+        <%# Edit is drawn for admins only; the route checks the role again. %>
         <% if (canEdit) { %><a href="/admin/businesses/<%= b.project_id %>/edit">Edit</a><% } %>
       </td>
     </tr>

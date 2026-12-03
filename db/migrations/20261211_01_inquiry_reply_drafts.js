@@ -15,14 +15,18 @@ exports.up = async (knex) => {
     t.string('kind', 10).notNullable().defaultTo('auto');
     // The staff member whose page open or button press asked for the draft.
     t.integer('requested_by_user_id').references('staff_users.staff_user_id').onDelete('SET NULL');
+    // Why SET NULL on both links: if the staff account or the note is ever deleted, the draft stays
+    // and only the link is cleared.
     t.integer('used_in_note_id').references('inquiry_notes.inquiry_note_id').onDelete('SET NULL');
     t.timestamp('created_at', { useTz: true }).notNullable().defaultTo(knex.fn.now());
+    // Why: The inquiry page reads the newest draft for one inquiry, so the index matches that lookup.
     t.index(['inquiry_id', 'created_at']);
   });
   // Keeps the Supabase public API from reading the table (see INTEGRATION.md).
   await knex.raw('ALTER TABLE inquiry_reply_drafts ENABLE ROW LEVEL SECURITY');
 };
 
+// Undo: the table is the only thing up() made, so dropping it puts the database back as it was.
 exports.down = async (knex) => {
   await knex.schema.dropTableIfExists('inquiry_reply_drafts');
 };

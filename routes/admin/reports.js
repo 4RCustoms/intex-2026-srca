@@ -11,6 +11,7 @@ const results = require('../../services/results');
 const impact = require('../../services/impactReport');
 
 const router = express.Router();
+// Why: Every role may read the report on screen, but only an admin may take it away as a file.
 const admin = staffAuth.requireRole('admin');
 const STORIES_SHOWN = 3;
 
@@ -56,8 +57,10 @@ async function build(choice) {
   return { totals, projects };
 }
 
+// The current choices as a query string, so the CSV link downloads exactly what the page shows.
 const queryOf = (choice) => new URLSearchParams(Object.entries({ ...choice.period.raw, covers: choice.covers }).filter(([, v]) => v)).toString();
 
+// The report page. Every role may open it because it holds totals only (see the top of this file).
 router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
     const choice = await readChoice(req.query);
@@ -68,6 +71,7 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
     if (choice.opts.projectId) stories.where('e.project_id', choice.opts.projectId);
     if (choice.opts.from) stories.where('e.entry_date', '>=', choice.opts.from);
     if (choice.opts.to) stories.where('e.entry_date', '<=', choice.opts.to);
+    // Why: A staff page is not kept in the browser's cache, and the figures are fresh on every open.
     res.set('Cache-Control', 'no-store');
     res.render('admin/reports', {
       title: 'Reports | SR&C staff', description: 'Impact summaries to share with donors.', noindex: true,
@@ -91,8 +95,11 @@ router.get('/export.csv', admin, async (req, res, next) => {
     lines.push([choice.period.label, `Total: ${choice.coversLabel}`, '', totals.sample ? 'Yes' : 'No', ...cells(totals)].map(csvCell).join(','));
     // Why: Every download is recorded, before the file is sent.
     await db('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'impact_report_export', target_type: 'impact_report', details: JSON.stringify({ row_count: projects.length, filters: `${choice.period.label}, ${choice.coversLabel}` }) });
+    // The file name says what the report covers, using only letters, digits and dashes so it is safe on any computer.
     const name = `srca-impact-${`${choice.period.label}-${choice.coversLabel}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.csv`;
     res.set('Cache-Control', 'no-store');
+    // Why the invisible first character (a byte order mark): Excel needs it to read the file as UTF-8.
+    // Lines end with \r\n because that is what the CSV standard asks for.
     res.set('Content-Type', 'text/csv; charset=utf-8').attachment(name).send(`﻿${lines.join('\r\n')}`);
   } catch (err) {
     next(err);

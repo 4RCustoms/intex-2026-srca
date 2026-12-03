@@ -226,6 +226,8 @@ async function saveRecord(body, staffUserId) {
   let saved;
   try {
     saved = await db.transaction(async (trx) => {
+    // Every report starts as pending. Nothing counts in a public figure until
+    // the office approves it in the Review Queue.
     const inserted = await trx('field_entries')
       .insert({ ...checked.row, recorded_by: recordedBy, sent_by: staffUserId, review_status: 'pending' })
       .onConflict('entry_id').ignore()

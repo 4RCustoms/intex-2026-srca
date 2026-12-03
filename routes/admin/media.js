@@ -50,6 +50,7 @@ async function renderLibrary(req, res, { status = 200, error = null, notice = nu
   // Why: Consent records name guardians, so only admins get them (as on the old Consent page).
   const { all, shown } = await library.list(filters, { withRecords: isAdmin });
   const queryString = new URLSearchParams(Object.entries(filters).filter(([k, v]) => v && !(k === 'sort' && v === 'date'))).toString();
+  // Why: The page can show consent records, so no browser or proxy may keep a copy.
   res.set('Cache-Control', 'no-store');
   res.status(status).render('admin/media/index', {
     title: 'Media | SR&C staff',
@@ -112,6 +113,8 @@ router.get('/picker.json', staffAuth.requireRole('viewer'), async (req, res, nex
 });
 
 // Is this upload a video? Checked from the file's first bytes, not its name.
+// Why: A file name and the type a browser reports can be set to anything. An
+// MP4 file has the letters "ftyp" at bytes 4 to 7.
 async function looksLikeMp4(file) {
   const fh = await fs.open(file.path, 'r');
   try {
@@ -142,6 +145,8 @@ router.post('/upload', canEdit, (req, res, next) => {
         if (await looksLikeMp4(req.file)) {
           added = await media.addVideo({ file: { path: req.file.path, size: req.file.size }, originalName: req.file.originalname, altText: details.altText, showsPeople: details.showsPeople, staffId: req.staffUser.staff_user_id });
         } else {
+          // Why: The upload limit above is the video size, so a photo is checked
+          // against its own smaller limit here.
           if (req.file.size > media.MAX_BYTES) return renderLibrary(req, res, { status: 413, values, error: `That photo is bigger than ${media.MAX_BYTES / (1024 * 1024)} MB. Make it smaller and try again.` });
           added = await media.addPhoto({ buffer: await fs.readFile(req.file.path), originalName: req.file.originalname, altText: details.altText, showsPeople: details.showsPeople, staffId: req.staffUser.staff_user_id });
         }
@@ -154,6 +159,8 @@ router.post('/upload', canEdit, (req, res, next) => {
     } catch (error) {
       next(error);
     } finally {
+      // Why: The temporary file is removed whether the upload worked or not, so
+      // the server's disk does not fill up.
       if (req.file) fs.rm(req.file.path, { force: true }).catch(() => {});
     }
   });
@@ -162,6 +169,8 @@ router.post('/upload', canEdit, (req, res, next) => {
 // Show an item on the website, or hide it. Showing needs consent if it shows people.
 async function switchItem(req, res, { table, where, targetType, key, openId }) {
   const on = req.body.use === 'on';
+  // Why: The rule is read from the same list the page draws (canSwitchOn), so
+  // the server and the screen cannot disagree.
   const items = (await library.list(library.readQuery({}))).all;
   const item = items.find((i) => i.id === openId);
   if (!item) return renderLibrary(req, res, { status: 404, error: 'That item no longer exists.' });
@@ -254,8 +263,10 @@ router.get('/site/:key/file/:width', staffAuth.requireRole('viewer'), async (req
     const { key } = req.params;
     const width = Number(req.params.width);
     if (!photos[key].widths.includes(width)) return next('router');
+    // Why: Consent history is append-only, so the newest event is the current answer.
     const latest = await db('media_consent_events').where({ target_type: 'photo', target_key: key }).orderBy('media_consent_event_id', 'desc').first('event_type');
     if (latest && latest.event_type === 'withdrawal') return res.status(404).type('text/plain').send('Not found');
+    // Why: This photo is hidden from the public, so no cache may keep a copy.
     res.set('Cache-Control', 'no-store');
     // Why: A browser that stops the download part-way is not a fault to report.
     res.sendFile(path.join(__dirname, '../../public/img/photos', `${key}-${width}.webp`), (error) => { if (error && !res.headersSent) next(error); });

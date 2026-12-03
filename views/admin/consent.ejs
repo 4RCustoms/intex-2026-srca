@@ -17,6 +17,7 @@
   <a href="<%= tabLink('stories') %>"<% if (tab === 'stories') { %> aria-current="page"<% } %>>Stories (<%= counts.stories %>)</a>
 </nav>
 <% if (notice) { %><p class="<%= noticeIsError ? 'admin-error' : 'consent-notice' %>" role="<%= noticeIsError ? 'alert' : 'status' %>"><%= notice %></p><% } %>
+<%# Why GET: a search changes nothing, so it needs no CSRF token and the address can be reloaded or shared. The hidden field keeps the tab. %>
 <form class="dt-toolbar consent-search" action="/admin/consent" method="get" role="search">
   <input type="hidden" name="tab" value="<%= tab %>">
   <label class="sr-only" for="consent-q">Search <%= tab %></label>
@@ -77,6 +78,7 @@
     <td data-label="Public"><span class="crm-status <%= story.is_sample ? 'crm-status--closed' : active ? 'crm-status--partner_donor' : 'consent-held' %>"><%= story.is_sample ? 'Sample' : active ? 'Public' : 'Held back' %></span></td>
     <td class="consent-do"><div class="consent-actions">
       <% if (!story.is_sample) { %>
+      <%# Why: The button reads "Record" only for an admin on a story with no consent. Everyone else gets "View", because they cannot record it. %>
       <details class="consent-view">
         <summary class="admin-signout consent-btn" aria-label="<%= active || !canChange ? 'View' : 'Record consent for' %> <%= name %>"><%= active || !canChange ? 'View' : 'Record' %></summary>
         <div class="consent-view__body">
@@ -94,6 +96,7 @@
           <% } %>
         </div>
       </details>
+      <%# Why: Two steps, as for photos: withdrawing takes the story off the public site at once. %>
       <% if (active && canChange) { %>
       <details class="consent-withdraw">
         <summary class="admin-signout consent-btn consent-btn--warn" aria-label="Withdraw consent for <%= name %>">Withdraw</summary>

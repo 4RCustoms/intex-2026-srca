@@ -24,6 +24,8 @@
   <% } else { %>
   <p><a href="/give">The Give page</a> takes real gifts. Turned live by <%= checklistDone.by %> on <%= formatDate(checklistDone.at) %>.</p>
   <% } %>
+  <%# Why: The mode an admin chose and the mode the site runs in can differ (no %>
+  <%# matching key). Saying so stops staff thinking gifts are being taken. %>
   <% if (chosen !== mode) { %><p class="admin-error" role="status">An admin chose <%= chosen === 'live' ? 'Live' : 'Test' %>, but the server has no matching Stripe key, so online giving stays off.</p><% } %>
 </section>
 
@@ -43,11 +45,14 @@
 
 <section class="admin-panel admin-panel--plain" aria-labelledby="giving-switch">
   <h2 id="giving-switch">Switch</h2>
+  <%# Other roles see the setting but get no form. The route checks the role again. %>
   <% if (user.role !== 'admin') { %>
   <p>Online giving: <%= { off: 'Off', test: 'Test', live: 'Live' }[chosen] || 'Off' %></p>
   <% } else { %>
   <form class="admin-form" method="post" action="/admin/giving/mode">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%# Why disabled: a mode that does not match the server's key would be treated %>
+    <%# as off, so it cannot be picked. %>
     <fieldset class="crm-checklist">
       <legend>Online giving</legend>
       <label class="crm-check"><input type="radio" name="mode" value="off" <%= chosen === 'off' ? 'checked' : '' %>> Off</label>
@@ -55,6 +60,8 @@
       <label class="crm-check"><input type="radio" name="mode" value="live" <%= chosen === 'live' ? 'checked' : '' %> <%= keyKind !== 'live' ? 'disabled' : '' %>> Live: real gifts<% if (keyKind !== 'live') { %> (needs a live key, step 1)<% } %></label>
     </fieldset>
     <% if (keyKind === 'live') { %>
+    <%# Why never pre-ticked: an admin confirms all three each time Live is saved, %>
+    <%# and the server refuses Live without them. %>
     <fieldset class="crm-checklist">
       <legend>Before choosing Live</legend>
       <% checklist.forEach(([key, text]) => { %>
@@ -77,6 +84,7 @@
 <% } else { %>
 <p class="admin-lead">These gifts are not added to the Accountability page. To count one there, add it on Data Tables under donations.</p>
 <div class="dt-wrap staff-table staff-roles">
+<%# Why: Test payments are totalled apart and labeled, so nobody reads them as real money. %>
 <table class="dt-grid" aria-label="Totals">
   <thead><tr><th scope="col">Kind</th><th scope="col">Payments</th><th scope="col">Total</th></tr></thead>
   <tbody>

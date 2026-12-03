@@ -11,6 +11,8 @@ const router = express.Router();
 // Why: Plain words for the fixed reason codes saved by services/signInAudit.js.
 const REASONS = { password: 'Wrong password', code: 'Wrong or expired authenticator code', code_reused: 'Authenticator code already used', locked: 'Account locked', inactive: 'Account disabled', field_only: 'Field account tried the admin sign-in', field_role: 'Office account tried the field app' };
 
+// Read only: the page lists events and changes nothing, so it has no form and no CSRF token.
+// Why limit 100: the page is for spotting recent trouble; older events stay in the audit log.
 router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Sign-in activity'), async (req, res, next) => {
   try {
     const events = await db('staff_audit_events as a')

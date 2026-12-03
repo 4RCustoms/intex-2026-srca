@@ -35,6 +35,8 @@
       </div>
       <% } %>
 
+      <%# The chosen problem travels with the form as its slug. The route looks it up again and turns away one that is no longer open. %>
+      <%# Below it, the contact form's two bot traps: the time the form was first shown, and a field people never see. %>
       <input type="hidden" name="problem" value="<%= problem.slug %>">
       <input type="hidden" name="opened_at" value="<%= v.opened_at || Date.now() %>">
       <div class="hp" aria-hidden="true" inert>
@@ -43,6 +45,7 @@
       </div>
 
       <div class="field-row">
+      <%# maxlength only helps the person typing. The server cuts each answer to the same length (services/university.js). %>
       <div class="<%= cls('team_name') %>">
         <label for="team_name">Team name <span class="contact-form__mark">(required)</span></label>
         <input type="text" id="team_name" name="team_name" maxlength="160" required value="<%= v.team_name || '' %>"<%- describe('team_name') %>>
@@ -82,11 +85,13 @@
         <% if (has('proposal')) { %><p class="error" id="proposal-error"><%= errors.proposal %></p><% } %>
       </div>
 
+      <%# Why: Consent is a required tick that starts empty. The server refuses the form without it, so nothing is stored unless the team agrees. %>
       <div class="<%= cls('consent_to_contact') %>">
         <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SR&amp;C may store this information and reply to me (required). <a href="/privacy">Privacy</a></label>
         <% if (has('consent_to_contact')) { %><p class="error" id="consent_to_contact-error"><%= errors.consent_to_contact %></p><% } %>
       </div>
 
+      <%# The time trap's message belongs to the button, not to a question. Everything typed is kept (routes/public/university.js). %>
       <% if (has('send')) { %><p class="error contact-form__send-error" id="send-error"><%= errors.send %></p><% } %>
       <button class="button" type="submit" id="send"<%- has('send') ? ' aria-describedby="send-error"' : '' %>>Send Application</button>
     </form>

@@ -67,6 +67,7 @@ async function siteItems(events) {
       uploaded_by: null,
       shows_people: flag.shows_people,
       in_use: flag.in_use,
+      // 'supplied': SR&C sent the photo itself and no consent record has been typed in for it.
       consentStatus: withdrawn ? 'withdrawn' : event ? 'recorded' : 'supplied',
       consent: recordOf(event),
       usage: [{ title: 'Built into the website' }],

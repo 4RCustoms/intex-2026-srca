@@ -10,6 +10,7 @@ const CRITERIA = [
   { key: 'skills', column: 'skills_score', label: 'Team skills' },
   { key: 'cost', column: 'cost_score', label: 'Cost and timeline' },
 ];
+// Why worked out: adding a fifth criterion changes the maximum everywhere it is shown.
 const MAX_TOTAL = CRITERIA.length * 5;
 
 // Stored value -> the word staff see, and the pill colour class it borrows.
@@ -30,12 +31,16 @@ const MILESTONE_STATUS = {
   released: { label: 'Released', pill: 'partner_donor' },
 };
 
+// Why: every typed value is trimmed and cut to a set length before it is
+// checked or saved, so an overlong value is never sent to the database.
 const clean = (value, max) => String(value || '').trim().slice(0, max);
 
 // US dollars, as the Giving screen shows gifts. Cents only when there are some.
 const money = (cents) => '$' + (Number(cents || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: Number(cents) % 100 ? 2 : 0, maximumFractionDigits: 2 });
 
 // "1,500" or "1500.50" typed by staff -> whole cents, or null when it is not an amount.
+// Why cents: money is kept as whole numbers so sums never pick up rounding
+// errors. The cap catches a slipped decimal point or an extra zero.
 const MAX_CENTS = 100000000; // $1,000,000
 function parseAmount(text) {
   const value = String(text || '').replace(/[$,\s]/g, '');
@@ -45,6 +50,8 @@ function parseAmount(text) {
 }
 
 // YYYY-MM-DD that is a real day, or null.
+// Why the round trip: JavaScript turns 2026-02-31 into 3 March without an
+// error, so the date is written back out and compared with what was typed.
 function parseDate(text) {
   const value = String(text || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -74,11 +81,15 @@ function validateApplication(body) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.contact_email)) errors.contact_email = 'Enter an email address like name@example.com.';
   if (!values.members) errors.members = 'List who is on the team.';
   if (!values.proposal) errors.proposal = 'Tell us how your team would work on this problem.';
+  // Why: the ticked box is the team's permission for SRCA to write back.
+  // It must be exactly the checkbox value, so a missing field never counts as a yes.
   if (!values.consent_to_contact) errors.consent_to_contact = 'We need your consent before we can reply.';
   return { values, errors };
 }
 
 // One reviewer's four scores from a posted form. Null when any is missing or not 1 to 5.
+// Why all or nothing: a half-filled row would make that reviewer's total
+// look lower than the others and pull the average down.
 function readScores(body) {
   const scores = {};
   for (const c of CRITERIA) {
@@ -89,6 +100,7 @@ function readScores(body) {
   return scores;
 }
 
+// One reviewer's total. Added up here, never stored, so it cannot drift from the four scores.
 const totalOf = (score) => CRITERIA.reduce((sum, c) => sum + Number(score[c.column] || 0), 0);
 
 // Average of the reviewers' totals, to one decimal place. Null with no scores.

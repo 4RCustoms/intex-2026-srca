@@ -8,7 +8,9 @@
 <p class="admin-lead">Everything field staff have recorded.</p>
 
 <% const f = filters.raw; %>
+<%# The filters use GET: they change nothing, and a filtered list gets an address staff can bookmark or share. %>
 <form class="dt-toolbar audit-filters impact-filters" action="/admin/entries" method="get">
+  <%# Keeps the chosen order when the filters change. %>
   <% if (f.sort) { %><input type="hidden" name="sort" value="<%= f.sort %>"><% } %>
   <label for="e-project">Project</label>
   <select id="e-project" name="project"><option value="">All projects</option><% filters.projects.forEach((p) => { %><option value="<%= p.project_id %>"<%= f.project === String(p.project_id) ? ' selected' : '' %>><%= p.name %></option><% }) %></select>
@@ -30,6 +32,7 @@
 <% if (entries.length) { %>
 <div class="dt-wrap dt-wrap--fit entries-wrap">
 <table class="dt-grid entries-grid">
+  <%# aria-sort and the hidden text tell a screen reader the order and what the link does; the arrow is hidden from it. %>
   <thead><tr>
     <th scope="col" aria-sort="<%= oldestFirst ? 'ascending' : 'descending' %>"><a href="<%= sortLink %>">Date <span aria-hidden="true"><%= oldestFirst ? '↑' : '↓' %></span><span class="sr-only"><%= oldestFirst ? 'oldest first, show newest first' : 'newest first, show oldest first' %></span></a></th>
     <th scope="col">Project</th><th scope="col">Type</th><th scope="col">Figure</th><th scope="col">Pillar</th><th scope="col">Recorded by</th><th scope="col">Status</th>
@@ -51,6 +54,7 @@
 </table>
 </div>
 <% if (pages > 1) { %>
+<%# The page links carry the filters and the order (query), so moving between pages keeps them. %>
 <nav class="audit-pages" aria-label="Entry pages">
   <% if (page > 1) { %><a href="/admin/entries?<%= query ? query + '&' : '' %>page=<%= page - 1 %>">← Previous</a><% } %>
   <span>Page <%= page %> of <%= pages %></span>

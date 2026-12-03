@@ -10,6 +10,7 @@ const { ENTRY_TYPES, RECORD_LABELS, SPENDING_TYPES } = require('../../services/f
 const impact = require('../../services/impactReport');
 
 const router = express.Router();
+// Why: A fixed page size keeps the page quick to load however many entries there are.
 const PAGE_SIZE = 100;
 const STATUSES = { pending: 'Waiting for review', approved: 'Approved', rejected: 'Rejected' };
 const count = (n) => Number(n || 0).toLocaleString('en-US');
@@ -56,10 +57,12 @@ async function readFilters(query) {
   };
 }
 
+// Every role may read the list, and nothing here changes an entry. Opening it is recorded (services/viewAudit.js).
 router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('All entries'), async (req, res, next) => {
   try {
     const filters = await readFilters(req.query);
     const f = filters.raw;
+    // Built fresh on each call, so the rows and the count use exactly the same filters.
     const base = () => {
       const q = db('field_entries as e').join('projects as p', 'p.project_id', 'e.project_id').join('pillars as pl', 'pl.pillar_id', 'p.pillar_id');
       if (f.project) q.where('e.project_id', Number(f.project));
@@ -70,6 +73,7 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('All entries')
       if (f.to) q.where('e.entry_date', '<=', f.to);
       return q;
     };
+    // Why: The page number comes from the address, so it is held between 1 and 1000 and cannot ask for a huge offset.
     const page = Math.max(1, Math.min(1000, Number.parseInt(req.query.page, 10) || 1));
     const direction = f.sort === 'oldest' ? 'asc' : 'desc';
     const [rows, total] = await Promise.all([
@@ -78,12 +82,14 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('All entries')
           'p.name as project_name', 'pl.name as pillar_name', 's.full_name as recorded_by_name',
           // How many people a record names. A count only; the names stay in the Review Queue.
           db.raw("(SELECT count(*) FROM entry_people ep WHERE ep.entry_id = e.entry_id AND e.served_mode = 'named')::int AS named_people"))
+        // Why: entry_id is the last tie-break, so entries with the same date keep one order from page to page.
         .orderBy([{ column: 'e.entry_date', order: direction }, { column: 'e.created_at', order: direction }, { column: 'e.entry_id' }])
         .limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
       base().count({ n: 'e.entry_id' }).first(),
     ]);
     const params = (extra = {}) => new URLSearchParams(Object.entries({ ...f, ...extra }).filter(([, v]) => v)).toString();
     const found = Number(total.n);
+    // Why: The list shows staff names and field work, so no browser or proxy may keep a copy.
     res.set('Cache-Control', 'no-store');
     res.render('admin/entries', {
       title: 'All entries | SR&C staff', description: 'Every field entry, with filters.', noindex: true,

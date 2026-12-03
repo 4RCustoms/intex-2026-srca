@@ -2,6 +2,8 @@
 // checks the same rules so staff see problems before they lose signal, but
 // the server never trusts that.
 
+// Report IDs are made on the phone (a version 4 UUID), so a report can be saved with no signal,
+// and a repeat send is recognised as the same report.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // Each report type and the figures it carries. services/results.js reads
@@ -14,6 +16,7 @@ const ENTRY_TYPES = {
   story: { label: 'Story', fields: ['story_title'], required: ['story_title'], noteRequired: true },
 };
 
+// The allowed range for each figure. Money may have cents; a count of people or hours must be a whole number.
 const NUMBERS = {
   people_served: { label: 'People served', max: 100000 },
   employees: { label: 'Employees', max: 10000 },
@@ -28,6 +31,8 @@ const NUMBERS = {
 // server error the phone retries for ever.
 const text = (value, max) => (typeof value === 'string' ? value.replace(/\u0000/g, '').trim().slice(0, max) : '');
 
+// One figure, checked against NUMBERS. Empty is allowed here (null); the type's `required` list
+// decides afterwards whether it is missing.
 function number(key, value, errors) {
   if (value === undefined || value === null || value === '') return null;
   const def = NUMBERS[key];
@@ -39,6 +44,7 @@ function number(key, value, errors) {
   return def.money ? Math.round(n * 100) / 100 : n;
 }
 
+// A date in YYYY-MM-DD form only, so the phone and the database always mean the same day.
 function isoDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(`${value}T00:00:00Z`);
@@ -60,6 +66,7 @@ function recordedTime(value) {
 function checkEntry(body, projectIds) {
   const errors = [];
   const b = body && typeof body === 'object' ? body : {};
+  // Why stop here: with no ID the report cannot be matched to anything, so no other message would help.
   if (!UUID.test(b.entry_id || '')) return { errors: ['The report has no valid ID. Delete it and record it again.'] };
   const type = ENTRY_TYPES[b.entry_type];
   if (!type) errors.push('Choose a report type.');
@@ -85,6 +92,8 @@ function checkEntry(body, projectIds) {
   if (placeText) row.place_text = placeText;
 
   // Location is optional. Only accept a real coordinate pair.
+  // 0, 0 is a point in the ocean that a broken GPS reading gives, so it is refused.
+  // Six decimal places is about 10 cm on the ground.
   const lat = Number(b.latitude);
   const lng = Number(b.longitude);
   if (b.latitude != null && b.longitude != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0)) {
@@ -104,6 +113,8 @@ function checkEntry(body, projectIds) {
     if (type.noteRequired && !row.note) errors.push(b.entry_type === 'story' ? 'Write the story.' : 'Write a short note about the visit.');
   }
 
+  // A story only gets a consent record when the phone names who agreed. Without it the story stays
+  // private until the office records permission.
   let consent = null;
   const givenBy = text(b.story_consent_by, 120);
   if (b.entry_type === 'story' && givenBy) consent = { consent_given_by: givenBy, consent_recorded_at: b.entry_date };
@@ -118,6 +129,7 @@ function checkPhotoConsent(q, entryDate) {
   const givenBy = text(q.consent_by, 120);
   const children = q.children === '1';
   const guardian = text(q.guardian, 120);
+  // Incomplete consent makes no consent record at all, so a half-filled form never counts as permission.
   if (!showsPeople || !givenBy || (children && !guardian)) return { showsPeople, event: null };
   return {
     showsPeople,
@@ -151,6 +163,7 @@ function cleanJpeg(buf) {
       height = buf.readUInt16BE(i + 5);
       width = buf.readUInt16BE(i + 7);
     }
+    // E1 holds EXIF and XMP (where a GPS location would be), ED holds IPTC, FE is a comment.
     const metadata = marker === 0xe1 || marker === 0xed || marker === 0xfe;
     if (!metadata) parts.push(buf.subarray(i, i + 2 + len));
     i += 2 + len;
@@ -164,6 +177,8 @@ function cleanJpeg(buf) {
 // image data, as the page-editor uploads already do (services/cms/media.js).
 // Sharp writes no metadata unless asked, so nothing new is added.
 // Security card "Validate uploaded images", 2 Dec 2026.
+// 50 million pixels is far above any phone photo. The cap stops a small file that unpacks into a
+// huge image from using up the server's memory.
 const MAX_PIXELS = 50e6;
 async function reencodeJpeg(jpeg) {
   const sharp = require('sharp');
@@ -188,6 +203,8 @@ const VISIT_STATUSES = { on_track: 'On track', needs_attention: 'Needs attention
 const SPENDING_TYPES = { school_fees: 'School fees', school_supplies: 'School supplies' };
 // No single amount is stored above this, so numeric(12,2) can never overflow.
 const MAX_MONEY = 100000000;
+// Caps on the lists in one report, so one request cannot carry an endless list. The message tells
+// staff to save the rest on another report.
 const MAX_PEOPLE = 200;
 const MAX_ROWS = 30;
 const NOT_ON_LIST = {
@@ -195,8 +212,10 @@ const NOT_ON_LIST = {
   worker: 'A worker on this report is not on the saved list. Open the report and choose them again.',
 };
 
+// Money is rounded to cents, the two decimal places the numeric(12,2) columns hold.
 const cents = (n) => Math.round(n * 100) / 100;
 const list = (value) => (Array.isArray(value) ? value : []);
+// IDs are kept in lower case so the same ID always compares equal.
 const uuid = (value) => (typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null);
 const SLACK_MS = 36 * 60 * 60 * 1000; // covers phones in a time zone ahead of the server
 
@@ -282,6 +301,8 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
   const date = isoDate(b.entry_date);
   const dateOk = Boolean(date) && date.getTime() <= Date.now() + SLACK_MS && date.getUTCFullYear() >= 2020;
   if (!dateOk) errors.push('Enter the date of the visit or report.');
+  // A bad date is already an error. Today's date only lets the remaining checks run, so staff see every
+  // problem in one go.
   const entryDate = dateOk ? b.entry_date : new Date().toISOString().slice(0, 10);
 
   const row = {
@@ -308,6 +329,7 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
   const newPeople = checkNewPeople(b.people_new, entryDate);
   const newWorkers = checkNewWorkers(b.workers_new);
   errors.push(...newPeople.errors, ...newWorkers.errors);
+  // A person or worker may be named if the server already has them or this same report adds them.
   const peopleOk = new Set([...knownPeople, ...newPeople.rows.map((p) => p.person_id)]);
   const workersOk = new Set([...knownWorkers, ...newWorkers.rows.map((w) => w.worker_id)]);
 
@@ -328,6 +350,7 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
       if (project && project.kind !== 'business') errors.push('Monthly numbers are only for a business.');
       const now = new Date();
       const match = typeof m.month === 'string' ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(m.month) : null;
+      // Months are compared as year * 12 + month. The latest month allowed is next month.
       const monthOk = match && Number(match[1]) >= 2020 && Number(match[1]) * 12 + Number(match[2]) <= now.getUTCFullYear() * 12 + now.getUTCMonth() + 2;
       if (!monthOk) errors.push('Choose the month the numbers are for. It cannot be later than next month.');
       const workers = between(m.workers, 0, 10000, { whole: true });
@@ -492,6 +515,7 @@ function checkCorrection(entry, fields) {
 
   for (const key of keys) {
     const value = given[key];
+    // Why hasOwnProperty: a key such as "constructor" exists on every object and must not pass as a field.
     if (!Object.prototype.hasOwnProperty.call(CORRECTION_FIELDS, key)) { misfit(); continue; }
 
     if (key === 'entry_date') {

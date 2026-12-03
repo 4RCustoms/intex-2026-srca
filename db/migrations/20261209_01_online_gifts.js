@@ -27,6 +27,7 @@ exports.up = async (knex) => {
     t.string('stripe_session_id', 80);
     t.string('stripe_subscription_id', 80);
     t.enu('frequency', ['once', 'monthly']).notNullable();
+    // Whole cents, not a decimal number, so adding gifts up never has rounding errors.
     t.integer('amount_cents').notNullable();
     t.string('currency', 3).notNullable().defaultTo('usd');
     t.string('payment_method', 30); // card, us_bank_account, ...
@@ -37,6 +38,7 @@ exports.up = async (knex) => {
     // False for a gift made with Stripe test keys: no real money moved.
     t.boolean('livemode').notNullable().defaultTo(false);
     t.timestamp('created_at', { useTz: true }).notNullable().defaultTo(knex.fn.now());
+    // The Giving screen lists the newest gifts first.
     t.index(['created_at']);
   });
 
@@ -45,6 +47,8 @@ exports.up = async (knex) => {
   await knex.raw('ALTER TABLE online_gifts ENABLE ROW LEVEL SECURITY');
 };
 
+// Undoes up() in reverse order. Only the two tables made here are dropped,
+// and their row level security goes with them. `donations` is left as it was.
 exports.down = async (knex) => {
   await knex.schema.dropTableIfExists('online_gifts');
   await knex.schema.dropTableIfExists('site_settings');

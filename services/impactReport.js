@@ -12,6 +12,8 @@ const day = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day:
 // A real YYYY-MM-DD date from the address, or ''.
 function dateParam(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+  // Why the round trip: JavaScript turns 31 February into 3 March. Turning the
+  // date back into text and comparing catches a day that does not exist.
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? '' : value;
 }
@@ -21,6 +23,7 @@ function dateParam(value) {
 function readPeriod(query) {
   let from = dateParam(query.from);
   let to = dateParam(query.to);
+  // Dates typed in the wrong order are swapped, so the filter still answers.
   if (from && to && from > to) [from, to] = [to, from];
   const year = !from && !to && /^(19|20)\d{2}$/.test(String(query.year || '')) ? String(query.year) : '';
   if (year) return { opts: { from: `${year}-01-01`, to: `${year}-12-31` }, raw: { year, from: '', to: '' }, label: year };
@@ -57,6 +60,8 @@ async function summary(pillarId, opts) {
   };
 }
 
+// Pillars in their saved order (sort_order), for the pillar filters on the staff
+// pages. The id is a second sort, so two with the same number keep one order.
 const pillars = () => db('pillars').select('pillar_id', 'name', 'slug').orderBy(['sort_order', 'pillar_id']);
 
 module.exports = { readPeriod, summary, pillars, sbd, SPENDING };

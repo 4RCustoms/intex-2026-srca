@@ -33,6 +33,7 @@ let ses; // the SES client, created on the first send so the app starts without 
 // Lets a test script swap in a stand-in for SES so nothing reaches AWS. The app never calls this.
 function useClientForTest(client) { ses = client; }
 
+// Why: A short pause before the one retry. Long enough for a brief slow-down to pass, short enough that a staff page does not hang.
 const RETRY_WAIT_MS = 400;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -79,6 +80,7 @@ const KINDS = {
 // stored. A failed write is logged and swallowed, because the email itself
 // matters more than the record of it.
 async function record({ to, subject, kind, inquiryId }, sent, reason) {
+  // Why: Values are cut to a fixed length and an unknown kind becomes 'other', so an odd value cannot make the log write fail.
   const row = {
     to_address: String(to || '').slice(0, 254),
     kind: KINDS[kind] ? kind : 'other',
@@ -211,6 +213,7 @@ async function wording() {
 // itself contains braces (a visitor can type any name) is never filled in again.
 const fill = (text, values) => text.replace(/\{([a-z ]+)\}/g, (whole, name) => (name in values ? String(values[name]) : whole));
 
+// Builds the automatic reply to the person who wrote. Their name is the only thing of theirs in it.
 function autoReply(inquiry, text = WORDING.auto_reply.standard) {
   return {
     to: inquiry.email,
@@ -221,6 +224,7 @@ function autoReply(inquiry, text = WORDING.auto_reply.standard) {
   };
 }
 
+// Builds the notice to the shared staff inbox, with the inquiry number so staff can find it in the CRM.
 function staffNotice(inquiry, typeLabel) {
   return {
     to: STAFF_INBOX,
@@ -277,8 +281,10 @@ async function sendOwnerNotice(owner, inquiry, assignedBy) {
 // Never throws, so a failed email cannot undo the account that was just saved.
 // Resolves to { sent: true } only when SES accepted the message.
 async function sendAccountEmail({ to, fullName, kind, link } = {}) {
+  // Why: Line breaks are taken out of the name, so it cannot add lines of its own to the message.
   const name = String(fullName || '').replace(/\s+/g, ' ').trim() || 'there';
   let message;
+  // Why: A setup email without a real link is no use to anyone, so it is not sent.
   if (kind === 'setup_link' && /^https?:\/\//.test(String(link || ''))) {
     // Read here, not at the top: the accounts service is not needed to start email.
     const hours = require('./staffAccounts').SETUP_LINK_HOURS || 24;

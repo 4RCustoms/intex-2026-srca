@@ -38,10 +38,12 @@ const HOST_HEADER = process.env.HOST_HEADER || '';
 const stamp = Date.now().toString(36);
 // Chosen at random each run and never printed.
 const PASSWORD = crypto.randomBytes(18).toString('base64url');
+// 400 days: how long a field sign-in lasts, the longest a browser keeps a cookie (routes/field/auth.js).
 const YEAR_SECONDS = 400 * 24 * 3600;
 
 let passed = 0;
 const failures = [];
+// One pass or fail line per check. Failures are collected so the script ends with an error if any failed.
 function check(name, ok, detail = '') {
   if (ok) { passed += 1; console.log(`  ok    ${name}`); } else { failures.push(name); console.log(`  FAIL  ${name}${detail ? `  (${detail})` : ''}`); }
 }
@@ -97,6 +99,8 @@ function rawRequest(method, url, headers, payload) {
 // 15 minutes per address" limit does not stop a second run of this script.
 const fromAddress = () => ({ 'X-Forwarded-For': `10.${crypto.randomInt(1, 250)}.${crypto.randomInt(1, 250)}.${crypto.randomInt(1, 250)}` });
 
+// Works out the six-digit authenticator code from the secret (RFC 6238), so the
+// admin signs in the way staff do, with a password and a code.
 function totp(secret) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
@@ -110,8 +114,11 @@ function totp(secret) {
 }
 
 const uuid = () => crypto.randomUUID();
+// The CSRF token is read from a real page, the way a browser gets it.
 const csrfFrom = (html) => (html.match(/name="_csrf" value="([0-9a-f]+)"/) || [])[1] || '';
 const count = async (table, where = {}) => Number((await db(table).where(where).count('* as n').first()).n);
+// Row counts of every table a report can write to, compared before and after a
+// send to prove that a repeat or a refused send added nothing.
 const TABLES = ['field_entries', 'people', 'workers', 'entry_people', 'entry_materials', 'entry_wages', 'field_photos', 'field_entry_corrections', 'media_consent_events', 'staff_audit_events'];
 const snapshot = async () => Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await count(t)])));
 const maxAgeOf = (res, name) => {
@@ -181,6 +188,7 @@ async function main() {
   check('/field/api/me sends the cookie again for 400 days', maxAgeOf(res, 'srca.field') === YEAR_SECONDS);
   res = await phone.get('/field/api/projects');
   check('within the hour another call sends no cookie', res.status === 200 && maxAgeOf(res, 'srca.field') === null);
+  // Set the phone as last used two hours ago with ten days left, so the next call is past the one-hour renewal mark.
   await db('field_sessions').where({ field_session_id: session.field_session_id }).update({ last_used_at: new Date(Date.now() - 2 * 3600 * 1000), expires_at: new Date(Date.now() + 10 * 86400000) });
   res = await phone.get('/field/api/projects');
   const renewed = await db('field_sessions').where({ field_session_id: session.field_session_id }).first();
@@ -504,6 +512,7 @@ async function main() {
   check('Audit Log shows the correction actions in words', res.status === 200 && /Accepted a correction to a field report/.test(res.text) && /Sent a correction to a field report/.test(res.text));
 
   // Reset password after the admin's own password check has gone stale.
+  // Why: Moves the time of the last password check far into the past in every stored session, without waiting for it to age.
   await db.raw("UPDATE staff_sessions SET sess = jsonb_set(sess::jsonb, '{passwordConfirmedAt}', '1')::json");
   const stalePassword = crypto.randomBytes(18).toString('base64url');
   const hashBefore = (await db('staff_users').where({ staff_user_id: empId }).first()).password_hash;
@@ -570,6 +579,7 @@ async function main() {
   const lockedRight = await lockedPhone.post('/field/login', { form: { email: lockedEmail, password: PASSWORD }, headers: fromAddress() });
   check('while locked, the right password gets the same 401 as a wrong one and no cookie', lockedRight.status === 401 && lockedWrong.status === 401 && said(lockedRight) === said(lockedWrong) && said(lockedRight) === said(wrongTry) && !lockedPhone.cookies.has('srca.field'), `status ${lockedRight.status}`);
   check('audit says locked', await db('staff_audit_events').where({ action: 'sign_in_failed', staff_user_id: lockedId }).whereRaw("details->>'reason' = 'locked'").count('* as n').first().then((r) => Number(r.n) === 2));
+  // End the lock by hand, so the script does not wait for it to run out.
   await db('staff_users').where({ staff_user_id: lockedId }).update({ locked_until: new Date(Date.now() - 1000) });
   check('once the lock has ended the right password signs in', (await lockedPhone.post('/field/login', { form: { email: lockedEmail, password: PASSWORD }, headers: fromAddress() })).status === 303);
   const adminPhone = new Client();

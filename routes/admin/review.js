@@ -89,6 +89,8 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Review Queue'
       .leftJoin('staff_users as sender', 'sender.staff_user_id', 'e.sent_by')
       .where('e.review_status', status)
       .select('e.*', 'p.name as project_name', 's.full_name as recorded_by_name', 'sender.full_name as sent_by_name');
+    // Why: Waiting reports are listed oldest first, so none is left unread;
+    // decided tabs show the newest first. 100 rows keeps the page quick.
     let entries = await load()
       .modify((q) => { if (one) q.where('e.entry_id', one.entry_id); })
       .orderBy([{ column: 'e.entry_date', order: status === 'pending' ? 'asc' : 'desc' }, { column: 'e.created_at', order: 'asc' }])
@@ -129,6 +131,7 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Review Queue'
       const [people, money] = await Promise.all([results.headline(), results.spending()]);
       totals = { peopleNamed: count(people.peopleNamed), peopleHeadcount: count(people.peopleHeadcount), schoolFees: sbd(money.schoolFees), schoolSupplies: sbd(money.schoolSupplies), rawMaterials: sbd(money.rawMaterials), wages: sbd(money.wages) };
     }
+    // Why: The page can hold private names, so the browser keeps no copy of it.
     res.set('Cache-Control', 'no-store');
     res.render('admin/review', {
       title: 'Review Queue | SR&C staff', description: 'Approve or reject field reports.', noindex: true,
@@ -148,11 +151,13 @@ router.post('/:entryId/:decision', staffAuth.requireRole('admin'), async (req, r
   try {
     const { entryId, decision } = req.params;
     const newStatus = { approve: 'approved', reject: 'rejected', reopen: 'pending' }[decision];
+    // Only the three listed decisions and a well-formed id go further.
     if (!newStatus || !UUID.test(entryId)) return res.status(404).render('public/message', { title: 'Not found', description: 'That report does not exist.', noindex: true, heading: 'Report not found', body: 'Go back to the Review Queue and choose a listed report.' });
     // The decision and its change-log entry are saved together, so every
     // approval that changes public numbers shows who made it.
     await db.transaction(async (trx) => {
       const changed = await trx('field_entries').where({ entry_id: entryId.toLowerCase() }).update({ review_status: newStatus });
+      // No log line when no report matched: the log only records changes that happened.
       if (changed) await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: `field_entry_${decision}`, target_type: 'field_entry', target_key: entryId.toLowerCase(), details: {} });
     });
     res.redirect(`/admin/review?notice=${newStatus === 'pending' ? '' : newStatus}`);
@@ -167,6 +172,8 @@ router.post('/:entryId/:decision', staffAuth.requireRole('admin'), async (req, r
 router.post('/corrections/:correctionId/:decision', staffAuth.requireRole('admin'), async (req, res, next) => {
   try {
     const { correctionId, decision } = req.params;
+    // Why: The work is in fieldPeople.decideCorrection, which also refuses a
+    // correction that was already decided or no longer fits the report.
     if (!['accept', 'dismiss'].includes(decision) || !UUID.test(correctionId)) return res.status(404).render('public/message', { title: 'Not found', description: 'That correction does not exist.', noindex: true, heading: 'Correction not found', body: 'Go back to the Review Queue and choose a listed correction.' });
     const outcome = await fieldPeople.decideCorrection(correctionId.toLowerCase(), decision, req.staffUser.staff_user_id);
     const notice = outcome === 'done' ? (decision === 'accept' ? 'correction_accepted' : 'correction_dismissed') : `correction_${outcome}`;
@@ -187,6 +194,7 @@ module.exports.photos = express.Router().get('/:photoId', staffAuth.requireRole(
     if (!UUID.test(req.params.photoId)) return res.sendStatus(404);
     const photo = await db('field_photos').where({ photo_id: req.params.photoId.toLowerCase() }).first('bytes');
     if (!photo) return res.sendStatus(404);
+    // Why private: only the staff member's own browser may keep the photo, for an hour.
     res.set('Cache-Control', 'private, max-age=3600');
     res.type('image/jpeg').send(photo.bytes);
   } catch (error) {

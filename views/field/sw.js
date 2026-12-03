@@ -6,6 +6,7 @@ const VERSION = '__VERSION__';
 const CACHE = `srca-field-${VERSION}`;
 // Everything the app needs to open with no signal. Keep this list short:
 // a phone on a slow connection downloads all of it on the first visit.
+// Why ?v=: a changed file gets a new address, so an old copy is never served for it.
 const SHELL = [
   '/field/',
   `/field/field.css?v=${VERSION}`,
@@ -15,8 +16,12 @@ const SHELL = [
   '/img/brand/icon-64.png',
 ];
 
+// The store code the page uses, loaded here so the background sync below can
+// read the unsent reports.
 importScripts(`/field/store.js?v=${VERSION}`);
 
+// Save the app's files on the phone. skipWaiting: the new version takes over
+// at once instead of waiting for every open tab to close.
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -43,6 +48,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (event.request.mode === 'navigate') return;
+  // Other files: the saved copy first, the network if there is none. Safe
+  // because a changed file has a new address.
   event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
 });
 

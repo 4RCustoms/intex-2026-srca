@@ -8,6 +8,10 @@
   const S = window.FieldStore;
   const $ = (id) => document.getElementById(id);
   const form = $('entry-form');
+  // Why: the people, rows and money limits are the ones the server checks
+  // (services/fieldEntries.js), so a report that saves on the phone is not refused
+  // later when staff have left the site. Photos stop at 6 here, inside the
+  // server's limit of 10 (routes/field/index.js).
   const MAX_PHOTOS = 6;
   const MAX_PEOPLE = 200;
   const MAX_ROWS = 30;
@@ -23,6 +27,8 @@
   let editing = null; // { entry, type, photos, removed, receipt, people, place, placeFailed, wageRow } while the form is open
   let signedIn = null; // true, false, or null when unknown (no signal yet)
   let asked = false; // true once the first send has finished, whatever it found
+  // Why two flags: only one send runs at a time, so a report cannot go twice. A
+  // send asked for while one is running is remembered and runs straight after.
   let sending = false;
   let sendAgain = false;
   let unreachable = false; // the last send could not reach the server
@@ -34,6 +40,8 @@
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   };
   const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  // Why textContent: names and notes typed by staff are put on the page as plain
+  // text, never as HTML, so nothing typed can run as a script.
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -262,6 +270,8 @@
     return li;
   }
 
+  // The screen after Save. It says where the report is now, so staff know
+  // whether it reached the office or is still waiting on the phone.
   async function showDone(entryId) {
     const entry = await S.getEntry(entryId);
     if (!entry) { location.hash = '#/'; return; }
@@ -415,6 +425,8 @@
     node.querySelector('[data-remove]').addEventListener('click', () => { node.remove(); showTotals(); });
   }
 
+  // Why the id is made on the phone: there may be no signal to ask the server
+  // for one, and a row sent twice keeps the same id, so it is not stored twice.
   function addMaterial(row) {
     if ($('materials').children.length >= MAX_ROWS) return;
     const node = $('material-template').content.firstElementChild.cloneNode(true);
@@ -521,6 +533,8 @@
     $('person-pick').focus();
   }
 
+  // Why cleared each time: the last person's name and consent line must never
+  // carry over to the next person.
   function openPersonPanel() {
     ['np-first', 'np-family', 'np-consent'].forEach((id) => { $(id).value = ''; });
     form.elements['np-age'].forEach((r) => { r.checked = false; });
@@ -761,6 +775,8 @@
     else if (e.target.closest('.row') || e.target.id === 'amount') showTotals();
   });
 
+  // Save: check, store on the phone, then try to send. The report is safe once
+  // it is stored, whether or not the send works.
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const { data, errors } = readForm();
@@ -798,6 +814,8 @@
     sync();
   });
 
+  // Why checked again here: only a report still on this phone can be deleted.
+  // Once the office has it, the office's copy is the record.
   $('delete').addEventListener('click', async () => {
     if (!editing) return;
     const id = editing.entry.entry_id;
@@ -872,11 +890,15 @@
     return { blob, thumb };
   }
 
+  // kind is 'photo' or 'receipt'. Every photo starts as not showing people;
+  // staff tick the box and give the consent details on the form.
   async function takePhoto(file, kind) {
     const { blob, thumb } = await shrink(file);
     return { photo_id: crypto.randomUUID(), entry_id: editing.entry.entry_id, kind, blob, thumb, state: 'waiting', shows_people: false };
   }
 
+  // Why slice: more photos than the limit are dropped here rather than refused later.
+  // A photo that cannot be opened is skipped and the others are kept.
   $('photo-input').addEventListener('change', async (e) => {
     const files = [...e.target.files].slice(0, MAX_PHOTOS - editing.photos.length);
     e.target.value = '';
@@ -974,6 +996,8 @@
   $('choose-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!choosing) return;
+    // Why every item needs an answer: nothing is chosen for staff, so one copy
+    // never replaces the other by accident.
     const picks = {};
     S.diff(choosing.data, choosing.office).fields.forEach((f) => { picks[f.key] = ($('choose-form').elements[`pick-${f.key}`] || {}).value || ''; });
     if (Object.values(picks).some((v) => !v)) { $('choose-error').hidden = false; $('choose-error').scrollIntoView({ block: 'center' }); return; }
@@ -1070,6 +1094,8 @@
     });
   }
 
+  // Start-up order: show what the phone already holds first, so the app opens
+  // with no signal, and only then try to send.
   (async function start() {
     showNet();
     await loadLists();

@@ -16,8 +16,11 @@ const router = express.Router();
 const look = staffAuth.requireRole('viewer'); // Why: Every role may look (Kyle, 3 Dec 2026).
 const admin = staffAuth.requireRole('admin');
 
+// The only fields a project form may change. projects.check reads these and
+// ignores anything else in the request, so a crafted form cannot set other columns.
 const FIELDS = ['name', 'pillar_id', 'kind', 'description', 'province', 'latitude', 'start_date', 'stage', 'is_sample'];
 const NOTICES = { added: 'Project added.', saved: 'Saved.', finished: 'Marked as finished.', reopened: 'Marked as active again.', deleted: 'Project deleted.' };
+// How each review status reads on a report row of the project page.
 const REVIEW = { pending: { label: 'Waiting for review', pill: 'new' }, approved: { label: 'Approved', pill: 'partner_donor' }, rejected: { label: 'Rejected', pill: 'closed' } };
 const count = (n) => Number(n || 0).toLocaleString('en-US');
 const sbd = (n) => `SBD ${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
@@ -43,6 +46,8 @@ const heading = (e) => (e.record_type
   ? RECORD_LABELS[e.record_type === 'visit' && e.entry_type === 'business_metrics' ? 'visit_monthly' : e.record_type]
   : (ENTRY_TYPES[e.entry_type] || {}).label) || e.entry_type;
 
+// The list, open to every role. canEdit only hides the buttons; the admin
+// gate on each changing route below is what stops the other roles.
 router.get('/', look, async (req, res, next) => {
   try {
     res.render('admin/projects', {
@@ -54,6 +59,9 @@ router.get('/', look, async (req, res, next) => {
   }
 });
 
+// One form for adding and editing, so both show the same fields and the same
+// messages. A refused save is sent with 422 and what the person typed, so
+// nothing has to be entered twice.
 async function form(res, { project = null, values, errors = {} }) {
   res.status(Object.keys(errors).length ? 422 : 200).render('admin/project-form', {
     title: `${project ? `Edit ${project.name}` : 'New project'} | SR&C staff`, description: 'Project details.', noindex: true,
@@ -61,6 +69,8 @@ async function form(res, { project = null, values, errors = {} }) {
   });
 }
 
+// Why these defaults: a new row is a real project unless the admin says it
+// is a business or a sample.
 router.get('/new', admin, async (req, res, next) => {
   try {
     await form(res, { values: { kind: 'project', is_sample: false } });
@@ -69,6 +79,8 @@ router.get('/new', admin, async (req, res, next) => {
   }
 });
 
+// Add a project. The row and its audit entry are saved in one transaction,
+// so a project is never added without a record of who added it.
 router.post('/new', admin, async (req, res, next) => {
   try {
     const { values, errors } = await projects.check(req.body, FIELDS);
@@ -87,6 +99,8 @@ router.post('/new', admin, async (req, res, next) => {
   }
 });
 
+// One project with its newest field reports. Open to every role:
+// recentReports reads no names of people served (services/projectAdmin.js).
 router.get('/:id', look, async (req, res, next) => {
   try {
     const project = await projects.one(req.params.id);
@@ -101,6 +115,7 @@ router.get('/:id', look, async (req, res, next) => {
   }
 });
 
+// Admins only: opening the form is the first step of changing a project.
 router.get('/:id/edit', admin, async (req, res, next) => {
   try {
     const project = await projects.one(req.params.id);
@@ -111,6 +126,8 @@ router.get('/:id/edit', admin, async (req, res, next) => {
   }
 });
 
+// Save an edit. A save that changed nothing writes nothing, so the audit log
+// holds only real changes, each with its old and new value.
 router.post('/:id', admin, async (req, res, next) => {
   try {
     const project = await projects.one(req.params.id);
@@ -136,6 +153,7 @@ router.post(['/:id/finish', '/:id/reopen'], admin, async (req, res, next) => {
     const project = await projects.one(req.params.id);
     if (!project) return notFound(res);
     const finish = req.path.endsWith('/finish');
+    // Why the check: pressing the button twice must not write a second audit row.
     if (finish !== Boolean(project.finished_on)) {
       await db.transaction(async (trx) => {
         await trx('projects').where({ project_id: project.project_id }).update({ finished_on: finish ? trx.raw('CURRENT_DATE') : null });
@@ -158,6 +176,8 @@ async function deletePage(res, project, error = '') {
   });
 }
 
+// The confirm page. The password is asked for before this page opens, and
+// again on the delete itself if more than 10 minutes pass (services/reauth.js).
 router.get('/:id/delete', admin, reauth.requireRecentPassword, async (req, res, next) => {
   try {
     const project = await projects.one(req.params.id);
@@ -168,13 +188,18 @@ router.get('/:id/delete', admin, reauth.requireRecentPassword, async (req, res, 
   }
 });
 
+// The delete itself. Admins only, with a recent password, and never for a
+// project that other records point at.
 router.post('/:id/delete', admin, reauth.requireRecentPassword, async (req, res, next) => {
   let project;
   try {
     project = await projects.one(req.params.id);
     if (!project) return notFound(res);
+    // Checked here as well as on the confirm page: a field report may have
+    // arrived since that page was drawn.
     if ((await projects.linked(project.project_id)).any) return deletePage(res, project, 'This project has records linked to it, so it was not deleted.');
     await db.transaction(async (trx) => {
+      // status is worked out for the page and is not a column, so it stays out of the saved copy.
       const { status, ...row } = project;
       await trx('projects').where({ project_id: project.project_id }).del();
       // The whole record goes in the log, so a mistake can be put back by hand.

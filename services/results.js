@@ -1,3 +1,7 @@
+// The figures the site reports about SR&C's work: people served, jobs,
+// students, tuition, spending, the impact map and stories. The public pages,
+// the chatbot and the staff Impact, Reports and Review Queue pages all ask
+// here, so the same question always gets the same answer.
 const db = require('../db/knex');
 
 // Field staff record tuition in Solomon Islands dollars, the currency it is
@@ -82,6 +86,8 @@ async function headline(pillarId, opts) {
   const scope = (query) => within(onPillar(query), opts);
   const served = await people(pillarId, opts);
 
+  // Only the pillar filter here: latestBusinessMetrics has already applied the
+  // project and date filters. The same goes for enrolled below.
   const employed = await onPillar(
     db.from(latestBusinessMetrics(opts).as('m'))
       .join('projects as p', 'p.project_id', 'm.project_id')
@@ -110,6 +116,7 @@ async function headline(pillarId, opts) {
       .first()
   );
 
+  // The date of the newest approved report, so a page can say how fresh the figures are.
   const asOf = await scope(
     db('field_entries as e')
       .join('projects as p', 'p.project_id', 'e.project_id')
@@ -239,6 +246,7 @@ function mapPlaces() {
     .join('pillars as pl', 'pl.pillar_id', 'p.pillar_id')
     .leftJoin(latestNote, 'n.project_id', 'p.project_id')
     .leftJoin(latestBusinessMetrics().as('m'), 'm.project_id', 'p.project_id')
+    // A place with no map point cannot be drawn.
     .whereNotNull('p.latitude')
     .select('p.*', 'pl.name as pillar_name', 'pl.slug as pillar_slug', 'a.people_served', 'a.last_report', 'n.note', 'm.employees')
     .orderBy('p.name');
