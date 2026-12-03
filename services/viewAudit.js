@@ -3,7 +3,8 @@
 // the record's ID and the time are stored, never the contact's details.
 const db = require('../db/knex');
 
-const ACTIONS = { inquiry: 'crm_inquiry_viewed', contact: 'crm_contact_viewed' };
+// Why: `page` is a staff page that lists private records (Kyle, 3 Dec 2026: every role may open them, so the team sees who looked).
+const ACTIONS = { inquiry: 'crm_inquiry_viewed', contact: 'crm_contact_viewed', page: 'admin_page_viewed' };
 // Why: Refreshing a page or coming back to it within 10 minutes is the same
 // visit, so it is recorded once, not on every page load.
 const REPEAT_MS = 10 * 60 * 1000;
@@ -26,4 +27,10 @@ function recent(targetType, targetKey, limit = 20) {
     .select('s.full_name as staff_name', 's.role', 'a.created_at').orderBy('a.created_at', 'desc').limit(limit);
 }
 
-module.exports = { ACTIONS, record, recent };
+// Route middleware: records that this person opened the named page, then
+// carries on. Use it after the role check, on GET routes only.
+function opened(name) {
+  return (req, res, next) => record(req.staffUser, 'page', typeof name === 'function' ? name(req) : name).then(() => next(), next);
+}
+
+module.exports = { ACTIONS, record, recent, opened };

@@ -3,6 +3,7 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const auditLog = require('../../services/auditLog');
 const reauth = require('../../services/reauth');
 
@@ -46,7 +47,7 @@ function csvCell(value) {
 
 // The Audit log tab: one page of 100 entries, newest first, with the filters applied.
 // Mounted at /admin/security/audit (routes/admin/index.js); admins only.
-router.get('/', admin, async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Audit log'), async (req, res, next) => {
   try {
     const filters = readFilters(req.query);
     const page = Math.max(1, Math.min(1000, Number.parseInt(req.query.page, 10) || 1));

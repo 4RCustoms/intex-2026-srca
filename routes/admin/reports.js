@@ -58,7 +58,7 @@ async function build(choice) {
 
 const queryOf = (choice) => new URLSearchParams(Object.entries({ ...choice.period.raw, covers: choice.covers }).filter(([, v]) => v)).toString();
 
-router.get('/', admin, async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
     const choice = await readChoice(req.query);
     const report = await build(choice);

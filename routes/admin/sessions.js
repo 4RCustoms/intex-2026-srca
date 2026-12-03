@@ -8,6 +8,7 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const sessionTimeout = require('../../services/sessionTimeout');
 const reauth = require('../../services/reauth'); // Why: Ask for the password again before ending someone's sessions.
 const fieldSessions = require('../../services/fieldSessions');
@@ -18,7 +19,7 @@ const router = express.Router();
 // is inside its JSON, so read it with Postgres' JSON operators.
 const staffIdSql = "(sess->>'staffUserId')::int";
 
-router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Active sessions'), async (req, res, next) => {
   try {
     const now = Date.now();
     const rows = await db('staff_sessions as ss')

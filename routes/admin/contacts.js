@@ -5,7 +5,7 @@ const express = require('express');
 const db = require('../../db/knex');
 const form = require('../../services/inquiryForm');
 const { requireRole } = require('../../services/staffAuth');
-const maskContact = require('../../services/maskContact'); // Viewers see contact emails and phones partly hidden.
+// Why: Viewers see names, emails and phones in full here (Kyle, 3 Dec 2026), so nothing is masked.
 const viewAudit = require('../../services/viewAudit'); // Record who opened which record.
 
 const router = express.Router();
@@ -25,9 +25,8 @@ const STAGE_SQL = `CASE
 const scalar = (value) => (typeof value === 'string' ? value : '');
 const recordId = (value) => (/^\d+$/u.test(value || '') && Number.isSafeInteger(Number(value)) ? Number(value) : null);
 
-// The contacts list with search, stage filter and pages. requireRole('viewer') is the
-// floor; the gate in routes/admin/workspaces.js makes Contacts admin only.
-router.get('/', requireRole('viewer'), async (req, res, next) => {
+// The contacts list with search, stage filter and pages. Every role may read it.
+router.get('/', requireRole('viewer'), viewAudit.opened('Contacts'), async (req, res, next) => {
   try {
     const q = scalar(req.query.q).trim().slice(0, 100);
     const stage = Object.hasOwn(STAGES, scalar(req.query.stage)) ? scalar(req.query.stage) : '';
@@ -49,7 +48,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => {
     const contacts = await query.orderByRaw('max(i.created_at) desc nulls last, c.contact_id desc').limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE);
     res.render('admin/contacts', {
       title: 'Contacts | SR&C', description: 'People who have written to SR&C.', noindex: true,
-      contacts: maskContact.rows(req.staffUser.role, contacts, { email: 'email' }), total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), filters: { q, stage },
+      contacts, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), filters: { q, stage },
       stages: STAGES, inquiryTypes: form.INQUIRY_TYPES,
     });
   } catch (error) { next(error); }
@@ -65,7 +64,7 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => {
       .where('i.contact_id', id).select('i.inquiry_id', 'i.inquiry_type', 'i.status', 'i.created_at', 'i.archived_at', 's.full_name as owner_name').orderBy('i.created_at', 'desc');
     await viewAudit.record(req.staffUser, 'contact', id);
     const recentViews = req.staffUser.role === 'admin' ? await viewAudit.recent('contact', id) : [];
-    res.render('admin/contact', { title: `${contact.full_name} | SR&C`, description: 'Contact details.', noindex: true, contact: maskContact.rows(req.staffUser.role, [contact], { email: 'email', phone: 'phone' })[0], inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES, recentViews });
+    res.render('admin/contact', { title: `${contact.full_name} | SR&C`, description: 'Contact details.', noindex: true, contact, inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES, recentViews });
   } catch (error) { next(error); }
 });
 

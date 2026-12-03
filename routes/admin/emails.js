@@ -12,6 +12,7 @@ const impact = require('../../services/impactReport');
 
 const router = express.Router();
 const admin = staffAuth.requireRole('admin');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const PAGE_SIZE = 100;
 const RESULTS = { sent: 'Sent', not_sent: 'Not sent' };
 const WORDING_MAX = 2000;
@@ -23,7 +24,7 @@ function readFilters(query) {
   return { kind: email.KINDS[query.kind] ? query.kind : '', result: RESULTS[query.result] ? query.result : '', from: period.raw.from, to: period.raw.to };
 }
 
-router.get('/', admin, async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Emails'), async (req, res, next) => {
   try {
     const f = readFilters(req.query);
     const base = () => {
@@ -64,7 +65,7 @@ async function showWording(req, res, { status = 200, error = null, tried = {} } 
   });
 }
 
-router.get('/wording', admin, async (req, res, next) => {
+router.get('/wording', staffAuth.requireRole('viewer'), viewAudit.opened('Emails: wording'), async (req, res, next) => {
   try { await showWording(req, res); } catch (err) { next(err); }
 });
 

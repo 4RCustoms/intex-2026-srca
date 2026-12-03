@@ -3,12 +3,13 @@
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const { CANARY_CONTACT_EMAIL } = require('../../services/canary');
 
 const router = express.Router();
 
 // The Security tab (/admin/security): decoy hits and the canary contact. Admins only.
-router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Security'), async (req, res, next) => {
   try {
     // Why: A week is enough to see a pattern without loading every old row.
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);

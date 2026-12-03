@@ -1,10 +1,11 @@
-// Review Queue: field reports wait here until an editor or admin approves
+// Review Queue: field reports wait here until an admin approves
 // them. Approving is the only step that changes public numbers, because
 // services/results.js reads approved entries only.
 
 const express = require('express');
 const db = require('../../db/knex');
 const staffAuth = require('../../services/staffAuth');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 const { ENTRY_TYPES, UUID, RECORD_LABELS, VISIT_STATUSES, SPENDING_TYPES, CORRECTION_FIELDS } = require('../../services/fieldEntries');
 const fieldPeople = require('../../services/fieldPeople');
 const results = require('../../services/results');
@@ -76,8 +77,8 @@ function correctionRows(e, fields) {
 }
 
 // The Review Queue list for one status tab (pending by default), with each report's
-// figures and photos. Admins only in practice (the gate in workspaces.js).
-router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
+// figures and photos. Every role may read it; only admins decide.
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Review Queue'), async (req, res, next) => {
   try {
     // All entries (/admin/entries) opens one report here: ?entry=<id> shows that report alone, on the tab for its status.
     const one = UUID.test(String(req.query.entry || '')) ? await db('field_entries').where({ entry_id: String(req.query.entry).toLowerCase() }).first('entry_id', 'review_status') : null;
@@ -132,7 +133,8 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
     res.render('admin/review', {
       title: 'Review Queue | SR&C staff', description: 'Approve or reject field reports.', noindex: true,
       entries, status, statuses: STATUSES, entryTypes: ENTRY_TYPES, showNames, totals, sbd, correctionCounts,
-      canDecide: ['editor', 'admin'].includes(req.staffUser.role),
+      // Why: Every role may open the queue (Kyle, 3 Dec 2026); deciding needs an admin, as before (services/adminNav.js).
+      canDecide: req.staffUser.role === 'admin',
       notice: NOTICES[req.query.notice] || null,
     });
   } catch (error) {
@@ -142,7 +144,7 @@ router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
 
 // Approve, reject or move back to review. Approving is what makes a report count in
 // the public results (services/results.js reads approved rows on every page load).
-router.post('/:entryId/:decision', staffAuth.requireRole('editor'), async (req, res, next) => {
+router.post('/:entryId/:decision', staffAuth.requireRole('admin'), async (req, res, next) => {
   try {
     const { entryId, decision } = req.params;
     const newStatus = { approve: 'approved', reject: 'rejected', reopen: 'pending' }[decision];
@@ -162,7 +164,7 @@ router.post('/:entryId/:decision', staffAuth.requireRole('editor'), async (req, 
 // Accept or dismiss a correction sent from the phone (the "Two versions"
 // screen in the field app). Accepting writes the changed items to the report
 // and keeps the before and after in the Audit Log; dismissing changes nothing.
-router.post('/corrections/:correctionId/:decision', staffAuth.requireRole('editor'), async (req, res, next) => {
+router.post('/corrections/:correctionId/:decision', staffAuth.requireRole('admin'), async (req, res, next) => {
   try {
     const { correctionId, decision } = req.params;
     if (!['accept', 'dismiss'].includes(decision) || !UUID.test(correctionId)) return res.status(404).render('public/message', { title: 'Not found', description: 'That correction does not exist.', noindex: true, heading: 'Correction not found', body: 'Go back to the Review Queue and choose a listed correction.' });

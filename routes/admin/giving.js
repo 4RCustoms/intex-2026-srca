@@ -11,6 +11,7 @@ const giving = require('../../services/giving');
 
 const router = express.Router();
 const admin = staffAuth.requireRole('admin');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 
 // What an admin confirms before real gifts are taken. Each line is a check a
 // person makes outside this site; the site cannot make it for them.
@@ -28,7 +29,7 @@ const ERRORS = {
   checklist: 'Tick all three checks before choosing Live. Nothing was changed.',
 };
 
-router.get('/', admin, async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Giving'), async (req, res, next) => {
   try {
     const [settings, mode, gifts, totals] = await Promise.all([
       giving.settings(),

@@ -15,6 +15,7 @@ const email = require('../../services/email');
 
 const router = express.Router();
 const admin = staffAuth.requireRole('admin');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 
 const MESSAGES = {
   role: 'Role changed. They were signed out.',
@@ -102,7 +103,7 @@ function idParam(req) {
 }
 
 // Staff Accounts list (/admin/users). Admins only.
-router.get('/', admin, async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Accounts'), async (req, res, next) => {
   try {
     await render(req, res);
   } catch (err) {
