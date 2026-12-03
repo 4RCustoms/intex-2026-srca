@@ -71,7 +71,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `field_entries` | `entry_id` (UUID made on the phone) | `entry_type`: `visit`, `people_served`, `business_metrics`, `story`, `school_report`. `review_status`: `pending`, `approved`, `rejected`. `business_metrics` reports carry `monthly_revenue` and `monthly_costs`; the business pages use both for progress toward covering costs. `school_report` entries carry `students_enrolled` (latest report per project counts) and `tuition_paid` in SBD (every report adds up); the Education page shows both, with tuition converted to US dollars at the fixed `SBD_PER_USD` rate in `services/results.js`. Approved `story` entries with a `story_title` appear on `/success-stories`, which only the pillar pages link to. |
 | `donations` | `donation_id` | Gifts received: `received_on`, `amount_usd`, `source_type` (`individual`, `foundation`, `business`, `government`, `other`) and an optional `pillar_id` (empty means general support). No name or contact column, on purpose: givers stay in the CRM. Admins add rows on the admin Data Tables page; the public Accountability dashboard shows totals only. |
 | `online_gifts` | `online_gift_id` | Gifts paid on the Give page through Stripe (`docs/DONATIONS.md`). `stripe_ref` is Stripe's payment id and is unique, so a gift is saved once. Holds the giver's name and email; shown only at `/admin/giving`. Empty while online giving is off. Not the same as `donations`. |
-| `site_settings` | `key` | Key and value settings an admin changes: `giving_mode` (`off`, `test`, `live`) and `giving_live_checklist`. |
+| `site_settings` | `key` | Key and value settings an admin changes: `giving_mode` (`off`, `test`, `live`), `giving_live_checklist`, and the changed wording of two automatic emails (`email_wording_auto_reply`, `email_wording_owner_notice`; absent means the standard wording). |
 | `university_problems` | `problem_id` | Open problems on the university project board. `status`: `open`, `team_selected`, `closed`. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
@@ -82,6 +82,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `media_consent_events` | `media_consent_event_id` | Append-only photo and story consent or withdrawal history, with staff author and guardian evidence where required. |
 | `staff_audit_events` | `staff_audit_event_id` | Staff-attributed export and change events; export logs store a row count without inquiry contact data. |
 | `security_decoy_events` | `decoy_event_id` | One row per request to a decoy URL: the decoy path, method and time. No IP, cookies, headers or request data. |
+| `email_log` | `email_log_id` | One row per email the site tried to send: `to_address`, `kind`, `subject`, optional `inquiry_id`, `status` (`sent`, `not_sent`) and a plain `reason`. Written only by `deliver()` in `services/email.js`; rows are never changed. No message text, so no setup link or reply is stored. Rows go when their inquiry is deleted by the retention job. |
 
 This schema is a starting point. The IS 402 normalization may change it. Change tables with a **new** migration file and tell the team in your PR; do not edit a merged migration.
 
@@ -136,7 +137,7 @@ The staff account and session tables enable PostgreSQL row level security withou
 
 ### Admin shell (staff area layout)
 - Signed-in staff pages get a sidebar and a top bar from `views/partials/top.ejs` (it includes `views/admin/partials/sidebar.ejs` and `topbar.ejs`; `bottom.ejs` closes the wrappers). The sign-in page keeps the plain logo header.
-- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts and Media** (viewers read-only), plus My account and page previews; every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
+- **The list of areas is `services/adminNav.js`**: label, path, lowest role, sidebar group, and a `count` key for the badge. The sidebar, the role check and the "not built yet" pages all read it. **Editors and viewers only reach Pages, Blog posts, Media and Menus** (viewers read-only), plus My account and page previews; every other area is admin only, and `/admin` sends them to Pages. `routes/admin/workspaces.js` checks every `/admin/*` address against this list before the area's own route runs, and an address not in the list is admin only. To open a new area to editors, give its entry `role: 'editor'` or `'viewer'`.
 - `routes/admin/workspaces.js` loads the sidebar links and counts for every `/admin/*` request (`res.locals.adminNav`, `res.locals.adminCounts`) and serves a "not built yet" page for each area with `built: false`.
 - **To build an area:** add your route (with `staffAuth.requireRole(...)`) and views, set `built: true` on its entry in `services/adminNav.js` and delete its `plan`. The placeholder route then disappears on its own.
 - Styles are the last section of `public/css/admin.css`. Staff pages start content at the left; do not centre it.
@@ -175,6 +176,8 @@ The staff account and session tables enable PostgreSQL row level security withou
 - **The site never says "sent" when nothing was sent.** `deliver()` answers `{ sent: true }` only when SES accepted the message, `{ sent: false }` when email is off, and throws when SES refused. `ready()` says whether email is switched on. On the live site the inquiry reply page shows "Email is not switched on" before staff write, and after Send it says nothing was sent, keeps the text, and writes no note and no audit row. On a developer's machine the message is printed in the terminal and the note is still written, so the flow can be tried without AWS.
 - **When SES fails:** a throttle or a passing fault gets one more try after 0.4 seconds, and no more. A refusal (`MessageRejected`, which in the sandbox means the recipient is not verified) is not tried again. The log line is `[email] not sent: <plain reason> (<error name>)`. It never holds the AWS message text, because that can contain the recipient's address.
 - SES uses the credentials of the server's AWS role, so there is no key to store.
+- **Email log and the Emails screen:** `deliver()` writes one `email_log` row per attempt (sent, or not sent with a plain reason). Pass `kind` (a key of `KINDS` in `services/email.js`) and, for an inquiry, `inquiryId`; without a kind the row says "Other". `/admin/emails` (`routes/admin/emails.js`, admins) lists them with filters and links to the inquiry. Nothing can be sent again from that screen, because the text is not kept: a failed reply is sent again from its inquiry.
+- **Wording:** the automatic reply and the assigned-inquiry notice can be changed by an admin at `/admin/emails/wording`. `WORDING` in `services/email.js` holds the standard text and the `{fields}` filled in when sent; a changed text is kept in `site_settings` and each change is in the audit log (`email_wording_changed`). Subjects are fixed in code.
 
 #### Turning email on in AWS (checklist)
 
@@ -228,6 +231,14 @@ After a deploy, with the settings above in place (this works in the sandbox too;
 - Built at `/admin/review` (`routes/admin/review.js`). Viewers can look; editors and admins approve, reject or move back to review.
 - Approving sets `field_entries.review_status = 'approved'`. That is the only step needed for public numbers to update. `services/results.js` reads approved rows on every page load.
 - **Do not calculate public figures anywhere else.** If you need a new figure, add a function to `services/results.js`.
+- `headline`, `people`, `spending`, `businesses` and `projectsCovered` take an optional `{ projectId, from, to }` (visit dates, `YYYY-MM-DD`). Public pages pass nothing and get all-time figures; the staff Impact screens pass a period, so both use one counting rule.
+- **All entries** (`/admin/entries`, `routes/admin/entries.js`, admins): every entry of any status with filters for project, pillar, status, who recorded and visit dates. Read only. Each row opens `/admin/review?entry=<id>`, which shows that one report on the tab for its status.
+
+### Impact (Overview by pillar, Reports)
+- Built at `/admin/impact` (`routes/admin/impact.js`) and `/admin/reports` (`routes/admin/reports.js`), admins only. `services/impactReport.js` reads the year or date filter and gathers one pillar's or one project's figures from `services/results.js`. Nothing is counted in the routes.
+- Overview by pillar: people served, approved reports, students, workers, money in and out, spending by category and people served by year. Bars are CSS widths; there is no chart library.
+- Reports: a summary for a period and a pillar or project, with the projects covered and approved story titles. "Download CSV" (`/admin/reports/export.csv`) writes an `impact_report_export` audit row. "Print or save as PDF" uses the `@media print` rules at the end of `public/css/admin.css` (only `.report-sheet` prints) and `public/js/admin-print.js`.
+- A report holds totals and project names only. Do not add anything from `people` or `entry_people` to these two screens or the CSV.
 
 ### Story and photo consent
 - Staff review the catalog and field stories at `GET /admin/consent`; editor and admin roles can record permission or append a withdrawal event.
@@ -262,6 +273,7 @@ After a deploy, with the settings above in place (this works in the sandbox too;
   - Drag a tile onto the page, or click it; select an element to edit it in the left panel; the Layers tab does the same without dragging. Undo/redo, duplicate, delete, and errors from a failed save shown on the element.
   - To add an element type: add it to `BLOCK_TYPES`, add its template in `views/blocks/`, and add an icon and group in `admin-builder.js` (`ICONS`, `GROUPS`).
 - **Menus:** the Page tab has "Show in the header menu" and "Show in the footer links" (`cms_entries.show_in_header`, `show_in_footer`). They take effect on Publish. `services/cms/menu.js` gives every public page the links (`res.locals.siteMenu`, kept for 30 seconds): ticked pages go under "More" in the header and into the footer row, and a "Blog" link appears in both once any post is published.
+- **Menus screen:** `/admin/menus` (`routes/admin/menus.js`) lists every published page with the same two ticks in one place. Saving there takes effect at once: `menu.setFlags()` changes the two columns and `published_meta` together and the route clears the menu cache. Viewers look; editors and admins save; each changed page gets a `cms_menu_changed` audit row. The links that are always in the menus are written in `top.ejs` and `bottom.ejs` and listed again in `BUILT_IN` in `services/cms/menu.js` for that screen; change both together.
 - The earlier form-style editor is still at `/admin/<pages|posts>/:id/classic`.
 - Existing site pages (Home, About and so on) are still EJS files; only pages made in the builder are edited there.
 

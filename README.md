@@ -15,6 +15,8 @@ AI agents: read [AGENTS.md](AGENTS.md) before doing anything. Brand rules are in
 
 **Field app and review queue:** built, see `docs/FIELD_APP.md`.
 
+**Admin screens added 3 Dec (Kyle's admin-v2 sidebar):** Impact: Overview by pillar (`/admin/impact`) and Reports for donors with CSV and a print layout (`/admin/reports`); Field Work: All entries (`/admin/entries`); People: Emails, a record of what the site sent, and the wording of the automatic messages (`/admin/emails`); Website: Menus (`/admin/menus`). See `docs/INTEGRATION.md`.
+
 **Not built yet:** page editor, email, admin AI triage and draft replies, university applications with rubric scoring and milestone funding (needs admin), AWS deployment. The homepage chatbot still needs a server-side Gemini API key. The home page film is a placeholder.
 
 Setup steps are in [docs/INTEGRATION.md](docs/INTEGRATION.md#run-it).
