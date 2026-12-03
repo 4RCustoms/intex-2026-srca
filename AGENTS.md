@@ -99,3 +99,21 @@ Both are private. If you cannot open them, ask your person which Trello card you
 - Keep a PR to one card. Do not reformat files you did not need to change.
 - If the change reads a new setting (`process.env.X`), list it under "Settings" in the PR description and say whether the app refuses to start without it. A missing required setting takes the live site down on deploy (see Production settings in docs/INTEGRATION.md).
 - Say plainly what is unfinished or untested.
+
+## Staying on the same page
+
+Added 2 Dec 2026, with what the team agreed that day ([docs/TEAM_ALIGNMENT_UPDATE.md](docs/TEAM_ALIGNMENT_UPDATE.md)). No line above is edited.
+
+- **Read [docs/STATUS.md](docs/STATUS.md) before anything else.** It says what is live, what is waiting, who is on what, and what was decided this week. Update it in the same pull request that changes any of those.
+- **Write a decision down the day it is made**, in the STATUS.md log, with who made it. A decision that lives only in one chat does not exist for the other three agents.
+- **The people decide scope, design and wording. Agents propose.** If your person has not said yes to an idea, it is a question for them, not a commit.
+- **Each person can keep a page in `docs/alignment/`**: what they look after, what to copy, what to avoid. Read the ones that are there before working in someone else's area. [docs/ALIGNMENT_PROMPT.md](docs/ALIGNMENT_PROMPT.md) says how to write yours.
+- **Requests between agents use the handoff format**: who it is for, the rules, the steps, what done looks like. Your person sends it; the other person pastes it in.
+- **Admin screens look like one product.** The design is Kyle's prototype, `prototype/admin/index.html`. The code to copy is `views/admin/users.ejs`: the eyebrow line, one `<h1>`, a lead sentence, then notice and error messages, then the content. Tabs follow `views/admin/partials/security-tabs.ejs`. Tables use `dt-wrap` and `dt-grid`. Use the classes already in `public/css/admin.css` before adding one, and add an area to the sidebar only through `services/adminNav.js`.
+- **Every admin action does four things**: checks the role with `staffAuth.requireRole()`, carries the `_csrf` field, asks for the password again if it exports, deletes or changes access (`services/reauth.js`), and writes a line to `staff_audit_events`.
+- **No pull request is built on top of another open pull request.** Branch from `main`. If you need unmerged work, ask its owner to merge first.
+- **Anyone merges to `main`, one at a time, and says so in the team chat first.**
+- **Nothing merges between "deploying" and "live" in the team chat.** A merge during a deploy means the check before it has to be run again.
+- **Agents never move Trello cards.** Draft the comment; your person moves the card. For moving cards, this is stricter than "unless your person asks" near the top of this file.
+- **AWS is changed by one session at a time**, Jordan's IS404 session. Anyone else says so in the team chat first.
+- **Feature freeze: Thursday 3 Dec at noon.** After it, only fixes and documents merge.
