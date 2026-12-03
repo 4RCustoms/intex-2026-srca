@@ -34,8 +34,9 @@
         label.hidden = !draftText;
         label.textContent = text === draftText ? 'Drafted by AI. Review and edit before sending.' : 'Drafted by AI, edited by you.';
       }
-      // Why: Send stays off while a draft is being written, and while the saved inquiry has no owner or status (Note 2).
-      send.disabled = writing || send.hasAttribute('data-blocked');
+      // Why: Send stays off while "Draft again with AI" is writing, and while the saved inquiry has no owner or status (Note 2).
+      // The first draft does not hold Send: if Google is slow, staff can write and send their own reply.
+      send.disabled = writing === 'again' || send.hasAttribute('data-blocked');
     }
 
     function useDraft(draft) {
@@ -58,7 +59,7 @@
 
     function setWriting(on) {
       writing = on;
-      if (again) again.disabled = on;
+      if (again) again.disabled = Boolean(on);
       status.textContent = on ? 'Writing a draft…' : '';
       refresh();
     }
@@ -67,7 +68,7 @@
 
     // The first draft, once, after the page has loaded. If AI is off, slow or fails, the box stays as it is.
     if (replyForm.hasAttribute('data-first-draft')) {
-      setWriting(true);
+      setWriting('first');
       ask('first').then((draft) => {
         setWriting(false);
         // Never overwrite text staff already typed.
@@ -80,7 +81,7 @@
         event.preventDefault();
         const text = box.value;
         if (text.trim() && text !== draftText && !window.confirm('Replace your edits with a new draft?')) return;
-        setWriting(true);
+        setWriting('again');
         try {
           const draft = await ask('again');
           setWriting(false);
