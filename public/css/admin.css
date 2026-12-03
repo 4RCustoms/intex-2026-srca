@@ -1057,7 +1057,7 @@ th.dt-rn { z-index: 3; }
 .admin-app .inq-main, .admin-app .inq-rail { display: grid; gap: 16px; min-width: 0; }
 @media (min-width: 900px) {
   .admin-app .inq-layout { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); }
-  .admin-app .inq-rail { position: sticky; top: 16px; }
+  .admin-app .inq-rail { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; }
 }
 .admin-app .inq-card--message { position: relative; }
 .admin-app .inq-card--message > h2 { padding-right: 70px; }
@@ -1091,4 +1091,5 @@ th.dt-rn { z-index: 3; }
 .admin-app .inq-views > summary::-webkit-details-marker { display: none; }
 .admin-app .inq-views[open] { padding: 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
 .admin-app .inq-views[open] > summary { margin-bottom: 8px; }
+.admin-app .inq-composer .inq-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 /* ===== End of the inquiry page block. ===== */
