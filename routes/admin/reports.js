@@ -71,7 +71,7 @@ router.get('/', admin, async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     res.render('admin/reports', {
       title: 'Reports | SR&C staff', description: 'Impact summaries to share with donors.', noindex: true,
-      choice, report, stories: await stories, query: queryOf(choice), sbd: impact.sbd, pageJs: 'admin-print',
+      choice, report, stories: await stories, query: queryOf(choice), sbd: impact.sbd,
       madeOn: new Date(),
     });
   } catch (err) {

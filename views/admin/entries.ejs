@@ -28,23 +28,23 @@
 <p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>.</p>
 
 <% if (entries.length) { %>
-<div class="dt-wrap dt-wrap--fit">
+<div class="dt-wrap dt-wrap--fit entries-wrap">
 <table class="dt-grid entries-grid">
   <thead><tr>
     <th scope="col" aria-sort="<%= oldestFirst ? 'ascending' : 'descending' %>"><a href="<%= sortLink %>">Date <span aria-hidden="true"><%= oldestFirst ? '↑' : '↓' %></span><span class="sr-only"><%= oldestFirst ? 'oldest first, show newest first' : 'newest first, show oldest first' %></span></a></th>
-    <th scope="col">Project</th><th scope="col">Type</th><th scope="col">Figure</th><th scope="col">Pillar</th><th scope="col">Recorded by</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Open</span></th>
+    <th scope="col">Project</th><th scope="col">Type</th><th scope="col">Figure</th><th scope="col">Pillar</th><th scope="col">Recorded by</th><th scope="col">Status</th>
   </tr></thead>
   <tbody>
   <% entries.forEach((e) => { %>
     <tr>
-      <td><%= formatDate(e.entry_date) %></td>
+      <%# The date is the link, in the first column, so it is in reach on a phone without scrolling the table sideways. %>
+      <td><a href="/admin/review?entry=<%= e.entry_id %>"><%= formatDate(e.entry_date) %><span class="sr-only">, open <%= e.type %>, <%= e.project_name %></span></a></td>
       <td><%= e.project_name %></td>
       <td><%= e.type %></td>
       <td title="<%= e.figure %>"><%= e.figure %></td>
       <td><%= e.pillar_name %></td>
       <td><%= e.recorded_by_name || '' %></td>
       <td><span class="entries-status entries-status--<%= e.review_status %>"><%= e.status %></span></td>
-      <td><a href="/admin/review?entry=<%= e.entry_id %>">Open<span class="sr-only"> <%= e.type %>, <%= e.project_name %>, <%= formatDate(e.entry_date) %></span></a></td>
     </tr>
   <% }) %>
   </tbody>

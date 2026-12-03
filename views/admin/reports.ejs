@@ -95,4 +95,6 @@
   <a class="admin-signout" href="/admin/inquiries/export.csv">Export CSV</a>
 </section>
 <% } %>
+<%# Staff pages load their own script here (the shared pageJs slot is for public pages). %>
+<script src="/js/admin-print.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/bottom') %>
