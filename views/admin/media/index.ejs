@@ -114,30 +114,34 @@
 
   <% const blocked = !i.canSwitchOn; const hasConsentBox = i.shows_people || i.consentStatus === 'withdrawn'; %>
   <div class="media-info__switches">
+    <%# Why: Every explanation sits here, straight under "Shown on the website", so nothing reads as a note about "Shows people" (team review, 3 Dec 2026). %>
+    <% const peopleAction = i.source === 'site' ? `/admin/media/site/${encodeURIComponent(i.key)}/people` : `/admin/media/${i.media_id}/edit`; const lockPeople = canEdit && i.shows_people && !isAdmin; %>
     <% if (canEdit) { %>
     <form method="post" action="<%= useAction(i) %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="panel" value="1"><input type="hidden" name="use" value="<%= i.shown ? 'off' : 'on' %>">
       <button class="media-switch" type="submit" role="switch" aria-checked="<%= i.shown %>" id="use-<%= i.id %>"<% if (blocked) { %> disabled aria-describedby="use-help-<%= i.id %>"<% } %>><span></span></button>
       <label for="use-<%= i.id %>">Shown on the website</label>
     </form>
-    <% if (blocked) { %><p class="media-help" id="use-help-<%= i.id %>"><%= isAdmin ? 'Record consent below to show it.' : 'Ask an admin to record consent.' %></p><% } %>
-    <% const peopleAction = i.source === 'site' ? `/admin/media/site/${encodeURIComponent(i.key)}/people` : `/admin/media/${i.media_id}/edit`; const lockPeople = i.shows_people && !isAdmin; %>
+    <% } else { %>
+    <p><strong>Shown on the website:</strong> <%= i.shown ? 'Yes' : 'No' %></p>
+    <% } %>
+    <% if (canEdit && blocked) { %><p class="media-help" id="use-help-<%= i.id %>"><%= isAdmin ? 'Record consent below to show it.' : 'Ask an admin to record consent.' %></p><% } %>
+    <% if (!i.shown && i.source === 'site') { %>
+    <p class="media-hidden-note">Hidden. Pages that use this photo show “Photo not available” in its place.</p>
+    <% } else if (!i.shown && i.usage.length) { %>
+    <p class="media-hidden-note">Hidden, but still used on: <% i.usage.forEach((u, n) => { %><%= n ? ', ' : '' %><a href="<%= entryLink(u) %>"><%= u.title %></a> (<%= typeWord[u.type] || u.type %>)<% }) %>.</p>
+    <% } %>
+    <% if (lockPeople) { %><p class="media-help" id="people-help-<%= i.id %>">Only an admin can mark this as not showing people.</p><% } %>
+    <% if (canEdit) { %>
     <form method="post" action="<%= peopleAction %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
       <% if (i.source !== 'site') { %><input type="hidden" name="alt_text" value="<%= i.alt %>"><% } %>
       <% if (!i.shows_people) { %><input type="hidden" name="shows_people" value="yes"><% } %>
       <button class="media-switch" type="submit" role="switch" aria-checked="<%= i.shows_people %>" id="people-<%= i.id %>"<% if (lockPeople) { %> disabled aria-describedby="people-help-<%= i.id %>"<% } %>><span></span></button>
       <label for="people-<%= i.id %>">Shows people</label>
     </form>
-    <% if (lockPeople) { %><p class="media-help" id="people-help-<%= i.id %>">Only an admin can mark this as not showing people.</p><% } %>
     <% } else { %>
-    <p><strong>Shown on the website:</strong> <%= i.shown ? 'Yes' : 'No' %> · <strong>Shows people:</strong> <%= i.shows_people ? 'Yes' : 'No' %></p>
+    <p><strong>Shows people:</strong> <%= i.shows_people ? 'Yes' : 'No' %></p>
     <% } %>
   </div>
-
-  <% if (!i.shown && i.source === 'site') { %>
-  <p class="media-hidden-note">Hidden. Pages that use this photo show “Photo not available” in its place.</p>
-  <% } else if (!i.shown && i.usage.length) { %>
-  <p class="media-hidden-note">Hidden, but still used on: <% i.usage.forEach((u, n) => { %><%= n ? ', ' : '' %><a href="<%= entryLink(u) %>"><%= u.title %></a> (<%= typeWord[u.type] || u.type %>)<% }) %>.</p>
-  <% } %>
 
   <% if (hasConsentBox) { %>
   <section class="media-consent" aria-labelledby="consent-title-<%= i.id %>">

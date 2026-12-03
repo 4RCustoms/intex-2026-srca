@@ -842,7 +842,7 @@ th.dt-rn { z-index: 3; }
 .admin-app .inq-ai:disabled { border-color: var(--rule); color: var(--slate); cursor: not-allowed; }
 
 /* Consent: rows in a table on a wide screen, one card per row on a phone. */
-.admin-app .consent-search .admin-submit, .admin-app .dt-toolbar .admin-submit { width: auto; min-height: 40px; margin: 0; padding: 8px 16px; font-size: 15px; }
+.admin-app .consent-search .admin-submit, .admin-app .dt-toolbar .admin-submit { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; font-size: 15px; }
 .admin-app .consent-wrap { border: 1px solid var(--rule); border-radius: 12px; background: var(--white); }
 .admin-app .consent-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .admin-app .consent-table th { padding: 10px 12px; background: var(--sky); color: var(--slate); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-align: left; text-transform: uppercase; }
@@ -881,3 +881,5 @@ th.dt-rn { z-index: 3; }
   .admin-app .consent-table td[data-label]:not(:first-child)::before { content: attr(data-label) ": "; color: var(--slate); }
   .admin-app .consent-actions { display: flex; justify-content: flex-start; margin-top: 6px; }
 }
+/* Media details: a note under the "Shown on the website" switch has no top gap inside the switch box. */
+.admin-app .media-info__switches .media-hidden-note { margin: 0; }
