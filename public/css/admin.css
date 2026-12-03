@@ -845,3 +845,15 @@ th.dt-rn { z-index: 3; }
 .admin-app .emails-wording textarea { display: block; width: 100%; min-height: 200px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--v2-ink); font: inherit; line-height: 1.5; }
 .admin-app .emails-wording__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
 .admin-app .emails-wording__actions .admin-submit { width: auto; margin: 0; }
+/* Menus: a page list with two tick boxes, then the links that are always there. */
+.admin-app .menus-wrap { max-width: 880px; }
+.admin-app .menus-grid tbody th { height: 44px; padding: 0 12px; border-bottom: 1px solid var(--v2-line); background: none; font-weight: 500; text-align: left; position: static; }
+.admin-app .menus-address { color: var(--slate); font-size: 13px; font-weight: 400; }
+.admin-app .menus-tick { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; }
+.admin-app .menus-tick input { width: 20px; height: 20px; accent-color: var(--teal); }
+.admin-app .menus-save { width: auto; margin: 12px 0 0; }
+.admin-app .menus-fixed { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; max-width: 880px; }
+.admin-app .menus-fixed section { padding: 16px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .menus-fixed h3 { margin: 0 0 8px; }
+.admin-app .menus-fixed ul { margin: 0; padding-left: 18px; }
+.admin-app .menus-fixed li { margin: 3px 0; }

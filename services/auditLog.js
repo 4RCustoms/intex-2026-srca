@@ -27,6 +27,7 @@ const LABELS = {
   cms_unpublished: 'Unpublished a page or post',
   cms_deleted: 'Deleted a page or post',
   cms_restored: 'Restored a page or post',
+  cms_menu_changed: 'Changed a page in the menus',
   media_uploaded: 'Uploaded a photo or video',
   media_edited: 'Edited a photo or video',
   media_deleted: 'Deleted a photo or video',
