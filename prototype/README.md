@@ -43,11 +43,11 @@ Building these touches folders other people own. Talk to the owner first.
 
 | Change | Folder | Who to ask |
 |---|---|---|
-|  role, new tables, moved fields |  (everyone runs  afterwards) | Jordan, with Megan and Brook told |
-| Block employees from admin routes, Reset password button, role column | ,  (Accounts) | Megan (Staff Accounts and Audit Log) |
-| Review Queue shows people, line items and photo consent | ,  | Megan |
-| Field screens, sync of people and line items, conflict screen | , ,  | Jordan |
-| Totals from approved entries, spending by category |  | Whoever owns the public results |
+| `employee` role, new tables, moved fields | `db/` (everyone runs `npm run migrate` afterwards) | Jordan, with Megan and Brook told |
+| Block employees from admin routes, Reset password button, role column | `routes/admin`, `views/admin` (Accounts) | Megan (Staff Accounts and Audit Log) |
+| Review Queue shows people, line items and photo consent | `routes/admin/review.js`, `views/admin/review.ejs` | Megan |
+| Field screens, sync of people and line items, conflict screen | `routes/field`, `views/field`, `public/field` | Jordan |
+| Totals from approved entries, spending by category | `services/results.js` | Whoever owns the public results |
 
 ## Needs a decision before building
 
