@@ -1,6 +1,5 @@
 <%# Why: Reuse the Data Tables grid style so this page adds no new CSS. %>
 <%- include('../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
 <%# Active sessions (admins only; routes/admin/sessions.js): who is signed in now, read %>
 <%# from the staff_sessions table that app.js keeps in PostgreSQL. 'Sign out everywhere' %>
 <%# deletes that person's session rows, so every device of theirs is signed out at %>
@@ -9,14 +8,14 @@
 <%# field app, each with its own End button. A field sign-in does not run out on its own. %>
 <h1>Active sessions</h1>
 <%# Why: Say when to use the button before anyone presses it. %>
-<p class="admin-lead">Staff who are signed in now, here and in the field app. If a laptop or phone is lost, or a password may have leaked, sign that person out everywhere. A phone in the field app stays signed in until someone ends it, so end a lost phone here.</p>
+<p class="admin-lead">If a laptop or phone is lost, sign that person out here.</p>
 <% if (ended) { %><p class="admin-note" role="status">Those sessions have ended.</p><% } %>
 <% if (!people.length) { %><p>No one is signed in.</p><% } %>
 <% people.forEach((p) => { %>
 <section class="admin-panel admin-panel--plain">
   <h2><%= p.full_name %> <span class="dt-muted">(<%= p.email %> · <%= p.role %>)</span></h2>
   <% if (p.sessions.length) { %>
-  <div class="dt-wrap">
+  <div class="dt-wrap dt-wrap--fit">
   <table class="dt-grid">
     <thead><tr><th scope="col">Browser</th><th scope="col">Signed in (UTC)</th><th scope="col">Last active (UTC)</th></tr></thead>
     <tbody>
@@ -29,7 +28,7 @@
   <% } %>
   <% if (p.phones.length) { %>
   <h3 class="staff-phones-title">Field phones</h3>
-  <div class="dt-wrap">
+  <div class="dt-wrap dt-wrap--fit">
   <table class="dt-grid">
     <thead><tr><th scope="col">Phone</th><th scope="col">Signed in (UTC)</th><th scope="col">Last used (UTC)</th><th scope="col">End</th></tr></thead>
     <tbody>

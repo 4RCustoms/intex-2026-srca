@@ -70,7 +70,6 @@
 
 <p class="dt-foot">
   <%= formatNumber(total) %> record<%= total === 1 ? '' : 's' %>
-  <% if (table.pk) { %> · Key: <%= table.pk %><% } else { %> · Linking table: both columns together are the key<% } %>
   <% if (canEdit) { %> · Click a cell to select it, click again to edit<% } else if (!table.editable) { %> · Read only<% } else { %> · Your role can read but not edit<% } %>
 </p>
 <% if (pages > 1) { %>

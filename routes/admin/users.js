@@ -17,12 +17,12 @@ const router = express.Router();
 const admin = staffAuth.requireRole('admin');
 
 const MESSAGES = {
-  role: 'Role changed. They were signed out so the new role applies at once.',
+  role: 'Role changed. They were signed out.',
   deactivated: 'Account deactivated. They were signed out everywhere and cannot sign in.',
   roleOffice: 'Role changed. They need a setup link before they can sign in at /login: press "New setup link" in their row.',
-  reactivated: 'Account turned back on. Phones that were signed in stay signed out. Send a setup link, or reset a field password, if they no longer know it.',
+  reactivated: 'Account turned back on. If they no longer know their password, send a setup link or reset it.',
   employee: 'Field account created. Tell them their email and password; they sign in at /field/.',
-  password: 'Password reset. Their phones were signed out; they sign in again with the new password.',
+  password: 'Password reset. Their phones were signed out.',
 };
 const ERRORS = {
   self: 'You cannot change your own role or deactivate yourself. Ask another admin.',
@@ -30,7 +30,7 @@ const ERRORS = {
   missing: 'That account was not found.',
   notEmployee: 'Only a field employee has a password set here. Use a setup or reset link for everyone else.',
   employeeLink: 'Field employees do not use setup links. Use "Reset password" in their row.',
-  again: 'Nothing was changed. You were asked for your own password first, so the new password was not saved. Reset it again now.',
+  again: 'Nothing was changed. Reset the password again now.',
 };
 
 // The status shown for an account, worked out from its active flag and setup link.
@@ -50,7 +50,7 @@ async function render(req, res, { status = 200, error = null, values = {} } = {}
     .select('staff_user_id', 'full_name', 'email', 'role', 'is_active', 'totp_enabled', 'setup_token_hash', 'setup_expires_at', 'password_changed_at', 'created_at', 'password_hash')
     .orderBy([{ column: 'is_active', order: 'desc' }, { column: 'full_name' }]);
   res.status(status).render('admin/users', {
-    title: 'Staff Accounts | SR&C staff',
+    title: 'Accounts | SR&C staff',
     description: 'Who can sign in and what they can do.',
     noindex: true,
     // Why: password_hash and the link hash are read only to work out the status; they never reach the page.

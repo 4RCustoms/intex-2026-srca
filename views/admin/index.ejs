@@ -7,8 +7,7 @@
 <%- include('../partials/top') %>
 <% const n = (key) => Number(metrics[key]) || 0; %>
 <h1 class="admin-title">Today</h1>
-<p class="admin-lead">What needs a person right now. Each line opens the thing to do.</p>
-<section class="admin-metrics" aria-label="Counts from the database">
+<section class="admin-metrics" aria-label="Counts">
   <a class="admin-metric" href="/admin/inquiries">
     <p class="admin-number"><%= formatNumber(n('newInquiries')) %></p>
     <h2 class="admin-metric__label">New inquiries</h2>

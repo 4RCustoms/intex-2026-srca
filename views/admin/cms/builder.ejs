@@ -96,9 +96,9 @@
 
       <div class="pb-pane" id="pane-elements" role="tabpanel" aria-labelledby="tab-elements">
         <% if (readOnly) { %>
-          <p class="pb-help">You can look at this <%= kind.one %> but not change it. Ask an editor if something needs to change.</p>
+          <p class="pb-help">View only. Ask an editor to make changes.</p>
         <% } else { %>
-          <p class="pb-help">Drag an element onto the page, or click it to add it below the selected one.</p>
+          <p class="pb-help">Drag an element onto the page, or click it to add it.</p>
           <label class="pb-sr" for="pb-search">Search elements</label>
           <input class="pb-search" id="pb-search" type="search" placeholder="Search elements" autocomplete="off">
           <div id="pb-palette"></div>
@@ -106,7 +106,6 @@
       </div>
 
       <div class="pb-pane" id="pane-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
-        <p class="pb-help">Everything on the page, top to bottom. Select one to change it, or use the arrows to move it.</p>
         <ol class="pb-layers" id="pb-layers"></ol>
       </div>
 
@@ -164,7 +163,7 @@
             <input type="checkbox" id="f-menu-footer" data-flag="show_in_footer"<% if (entry.show_in_footer) { %> checked<% } %><% if (readOnly) { %> disabled<% } %>>
             <label for="f-menu-footer">Show in the footer links</label>
           </div>
-          <p class="pb-help">The link uses the page title. It appears, or goes away, the next time you press Publish.</p>
+          <p class="pb-help">Takes effect the next time you press Publish.</p>
           <% } %>
 
           <% if (isPost) { %>

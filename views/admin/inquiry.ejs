@@ -13,7 +13,7 @@
 <%# Why: Render the saved pillar choices without inventing an unanswered value. %><p><%= pillars.map((pillar) => pillar.name).join(', ') || 'None selected' %></p>
 <%# Why: Show the saved support types using the public form labels. %><h3>Support offered</h3>
 <%# Why: Render the current normalized support answers in plain language. %><p><%= supportTypes.join(', ') || 'None selected' %></p>
-<%# Why: Keep optional donor and university context visible when present. %><% if (inquiry.giving_range || inquiry.university_program || inquiry.source_page) { %><h3>More details</h3><p><%= [inquiry.giving_range, inquiry.university_program, inquiry.source_page].filter(Boolean).join(' · ') %></p><% } %>
+<%# Why: Keep optional donor and university context visible when present. %><%# Why: Each part gets its label. The page they wrote from is saved as an address, so a visitor on the home page used to show here as a lone "/". %><% const moreDetails = [inquiry.giving_range && `Giving range: ${inquiry.giving_range}`, inquiry.university_program && `University program: ${inquiry.university_program}`, inquiry.source_page && `Sent from: ${inquiry.source_page === '/' ? 'Home page' : inquiry.source_page}`].filter(Boolean); %><% if (moreDetails.length) { %><h3>More details</h3><p><%= moreDetails.join(' · ') %></p><% } %>
 <%# Why: Give editors and admins complete update controls for inquiry and relationship tables. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <%# Why: Bind the inquiry category selector to its visible label. %><label for="inquiry-type">Type</label>
 <%# Why: Keep editable inquiry types aligned with the public form values. %><select id="inquiry-type" name="inquiry_type" required><% Object.entries(inquiryTypes).forEach(([value, label]) => { %><option value="<%= value %>" <%= inquiry.inquiry_type === value ? 'selected' : '' %>><%= label %></option><% }); %></select>
@@ -34,7 +34,7 @@
 <%# Why: Finish the editable inquiry panel. %></section>
 <%# Why: Keep shared submitter data separate from additional contacts. %><aside class="admin-panel crm-panel" aria-labelledby="crm-contact-heading">
 <%# Why: Identify the original form submitter. %><h2 id="crm-contact-heading">Main contact</h2>
-<%# Why: Warn staff that one contact record can serve several inquiries. %><p class="admin-note">This contact may be shared by other inquiries. Edits apply to the contact record.</p>
+<%# Why: Warn staff that one contact record can serve several inquiries. %><p class="admin-note">Changes here apply to every inquiry from this person.</p>
 <%# Why: The public form never changes a saved contact, because anyone can type any email. Show what this message sent so staff can decide. %><% if (inquiry.submitted_details) { %><div class="admin-note" role="note"><p><strong>This message sent different details.</strong> They were not saved to the contact. If they are right, copy them into the form below.</p><dl><% const detailLabels = { full_name: 'Name', phone: 'Phone', organization: 'Organization', country: 'Country', state_region: 'State or region', newsletter_opt_in: 'Newsletter' }; %><% Object.entries(inquiry.submitted_details).forEach(([key, value]) => { if (!detailLabels[key]) return; %><dt><%= detailLabels[key] %></dt><dd><%= value === true ? 'Yes' : value === false ? 'No' : (value || '(empty)') %></dd><% }); %></dl></div><% } %>
 <%# Why: Show a read-only contact summary when the record is archived or staff cannot edit. %><% if (!['editor', 'admin'].includes(user.role) || inquiry.archived_at) { %><p><a href="mailto:<%= inquiry.contact_email %>"><%= inquiry.contact_email %></a></p><p><%= [inquiry.contact_phone, inquiry.contact_organization, inquiry.country, inquiry.state_region].filter(Boolean).join(' · ') %></p><% } %>
 <%# Why: Let editors and admins correct contact table values from this record. %><% if (['editor', 'admin'].includes(user.role) && !inquiry.archived_at) { %><form class="admin-form crm-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/contact" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -87,6 +87,6 @@
   <h2 id="views-heading">Who opened this inquiry</h2>
   <% if (!recentViews.length) { %><p class="admin-note">No views recorded yet.</p><% } %>
   <ol class="crm-history"><% recentViews.forEach((v) => { %><li><strong><%= v.staff_name %></strong> (<%= v.role %>) <time datetime="<%= new Date(v.created_at).toISOString() %>"><%= new Date(v.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></li><% }) %></ol>
-  <p class="admin-help">Latest 20. A refresh within 10 minutes counts as the same visit.</p>
+  <p class="admin-help">Latest 20.</p>
 </section><% } %>
 <%# Why: End the authenticated page using the shared staff layout. %><%- include('../partials/bottom') %>

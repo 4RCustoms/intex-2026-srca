@@ -6,9 +6,8 @@
 <%# statuses, status, entryTypes, canDecide, notice, showNames (admins only), totals %>
 <%# (Approved tab only) and sbd (money with two decimals). %>
 <%- include('../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · Review Queue</p>
 <h1>Review Queue</h1>
-<p class="admin-lead">Reports sent from the field app. Only approved reports count in the public numbers, pillar pages and map.</p>
+<p class="admin-lead">Only approved reports show on the public site.</p>
 <% if (notice) { %><p class="admin-note" role="status"><%= notice %></p><% } %>
 
 <%# Tabs are links (?status=pending|approved|rejected) so each list has its own address. %>
@@ -42,13 +41,24 @@
     <% } %>
     <%# On a new record the note can reach the public map once approved, so the label says so: %>
     <%# a reviewer should not approve an update that names a person. extra_note never goes public. %>
-    <% if (e.note && e.record_type) { %><p class="review-meta">Update (can show on the public map)</p><% } %>
-    <% if (e.note) { %><p class="review-note"><%= e.note %></p><% } %>
-    <% if (e.extra_note) { %><p class="review-meta">Other notes (office only)</p><p class="review-note"><%= e.extra_note %></p><% } %>
+    <%# Each label sits in one block with its text, so it never reads as the end of the line above it. %>
+    <% if (e.note) { %>
+      <div class="review-block">
+        <% if (e.record_type) { %><p class="review-meta">Update (can show on the public map)</p><% } %>
+        <p class="review-note"><%= e.note %></p>
+      </div>
+    <% } %>
+    <% if (e.extra_note) { %>
+      <div class="review-block">
+        <p class="review-meta">Other notes (office only)</p>
+        <p class="review-note"><%= e.extra_note %></p>
+      </div>
+    <% } %>
 
     <%# People named on the record. Names are private: only an admin gets them (the route %>
     <%# never loads them for anyone else). Other roles see the P-0142 numbers. %>
     <% if (e.people && e.people.length) { %>
+      <div class="review-block">
       <p class="review-meta"><%= e.people.length %> <%= e.people.length === 1 ? 'person' : 'people' %> on this record</p>
       <% if (showNames) { %>
         <ul>
@@ -57,6 +67,7 @@
       <% } else { %>
         <p><%= e.people.map((p) => p.label).join(', ') %></p>
       <% } %>
+      </div>
     <% } %>
 
     <%# Spending lines on a funded record outside Education: materials bought and wages paid. %>
@@ -85,6 +96,7 @@
 
     <%# Receipts are kept apart from other photos: they are proof of spending, never for a page. %>
     <% if (e.receipts && e.receipts.length) { %>
+      <div class="review-block">
       <p class="review-meta">Receipt</p>
       <div class="review-photos">
         <% e.receipts.forEach((p) => { %>
@@ -92,6 +104,7 @@
             <img src="/admin/field-photos/<%= p.photo_id %>" alt="Receipt for <%= e.project_name %>" width="<%= p.width %>" height="<%= p.height %>" loading="lazy">
           </a>
         <% }) %>
+      </div>
       </div>
     <% } %>
     <% if (e.photos.length) { %>
@@ -108,8 +121,9 @@
     <%# Who recorded it and where: the GPS position links to OpenStreetMap so a reviewer can check the place. %>
     <%# sent_by is the sign-in that sent it; it differs from recorded_by when a shared phone %>
     <%# changed hands before it found signal. %>
-    <p class="review-meta">
-      Recorded by <%= e.recorded_by_name || 'unknown' %><% if (e.sent_by && e.sent_by !== e.recorded_by) { %> · sent from <%= e.sent_by_name || 'another account' %>'s sign-in<% } %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %>
+    <p class="review-meta review-block">
+      <%# A report saved before the field app kept who recorded it has no name to show. %>
+      <% if (e.recorded_by_name) { %>Recorded by <%= e.recorded_by_name %><% } else { %>Recorded by: not known<% } %><% if (e.sent_by && e.sent_by !== e.recorded_by) { %> · sent from <%= e.sent_by_name || 'another account' %>'s sign-in<% } %><% if (e.latitude) { %> · <a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=14/<%= e.latitude %>/<%= e.longitude %>" target="_blank" rel="noopener">Location</a><% } %>
     </p>
     <%# Editors and admins decide; viewers only look. Each button posts to %>
     <%# /admin/review/:id/approve|reject|reopen and is recorded in the audit log. %>

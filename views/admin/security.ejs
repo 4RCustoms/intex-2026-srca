@@ -2,7 +2,7 @@
 <%- include('../partials/top') %>
 <%- include('partials/security-tabs', { tab: 'security' }) %>
 <%# Why: Staff need to know what a hit means before they react to one. %>
-<p class="admin-lead">These are addresses and staff sign-in names SR&amp;C's site never uses. Bots try them on every website to look for weak spots. A hit here means the site was probed, not that it was broken into. Visitors who try them see a normal "Page not found".</p>
+<p class="admin-lead">A hit means a bot tried an address the site never uses. It does not mean the site was broken into.</p>
 
 <%# Security tab (/admin/security, admins only), drawn by routes/admin/security.js. %>
 <%# Decoy hits are saved by routes/public/decoys.js when a bot tries an address the %>
@@ -42,13 +42,10 @@
 <h2>Canary contact</h2>
 <%# Why: Staff must know which contact is the trap so nobody writes to it or deletes it. %>
 <% if (canary.contactId) { %>
-<p><a href="/admin/contacts/<%= canary.contactId %>">Contact #<%= canary.contactId %></a> (<code><%= canary.email %></code>) is a canary. No real person uses this address and SR&amp;C never writes to it. Do not email, edit or delete it. If <code>/login (canary contact email)</code> or <code>/contact (canary contact email)</code> appears in the tables above, someone has a copy of the contact list and tried it on this site: follow docs/INCIDENT_RESPONSE.md.</p>
+<p><a href="/admin/contacts/<%= canary.contactId %>">Contact #<%= canary.contactId %></a> (<code><%= canary.email %></code>) is a trap. Do not email, edit or delete it. If <code>/login (canary contact email)</code> or <code>/contact (canary contact email)</code> appears above, someone has copied the contact list: follow docs/INCIDENT_RESPONSE.md.</p>
 <% } else if (canary.email) { %>
 <p>The canary address is set, but no contact has it yet. A developer runs <code>node tools/add-canary-contact.js</code> on the server.</p>
 <% } else { %>
 <p>Not set up. A developer sets <code>CANARY_CONTACT_EMAIL</code> on the server, then runs <code>node tools/add-canary-contact.js</code>.</p>
 <% } %>
-
-<%# Why: Say plainly what is not stored, so staff can answer privacy questions. %>
-<p class="admin-lead">Stored for each hit: the decoy address, the request method and the time. Not stored: IP address, cookies, headers or anything the visitor sent. After 30 hits from one address in 15 minutes, further hits are not saved.</p>
 <%- include('../partials/bottom') %>

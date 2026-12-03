@@ -103,7 +103,7 @@
   // Starter content, so a new element looks like something the moment it lands.
   const STARTERS = {
     heading: { text: 'Add your heading here' },
-    text: { html: '<p>Add your text here. Select this element to change it.</p>' },
+    text: { html: '<p>Add your text here.</p>' },
     button: { label: 'Button text', url: '/get-involved' },
     quote: { text: 'Add the quote here.' },
     columns: { left_html: '<p>Text for the left column.</p>', right_html: '<p>Text for the right column.</p>' },
@@ -465,7 +465,7 @@
     const fields = $('pb-block-fields');
     fields.textContent = '';
     const keys = Object.keys(type.fields);
-    if (!keys.length) fields.appendChild(el('p', { class: 'pb-help', text: 'Nothing to fill in. This section keeps itself up to date.' }));
+    if (!keys.length) fields.appendChild(el('p', { class: 'pb-help', text: 'Nothing to fill in.' }));
     keys.forEach((key) => fields.appendChild(field(type.fields[key], block.data, key, 'b-' + block.id)));
     const actions = $('pb-block-actions');
     actions.textContent = '';

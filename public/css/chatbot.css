@@ -7,7 +7,6 @@
 /* Give the panel a clear title and one simple close action. */
 .chatbot__header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 14px 16px; background: var(--ocean); color: var(--white); }
 .chatbot__header h2 { margin: 0; font-size: 1.25rem; }
-.chatbot__eyebrow { margin: 0 0 2px; color: #D5E8E4; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .chatbot__close { min-width: 44px; min-height: 44px; border: 1px solid #D5E8E4; border-radius: 8px; background: transparent; color: var(--white); font: inherit; cursor: pointer; }
 
 /* Explain the provider and its free-tier data terms beside the input. */

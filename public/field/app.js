@@ -230,7 +230,7 @@
     if (!entry) { location.hash = '#/'; return; }
     const sent = entry.state === 'sent';
     $('done-title').textContent = sent ? 'Sent to the office' : entry.state === 'fix' ? 'This report needs a fix' : 'Saved on this phone';
-    $('done-text').textContent = sent ? 'It is waiting for review.' : entry.state === 'fix' ? 'Open it below, change it and save again.' : 'It sends by itself when there is signal. You can put the phone away.';
+    $('done-text').textContent = sent ? 'It is waiting for review.' : entry.state === 'fix' ? 'Open it below, change it and save again.' : 'It sends by itself when there is signal.';
     $('done-report').replaceChildren(await rowFor(entry));
     const served = entry.data.record_type === 'served';
     $('done-again').href = served ? '#/served' : '#/visit';

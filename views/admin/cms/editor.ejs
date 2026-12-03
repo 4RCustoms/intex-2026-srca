@@ -34,7 +34,7 @@
 <%# One notice area: "Saved", "Published" and problems all appear here. %>
 <p class="ed-notice" id="ed-notice" role="status"<% if (!notice) { %> hidden<% } %>><%= notice || '' %></p>
 <div class="ed-error ed-error--summary" id="ed-summary" role="alert" tabindex="-1" hidden></div>
-<% if (readOnly) { %><p class="ed-notice">You can look at this <%= kind.one %> but not change it. Ask an editor if something needs to change.</p><% } %>
+<% if (readOnly) { %><p class="ed-notice">View only. Ask an editor to make changes.</p><% } %>
 <% if (entry.status === 'published') { %><p class="admin-help">Changes to the title, address and search settings go live as soon as you save. Changes to the content stay in your draft until you press Publish.</p><% } %>
 
 <form id="editor-form" class="ed-form" method="post" action="<%= kind.base %>/<%= entry.entry_id %>/save" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -48,12 +48,11 @@
       </div>
 
       <h2 class="ed-h2">Content</h2>
-      <p class="admin-help">Build the <%= kind.one %> from blocks, top to bottom. Use the arrows to move a block, or drag the handle.</p>
       <p class="ed-sr-live sr-only" id="ed-live" aria-live="polite"></p>
 
       <div id="ed-empty" class="ed-empty" hidden>
         <h3>This <%= kind.one %> has no content yet</h3>
-        <p><% if (!readOnly) { %>Press <strong>+ Add block</strong> below and choose what to add first, such as a Heading or Text.<% } else { %>No blocks have been added yet.<% } %></p>
+        <p><% if (!readOnly) { %>Press <strong>+ Add block</strong> to start.<% } else { %>No blocks have been added yet.<% } %></p>
       </div>
       <ol id="block-list" class="ed-blocks"></ol>
 
@@ -70,12 +69,11 @@
         <%# SEO title, description, share image and 'hide from search engines'. These feed the %>
         <%# page's meta tags and structured data (services/seo.js). %>
         <h2 class="ed-h2">Search and sharing</h2>
-        <p class="admin-help">What Google and social media show for this <%= kind.one %>.</p>
 
         <div class="ed-field">
           <label for="f-slug">Address</label>
           <div class="ed-slug"><span class="ed-slug__prefix"><%= isPost ? '/blog/' : '/' %></span><input id="f-slug" name="slug" maxlength="120" value="<%= entry.slug %>" autocomplete="off"<% if (readOnly) { %> disabled<% } %>></div>
-          <p class="admin-help">Lowercase letters, numbers and hyphens. It fills in from the title until you change it.</p>
+          <p class="admin-help">Lowercase letters, numbers and hyphens.</p>
           <p class="ed-field-error" data-error-for="slug" hidden></p>
         </div>
 

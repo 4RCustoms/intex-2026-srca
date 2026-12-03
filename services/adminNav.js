@@ -32,9 +32,9 @@ const NAV = [
   // Why: Ending another person's sessions is an admin power.
   { group: 'Admin', label: 'Active sessions', path: '/admin/sessions', role: 'admin', built: true },
   // Why: Decoy URL hits show how the site is probed, so only admins see them. The audit log is a tab on this page.
-  { group: 'Admin', label: 'Audit and Security', path: '/admin/security', role: 'admin', built: true },
+  { group: 'Admin', label: 'Security', path: '/admin/security', role: 'admin', built: true },
   // Why: Last, because editing raw tables is the rare job.
-  { group: 'Admin', label: 'Advanced: Data Tables', path: '/admin/data', role: 'admin', built: true },
+  { group: 'Admin', label: 'Data Tables', path: '/admin/data', role: 'admin', built: true },
 ];
 
 const LEVEL = { viewer: 1, editor: 2, admin: 3 };

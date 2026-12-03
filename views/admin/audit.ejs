@@ -6,7 +6,6 @@
 <%# Gets: entries, staff (for the Who filter), categories (for What), filters, count, page, pages, query. %>
 <%- include('../partials/top') %>
 <%- include('partials/security-tabs', { tab: 'audit' }) %>
-<p class="admin-lead">Who changed, published, approved, deleted or exported what, and when. Entries cannot be edited or removed from this page.</p>
 
 <%# Filters are a plain GET form, so a filtered view has its own address that can be %>
 <%# bookmarked or shared. The route accepts only known values (readFilters), never raw text. %>
@@ -26,7 +25,7 @@
   <%# asks for the password again if the last check was over 10 minutes ago. %>
   <a class="button" href="/admin/security/audit/export.csv<%= query ? '?' + query : '' %>">Download CSV</a>
 </form>
-<p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>. Times are UTC. Downloading the CSV is recorded here too.</p>
+<p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'entry' : 'entries' %>.</p>
 
 <% if (entries.length) { %>
 <div class="dt-wrap">

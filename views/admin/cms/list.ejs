@@ -4,7 +4,6 @@
 <%# Viewers see the list read-only; editors and admins can add, duplicate and delete. %>
 <%- include('../../partials/top') %>
 <link rel="stylesheet" href="/css/admin-editor.css?v=<%= assetVersion %>">
-<p class="admin-eyebrow">Staff workspace</p>
 <h1><%= kind.Many %></h1>
 <% if (notice) { %><p class="ed-notice" role="status"><%= notice %></p><% } %>
 <% if (canEdit) { %><p><a class="button ed-big" href="<%= kind.base %>/new">Add <%= kind.one %></a></p><% } %>
@@ -14,9 +13,9 @@
   <div class="ed-empty">
     <h2>No <%= kind.Many.toLowerCase() %> yet</h2>
     <% if (canEdit) { %>
-      <p>Press <strong>Add <%= kind.one %></strong>, give it a title, and start writing. Nothing is public until you press Publish.</p>
+      <p>Nothing is public until you press Publish.</p>
     <% } else { %>
-      <p>Nothing has been written yet. An editor can add the first <%= kind.one %>.</p>
+      <p>An editor can add the first <%= kind.one %>.</p>
     <% } %>
   </div>
 <% } else { %>

@@ -510,6 +510,12 @@ th.dt-rn { z-index: 3; }
 .review-figures dt { font-size: .85rem; color: #4E5F64; }
 .review-figures dd { margin: 0; font-weight: 700; font-size: 1.1rem; }
 .review-note { white-space: pre-line; margin: .7rem 0 0; }
+/* Why: A label and its text are one block with space above it, so a label such as
+   "Other notes (office only)" does not read as the end of the line before it. */
+.review-block { margin: 1rem 0 0; }
+.review-block > .review-meta { margin: 0; font-weight: 600; }
+.review-block > .review-note, .review-block > p, .review-block > ul { margin-top: .2rem; margin-bottom: 0; }
+.review-block > .review-photos { margin-top: .4rem; }
 .review-photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
 .review-photos img { width: 120px; height: 90px; object-fit: cover; border-radius: 6px; display: block; }
 .review-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
@@ -677,6 +683,10 @@ th.dt-rn { z-index: 3; }
 .admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) h2) { margin: 0 0 10px; font-size: 18px; font-weight: 600; letter-spacing: 0; }
 .admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) > h2) { margin-top: 22px; }
 .admin-app :where(.admin-main--wide:not(:has(> link[href*="admin-editor"])) h3) { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+/* The Pages and Blog posts lists get the same page heading as every other staff
+   screen. Only a list has the table or the "none yet" box straight under the main
+   area, so the page builder and the classic editor keep their own headings. */
+.admin-app .admin-main--wide:has(> .ed-table-wrap, > .ed-empty) > h1 { margin: 0 0 4px; font-size: 28px; font-weight: 600; letter-spacing: 0; }
 /* The same sizes by class, for a heading that must not depend on the rules above. */
 .admin-app .admin-title { margin: 0 0 4px; font-size: 28px; font-weight: 600; letter-spacing: 0; }
 .admin-app .admin-subtitle { margin: 22px 0 10px; font-size: 18px; font-weight: 600; letter-spacing: 0; }
@@ -753,5 +763,8 @@ th.dt-rn { z-index: 3; }
 .admin-app .staff-actions { white-space: normal; }
 .admin-app .staff-reset .admin-form { width: 0; min-width: 100%; max-width: none; }
 .admin-app .staff-phones-title { margin-top: 20px; }
+/* Active sessions: its tables are one or two rows, so they drop the 220px minimum
+   height the Data Tables grid needs and end right under the last row. */
+.dt-wrap--fit { min-height: 0; max-height: none; }
 /* Review Queue: space above the people list and the spending tables. */
 .admin-app .review-item .dt-wrap { margin-top: 10px; }

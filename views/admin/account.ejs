@@ -3,7 +3,6 @@
 <%# It asks for the current password AND an authenticator code, so a stolen session %>
 <%# cookie alone can't change the password. Success signs out every other session. %>
 <%- include('../partials/top') %>
-<p class="admin-eyebrow">Staff workspace · <%= user.fullName %> · <%= user.role %></p>
 <h1>My account</h1>
 <p class="admin-lead"><%= me.full_name %> · <%= me.email %> · <%= roleLabel %>. To change your name, email or role, ask an admin.</p>
 <% if (saved) { %><p class="crm-notice" role="status">Password changed. Any other device signed in as you was signed out.</p><% } %>
@@ -18,13 +17,13 @@
     <input id="current-password" name="current_password" type="password" maxlength="1024" autocomplete="current-password" required>
     <label for="new-password">New password</label>
     <input id="new-password" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" aria-describedby="pw-help" required>
-    <p class="admin-help" id="pw-help">At least 12 characters. A short sentence is easy to remember and hard to guess. Don't use your name or email.</p>
+    <p class="admin-help" id="pw-help">At least 12 characters. Don't use your name or email.</p>
     <label for="confirm-password">Type the new password again</label>
     <input id="confirm-password" name="password_confirm" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
     <label for="totp-code">Authenticator code</label>
     <input id="totp-code" name="totp_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
     <button class="button admin-submit" type="submit">Change password</button>
   </form>
-  <p class="admin-help">Forgot your password or lost your phone? Sign out and ask an admin for a reset link.</p>
+  <p class="admin-help">Lost your password or phone? Ask an admin for a reset link.</p>
 </section>
 <%- include('../partials/bottom') %>

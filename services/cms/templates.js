@@ -13,7 +13,7 @@ function block(type, data = {}) {
 const TEMPLATES = {
   blank: {
     label: 'Blank',
-    hint: 'Start with nothing and add your own blocks.',
+    hint: 'Start with nothing.',
     blocks: () => [],
   },
   landing: {

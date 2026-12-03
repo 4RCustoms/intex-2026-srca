@@ -37,6 +37,6 @@
   <h2 id="views-heading">Who opened this contact</h2>
   <% if (!recentViews.length) { %><p class="admin-note">No views recorded yet.</p><% } %>
   <ol class="crm-history"><% recentViews.forEach((v) => { %><li><strong><%= v.staff_name %></strong> (<%= v.role %>) <time datetime="<%= new Date(v.created_at).toISOString() %>"><%= new Date(v.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></li><% }) %></ol>
-  <p class="admin-help">Latest 20. A refresh within 10 minutes counts as the same visit.</p>
+  <p class="admin-help">Latest 20.</p>
 </section><% } %>
 <%- include('../partials/bottom') %>
