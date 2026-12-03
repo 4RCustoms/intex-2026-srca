@@ -785,3 +785,51 @@ th.dt-rn { z-index: 3; }
 /* ==== Admin fixes, 3 Dec 2026 (builder adminfix). New rules only; nothing above is changed. ==== */
 /* Today: "Needs attention" lines run the full width of the content area at every size. */
 .admin-app .admin-attn { max-width: none; width: 100%; }
+
+/* Inquiries list: five columns under one heading row, the first line of the message under them. */
+.admin-app .inq-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
+.admin-app .inq-top .admin-title { margin: 0; }
+.admin-app .inq-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 16px; align-items: start; }
+.admin-app .inq-row--head { display: none; padding: 9px 12px; background: var(--sky); color: var(--slate); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.admin-app .inq-from { gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.admin-app .inq-from span { font-size: 13.5px; }
+.admin-app .inq-quiet { color: var(--slate); }
+.admin-app .inq-age { color: var(--slate); }
+.admin-app .inq-msg { color: var(--slate); font-size: 14px; overflow-wrap: anywhere; }
+@media (min-width: 760px) {
+  .admin-app .inq-row { grid-template-columns: minmax(170px, 1.5fr) minmax(120px, 1fr) minmax(150px, 1.1fr) minmax(110px, 0.9fr) minmax(90px, 0.6fr); }
+  .admin-app .inq-row--head { display: grid; }
+  .admin-app .inq-msg { grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* One inquiry: white cards in two columns (message, reply and notes on the left; status, contact on the right). */
+.admin-app .inq-crumb { margin: 0 0 6px; color: var(--slate); font-size: 14px; }
+.admin-app .inq-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.admin-app .inq-col { display: grid; gap: 16px; min-width: 0; }
+.admin-app .inq-card { min-width: 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .inq-card > h2 { margin: 0 0 10px; }
+.admin-app .inq-card > :last-child { margin-bottom: 0; }
+.admin-app .inq-card .crm-message { margin: 0 0 12px; }
+.admin-app .inq-card .admin-form { margin-top: 0; }
+.admin-app .inq-card .admin-form label:first-of-type { margin-top: 0; }
+.admin-app .inq-card .crm-flag--banner, .admin-app .inq-card .crm-notice { margin: 12px 0 0; }
+.admin-app .inq-card.crm-archive-notice { margin-top: 16px; }
+.admin-app .inq-facts { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 6px 14px; margin: 0 0 12px; font-size: 14px; }
+.admin-app .inq-facts dt { color: var(--slate); }
+.admin-app .inq-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-app .inq-more { margin-top: 10px; }
+.admin-app .inq-more > summary { display: inline-block; min-height: 32px; color: var(--teal); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.admin-app .inq-more[open] > summary { margin-bottom: 8px; }
+.admin-app .inq-btn { width: auto; min-height: 40px; margin: 8px 0 0; padding: 8px 16px; font-size: 15px; justify-self: start; }
+.admin-app .inq-notes, .admin-app .inq-people, .admin-app .inq-log { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.admin-app .inq-note { padding: 10px 12px; border-radius: 10px; background: var(--v2-page); overflow-wrap: anywhere; }
+.admin-app .inq-note .crm-message { margin: 0 0 4px; }
+.admin-app .inq-note__by { margin: 0; color: var(--slate); font-size: 13px; }
+.admin-app .inq-people li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--v2-page); overflow-wrap: anywhere; }
+.admin-app .inq-people__more { color: var(--slate); font-size: 14px; }
+.admin-app .inq-log li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--v2-line); font-size: 14px; }
+.admin-app .inq-log li:last-child { border-bottom: 0; }
+@media (min-width: 900px) {
+  .admin-app .inq-two { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); }
+  .admin-app .inq-two--even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
