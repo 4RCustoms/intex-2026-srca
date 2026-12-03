@@ -24,7 +24,9 @@ const NUMBERS = {
   tuition_paid: { label: 'Tuition paid', max: 100000000, money: true },
 };
 
-const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+// Why strip the NUL character: PostgreSQL refuses it in text, which would be a
+// server error the phone retries for ever.
+const text = (value, max) => (typeof value === 'string' ? value.replace(/\u0000/g, '').trim().slice(0, max) : '');
 
 function number(key, value, errors) {
   if (value === undefined || value === null || value === '') return null;
@@ -40,7 +42,17 @@ function number(key, value, errors) {
 function isoDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? null : d;
+  // Why compare back: JavaScript turns 31 February into March, and the
+  // database then refuses the date as written.
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : d;
+}
+
+// When the phone says the report was saved. A time before 2000 or more than
+// a day and a half ahead is a broken clock, so the server's time is used.
+function recordedTime(value) {
+  const d = typeof value === 'string' ? new Date(value) : new Date(NaN);
+  const t = d.getTime();
+  return Number.isNaN(t) || t < Date.UTC(2000, 0, 1) || t > Date.now() + 36 * 60 * 60 * 1000 ? new Date() : d;
 }
 
 // Returns { row, consent, errors }. `row` is ready for field_entries;
@@ -67,8 +79,7 @@ function checkEntry(body, projectIds) {
     entry_date: b.entry_date,
     note: text(b.note, 2000) || null,
   };
-  const recordedAt = new Date(b.recorded_at);
-  row.recorded_at = Number.isNaN(recordedAt.getTime()) ? new Date() : recordedAt;
+  row.recorded_at = recordedTime(b.recorded_at);
 
   // Location is optional. Only accept a real coordinate pair.
   const lat = Number(b.latitude);
@@ -186,11 +197,12 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const uuid = (value) => (typeof value === 'string' && UUID.test(value) ? value.toLowerCase() : null);
 const SLACK_MS = 36 * 60 * 60 * 1000; // covers phones in a time zone ahead of the server
 
-// A number from min to max, or null. `above` means it must be more than min.
+// A number from min to max, or null. `above` means it must be more than min
+// once rounded to cents: 0.004 is stored as 0.00, so it is not "more than 0".
 function between(value, min, max, { whole = false, above = false } = {}) {
   if (value === null || value === undefined || value === '' || typeof value === 'boolean' || typeof value === 'object') return null;
   const n = Number(value);
-  if (!Number.isFinite(n) || n < min || n > max || (above && n <= min) || (whole && !Number.isInteger(n))) return null;
+  if (!Number.isFinite(n) || n < min || n > max || (above && cents(n) <= min) || (whole && !Number.isInteger(n))) return null;
   return n;
 }
 
@@ -269,13 +281,12 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
   if (!dateOk) errors.push('Enter the date of the visit or report.');
   const entryDate = dateOk ? b.entry_date : new Date().toISOString().slice(0, 10);
 
-  const recordedAt = new Date(b.recorded_at);
   const row = {
     entry_id: entryId,
     project_id: project ? project.project_id : null,
     record_type: isVisit ? 'visit' : 'served',
     entry_date: entryDate,
-    recorded_at: typeof b.recorded_at !== 'string' || Number.isNaN(recordedAt.getTime()) ? new Date() : recordedAt,
+    recorded_at: recordedTime(b.recorded_at),
     note: text(b.note, 2000) || null,
     extra_note: text(b.extra_note, 2000) || null,
   };
@@ -381,7 +392,6 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
           if (unitPrice === null) errors.push('Price each must be a number from 0 to 100,000,000.');
           if (!materialId || !item || quantity === null || unitPrice === null || seenMaterials.has(materialId)) continue;
           seenMaterials.add(materialId);
-          // Rounded first, so the total matches the rows the office sees.
           materials.push({ material_id: materialId, entry_id: entryId, item, quantity: cents(quantity), unit_price: cents(unitPrice) });
         }
         const seenWages = new Set();
@@ -401,7 +411,9 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
         }
         if (list(b.materials).length > MAX_ROWS || list(b.wages).length > MAX_ROWS) errors.push(`A report can have up to ${MAX_ROWS} materials rows and ${MAX_ROWS} wages rows.`);
         if (!list(b.materials).length && !list(b.wages).length) errors.push('Add at least one materials or wages row.');
-        const total = cents(materials.reduce((sum, m) => sum + m.quantity * m.unit_price, 0) + wages.reduce((sum, w) => sum + w.amount, 0));
+        // Each line is rounded to cents, then added: the same sum the phone
+        // and the Review Queue show.
+        const total = cents(materials.reduce((sum, m) => sum + cents(m.quantity * m.unit_price), 0) + wages.reduce((sum, w) => sum + w.amount, 0));
         // Thirty rows at the row limits would not fit in the amount column.
         if (total > MAX_MONEY) errors.push('The total is too large. Check the amounts.');
         else row.amount = total;
