@@ -109,6 +109,8 @@ Visitor → Route 53 (solomonrise.org) → Application Load Balancer (HTTPS, two
 | Files | S3 bucket `srca-media-<account id>` | `public/` holds the home page film, `uploads/` holds photos staff upload |
 | Email | Amazon SES | On, but still in the sandbox (see section 8) |
 | Secrets | Secrets Manager `srca/database/app`, `srca/app/secrets` | Values are copied onto the Beanstalk environment as properties. The code only reads environment variables |
+| Server permissions | IAM role `cougarcalc-eb-ec2-role` | The name comes from an older project in the same account. **Do not delete it as a leftover**: the site uses it for S3, SES and Systems Manager |
+| Server access | AWS Systems Manager | No SSH key. See the [runbook](RUNBOOK.md#run-a-command-on-the-server). Nobody has a direct SQL connection to the live database: only the app server can reach it |
 | DNS | Route 53 hosted zone for `solomonrise.org` | The domain is registered at Network Solutions, which also hosts the `info@` mailbox |
 | HTTPS | ACM certificate on the load balancer | Renews by itself |
 
@@ -137,7 +139,7 @@ The student team set these up. Each one has to move to a person or mailbox at SR
 
 | Account | What it runs | Monthly cost | What has to happen |
 |---|---|---|---|
-| AWS | Site, database, files, email | about $52 | The account belongs to a team member today, not to SR&C. Transfer it, or rebuild in an SR&C account from `infra/vpc.yaml` and a database snapshot. A rebuild needs a new HTTPS certificate and a new request to AWS for public email sending |
+| AWS | Site, database, files, email | about $52 | The account belongs to a team member today, not to SR&C, and its bills so far were covered by promotional credits. See "Moving to an SR&C AWS account" below |
 | Network Solutions | The `solomonrise.org` domain and the `info@` mailbox | $29.99 a year, plus the mailbox plan | Confirm SR&C is the registrant and holds the sign-in |
 | GitHub | This repository | $0 | Transfer the repository to an SR&C organization |
 | Google AI Studio | The Gemini key for the chat guide and reply drafts | $0 on the free tier | SR&C makes its own key and replaces the team's |
@@ -148,6 +150,20 @@ The student team set these up. Each one has to move to a person or mailbox at SR
 | Google Play (optional) | A store listing for the field app | $25 once | Only if SR&C wants the app in the store |
 
 Passwords and keys are never in this repository, in pull requests or in chat. Hand them over in person or through a password manager.
+
+### Moving to an SR&C AWS account
+
+What has to be re-created or copied in the new account:
+
+1. The network, from `infra/vpc.yaml`.
+2. The database: share or copy a snapshot of `srca-db` to the new account and restore it.
+3. The media bucket. Its name contains the account number, so it gets a new name, and `MEDIA_BUCKET` changes with it. Copy the files across.
+4. The two secrets, `srca/database/app` and `srca/app/secrets`.
+5. The Route 53 hosted zone for `solomonrise.org`, then update the name servers at Network Solutions.
+6. A new HTTPS certificate in ACM. Certificates cannot be moved between accounts.
+7. SES: verify the domain again, add its DKIM records, and ask AWS again for public sending.
+8. An instance role with the same permissions (S3 uploads, SES sending, Systems Manager, reading the database secret), under a name without "cougarcalc".
+9. The Elastic Beanstalk application and environment, with every environment property, then deploy the last version.
 
 ## 7. Checks
 
@@ -186,6 +202,7 @@ Read this before promising anything to SR&C.
 | Document | What it answers |
 |---|---|
 | [Admin guide](ADMIN_GUIDE.md) | How staff use the admin area |
+| [Field app guide](FIELD_APP_GUIDE.md) | How field staff record and send reports on a phone |
 | [Runbook](RUNBOOK.md) | How to do each routine job |
 | [Sign-off sheet](SIGN_OFF.md) | The three tasks an SR&C staff member completes alone before handoff |
 | [docs/ARCHITECTURE.md](../ARCHITECTURE.md) | How a request travels, and which code uses which service |

@@ -78,8 +78,8 @@ Keep at least two admins, each with their own phone. If the only admin is locked
 1. Make the field employee's account (above).
 2. On the phone, with signal, open `https://solomonrise.org/field/` and sign in with email and password.
 3. Press **Install app** (Android), or Share › Add to Home Screen (iPhone). On Android there is also an app file at `https://solomonrise.org/field/app.apk` (Android 7 or newer).
-4. Record one practice visit and check the top of the screen says "Nothing waiting to send."
-5. From then on the app opens with or without signal, and the phone stays signed in.
+4. Record one practice visit and check the top of the screen says "Nothing waiting to send." Then reject the practice report in the Review Queue so it never counts.
+5. From then on the app opens with or without signal, and the phone stays signed in. Give the field employee the [field app guide](FIELD_APP_GUIDE.md).
 
 ### A security email or a strange row on the Security page
 
@@ -139,14 +139,16 @@ People › Emails › **Sent and not sent** shows each email and why it failed. 
 
 ## Part 2. Developer jobs
 
-Everything is in AWS region `us-east-2`. Commands use the AWS CLI; AWS CloudShell in the console has it ready. `<account id>` is the 12-digit AWS account number.
+Everything is in AWS region `us-east-2`. Build the deploy file on your own computer; run every other command in AWS CloudShell (in the console, a normal `us-east-2` tab, signed in as the account's admin user). `<account id>` is the 12-digit AWS account number.
+
+Do not use a CloudShell VPC environment: AWS CLI calls hang there.
 
 Four rules the team kept, and why:
 
 1. **Take a database snapshot before every deploy.** It is the way back if a migration goes wrong.
 2. **Roll back the application version, not the database.** Several migrations drop tables in their `down()` step. Running them backwards deletes data.
 3. **Add, never replace.** When you change DNS records, IAM policies or bucket policies, add a statement or a record. Do not overwrite what is there.
-4. **Keep old application versions and snapshots** until the new version has run for a few days.
+4. **Keep old application versions and snapshots** until the new version has run for a few days. Nothing deletes them automatically (see [Dates to put in a calendar](#dates-to-put-in-a-calendar)).
 
 ### Check the site is healthy
 
@@ -159,14 +161,36 @@ Four rules the team kept, and why:
 | `https://solomonrise.org/field/` | The field app sign-in |
 
 ```bash
-aws elasticbeanstalk describe-environments --environment-names srca-prod --query 'Environments[0].[Status,Health,HealthStatus,VersionLabel]'
+aws elasticbeanstalk describe-environments --environment-names srca-prod --query 'Environments[0].[VersionLabel,Status,Health,HealthStatus]' --output text
 ```
 
-Healthy is `Ready`, `Green`, `Ok`, and the version you expect.
+Healthy is the version you expect, then `Ready`, `Green`, `Ok`.
+
+```bash
+for p in / /about /contact /login /field/; do printf '%s ' $p; curl -s -o /dev/null -w '%{http_code}\n' https://solomonrise.org$p; done
+```
+
+Each line should end in `200`.
 
 ### Read the server log
 
+Logs are not streamed to CloudWatch, so ask Beanstalk for them.
+
 In the console: Elastic Beanstalk › Environments › `srca-prod` › Logs › Request logs › Last 100 lines. The app's own lines are under `/var/log/web.stdout.log`.
+
+In CloudShell:
+
+```bash
+aws elasticbeanstalk request-environment-info --environment-name srca-prod --info-type tail
+```
+
+Wait about 20 seconds, then:
+
+```bash
+U=$(aws elasticbeanstalk retrieve-environment-info --environment-name srca-prod --info-type tail --query 'EnvironmentInfo[-1].Message' --output text); curl -s "$U" | sed -n '/web.stdout.log/,/^-------/p'
+```
+
+The link in `$U` works for a short time and the log can hold email addresses and IP addresses: never paste either anywhere. Use `--info-type bundle` for the full logs.
 
 Lines worth knowing:
 
@@ -182,10 +206,10 @@ Lines worth knowing:
 
 ### Deploy a new version
 
-Deploys are done by hand, from `main`. A deploy takes about two minutes and restarts the one server, so the site can fail for a few seconds.
+Deploys are done by hand, from `main`. The environment deploys all at once to its one server, so every deploy is a short restart: the last few took 30 to 90 seconds, and the site can fail for a few seconds.
 
 1. **Merge to `main`** through a pull request. Do not deploy a branch.
-2. **Compare settings.** List what the code reads and what it refuses to start without, then compare with the environment properties on `srca-prod`.
+2. **Compare settings.** Look at what changed since the last deploy: new settings read with `process.env`, new migrations, package changes, `.platform` or `.ebextensions` changes, and field app files. List what the code reads and what it refuses to start without, then compare with the environment properties on `srca-prod`. A missing `SESSION_SECRET` caused the outage of 1 December 2026.
 
    ```bash
    grep -rhoE "process\.env\.[A-Z_][A-Z0-9_]*" --include="*.js" --include="*.ejs" --exclude-dir=node_modules . | sed 's/process\.env\.//' | sort -u
@@ -196,7 +220,27 @@ Deploys are done by hand, from `main`. A deploy takes about two minutes and rest
    ```
 
 3. **Read the new migrations** in `db/migrations`. They run by themselves after the deploy. Check that none drops or renames something the running version still uses.
-4. **Snapshot the database** and wait until it is ready. `<sha>` is the short commit id of `main`.
+4. **Build the bundle on your computer** from the commit, not from your working folder. `git archive` packs only committed files, so `.env` can never get in. `<sha>` is the 7-character commit id and `<n>` the next version number.
+
+   ```bash
+   git fetch origin && git rev-parse origin/main
+   ```
+
+   ```bash
+   git archive --format=zip <sha> -o v<n>-<sha>.zip
+   ```
+
+   ```bash
+   shasum -a 256 v<n>-<sha>.zip
+   ```
+
+5. **Upload it to CloudShell** (Actions › Upload file) and check it arrived whole: the hash must match the one on your computer.
+
+   ```bash
+   sha256sum ~/v<n>-<sha>.zip
+   ```
+
+6. **Snapshot the database** and wait until it is ready. This takes 3 to 5 minutes. Do not deploy before it is `available`.
 
    ```bash
    aws rds create-db-snapshot --db-instance-identifier srca-db --db-snapshot-identifier srca-db-before-<sha>
@@ -206,32 +250,32 @@ Deploys are done by hand, from `main`. A deploy takes about two minutes and rest
    aws rds wait db-snapshot-available --db-snapshot-identifier srca-db-before-<sha>
    ```
 
-5. **Build the bundle** from the commit, not from your working folder. `<n>` is the next version number.
+7. **Copy it to S3 and register the version.** `create-application-version` answers `UNPROCESSED`; that is normal.
 
    ```bash
-   git archive --format=zip -o v<n>-<sha>.zip <sha>
-   ```
-
-6. **Upload it and register the version.**
-
-   ```bash
-   aws s3 cp v<n>-<sha>.zip s3://elasticbeanstalk-us-east-2-<account id>/srca/v<n>-<sha>.zip
+   B=elasticbeanstalk-us-east-2-<account id>; K=srca/v<n>-<sha>.zip
    ```
 
    ```bash
-   aws elasticbeanstalk create-application-version --application-name srca --version-label v<n>-<sha> --source-bundle S3Bucket=elasticbeanstalk-us-east-2-<account id>,S3Key=srca/v<n>-<sha>.zip
+   aws s3 cp ~/v<n>-<sha>.zip s3://$B/$K --only-show-errors
    ```
 
-7. **Deploy it.**
+   ```bash
+   aws elasticbeanstalk create-application-version --application-name srca --version-label v<n>-<sha> --description 'main <sha>: <pull requests>' --source-bundle S3Bucket=$B,S3Key=$K
+   ```
+
+8. **Deploy it.**
 
    ```bash
    aws elasticbeanstalk update-environment --environment-name srca-prod --version-label v<n>-<sha>
    ```
 
-8. **Watch it finish**, then run the health checks above.
+   To add a setting in the same restart, add `--option-settings file://$HOME/opts.json` (see [Change a setting](#change-a-setting)).
+
+   **Watch it finish.** Repeat the `describe-environments` command from [Check the site is healthy](#check-the-site-is-healthy) until it shows `Ready Green Ok`, then run the address checks there. A warning about the default Node.js version appears on every deploy and can be ignored.
 
    ```bash
-   aws elasticbeanstalk describe-events --environment-name srca-prod --max-items 15
+   aws elasticbeanstalk describe-events --environment-name srca-prod --start-time <deploy time, UTC, ISO format> --query 'Events[].[EventDate,Severity,Message]' --output text
    ```
 
 9. **Look for the migration line** in the server log if the release had migrations, and for any error after the deploy time.
@@ -263,7 +307,7 @@ List the versions if you do not have the label:
 aws elasticbeanstalk describe-application-versions --application-name srca --query 'ApplicationVersions[].[VersionLabel,DateCreated]' --output table
 ```
 
-Leave the database alone. The older code runs on the newer schema, because migrations only add. If data itself is damaged, restore from the snapshot taken before the deploy (see below), and expect to lose what was entered since.
+This rolls back the application only. Leave the database alone: the older code runs on the newer schema, because migrations only add, and `down()` is never run because it drops tables. If data itself is damaged, restore from the snapshot taken before the deploy (see below), and expect to lose what was entered since.
 
 ### Change a setting
 
@@ -274,11 +318,19 @@ In the console: Elastic Beanstalk › Environments › `srca-prod` › Configura
 - **Never change `MFA_ENCRYPTION_KEY`.** Every office account would have to be reset.
 - Changing `SESSION_SECRET` signs every staff member out. Field phones stay signed in.
 
-For a value that is not secret, the command is:
+From CloudShell, write the change to a file in your CloudShell home folder (never in the repository):
+
+```json
+[{"Namespace":"aws:elasticbeanstalk:application:environment","OptionName":"NAME","Value":"..."}]
+```
+
+then apply it, and delete the file afterwards:
 
 ```bash
-aws elasticbeanstalk update-environment --environment-name srca-prod --option-settings Namespace=aws:elasticbeanstalk:application:environment,OptionName=<NAME>,Value=<value>
+aws elasticbeanstalk update-environment --environment-name srca-prod --option-settings file://$HOME/opts.json
 ```
+
+A settings change restarts the app and runs `.platform/confighooks/postdeploy/01_migrate.sh`. Anyone with Beanstalk console access to the environment can read the values.
 
 ### Back up and restore the database
 
@@ -312,7 +364,7 @@ aws rds describe-db-snapshots --db-instance-identifier srca-db --query 'DBSnapsh
    aws rds describe-db-instances --db-instance-identifier srca-db-restore-<date> --query 'DBInstances[0].[DBInstanceStatus,Endpoint.Address]'
    ```
 
-3. Point the app at it: change `RDS_HOSTNAME` on `srca-prod` to the new address (see Change a setting). The user name, password and database name are the same as in the snapshot.
+3. Point the app at it: change `RDS_HOSTNAME` on `srca-prod` to the new address (see Change a setting). The user name, password and database name are the same as in the snapshot. The team proved steps 1 and 2 on 3 December 2026 but has never repointed the live app at a restored copy, so plan for it to take longer the first time.
 4. Check the site, sign in to admin, and look at Inquiries and the Review Queue.
 5. Turn on deletion protection for the new instance, and update the host in the `srca/database/app` secret so the record matches.
 6. Keep the old instance, stopped or renamed, until you are sure. Then take a final snapshot and delete it.
@@ -329,10 +381,10 @@ Some jobs need a command on the server itself, because the database accepts conn
 - `node tools/create-staff-user.js`: make the first admin account on a new database. After that, admins add people in admin, under Accounts.
 - `node tools/add-canary-contact.js`: add the trap contact once, after `CANARY_CONTACT_EMAIL` is set.
 
-The server has no SSH key, so SSH and `eb ssh` do not work. Use AWS Systems Manager:
+The server has no SSH key, so SSH and `eb ssh` do not work. It is registered with AWS Systems Manager, which gives a terminal in the browser:
 
 1. In the AWS console, open Systems Manager › Session Manager › Start session.
-2. Choose the instance whose name is `srca-prod`, and press Start session. A terminal opens in the browser.
+2. Choose the `srca-prod` instance, and press Start session. A terminal opens in the browser.
 3. Become root and go to the app:
 
    ```bash
@@ -356,7 +408,9 @@ The server has no SSH key, so SSH and `eb ssh` do not work. Use AWS Systems Mana
 
 Check who is asking before you reset anyone: in person, or by calling a number you already have for them.
 
-The line in step 4 loads settings the same way `.platform/hooks/postdeploy/01_migrate.sh` does on every deploy, but the team did not run it in this form on the live server. Try it once while nothing is wrong, with the "codes" choice on your own account, so you know it works before you need it.
+The line in step 4 reads the settings the same way `.platform/hooks/postdeploy/01_migrate.sh` does on every deploy, so values with spaces or symbols, such as `EMAIL_FROM`, arrive intact. The team has run commands on this server through Systems Manager, but not this line in this form. Try it once while nothing is wrong, with the "codes" choice on your own account, so you know it works before you need it.
+
+Use an interactive session, not Systems Manager Run Command, for these tools. Run Command sends the output back to whoever ran it, and these tools print a setup address and recovery codes that only the person they belong to should see.
 
 **Keep at least two admin accounts**, each with its own authenticator phone. If the only admin loses their phone and their recovery codes, this server command is the only way back in.
 
@@ -460,6 +514,7 @@ To come back: start the database, create the environment again from the saved co
 | Dependabot pull requests | Weekly | Review, test, merge, deploy |
 | Platform updates | Monthly | Apply after a snapshot |
 | Restore test | Twice a year | See above |
+| Old application versions and snapshots | Every few months | Beanstalk's clean-up rules are switched off, so every deploy file and every `srca-db-before-...` snapshot stays (and is billed) until someone deletes it. Keep the last few |
 | Staff accounts | Every three months | Deactivate people who left. Check who is an admin |
 | AWS bill | Monthly | Expect about $52. Look into anything higher |
 | Data retention | Daily, by itself | Decoy hits older than 90 days and closed inquiries older than 3 years are deleted |
