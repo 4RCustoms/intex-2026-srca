@@ -838,3 +838,10 @@ th.dt-rn { z-index: 3; }
 .admin-app .entries-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--v2-line); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .admin-app .entries-status--pending { background: var(--sand); color: #5C4306; }
 .admin-app .entries-status--approved { background: #D9F0E3; color: var(--v2-ok); }
+.admin-app .entries-status--late { background: #F9DDE0; color: var(--error); }
+/* Emails: the Wording tab, one box for each automatic message. */
+.admin-app .emails-wording { max-width: 760px; margin: 0 0 16px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--white); }
+.admin-app .emails-wording h2 { margin: 0 0 10px; }
+.admin-app .emails-wording textarea { display: block; width: 100%; min-height: 200px; padding: 10px 12px; border: 1px solid var(--slate); border-radius: 8px; background: var(--white); color: var(--v2-ink); font: inherit; line-height: 1.5; }
+.admin-app .emails-wording__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.admin-app .emails-wording__actions .admin-submit { width: auto; margin: 0; }

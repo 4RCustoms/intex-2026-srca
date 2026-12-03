@@ -99,6 +99,16 @@ erDiagram
     boolean is_sample
     timestamptz created_at
   }
+  email_log {
+    integer email_log_id PK
+    varchar_254 to_address
+    varchar_40 kind
+    varchar_200 subject
+    integer inquiry_id FK "optional"
+    text status
+    varchar_200 reason "optional"
+    timestamptz created_at
+  }
   entry_materials {
     uuid material_id PK
     uuid entry_id FK
@@ -410,4 +420,5 @@ erDiagram
   field_entries ||--o{ entry_wages : "entry_id"
   workers ||--o{ entry_wages : "worker_id"
   staff_users |o--o{ site_settings : "updated_by"
+  inquiries |o--o{ email_log : "inquiry_id"
 ```

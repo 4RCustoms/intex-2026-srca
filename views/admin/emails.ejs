@@ -1,0 +1,75 @@
+<%# Emails (/admin/emails, admins). Drawn by routes/admin/emails.js. Two tabs: %>
+<%#   list:    one line per email the site tried to send (email_log, written by services/email.js). %>
+<%#            Address, kind, subject and result only; the message text is never stored. %>
+<%#   wording: the two automatic messages whose text an admin can change (site_settings). %>
+<%# Gets, list: emails, kinds, results, filters, query, count, page, pages, switchedOn. %>
+<%# Gets, wording: messages (name, label, fields, text, changed, error), notice, max. %>
+<%- include('../partials/top') %>
+<h1>Emails</h1>
+<nav class="review-tabs" aria-label="Email sections">
+  <a href="/admin/emails"<% if (tab === 'list') { %> aria-current="page"<% } %>>Sent and not sent</a>
+  <a href="/admin/emails/wording"<% if (tab === 'wording') { %> aria-current="page"<% } %>>Wording</a>
+</nav>
+
+<% if (tab === 'list') { %>
+<% if (!switchedOn) { %><p class="admin-note">Email is not switched on, so nothing is being sent.</p><% } %>
+<form class="dt-toolbar audit-filters impact-filters" action="/admin/emails" method="get">
+  <label for="m-kind">Kind</label>
+  <select id="m-kind" name="kind"><option value="">All kinds</option><% Object.entries(kinds).forEach(([key, label]) => { %><option value="<%= key %>"<%= filters.kind === key ? ' selected' : '' %>><%= label %></option><% }) %></select>
+  <label for="m-result">Result</label>
+  <select id="m-result" name="result"><option value="">Sent and not sent</option><% Object.entries(results).forEach(([key, label]) => { %><option value="<%= key %>"<%= filters.result === key ? ' selected' : '' %>><%= label %></option><% }) %></select>
+  <label for="m-from">From</label>
+  <input id="m-from" name="from" type="date" value="<%= filters.from %>">
+  <label for="m-to">To</label>
+  <input id="m-to" name="to" type="date" value="<%= filters.to %>">
+  <button class="admin-signout" type="submit">Show</button>
+  <% if (query) { %><a class="dt-clear" href="/admin/emails">Clear</a><% } %>
+</form>
+<p class="admin-help"><%= formatNumber(count) %> <%= count === 1 ? 'email' : 'emails' %>.</p>
+
+<% if (emails.length) { %>
+<div class="dt-wrap dt-wrap--fit">
+<table class="dt-grid">
+  <thead><tr><th scope="col">When (UTC)</th><th scope="col">Kind</th><th scope="col">To</th><th scope="col">Subject</th><th scope="col">Result</th><th scope="col">Inquiry</th></tr></thead>
+  <tbody>
+  <% emails.forEach((m) => { %>
+    <tr>
+      <td><time datetime="<%= new Date(m.created_at).toISOString() %>"><%= new Date(m.created_at).toISOString().slice(0, 16).replace('T', ' ') %></time></td>
+      <td><%= kinds[m.kind] || m.kind %></td>
+      <td><%= m.to_address %></td>
+      <td title="<%= m.subject %>"><%= m.subject %></td>
+      <td<% if (m.reason) { %> title="<%= m.reason %>"<% } %>><span class="entries-status entries-status--<%= m.status === 'sent' ? 'approved' : 'late' %>"><%= results[m.status] %></span><% if (m.reason) { %> <%= m.reason %><% } %></td>
+      <td><% if (m.inquiry_id) { %><a href="/admin/inquiries/<%= m.inquiry_id %>">Open inquiry <%= m.inquiry_id %></a><% } %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% if (pages > 1) { %>
+<nav class="audit-pages" aria-label="Email pages">
+  <% if (page > 1) { %><a href="/admin/emails?<%= query ? query + '&' : '' %>page=<%= page - 1 %>">← Newer</a><% } %>
+  <span>Page <%= page %> of <%= pages %></span>
+  <% if (page < pages) { %><a href="/admin/emails?<%= query ? query + '&' : '' %>page=<%= page + 1 %>">Older →</a><% } %>
+</nav>
+<% } %>
+<% } else { %>
+<p class="admin-empty"><%= query ? 'No emails match these filters.' : 'No emails yet. Each email the site sends is listed here.' %></p>
+<% } %>
+
+<% } else { %>
+<% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
+<% messages.forEach((w) => { %>
+<form class="emails-wording" action="/admin/emails/wording/<%= w.name %>" method="post">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <h2><label for="w-<%= w.name %>"><%= w.label %></label></h2>
+  <% if (w.error) { %><p class="admin-error" role="alert" id="w-<%= w.name %>-error"><%= w.error %></p><% } %>
+  <textarea id="w-<%= w.name %>" name="text" rows="10" maxlength="<%= max %>" required aria-describedby="w-<%= w.name %>-fields<%= w.error ? ` w-${w.name}-error` : '' %>"><%= w.text %></textarea>
+  <p class="admin-help" id="w-<%= w.name %>-fields">Filled in when sent: <%= w.fields.join(', ') %></p>
+  <div class="emails-wording__actions">
+    <button class="button admin-submit" type="submit" name="action" value="save">Save wording</button>
+    <% if (w.changed) { %><button class="admin-signout" type="submit" name="action" value="standard" formnovalidate>Use the standard wording</button><% } %>
+  </div>
+</form>
+<% }) %>
+<% } %>
+<%- include('../partials/bottom') %>

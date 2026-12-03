@@ -44,7 +44,7 @@ async function run(now = Date.now()) {
   for (const admin of admins) {
     // Why: One failed address must not stop the others getting the alert.
     // deliver() answers sent: false when email is off and the message was only logged.
-    try { if ((await deliver({ to: admin.email, subject, text })).sent) sent += 1; } catch { console.error('Decoy alert email could not be sent'); }
+    try { if ((await deliver({ to: admin.email, subject, text, kind: 'security_alert' })).sent) sent += 1; } catch { console.error('Decoy alert email could not be sent'); }
   }
   return { sent, total, window: start };
 }

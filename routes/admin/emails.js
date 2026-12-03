@@ -1,0 +1,98 @@
+// People: Emails (/admin/emails). What the site tried to send for SR&C and
+// whether it went (the email_log table, written by services/email.js), and
+// the wording of the two automatic messages. Admins only: the list shows the
+// addresses of people who wrote in.
+// No message text is stored, so there is none to show and nothing to send
+// again from here; a reply that failed is sent again from its inquiry.
+const express = require('express');
+const db = require('../../db/knex');
+const staffAuth = require('../../services/staffAuth');
+const email = require('../../services/email');
+const impact = require('../../services/impactReport');
+
+const router = express.Router();
+const admin = staffAuth.requireRole('admin');
+const PAGE_SIZE = 100;
+const RESULTS = { sent: 'Sent', not_sent: 'Not sent' };
+const WORDING_MAX = 2000;
+const NOTICES = { saved: 'Wording saved.', standard: 'Standard wording is back in use.' };
+
+// Why: Accept only known values, so the query never uses raw input.
+function readFilters(query) {
+  const period = impact.readPeriod({ from: query.from, to: query.to });
+  return { kind: email.KINDS[query.kind] ? query.kind : '', result: RESULTS[query.result] ? query.result : '', from: period.raw.from, to: period.raw.to };
+}
+
+router.get('/', admin, async (req, res, next) => {
+  try {
+    const f = readFilters(req.query);
+    const base = () => {
+      const q = db('email_log as m');
+      if (f.kind) q.where('m.kind', f.kind);
+      if (f.result) q.where('m.status', f.result);
+      if (f.from) q.where('m.created_at', '>=', `${f.from}T00:00:00Z`);
+      if (f.to) q.where('m.created_at', '<', new Date(new Date(`${f.to}T00:00:00Z`).getTime() + 24 * 60 * 60 * 1000));
+      return q;
+    };
+    const page = Math.max(1, Math.min(1000, Number.parseInt(req.query.page, 10) || 1));
+    const [rows, total] = await Promise.all([
+      base().select('m.*').orderBy([{ column: 'm.created_at', order: 'desc' }, { column: 'm.email_log_id', order: 'desc' }]).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
+      base().count({ n: 'm.email_log_id' }).first(),
+    ]);
+    const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+    const count = Number(total.n);
+    // Why: The page shows people's addresses, so no browser or proxy may keep a copy.
+    res.set('Cache-Control', 'no-store');
+    res.render('admin/emails', {
+      title: 'Emails | SR&C staff', description: 'Emails the site sent, and whether they went.', noindex: true,
+      tab: 'list', emails: rows, kinds: email.KINDS, results: RESULTS, filters: f, query, count, page, pages: Math.max(1, Math.ceil(count / PAGE_SIZE)),
+      switchedOn: email.ready(),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The Wording tab: the two automatic messages, each in a box an admin can change.
+async function showWording(req, res, { status = 200, error = null, tried = {} } = {}) {
+  const current = await email.wording();
+  res.status(status).render('admin/emails', {
+    title: 'Wording | Emails | SR&C staff', description: 'The wording of the automatic emails.', noindex: true,
+    tab: 'wording',
+    messages: Object.entries(email.WORDING).map(([name, w]) => ({ name, ...w, text: tried[name] === undefined ? current[name] : tried[name], changed: current[name] !== w.standard, error: error && error.name === name ? error.message : null })),
+    notice: NOTICES[req.query.notice] || null, max: WORDING_MAX,
+  });
+}
+
+router.get('/wording', admin, async (req, res, next) => {
+  try { await showWording(req, res); } catch (err) { next(err); }
+});
+
+// Saves new wording for one message, or goes back to the standard wording.
+// Each change is written to the audit log (without the text).
+router.post('/wording/:name', admin, async (req, res, next) => {
+  try {
+    const name = req.params.name;
+    const w = Object.prototype.hasOwnProperty.call(email.WORDING, name) ? email.WORDING[name] : null;
+    if (!w) return res.status(404).render('public/message', { title: 'Not found', description: 'That message does not exist.', noindex: true, heading: 'Not found', body: 'Go back to Emails and choose a listed message.' });
+    const standard = req.body.action === 'standard';
+    const text = typeof req.body.text === 'string' ? req.body.text.replace(/\r\n/g, '\n').trim() : '';
+    if (!standard) {
+      const missing = w.required.filter((field) => !text.includes(field));
+      const message = !text ? 'Write the message before saving.'
+        : text.length > WORDING_MAX ? `Keep the message under ${WORDING_MAX.toLocaleString('en-US')} characters.`
+          : missing.length ? `Keep ${missing.join(' and ')} in the message, so the staff member can open the inquiry.` : null;
+      if (message) return await showWording(req, res, { status: 422, error: { name, message }, tried: { [name]: text } });
+    }
+    await db.transaction(async (trx) => {
+      if (standard || text === w.standard) await trx('site_settings').where({ key: w.key }).del();
+      else await trx('site_settings').insert({ key: w.key, value: text, updated_by: req.staffUser.staff_user_id, updated_at: trx.fn.now() }).onConflict('key').merge();
+      await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'email_wording_changed', target_type: 'email_wording', target_key: name, details: JSON.stringify({ to: standard || text === w.standard ? 'standard wording' : 'new wording', from: 'previous wording' }) });
+    });
+    res.redirect(`/admin/emails/wording?notice=${standard ? 'standard' : 'saved'}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

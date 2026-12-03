@@ -160,6 +160,7 @@ router.use('/admin/giving', require('./giving')); // Online giving: the Give pag
 router.use('/admin/impact', require('./impact')); // Impact: what each pillar adds up to, from approved entries.
 router.use('/admin/reports', require('./reports')); // Impact: summaries to share with donors, with a CSV.
 router.use('/admin/entries', require('./entries')); // Field Work: every field entry, with filters. Read only.
+router.use('/admin/emails', require('./emails')); // People: emails the site sent and whether they went; wording of the automatic ones.
 // Pages, blog posts and their editor.
 router.use('/admin', require('./cms'));
 

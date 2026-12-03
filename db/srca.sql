@@ -2767,3 +2767,28 @@ ALTER TABLE "public"."workers" ENABLE ROW LEVEL SECURITY;
 --
 
 
+
+--
+-- Added on 3 Dec 2026 for migration 20261210_04_email_log.js: the record of
+-- emails the site tried to send (Emails screen, /admin/emails). No rows: the
+-- table fills as the site sends email. Running tools/export-sql.js again
+-- folds this into the dump above.
+--
+
+CREATE TABLE "public"."email_log" (
+    "email_log_id" serial PRIMARY KEY,
+    "to_address" character varying(254) NOT NULL,
+    "kind" character varying(40) NOT NULL,
+    "subject" character varying(200) NOT NULL,
+    "inquiry_id" integer,
+    "status" "text" NOT NULL,
+    "reason" character varying(200),
+    "created_at" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT "email_log_status_check" CHECK (("status" = ANY (ARRAY['sent'::"text", 'not_sent'::"text"]))),
+    CONSTRAINT "email_log_inquiry_id_foreign" FOREIGN KEY ("inquiry_id") REFERENCES "public"."inquiries"("inquiry_id") ON DELETE CASCADE
+);
+
+CREATE INDEX "email_log_created_at_index" ON "public"."email_log" USING "btree" ("created_at");
+CREATE INDEX "email_log_inquiry_id_index" ON "public"."email_log" USING "btree" ("inquiry_id");
+ALTER TABLE "public"."email_log" ENABLE ROW LEVEL SECURITY;
+INSERT INTO "public"."knex_migrations" ("name", "batch", "migration_time") VALUES ('20261210_04_email_log.js', 2, '2026-12-03 12:00:00-07');
