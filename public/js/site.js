@@ -578,6 +578,11 @@ const resetButton = document.querySelector('[data-filter-reset]');
 const setFilter = (kind) => {
   keyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
   resetButton.hidden = !kind;
+  // The list keeps its full height while a filter is on, so on a phone the map
+  // and key under it stay where the visitor pressed.
+  const list = document.querySelector('.place-pick ol');
+  if (list && kind && !list.style.minHeight) list.style.minHeight = list.offsetHeight + 'px';
+  if (list && !kind) list.style.minHeight = '';
   document.querySelectorAll('[data-impact] [data-kind]').forEach((el) => {
     el.classList.toggle('is-filtered', Boolean(kind) && el.dataset.kind !== kind);
   });
