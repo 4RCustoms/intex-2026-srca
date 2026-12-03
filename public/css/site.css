@@ -366,8 +366,13 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .map__key:hover { border-color: var(--teal); }
 .map__key[aria-pressed="true"] { background: var(--sky); border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 .map figcaption:has([aria-pressed="true"]) .map__key[aria-pressed="false"] { opacity: 0.55; }
-.map__reset { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; }
+.map__reset { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; white-space: nowrap; }
 .map__reset[hidden] { display: none; }
+/* On the impact map "Show all" hangs off the key instead of sitting in it, so
+   the key keeps its size and place when a filter goes on (team review,
+   3 Dec 2026): under the key on phones, beside it on wide screens. */
+.impact .map__reset { position: absolute; top: calc(100% + 6px); left: 0; background: var(--white); border-radius: 999px; box-shadow: 0 2px 8px rgba(18, 60, 70, 0.12); }
+@media (min-width: 960px) { .impact .map__reset { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); } }
 .map [data-kind].is-filtered, .place-pick li.is-filtered { display: none; }
 /* Impact map page: the map and a details panel for the chosen place. */
 .impact { display: grid; gap: var(--s3); margin-top: var(--s3); }
@@ -381,6 +386,13 @@ a:hover .shot img, .shot:hover img { transform: scale(1.04); }
 .place-panel { background: var(--white); border-radius: var(--radius); padding: var(--s3); align-self: start; }
 /* Phones: the heading, map, list and chosen place stack on a pale background. */
 .impact-full { background: var(--sky); padding: var(--s3) var(--s2) 0; }
+/* Below the wide layout the map runs edge to edge, past the section's side
+   padding, so the islands are as large as the screen allows. */
+@media (max-width: 959px) {
+  .impact-full .map { margin-inline: calc(var(--s2) * -1); }
+  .impact-full .map > svg, .impact-full .gmap { border-radius: 0; }
+  .impact .map figcaption { left: var(--s2); }
+}
 .impact__side { background: var(--white); border-radius: var(--radius); padding: var(--s3); }
 .impact__side h1 { font-size: 2rem; margin-bottom: var(--s1); }
 .impact__intro { color: var(--slate); margin-bottom: var(--s2); }
