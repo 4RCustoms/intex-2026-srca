@@ -20,7 +20,7 @@ const NAV = [
   { group: 'People', label: 'Contacts', path: '/admin/contacts', role: 'admin', built: true },
   { group: 'Field Work', label: 'Review Queue', path: '/admin/review', role: 'admin', count: 'pendingEntries', built: true },
   // Why: Consent records name children and guardians, so admins only.
-  { group: 'Field Work', label: 'Story consent', path: '/admin/consent', role: 'admin', built: true },
+  { group: 'Field Work', label: 'Consent', path: '/admin/consent', role: 'admin', built: true },
   { group: 'Website', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
   { group: 'Website', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
   { group: 'Website', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
