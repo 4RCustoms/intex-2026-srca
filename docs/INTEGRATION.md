@@ -182,9 +182,9 @@ Start step 8 first: AWS takes about a day to answer.
 
 1. **Domain identity.** SES > Identities > Create identity > Domain `solomonrise.org`, Easy DKIM, RSA 2048.
 2. **DKIM.** SES shows three CNAME records (`<token>._domainkey.solomonrise.org` pointing at `<token>.dkim.amazonses.com`). Add all three in Route 53; the "Publish DNS records to Route 53" button does it. Wait until the identity says Verified.
-3. **Custom MAIL FROM.** On the same identity set the MAIL FROM domain to `mail.solomonrise.org`, with "Use default MAIL FROM domain" if the MX is missing. Add the two records SES shows:
-   - MX `mail.solomonrise.org` → `10 feedback-smtp.us-east-2.amazonses.com`
-   - TXT `mail.solomonrise.org` → `"v=spf1 include:amazonses.com ~all"`
+3. **Custom MAIL FROM.** On the same identity set the MAIL FROM domain to `bounce.solomonrise.org`, with "Use default MAIL FROM domain" if the MX is missing. Add the two records SES shows:
+   - MX `bounce.solomonrise.org` → `10 feedback-smtp.us-east-2.amazonses.com`
+   - TXT `bounce.solomonrise.org` → `"v=spf1 include:amazonses.com ~all"`
 4. **Mailbox MX on the root domain.** Without these, `info@solomonrise.org` receives nothing, and nobody sees replies or bounce notices. Sign in to Network Solutions, open the mail settings for the mailbox, and copy the MX host names and priorities it lists. Add them in Route 53 as one MX record set on `solomonrise.org`. Take the values from Network Solutions; do not guess them.
 5. **Root SPF.** One TXT record on `solomonrise.org`, and only one: `"v=spf1 include:<the SPF host Network Solutions gives> include:amazonses.com ~all"`. A second SPF record on the same name breaks both.
 6. **DMARC.** TXT `_dmarc.solomonrise.org` → `"v=DMARC1; p=none; rua=mailto:info@solomonrise.org"`. Start at `p=none` to watch reports. Tighten it later, once the reports show our mail passing.
