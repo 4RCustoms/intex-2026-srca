@@ -47,6 +47,7 @@ const LABELS = {
   staff_setup_completed: 'Finished account setup',
   staff_password_changed: 'Changed their own password',
   staff_password_reset: 'Reset a field password',
+  giving_mode_changed: 'Changed the Give page mode',
   sessions_ended: 'Signed out everywhere',
   field_session_ended: 'Ended a field sign-in',
   sign_in_field: 'Signed in to the field app',

@@ -24,6 +24,8 @@ const NAV = [
   { group: 'Website', label: 'Pages', path: '/admin/pages', role: 'viewer', built: true },
   { group: 'Website', label: 'Blog posts', path: '/admin/posts', role: 'viewer', built: true },
   { group: 'Website', label: 'Media', path: '/admin/media', role: 'viewer', built: true }, // Photo library for pages and posts.
+  // Why: The switch for the public Give page, and gifts with givers' names, so admins only.
+  { group: 'Website', label: 'Giving', path: '/admin/giving', role: 'admin', built: true },
   { group: 'Admin', label: 'Accounts', path: '/admin/users', role: 'admin', built: true },
   // Everyone changes their own password here, so every role sees it.
   { group: 'Admin', label: 'My account', path: '/admin/account', role: 'viewer', built: true },
