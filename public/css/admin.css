@@ -883,3 +883,7 @@ th.dt-rn { z-index: 3; }
 }
 /* Media details: a note under the "Shown on the website" switch has no top gap inside the switch box. */
 .admin-app .media-info__switches .media-hidden-note { margin: 0; }
+
+/* Sign-in page: "Show password" reads as a link under the password box, with a full-height touch target. */
+.admin-linkbtn { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.admin-linkbtn[hidden] { display: none; }

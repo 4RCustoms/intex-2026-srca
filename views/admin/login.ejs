@@ -21,6 +21,8 @@
     <label for="password">Password</label>
     <%# Why: Never refill a password after a rejected sign-in. %>
     <input id="password" name="password" type="password" maxlength="1024" autocomplete="current-password" required>
+    <%# Why: Lets staff check a long password before sending it, as the field app does. Hidden until public/js/admin-login.js runs. %>
+    <button class="admin-linkbtn" type="button" id="show-password" aria-pressed="false" hidden>Show password</button>
     <%# Why: Give the second factor its own visible label. %>
     <label for="totp-code">Authenticator code</label>
     <%# Why: Text, so a leading zero is kept and a recovery code (letters and a dash) also fits. %>
@@ -43,5 +45,7 @@
     <p class="admin-help"><a href="/field/app.apk">Download for Android</a> · <a href="/field/">Open on iPhone or any phone</a></p>
   </div>
 </section>
-<%# Why: Close the shared document without public footer content or scripts. %>
+<%# Why: A file, not an inline script, because the site's content security policy only runs scripts from this site's own files. %>
+<script src="/js/admin-login.js?v=<%= assetVersion %>" defer></script>
+<%# Why: Close the shared document without public footer content. %>
 <%- include('../partials/bottom') %>
