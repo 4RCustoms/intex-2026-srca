@@ -5,110 +5,239 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#123C46">
-  <title>SR&amp;C Field Reports</title>
-  <meta name="description" content="Record project visits, results, stories and photos with or without signal.">
+  <title>SR&amp;C Field</title>
+  <meta name="description" content="Record project visits and people served, with or without signal.">
   <%# The offline field app's only page (/field/), drawn by routes/field/index.js. It is an %>
-  <%# installable web app (PWA): the manifest lets Android add it to the home screen, and %>
-  <%# the service worker (/field/sw.js, from views/field/sw.js) keeps this page and its %>
-  <%# scripts on the phone, so it opens with no signal at all. Reports are saved in the %>
-  <%# phone's own database (IndexedDB, public/field/store.js) and sent when signal returns. %>
-  <%# fieldVersion is a hash of the app's files, so phones fetch new copies after each deploy. %>
+  <%# installable web app: the service worker (/field/sw.js, from views/field/sw.js) keeps %>
+  <%# this page and its scripts on the phone, so it opens with no signal at all. Reports %>
+  <%# are saved in the phone's own database (public/field/store.js) and sent by themselves %>
+  <%# when signal returns. There is no send button on purpose. %>
+  <%# No web fonts, no images in the page, no inline script: the first visit on a slow %>
+  <%# connection downloads this page, one stylesheet and two scripts. %>
   <link rel="manifest" href="/field/manifest.webmanifest">
-  <link rel="icon" href="/img/brand/icon-192.png">
+  <link rel="icon" href="/img/brand/icon-64.png">
   <link rel="apple-touch-icon" href="/img/brand/icon-192.png">
-  <%# System fonts only: nothing extra to download on a cheap phone, and the app works offline from the first open. %>
   <link rel="stylesheet" href="/field/field.css?v=<%= fieldVersion %>">
 </head>
 <body>
   <header class="bar">
-    <a class="bar-home" href="#/" aria-label="SR&amp;C Field Reports, all reports">
-      <img src="/img/admin/mark-reverse.png" alt="" width="32" height="32">
-      <span>Field reports</span>
-    </a>
-    <div class="bar-actions">
-      <button class="bar-install" type="button" id="install" hidden>Install app</button>
-      <button class="bar-install" type="button" id="signout" hidden>Sign out</button>
-    </div>
+    <a class="bar-home" href="#/">SR&amp;C Field</a>
+    <span class="bar-who" id="who"></span>
   </header>
 
-  <%# The status strip says, in words, what is waiting to send, what needs signing in, %>
-  <%# and what needs fixing. aria-live reads changes aloud on screen readers. %>
-  <p class="strip" id="strip" role="status" aria-live="polite">Loading…</p>
+  <%# The strip says, in words, what is waiting, what was sent and what needs doing. %>
+  <%# aria-live reads changes aloud on screen readers. %>
+  <p class="strip" id="strip" role="status" aria-live="polite">Opening…</p>
 
   <main id="main">
-    <%# Reports list: the home screen. %>
-    <section id="view-list" class="view" aria-labelledby="list-title">
-      <div class="signin" id="signin" hidden>
-        <p>Sign in once with signal so your reports can be sent. They stay saved on this phone until then.</p>
+    <%# Home: the two things staff do, then what this phone has saved. %>
+    <section id="view-home" class="view" aria-labelledby="home-title" hidden>
+      <h1 class="visually-hidden" id="home-title">Home</h1>
+      <div class="notice" id="signin" hidden>
+        <p id="signin-text">Sign in so your reports can be sent. They stay saved on this phone until then.</p>
         <a class="button-secondary" href="/field/login">Sign in</a>
       </div>
-      <h1 id="list-title">Your reports</h1>
-      <p class="muted" id="empty">No reports yet. Press <strong>New report</strong> after a visit, even with no signal.</p>
-      <ul class="reports" id="reports"></ul>
-      <button class="button-secondary" type="button" id="send-now" hidden>Send now</button>
-      <div class="dock"><a class="button" href="#/new">New report</a></div>
+      <a class="big" href="#/visit">
+        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+        <span><strong>Visit a project</strong><small>How it is going, a short update and a photo.</small></span>
+      </a>
+      <a class="big" href="#/served">
+        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm8.5 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 13c-3.3 0-7 1.6-7 4v3h14v-3c0-2.4-3.7-4-7-4zm8.5 0c-.5 0-1 0-1.5.1 1.2.9 2 2.2 2 3.9v3h6v-3c0-2.4-3.5-4-6.5-4z"/></svg>
+        <span><strong>Serve people</strong><small>Help given: a service, or money spent.</small></span>
+      </a>
+
+      <%# Android Chrome offers its own install prompt (app.js shows the button then). %>
+      <%# An iPhone has no prompt, so it gets one line that says where to tap. %>
+      <div class="notice quiet" id="install-block" hidden>
+        <p id="install-text">Put this app on your home screen. It opens faster and works without signal.</p>
+        <button class="button-secondary" type="button" id="install" hidden>Install app</button>
+      </div>
+
+      <h2>Saved on this phone</h2>
+      <p class="muted" id="empty">Nothing yet. Record a visit or people served, even with no signal.</p>
+      <ul class="reports" id="recent"></ul>
+      <a class="link" href="#/saved" id="all-link" hidden>See all saved reports</a>
+      <p class="foot"><button class="link" type="button" id="signout" hidden>Sign out</button></p>
     </section>
 
-    <%# New or edit report form. %>
-    <section id="view-form" class="view" aria-labelledby="form-title" hidden>
-      <h1 id="form-title">New report</h1>
-      <div class="error-box" id="errors" role="alert" tabindex="-1" hidden></div>
-      <%# The report form. Fields match the brief's 'field entries' table; which ones show %>
-      <%# depends on the entry type (visit, people served, business metrics, story). %>
-      <%# novalidate: app.js checks the form itself so it can explain problems in plain words. %>
-      <%# The server checks everything again (services/fieldEntries.js checkEntry). %>
-      <form id="entry-form" novalidate>
-        <fieldset class="types">
-          <legend>What are you reporting?</legend>
-          <label class="type"><input type="radio" name="entry_type" value="visit"><span><strong>Project visit</strong><small>What you saw and did</small></span></label>
-          <label class="type"><input type="radio" name="entry_type" value="people_served"><span><strong>People served</strong><small>How many people a project reached</small></span></label>
-          <label class="type"><input type="radio" name="entry_type" value="business_metrics"><span><strong>Business report</strong><small>Workers, hours, money in and out this month</small></span></label>
-          <label class="type"><input type="radio" name="entry_type" value="school_report"><span><strong>School report</strong><small>Students and tuition this term</small></span></label>
-          <label class="type"><input type="radio" name="entry_type" value="story"><span><strong>Story</strong><small>Someone's story, told with their permission</small></span></label>
-        </fieldset>
+    <%# Every report this phone still holds, newest first. %>
+    <section id="view-saved" class="view" aria-labelledby="saved-title" hidden>
+      <a class="link back" href="#/">Back to home</a>
+      <h1 id="saved-title">Saved reports</h1>
+      <p class="muted">Sent reports stay here for 30 days. The office has them.</p>
+      <ul class="reports" id="reports"></ul>
+    </section>
 
-        <label for="project_id">Project or business</label>
-        <select id="project_id" name="project_id" required>
-          <option value="">Choose one</option>
+    <%# Shown right after Save, so staff know it is safe to put the phone away. %>
+    <section id="view-done" class="view" aria-labelledby="done-title" hidden>
+      <div class="done">
+        <h1 id="done-title" tabindex="-1">Saved on this phone</h1>
+        <p id="done-text">It sends by itself when there is signal.</p>
+      </div>
+      <ul class="reports" id="done-report"></ul>
+      <a class="button" href="#/visit" id="done-again">Add another</a>
+      <a class="button-secondary wide" href="#/">Back to home</a>
+    </section>
+
+    <%# One form for both records. app.js shows the parts that fit the record, the %>
+    <%# project and the answers so far, and checks it in plain words before saving. %>
+    <%# The server checks everything again (services/fieldEntries.js). %>
+    <section id="view-form" class="view" aria-labelledby="form-title" hidden>
+      <a class="link back" href="#/">Cancel</a>
+      <h1 id="form-title">Visit a project</h1>
+      <div class="error-box" id="errors" role="alert" tabindex="-1" hidden></div>
+      <form id="entry-form" novalidate>
+        <label for="project_id">Which project?</label>
+        <select id="project_id" name="project_id">
+          <option value="">Choose a project</option>
         </select>
-        <p class="hint" id="project-hint" hidden>Open the app once with signal to download the project list.</p>
+        <p class="hint" id="project-hint" hidden>No project list on this phone yet. Open the app once with signal, signed in.</p>
 
         <label for="entry_date">Date</label>
-        <input id="entry_date" name="entry_date" type="date" required>
+        <input id="entry_date" name="entry_date" type="date">
 
-        <div class="group" data-type="people_served" hidden>
-          <label for="people_served">People served</label>
-          <input id="people_served" name="people_served" type="number" inputmode="numeric" min="0" step="1">
+        <div data-for="visit">
+          <fieldset class="seg">
+            <legend>How is the project going?</legend>
+            <label><input type="radio" name="visit_status" value="on_track"><span>On track</span></label>
+            <label><input type="radio" name="visit_status" value="needs_attention"><span>Needs attention</span></label>
+            <label><input type="radio" name="visit_status" value="complete"><span>Complete</span></label>
+          </fieldset>
         </div>
 
-        <div class="group" data-type="business_metrics" hidden>
-          <label for="employees">Number of workers</label>
-          <input id="employees" name="employees" type="number" inputmode="numeric" min="0" step="1">
-          <label for="hours_worked">Hours worked this month <span class="optional">(optional)</span></label>
-          <input id="hours_worked" name="hours_worked" type="number" inputmode="numeric" min="0" step="1">
-          <label for="monthly_revenue">Money in this month (SBD)</label>
-          <input id="monthly_revenue" name="monthly_revenue" type="number" inputmode="decimal" min="0" step="0.01">
-          <label for="monthly_costs">Money out this month (SBD)</label>
-          <input id="monthly_costs" name="monthly_costs" type="number" inputmode="decimal" min="0" step="0.01">
+        <div data-for="served">
+          <fieldset class="seg">
+            <legend>Who was served?</legend>
+            <label><input type="radio" name="served_mode" value="named"><span>Named people</span></label>
+            <label><input type="radio" name="served_mode" value="headcount"><span>Headcount only</span></label>
+          </fieldset>
+
+          <div id="named">
+            <ul class="chips" id="chips" aria-label="People on this report"></ul>
+            <label for="person-find" id="person-find-label" hidden>Find a person</label>
+            <input id="person-find" type="search" autocomplete="off" hidden>
+            <label for="person-pick">Add a person</label>
+            <select id="person-pick"></select>
+            <%# Consent is asked once, when a person is first added. After that they are on the saved list. %>
+            <div class="panel" id="person-new" hidden>
+              <h2>New person</h2>
+              <label for="np-first">First name</label>
+              <input id="np-first" type="text" maxlength="60" autocomplete="off">
+              <label for="np-family">Family or village name</label>
+              <input id="np-family" type="text" maxlength="80" autocomplete="off">
+              <fieldset class="seg">
+                <legend>Child or adult?</legend>
+                <label><input type="radio" name="np-age" value="adult"><span>Adult</span></label>
+                <label><input type="radio" name="np-age" value="child"><span>Child</span></label>
+              </fieldset>
+              <label for="np-consent">Who agreed to their name being recorded?</label>
+              <input id="np-consent" type="text" maxlength="120" autocomplete="off" aria-describedby="np-consent-hint">
+              <p class="hint" id="np-consent-hint">Ask first. For a child, write the parent or guardian. Names stay with the office and never go on the public site.</p>
+              <p class="field-error" id="np-error" role="alert" hidden></p>
+              <button class="button-secondary wide" type="button" id="np-save">Add this person</button>
+              <button class="link" type="button" id="np-cancel">Cancel</button>
+            </div>
+          </div>
+
+          <div id="headcount-box" hidden>
+            <label for="headcount">About how many people?</label>
+            <input id="headcount" name="headcount" type="number" inputmode="numeric" min="1" step="1" aria-describedby="headcount-hint">
+            <p class="hint" id="headcount-hint">For a large group, like a village or a class.</p>
+          </div>
+
+          <fieldset class="seg">
+            <legend>What kind of help was it?</legend>
+            <label><input type="radio" name="activity_kind" value="service"><span>A service</span></label>
+            <label><input type="radio" name="activity_kind" value="funded"><span>Money spent</span></label>
+          </fieldset>
         </div>
 
-        <div class="group" data-type="school_report" hidden>
-          <label for="students_enrolled">Students enrolled</label>
-          <input id="students_enrolled" name="students_enrolled" type="number" inputmode="numeric" min="0" step="1">
-          <label for="tuition_paid">Tuition paid this term (SBD) <span class="optional">(optional)</span></label>
-          <input id="tuition_paid" name="tuition_paid" type="number" inputmode="decimal" min="0" step="0.01">
+        <label for="note" id="note-label">Update</label>
+        <textarea id="note" name="note" rows="4" maxlength="2000" aria-describedby="note-hint"></textarea>
+        <p class="hint" id="note-hint">Leave people's names out. Once approved, this can show on the public site.</p>
+
+        <%# Only on a visit to a business. Stored as that month's business numbers. %>
+        <div class="panel" id="monthly" hidden>
+          <fieldset class="seg">
+            <legend>Monthly numbers for this business</legend>
+            <label><input type="radio" name="monthly_on" value="0"><span>Not this visit</span></label>
+            <label><input type="radio" name="monthly_on" value="1"><span>Add numbers</span></label>
+          </fieldset>
+          <div id="monthly-fields" hidden>
+            <label for="m-month">Which month?</label>
+            <select id="m-month" name="m_month"></select>
+            <label for="m-workers">Number of workers</label>
+            <input id="m-workers" name="m_workers" type="number" inputmode="numeric" min="0" step="1">
+            <label for="m-hours">Hours worked that month, all workers</label>
+            <input id="m-hours" name="m_hours" type="number" inputmode="numeric" min="0" step="1">
+            <label for="m-in">Money that came in (SBD)</label>
+            <input id="m-in" name="m_in" type="number" inputmode="decimal" min="0" step="0.01">
+            <label for="m-out">Money that went out (SBD)</label>
+            <input id="m-out" name="m_out" type="number" inputmode="decimal" min="0" step="0.01">
+          </div>
         </div>
 
-        <div class="group" data-type="story" hidden>
-          <label for="story_title">Story title</label>
-          <input id="story_title" name="story_title" type="text" maxlength="120">
-          <label for="story_consent_by">Who agreed to share this story? <span class="optional">(optional)</span></label>
-          <input id="story_consent_by" name="story_consent_by" type="text" maxlength="120" aria-describedby="story-consent-hint">
-          <p class="hint" id="story-consent-hint">Their name. Without it, the story stays private until staff record permission.</p>
+        <%# Spending. An Education project asks for one amount; any other project asks for the rows. %>
+        <div id="funded" hidden>
+          <p class="hint" id="funded-choose">Choose a project first to see the spending options.</p>
+
+          <div id="funded-edu" hidden>
+            <fieldset class="seg">
+              <legend>What was the money for?</legend>
+              <label><input type="radio" name="spending_type" value="school_fees"><span>School fees</span></label>
+              <label><input type="radio" name="spending_type" value="school_supplies"><span>School supplies</span></label>
+            </fieldset>
+            <label for="amount">Amount (SBD)</label>
+            <input id="amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01">
+          </div>
+
+          <div id="funded-other" hidden>
+            <h2>Raw materials</h2>
+            <ul class="rows" id="materials"></ul>
+            <button class="button-secondary wide" type="button" id="material-add">Add an item</button>
+            <p class="total"><span>Materials total</span><span id="materials-total">SBD 0</span></p>
+
+            <h2>Wages</h2>
+            <p class="hint">Paid workers are not counted as people served.</p>
+            <ul class="rows" id="wages"></ul>
+            <button class="button-secondary wide" type="button" id="wage-add">Add a worker's pay</button>
+            <div class="panel" id="worker-new" hidden>
+              <h2>New worker</h2>
+              <label for="nw-name">Full name</label>
+              <input id="nw-name" type="text" maxlength="120" autocomplete="off">
+              <p class="field-error" id="nw-error" role="alert" hidden></p>
+              <button class="button-secondary wide" type="button" id="nw-save">Add this worker</button>
+              <button class="link" type="button" id="nw-cancel">Cancel</button>
+            </div>
+            <p class="total"><span>Wages total</span><span id="wages-total">SBD 0</span></p>
+          </div>
+
+          <p class="total grand" id="spent"><span>Total spent</span><span id="spent-total">SBD 0</span></p>
+
+          <fieldset class="photos">
+            <legend>Photo of the receipt <span class="optional">(optional)</span></legend>
+            <div class="photo" id="receipt" hidden>
+              <img id="receipt-img" alt="Receipt" width="72" height="72">
+              <div class="photo-fields"><button class="link danger" type="button" id="receipt-remove">Remove receipt</button></div>
+            </div>
+            <label class="button-secondary photo-add" for="receipt-input" id="receipt-add">Add receipt photo</label>
+            <input class="visually-hidden" id="receipt-input" type="file" accept="image/*">
+          </fieldset>
         </div>
 
-        <label for="note" id="note-label">Note</label>
-        <textarea id="note" name="note" rows="4" maxlength="2000"></textarea>
+        <fieldset class="photos">
+          <legend>Photos <span class="optional">(optional, up to 6)</span></legend>
+          <ul class="photo-list" id="photo-list"></ul>
+          <label class="button-secondary photo-add" for="photo-input">Add photo</label>
+          <%# Photos are shrunk and re-drawn as JPEG on the phone first (less data to send), then %>
+          <%# checked and re-encoded again on the server before they are stored. %>
+          <input class="visually-hidden" id="photo-input" type="file" accept="image/*" multiple>
+          <p class="hint">Photos are made smaller before sending, and location data is removed from them.</p>
+        </fieldset>
+
+        <label for="extra_note">Other notes <span class="optional">(optional)</span></label>
+        <textarea id="extra_note" name="extra_note" rows="3" maxlength="2000" aria-describedby="extra-hint"></textarea>
+        <p class="hint" id="extra-hint">Only the office reads this.</p>
 
         <fieldset class="place">
           <legend>Location <span class="optional">(optional)</span></legend>
@@ -118,24 +247,51 @@
           <button class="link" type="button" id="place-clear" hidden>Remove location</button>
         </fieldset>
 
-        <fieldset class="photos">
-          <legend>Photos <span class="optional">(optional, up to 6)</span></legend>
-          <ul class="photo-list" id="photo-list"></ul>
-          <label class="button-secondary photo-add" for="photo-input">Add photo</label>
-          <%# Photos are shrunk and re-drawn as JPEG on the phone first (less data to send), then %>
-          <%# checked and re-encoded again on the server before they are stored. %>
-          <input class="visually-hidden" id="photo-input" type="file" accept="image/*" multiple>
-          <p class="hint">Photos are made smaller on the phone before sending, and location data is removed from them.</p>
-        </fieldset>
+        <%# A story is sent with the report but reviewed on its own in the office. %>
+        <label class="check story-check"><input type="checkbox" id="story-on" name="story_on"> Share as a story</label>
+        <div class="panel" id="story" hidden>
+          <label for="story-title">Story title</label>
+          <input id="story-title" name="story_title" type="text" maxlength="120">
+          <label for="story-text">The story</label>
+          <textarea id="story-text" name="story_text" rows="5" maxlength="2000"></textarea>
+          <label for="story-consent">Who agreed to share this story? <span class="optional">(optional)</span></label>
+          <input id="story-consent" name="story_consent" type="text" maxlength="120" aria-describedby="story-consent-hint">
+          <p class="hint" id="story-consent-hint">Their name. Without it, the story stays private until the office records permission.</p>
+        </div>
 
+        <p class="muted" id="recorded-by"></p>
         <div class="form-actions">
-          <button class="button" type="submit" id="save">Save report</button>
-          <a class="link" href="#/">Cancel</a>
-          <button class="link danger" type="button" id="delete" hidden>Delete report</button>
+          <button class="button" type="submit" id="save">Save</button>
+          <p class="hint" id="save-hint">It is saved on this phone and sends by itself.</p>
+          <button class="link danger" type="button" id="delete" hidden>Delete this report</button>
         </div>
       </form>
     </section>
   </main>
+
+  <template id="material-template">
+    <li class="row">
+      <label data-for="item">Item</label>
+      <input type="text" maxlength="120" data-k="item" autocomplete="off">
+      <div class="pair">
+        <div><label data-for="quantity">Quantity</label><input type="number" inputmode="decimal" min="0" step="0.01" data-k="quantity"></div>
+        <div><label data-for="unit_price">Price each (SBD)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-k="unit_price"></div>
+      </div>
+      <p class="row-foot"><span data-line>SBD 0</span><button class="link danger" type="button" data-remove>Remove item</button></p>
+    </li>
+  </template>
+
+  <template id="wage-template">
+    <li class="row">
+      <label data-for="worker_id">Worker</label>
+      <select data-k="worker_id"></select>
+      <div class="pair">
+        <div><label data-for="hours">Hours worked</label><input type="number" inputmode="decimal" min="0" step="0.25" data-k="hours"></div>
+        <div><label data-for="amount">Paid (SBD)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-k="amount"></div>
+      </div>
+      <p class="row-foot"><span></span><button class="link danger" type="button" data-remove>Remove worker</button></p>
+    </li>
+  </template>
 
   <template id="photo-template">
     <li class="photo">

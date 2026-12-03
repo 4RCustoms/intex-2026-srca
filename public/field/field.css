@@ -25,9 +25,11 @@ body {
 }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); } /* Why: the ocean ring keeps focus visible on white, where sun alone is under 3:1. */
-/* Why: The file input is hidden, so its "Add photo" label shows the focus instead. */
-.photos:has(#photo-input:focus-visible) .photo-add { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); }
+/* Why: The file inputs and the choice radios are hidden, so their visible labels show the focus instead. */
+.photos:has(input[type="file"]:focus-visible) .photo-add,
+.seg label:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ocean); }
 h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 .75rem; color: var(--ocean); }
+h2 { font-size: 1.1rem; line-height: 1.25; margin: 1.6rem 0 .5rem; color: var(--ocean); }
 .muted { color: var(--muted); }
 .optional { font-weight: 400; color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -35,51 +37,58 @@ h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 .75rem; color: var(--ocean
 /* Top bar and status strip */
 .bar {
   display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-  padding: .6rem 1rem; padding-top: max(.6rem, env(safe-area-inset-top));
+  padding: .7rem 1rem; padding-top: max(.7rem, env(safe-area-inset-top));
   background: var(--ocean); color: #fff;
 }
-.bar-home { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.05rem; }
-.bar-actions { display: flex; gap: .5rem; }
-.bar-install { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 999px; padding: .35rem .9rem; font: inherit; font-size: .9rem; min-height: 36px; }
-.strip { margin: 0; padding: .55rem 1rem; font-size: .95rem; background: var(--sky); color: var(--ocean); border-bottom: 1px solid var(--line); }
+.bar-home { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; padding: .2rem 0; }
+.bar-who { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip { margin: 0; padding: .6rem 1rem; font-size: .95rem; background: var(--sky); color: var(--ocean); border-bottom: 1px solid var(--line); }
 .strip[data-tone="off"] { background: #ECEAE4; color: var(--ink); }
 .strip[data-tone="warn"] { background: #FBE7C2; color: #5A3B00; }
-.strip[data-tone="busy"] { background: var(--sky); }
 
-main { padding: 1.1rem 1rem 7rem; max-width: 40rem; margin: 0 auto; }
+main { padding: 1.1rem 1rem 3rem; padding-bottom: max(3rem, env(safe-area-inset-bottom)); max-width: 40rem; margin: 0 auto; }
 
 /* Buttons */
 .button, .button-secondary {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 52px; padding: .7rem 1.4rem; border-radius: var(--radius);
-  font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+  font: inherit; font-weight: 700; text-decoration: none; text-align: center; cursor: pointer;
 }
 .button { background: var(--sun); color: var(--ocean); border: 0; width: 100%; font-size: 1.1rem; }
 .button-secondary { background: #fff; color: var(--ocean); border: 2px solid var(--ocean); min-height: 48px; }
-.link { background: none; border: 0; padding: .6rem 0; font: inherit; color: var(--teal); text-decoration: underline; cursor: pointer; min-height: 44px; }
+.wide { display: flex; width: 100%; margin-top: .7rem; }
+.link { display: inline-block; background: none; border: 0; padding: .6rem 0; font: inherit; color: var(--teal); text-decoration: underline; cursor: pointer; min-height: 44px; }
 .danger { color: var(--red); }
+.back { margin-top: -.6rem; }
+.foot { margin: 1.5rem 0 0; }
 
-/* The one main action sits where a thumb reaches it. */
-.dock {
-  position: fixed; left: 0; right: 0; bottom: 0;
-  padding: .75rem 1rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom));
-  background: var(--sand); border-top: 1px solid var(--line);
+/* Home: the two things staff do, big enough to hit with a thumb. */
+.big {
+  display: flex; align-items: center; gap: .9rem; margin-bottom: .8rem; padding: 1.1rem 1rem;
+  background: #fff; border: 2px solid var(--ocean); border-radius: 14px;
+  color: var(--ink); text-decoration: none;
 }
-.dock .button { max-width: 38rem; margin: 0 auto; display: flex; }
+.big svg { flex: none; fill: var(--teal); }
+.big span { display: grid; }
+.big strong { font-size: 1.25rem; color: var(--ocean); }
+.big small { font-size: .92rem; color: var(--muted); }
+.big:active { background: var(--sky); }
 
-/* Sign-in notice */
-.signin { background: #fff; border: 2px solid var(--sun); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1.2rem; }
-.signin p { margin: 0 0 .7rem; }
+/* Sign-in and install notices */
+.notice { background: #fff; border: 2px solid var(--sun); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1.1rem; }
+.notice p { margin: 0 0 .7rem; }
+.notice p:last-child { margin: 0; }
+.notice.quiet { border: 1px solid var(--line); margin-top: 1.1rem; }
 
-/* Reports list */
+/* Saved reports */
 .reports { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; }
 .report {
   display: grid; grid-template-columns: 56px 1fr; gap: .25rem .8rem; align-items: center;
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
   padding: .7rem; color: inherit; text-decoration: none;
 }
-.report img, .report-noimg { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; grid-row: span 2; }
-.report-noimg { background: var(--sky); }
+.report.plain { grid-template-columns: 1fr; }
+.report img { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; grid-row: span 2; }
 .report-body { display: grid; min-width: 0; }
 .report-body strong { overflow-wrap: anywhere; }
 .report-body .muted { font-size: .9rem; }
@@ -89,9 +98,14 @@ main { padding: 1.1rem 1rem 7rem; max-width: 40rem; margin: 0 auto; }
 .tag-sent { background: var(--sky); color: var(--teal); }
 .tag-fix { background: #F7DAD7; color: var(--red); }
 
+/* The screen after Save */
+.done { background: var(--sky); border-radius: 14px; padding: 1.2rem 1rem; margin-bottom: 1rem; }
+.done h1 { margin-bottom: .3rem; }
+.done p { margin: 0; }
+
 /* Form */
-form label, legend { display: block; font-weight: 700; margin: 1.1rem 0 .35rem; }
-input[type="text"], input[type="number"], input[type="date"], input[type="email"], input[type="password"], select, textarea {
+form label, legend { display: block; font-weight: 700; margin: 1.1rem 0 .35rem; padding: 0; }
+input[type="text"], input[type="number"], input[type="date"], input[type="email"], input[type="password"], input[type="search"], select, textarea {
   width: 100%; min-height: 50px; padding: .65rem .8rem;
   font: inherit; color: var(--ink); background: #fff;
   border: 1.5px solid #8A9A9E; border-radius: 8px;
@@ -99,28 +113,57 @@ input[type="text"], input[type="number"], input[type="date"], input[type="email"
 textarea { min-height: 7rem; resize: vertical; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hint { font-size: .9rem; color: var(--muted); margin: .35rem 0 0; }
+.field-error { color: var(--red); font-weight: 700; margin: .6rem 0 0; }
 
-.types { display: grid; gap: .5rem; }
-.types legend { margin-top: 0; }
-.type { display: flex; gap: .75rem; align-items: center; margin: 0 !important; padding: .75rem .9rem; background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius); font-weight: 400 !important; cursor: pointer; }
-.type input { width: 22px; height: 22px; accent-color: var(--teal); flex: none; }
-.type span { display: grid; }
-.type small { color: var(--muted); font-size: .88rem; }
-.type:has(input:checked) { border-color: var(--teal); background: var(--sky); }
+/* A choice between two or three answers: whole-label tap targets, the
+   radio itself hidden, the chosen one filled. */
+.seg { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
+/* Why: browsers ignore a legend's top margin, so the space sits on the fieldset. */
+.seg legend { width: 100%; margin-top: 0; }
+.seg label { flex: 1 1 8rem; margin: 0; font-weight: 400; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 50px; padding: .5rem .7rem; background: #fff;
+  border: 1.5px solid #8A9A9E; border-radius: var(--radius);
+}
+.seg input:checked + span { background: var(--ocean); border-color: var(--ocean); color: #fff; font-weight: 700; }
+
+/* A boxed part of the form: a new person, a new worker, monthly numbers, a story. */
+.panel { background: #fff; border: 2px solid var(--teal); border-radius: var(--radius); padding: .2rem 1rem 1rem; margin-top: 1rem; }
+.panel h2 { margin-top: .9rem; }
+
+/* People on this report */
+.chips { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { display: inline-flex; align-items: center; gap: .3rem; background: var(--sky); border: 1px solid var(--lagoon); border-radius: 999px; padding: .1rem .2rem .1rem .8rem; }
+.chip button { width: 40px; height: 40px; border: 0; background: none; color: var(--red); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+
+/* Materials and wages rows, and their totals */
+.rows { list-style: none; margin: .6rem 0 .7rem; padding: 0; display: grid; gap: .7rem; }
+.row { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .1rem .8rem .3rem; }
+.row label { margin-top: .7rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; }
+.row-foot { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin: .3rem 0 0; color: var(--muted); font-size: .95rem; }
+.total { display: flex; justify-content: space-between; gap: 1rem; margin: .8rem 0 0; padding: .6rem .8rem; background: var(--sky); border-radius: 8px; font-weight: 700; color: var(--ocean); }
+.total.grand { background: var(--ocean); color: #fff; margin-top: 1.2rem; }
 
 .place, .photos { margin-top: 1.3rem; padding-top: .2rem; }
 .place .muted { margin: 0 0 .6rem; }
 .photo-list { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; gap: .7rem; }
-.photo { display: grid; grid-template-columns: 72px 1fr; gap: .8rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; }
+.photo { display: grid; grid-template-columns: 72px 1fr; gap: .8rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; margin-bottom: .8rem; }
+.photo-list .photo { margin-bottom: 0; }
 .photo img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
 .photo-fields label { margin-top: .4rem; }
 .photo-fields .check:first-child { margin-top: 0; }
-.check { display: flex !important; align-items: center; gap: .55rem; font-weight: 400 !important; min-height: 40px; }
-.check input { width: 22px; height: 22px; accent-color: var(--teal); }
+.check { display: flex !important; align-items: center; gap: .55rem; font-weight: 400 !important; min-height: 44px; }
+.check input { width: 22px; height: 22px; accent-color: var(--teal); flex: none; }
+.story-check { margin-top: 1.4rem; font-weight: 700 !important; }
 .photo-add { cursor: pointer; }
 
-.error-box { background: #F7DAD7; color: var(--red); border-radius: var(--radius); padding: .8rem 1rem; margin-bottom: 1rem; }
+.error-box { background: #F7DAD7; color: var(--red); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 1rem; }
 .error-box p { margin: 0 0 .3rem; font-weight: 700; }
+.error-box p:only-child { margin: 0; }
 .error-box ul { margin: 0; padding-left: 1.2rem; }
 
 .form-actions { display: grid; gap: .4rem; justify-items: center; margin-top: 1.8rem; }
+.form-actions .hint { text-align: center; }
