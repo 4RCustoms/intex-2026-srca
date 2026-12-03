@@ -385,7 +385,8 @@
     $('monthly').hidden = !(p && isBusiness(p) && (business || (type === 'visit' && editing.legacyMonthly)));
     $('monthly-fields').hidden = radio('monthly_on') !== '1';
     const funded = type === 'served' && radio('activity_kind') === 'funded';
-    $('funded').hidden = !funded && !business;
+    // A Business record shows its costs once a business is chosen.
+    $('funded').hidden = !funded && !(business && p);
     $('funded-choose').hidden = Boolean(p);
     $('funded-edu').hidden = !p || !funded || !school;
     $('funded-other').hidden = !p || !business;
