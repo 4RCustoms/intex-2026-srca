@@ -503,3 +503,23 @@ erDiagram
 ```
 
 `university_scores` allows one row per reviewer per application (unique on `application_id`, `reviewer_id`); each score is 1 to 5. `status` values: applications `to_score`, `approved`, `declined`, `withdrawn`; milestones `planned`, `report_received`, `released`.
+
+## Saved AI reply drafts (added 3 Dec 2026)
+
+One table from migration `20261211_01_inquiry_reply_drafts.js` (Kyle's Note 1). The first AI draft for an inquiry is made once and kept, so a reload or a second staff member does not ask Google again; each "Draft again with AI" adds a row. `used_in_note_id` is set when a reply that began as the draft is sent. `kind` is `auto` (made when the page opened) or `again`. Shown on its own; the next run of `tools/export-erd.js` folds it into the diagram above.
+
+```mermaid
+erDiagram
+  inquiry_reply_drafts {
+    integer reply_draft_id PK
+    integer inquiry_id FK
+    text body
+    varchar_10 kind
+    integer requested_by_user_id FK "optional"
+    integer used_in_note_id FK "optional"
+    timestamptz created_at
+  }
+  inquiries ||--o{ inquiry_reply_drafts : "inquiry_id"
+  staff_users |o--o{ inquiry_reply_drafts : "requested_by_user_id"
+  inquiry_notes |o--o{ inquiry_reply_drafts : "used_in_note_id"
+```
