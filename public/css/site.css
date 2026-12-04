@@ -110,7 +110,8 @@ main > .hero--past-wave:last-child { min-height: calc(100vh + var(--wave)); min-
 /* With the phone menu open the bar is navy, so it joins the list below. */
 .menu-open .site-header.is-clear { background: var(--ocean); }
 .menu-open .site-header.is-clear::before { display: none; }
-.site-header__logo { width: 164px; height: 52px; background: url(/img/brand/logo-white.webp) left center / contain no-repeat; flex: none; }
+/* logo-white-2 carries the new mark. A new file name, so browsers that kept the old logo fetch this one. */
+.site-header__logo { width: 164px; height: 52px; background: url(/img/brand/logo-white-2.webp) left center / contain no-repeat; flex: none; }
 /* Menu button for phones and tablets: a plain icon button at the right of the bar. */
 .menu-button {
   display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-right: -12px;
@@ -169,7 +170,8 @@ main > .hero--past-wave:last-child { min-height: calc(100vh + var(--wave)); min-
 .menu__links .menu__sub a { padding: 8px 0; color: var(--slate); font-weight: 400; }
 .menu__links .menu__sub a:hover, .menu__links .menu__sub a[aria-current] { color: var(--teal); }
 .menu__links > li.menu__cta { border-bottom: 0; padding-top: var(--s3); }
-.menu__cta .button { display: block; text-align: center; color: var(--ocean); }
+/* .menu__links prefix so the link rule above (teal on hover and on the current page) cannot turn the button's text teal on yellow, which is too faint to read. */
+.menu__links .menu__cta .button { display: block; text-align: center; color: var(--ocean); }
 .menu__close { display: block; padding: 0 0 var(--s3); text-align: center; }
 .js .menu__close { display: none; }
 
@@ -541,7 +543,7 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .site-footer__row { display: grid; gap: var(--s4); }
 .site-footer__nap { font-style: normal; }
 .site-footer__nap p { margin-bottom: var(--s2); }
-.site-footer__logo { display: block; width: 190px; height: 60px; background: url(/img/brand/logo-white.webp) left center / contain no-repeat; margin-bottom: var(--s1); }
+.site-footer__logo { display: block; width: 190px; height: 60px; background: url(/img/brand/logo-white-2.webp) left center / contain no-repeat; margin-bottom: var(--s1); }
 .site-footer__links { display: flex; flex-wrap: wrap; gap: 4px var(--s3); margin-top: var(--s4); padding-top: var(--s2); border-top: 1px solid #35616B; }
 .site-footer__links a { white-space: nowrap; }
 .site-footer a { color: var(--white); padding: 6px 0; }

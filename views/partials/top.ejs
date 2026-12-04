@@ -72,9 +72,11 @@
 <% } else { %>
 <%# One list of links feeds both the header bar and the phone menu, so the two
     never drift apart. About us is a label, not a page: Our mission (the About
-    page), Our work and Our businesses sit under it. Get
-    involved is left out because the yellow button already links there, and
-    University projects is reached from the footer and the Get involved page. %>
+    page), Our work and Our businesses sit under it. Get Involved sits right
+    after Accountability so the page that explains the ways to help is one
+    tap away. Contact Us is not a text link: the yellow button is the one
+    Contact Us, so the bar never shows the same words twice side by side.
+    University projects is reached from the footer and the Get Involved page. %>
 <%
   // From the page builder (services/cms/menu.js): Blog appears once a post is
   // published, and pages ticked "Show in the header" go under More, so the
@@ -83,9 +85,9 @@
   const navLinks = [
     { label: 'About Us', sub: [{ href: '/about', label: 'Our Mission' }, { href: '/our-work', label: 'Our Work' }, { href: '/businesses', label: 'Our Businesses' }] },
     { href: '/impact-map', label: 'Impact Map' }, { href: '/accountability', label: 'Accountability' },
+    { href: '/get-involved', label: 'Get Involved' },
     ...(siteMenu.blog ? [{ href: '/blog', label: 'Blog' }] : []),
     ...(siteMenu.header.length ? [{ label: 'More', sub: siteMenu.header }] : []),
-    { href: '/contact', label: 'Contact Us' },
   ];
   const isHere = (href) => currentPath === href || currentPath.startsWith(href + '/');
 %>
@@ -117,8 +119,8 @@
       <% }) %>
     </ul>
   </nav>
-  <%# Why: The button goes straight to the form. The three paths (donor, university, business) are a choice on the form, and the Get Involved page stays in the footer. %>
-  <a class="button site-header__cta" href="/contact">Get Involved</a>
+  <%# Why: The button is named for where it goes, the contact form. "Get Involved" is now the text link to the page that explains the ways to help, so the button cannot share that name. %>
+  <a class="button site-header__cta" href="/contact"<% if (isHere('/contact')) { %> aria-current="page"<% } %>>Contact Us</a>
   <%# A link to #menu, so the menu opens even with scripts blocked. %>
   <a class="menu-button" href="#menu" role="button" aria-expanded="false" aria-controls="menu" data-menu-open>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="menu-button__bars" d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="menu-button__x" d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -135,7 +137,8 @@
       <% if (link.sub) { %><ul class="menu__sub"><% link.sub.forEach((s) => { %><li><a href="<%= s.href %>"<% if (isHere(s.href)) { %> aria-current="page"<% } %>><%= s.label %></a></li><% }) %></ul><% } %>
     </li>
     <% }) %>
-    <li class="menu__cta"><a class="button" href="/contact">Get Involved</a></li>
+    <%# The phone menu's one Contact Us, the same button as in the bar. %>
+    <li class="menu__cta"><a class="button" href="/contact"<% if (isHere('/contact')) { %> aria-current="page"<% } %>>Contact Us</a></li>
   </ul>
   <%# Only needed when scripts are blocked; otherwise the Menu button closes it. %>
   <a class="menu__close" href="#" role="button" data-menu-close>Close menu</a>
