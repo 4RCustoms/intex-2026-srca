@@ -4,25 +4,26 @@ An installable web app at **/field/** for SRCA staff on low-cost Android phones.
 
 ## What staff can record
 
-Two records (the full rules are in `docs/FIELD_APP_V2.md`):
+Three records (the full rules are in `docs/FIELD_APP_V2.md`; Business is section I):
 
 | Record | What it holds | Feeds |
 |---|---|---|
-| Project Visit | status (on track, needs attention, complete), a short update, photos. On a business: optional monthly numbers (workers, hours, money in, money out, SBD) | review; business pages from the monthly numbers |
-| People Served | named people from the saved list, or a headcount; a service, or money spent. Education project: school fees or school supplies and an amount. Any other project: materials rows and wages rows, added up by the server. A receipt photo | home and pillar totals; spending totals on the Review Queue |
+| Project Visit | status (on track, needs attention, complete), a short update, photos | review; the map shows the newest approved update |
+| People Served | named people from the saved list, or a headcount; a service. On an Education project also money spent: school fees or school supplies and an amount, with a receipt photo | home and pillar totals; spending totals on the Review Queue |
+| Business | only on a business project. Optional monthly numbers (workers, hours, money in, money out, SBD) and rows of materials and other costs and of wages, added up by the server. A receipt photo. No public update: its words go in "Other notes" | business pages and the map from the monthly numbers; spending totals on the Review Queue. Never people served |
 
-Either record can carry a story ("Share as a story"), which waits for review as its own row.
+A Project Visit or People Served record can carry a story ("Share as a story"), which waits for review as its own row.
 
 Each record can also carry a GPS location (works without signal, needs open sky) and up to 6 photos. When the phone cannot read its location, staff type where they are instead ("Where are you? (village, street or building)"). That text is for the office only. A photo marked "shows people" asks who gave permission, and a guardian when children are in it; that becomes a normal consent event (`target_key` `field:<photo_id>`). A receipt photo never shows on a public page and carries no consent.
 
 Names of people served are private: only a signed-in field account gets the list, and the Review Queue shows names to admins only.
 
-Reports saved by the old app (five report types) still send and are still accepted.
+Reports saved by the old app (five report types) still send and are still accepted. So does a Project Visit with monthly numbers from a phone still on the app from before Business records. Rows already saved as People Served with materials or wages are kept as they are and still show in the Review Queue as "People served" with their tables.
 
 ## The screens
 
 - A top bar that stays in view: the logo, and a dot with the word Online or Offline.
-- Three tabs at the bottom: **Home** (Visit a project, Serve people, Sign out), **To send** (reports and photos not yet sent, each with its state and the reason, and a count on the tab), **My entries** (sent reports, kept for 30 days).
+- Three tabs at the bottom: **Home** (Visit a project, Serve people, Business when the project list has a business, Sign out), **To send** (reports and photos not yet sent, each with its state and the reason, and a count on the tab), **My entries** (sent reports, kept for 30 days).
 - "Which project?" is one list from A to Z, with a search box when there are more than 12 projects.
 - "How is the project going?" is three coloured buttons in one row: On track (yellow), Needs attention (red), Complete (green).
 - **Two versions**: if the office already has a report and the copy on the phone is different, the phone lists each item that differs and staff keep the phone's or the office's. What they keep from the phone goes to the office as a correction. See `docs/FIELD_APP_V2.md`, section H.
@@ -30,7 +31,7 @@ Reports saved by the old app (five report types) still send and are still accept
 ## How it works
 
 - `routes/field/index.js`: the app page, service worker, manifest and the API. `routes/field/auth.js`: sign-in, sign-out, "who am I".
-- `services/fieldPeople.js`: saving a Project Visit or People Served record with its people, workers and spending rows.
+- `services/fieldPeople.js`: saving a Project Visit, People Served or Business record with its people, workers and spending rows.
 - `views/field/app.ejs`: the app's single page (no shared layout, no web fonts).
 - `public/field/store.js`: reports and photos in IndexedDB, and sending. Loaded by the page and by the service worker.
 - `public/field/app.js`: the list and form screens.
@@ -38,6 +39,7 @@ Reports saved by the old app (five report types) still send and are still accept
 - `services/fieldEntries.js`: the server-side checks, and metadata removal for photos.
 - `routes/admin/review.js`, `views/admin/review.ejs`: the Review Queue and staff-only photo URLs.
 - Migrations `20261210_01_field_a_place_text.js` (`field_entries.place_text`) and `20261210_01_field_b_corrections.js` (table `field_entry_corrections`).
+- Migration `20261211_02_field_business_record.js`: allows `record_type` `business` (only the check changes).
 - Migration `20261203_01_field_app.js`: `recorded_by`, `recorded_at` on `field_entries`; new `field_photos` table. Migrations `20261208_01` to `_03`: the employee role, phone details on `field_sessions`, and the tables `people`, `workers`, `entry_people`, `entry_materials`, `entry_wages`.
 
 **A sent report is never overwritten.** A change that reaches the office after the report did becomes a correction. It waits in the Review Queue beside the report, where an editor or admin presses **Accept correction** (the report changes, and the Audit Log keeps the before and after) or **Dismiss correction**.

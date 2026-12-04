@@ -159,7 +159,7 @@
     if (d.record_type === 'visit') f.visit_status = d.visit_status || '';
     f.note = d.note || '';
     f.extra_note = d.extra_note || '';
-    if (d.record_type === 'visit') {
+    if (d.record_type === 'visit' || d.record_type === 'business') {
       if (d.monthly) f.monthly = { month: d.monthly.month, workers: Number(d.monthly.workers), hours: Number(d.monthly.hours), money_in: Number(d.monthly.money_in), money_out: Number(d.monthly.money_out) };
     } else {
       if (d.served_mode === 'headcount') f.headcount = Number(d.headcount);
@@ -175,13 +175,15 @@
   // Each is boiled down to a string so two copies can be compared.
   function parts(d) {
     const funded = d.activity_kind === 'funded';
+    // A Business record's cost rows, or a People Served record with rows from before Business records.
+    const costRows = d.record_type === 'business' || (funded && !d.spending_type);
     const rows = (list, id, a, b, c) => (list || []).map((r) => [r[id], r[a], Number(r[b]), Number(r[c])].join('|')).sort().join(';');
     return {
       'the project': String(d.project_id),
-      'the monthly numbers': d.record_type === 'visit' ? String(Boolean(d.monthly)) : '',
+      'the monthly numbers': d.record_type === 'visit' || d.record_type === 'business' ? String(Boolean(d.monthly)) : '',
       'the people on it': d.record_type === 'served' ? `${d.served_mode}:${d.served_mode === 'named' ? [...new Set(d.people || [])].sort().join(',') : ''}` : '',
       'the kind of help': d.record_type === 'served' ? `${d.activity_kind}:${funded ? d.spending_type || '' : ''}` : '',
-      'the spending rows': funded && !d.spending_type ? `${rows(d.materials, 'material_id', 'item', 'quantity', 'unit_price')}/${rows(d.wages, 'wage_id', 'worker_id', 'hours', 'amount')}` : '',
+      'the spending rows': costRows ? `${rows(d.materials, 'material_id', 'item', 'quantity', 'unit_price')}/${rows(d.wages, 'wage_id', 'worker_id', 'hours', 'amount')}` : '',
       'the story': d.story ? `${d.story.title}|${d.story.text}` : '',
     };
   }

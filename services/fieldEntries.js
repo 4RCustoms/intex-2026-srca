@@ -178,12 +178,13 @@ async function reencodeJpeg(jpeg) {
 }
 
 // ---------------------------------------------------------------------------
-// The two-record app: Project Visit and People Served (docs/FIELD_APP_V2.md,
-// section C). A body with a record_type is checked here; a body without one
-// is from the old app and still goes through checkEntry above.
+// The field app's records: Project Visit, People Served and Business
+// (docs/FIELD_APP_V2.md, sections C and I). A body with a record_type is
+// checked here; a body without one is from the old app and still goes
+// through checkEntry above.
 
 // Headings for the Review Queue, by which form made the row.
-const RECORD_LABELS = { visit: 'Project visit', visit_monthly: 'Project visit with monthly numbers', served: 'People served' };
+const RECORD_LABELS = { visit: 'Project visit', visit_monthly: 'Project visit with monthly numbers', served: 'People served', business: 'Business' };
 const VISIT_STATUSES = { on_track: 'On track', needs_attention: 'Needs attention', complete: 'Complete' };
 const SPENDING_TYPES = { school_fees: 'School fees', school_supplies: 'School supplies' };
 // No single amount is stored above this, so numeric(12,2) can never overflow.
@@ -262,7 +263,78 @@ function referencedIds(body) {
   };
 }
 
-// Checks one Project Visit or People Served record.
+// A business's numbers for one month. Fills `row` with the columns the
+// business pages and the map already read (services/results.js) and pushes
+// any problems onto `errors`. Used by a Business record, and by a Project
+// Visit sent from a phone that still has the app from before Business
+// records, so those reports keep sending.
+function checkMonthly(value, row, errors) {
+  const m = value && typeof value === 'object' ? value : {};
+  const now = new Date();
+  const match = typeof m.month === 'string' ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(m.month) : null;
+  const monthOk = match && Number(match[1]) >= 2020 && Number(match[1]) * 12 + Number(match[2]) <= now.getUTCFullYear() * 12 + now.getUTCMonth() + 2;
+  if (!monthOk) errors.push('Choose the month the numbers are for. It cannot be later than next month.');
+  const workers = between(m.workers, 0, 10000, { whole: true });
+  const hours = between(m.hours, 0, 1000000, { whole: true });
+  const moneyIn = between(m.money_in, 0, MAX_MONEY);
+  const moneyOut = between(m.money_out, 0, MAX_MONEY);
+  if (workers === null) errors.push('Workers must be a whole number from 0 to 10,000.');
+  if (hours === null) errors.push('Hours worked must be a whole number from 0 to 1,000,000.');
+  if (moneyIn === null) errors.push('Money in must be a number from 0 to 100,000,000.');
+  if (moneyOut === null) errors.push('Money out must be a number from 0 to 100,000,000.');
+  row.entry_type = 'business_metrics';
+  row.business_month = monthOk ? `${m.month}-01` : null;
+  row.employees = workers;
+  row.hours_worked = hours;
+  row.monthly_revenue = moneyIn === null ? null : cents(moneyIn);
+  row.monthly_costs = moneyOut === null ? null : cents(moneyOut);
+}
+
+// The cost rows of a Business record: materials and other costs (item,
+// quantity, price each) and wages paid to workers. Returns the rows fit to
+// save and their total, added up here; an amount sent by the phone is never
+// used. Problems are pushed onto `errors`.
+function checkCosts(b, entryId, workersOk, errors) {
+  const materials = [];
+  const wages = [];
+  const seenMaterials = new Set();
+  for (const raw of list(b.materials).slice(0, MAX_ROWS)) {
+    const m = raw && typeof raw === 'object' ? raw : {};
+    const materialId = uuid(m.material_id);
+    const item = text(m.item, 120);
+    const quantity = between(m.quantity, 0, 1000000, { above: true });
+    const unitPrice = between(m.unit_price, 0, MAX_MONEY);
+    if (!materialId) errors.push('A cost row has no valid ID. Remove the row and add it again.');
+    if (!item) errors.push('Write what was bought or paid for on each cost row.');
+    if (quantity === null) errors.push('Quantity must be more than 0 and at most 1,000,000.');
+    if (unitPrice === null) errors.push('Price each must be a number from 0 to 100,000,000.');
+    if (!materialId || !item || quantity === null || unitPrice === null || seenMaterials.has(materialId)) continue;
+    seenMaterials.add(materialId);
+    materials.push({ material_id: materialId, entry_id: entryId, item, quantity: cents(quantity), unit_price: cents(unitPrice) });
+  }
+  const seenWages = new Set();
+  for (const raw of list(b.wages).slice(0, MAX_ROWS)) {
+    const w = raw && typeof raw === 'object' ? raw : {};
+    const wageId = uuid(w.wage_id);
+    const workerId = uuid(w.worker_id);
+    const hours = between(w.hours, 0, 10000, { above: true });
+    const amount = between(w.amount, 0, MAX_MONEY);
+    if (!wageId) errors.push('A wages row has no valid ID. Remove the row and add it again.');
+    if (!workerId || !workersOk.has(workerId)) errors.push(NOT_ON_LIST.worker);
+    if (hours === null) errors.push('Hours must be more than 0 and at most 10,000.');
+    if (amount === null) errors.push('Wages paid must be a number from 0 to 100,000,000.');
+    if (!wageId || !workerId || !workersOk.has(workerId) || hours === null || amount === null || seenWages.has(wageId)) continue;
+    seenWages.add(wageId);
+    wages.push({ wage_id: wageId, entry_id: entryId, worker_id: workerId, hours: cents(hours), amount: cents(amount) });
+  }
+  if (list(b.materials).length > MAX_ROWS || list(b.wages).length > MAX_ROWS) errors.push(`A report can have up to ${MAX_ROWS} cost rows and ${MAX_ROWS} wages rows.`);
+  // Each line is rounded to cents, then added: the same sum the phone and
+  // the Review Queue show.
+  const total = cents(materials.reduce((sum, m) => sum + cents(m.quantity * m.unit_price), 0) + wages.reduce((sum, w) => sum + w.amount, 0));
+  return { materials, wages, total };
+}
+
+// Checks one Project Visit, People Served or Business record.
 //   project: { project_id, kind, pillar_slug } or null when the ID is unknown
 //   knownPeople, knownWorkers: Sets of IDs already on the server
 // Returns { errors, row, people, materials, wages, peopleNew, workersNew, story }.
@@ -275,7 +347,8 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
   if (!entryId) return { errors: ['The report has no valid ID. Delete it and record it again.'] };
   const isVisit = b.record_type === 'visit';
   const isServed = b.record_type === 'served';
-  if (!isVisit && !isServed) errors.push('Choose what to record: a project visit or people served.');
+  const isBusiness = b.record_type === 'business';
+  if (!isVisit && !isServed && !isBusiness) errors.push('Choose what to record: a project visit, people served or a business record.');
   if (!project) errors.push('Choose a project.');
 
   // A report can be from the past (sent late), but not from the future.
@@ -287,7 +360,7 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
   const row = {
     entry_id: entryId,
     project_id: project ? project.project_id : null,
-    record_type: isVisit ? 'visit' : 'served',
+    record_type: isVisit ? 'visit' : isBusiness ? 'business' : 'served',
     entry_date: entryDate,
     recorded_at: recordedTime(b.recorded_at),
     note: text(b.note, 2000) || null,
@@ -322,28 +395,12 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
     if (!row.note) errors.push('Write a short update about the visit.');
 
     // Monthly numbers turn the row into a business report, so the business
-    // pages and the map read it with no change (services/results.js).
+    // pages and the map read it with no change (services/results.js). The
+    // app now asks for them on a Business record; a visit with them still
+    // comes from phones on the earlier app and is accepted as before.
     if (b.monthly !== undefined && b.monthly !== null) {
-      const m = typeof b.monthly === 'object' ? b.monthly : {};
       if (project && project.kind !== 'business') errors.push('Monthly numbers are only for a business.');
-      const now = new Date();
-      const match = typeof m.month === 'string' ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(m.month) : null;
-      const monthOk = match && Number(match[1]) >= 2020 && Number(match[1]) * 12 + Number(match[2]) <= now.getUTCFullYear() * 12 + now.getUTCMonth() + 2;
-      if (!monthOk) errors.push('Choose the month the numbers are for. It cannot be later than next month.');
-      const workers = between(m.workers, 0, 10000, { whole: true });
-      const hours = between(m.hours, 0, 1000000, { whole: true });
-      const moneyIn = between(m.money_in, 0, MAX_MONEY);
-      const moneyOut = between(m.money_out, 0, MAX_MONEY);
-      if (workers === null) errors.push('Workers must be a whole number from 0 to 10,000.');
-      if (hours === null) errors.push('Hours worked must be a whole number from 0 to 1,000,000.');
-      if (moneyIn === null) errors.push('Money in must be a number from 0 to 100,000,000.');
-      if (moneyOut === null) errors.push('Money out must be a number from 0 to 100,000,000.');
-      row.entry_type = 'business_metrics';
-      row.business_month = monthOk ? `${m.month}-01` : null;
-      row.employees = workers;
-      row.hours_worked = hours;
-      row.monthly_revenue = moneyIn === null ? null : cents(moneyIn);
-      row.monthly_costs = moneyOut === null ? null : cents(moneyOut);
+      checkMonthly(b.monthly, row, errors);
     }
   }
 
@@ -381,51 +438,41 @@ function checkRecord(body, { project, knownPeople, knownWorkers }) {
         else row.amount = cents(amount);
         // School fees also feed "Tuition paid" on the public pages.
         if (row.spending_type === 'school_fees' && amount !== null) row.tuition_paid = row.amount;
-      } else {
-        // Any other project: rows of materials bought and wages paid. The
-        // total is added up here; an amount sent by the phone is ignored.
-        if (!row.note) errors.push('Describe what the money did.');
-        const seenMaterials = new Set();
-        for (const raw of list(b.materials).slice(0, MAX_ROWS)) {
-          const m = raw && typeof raw === 'object' ? raw : {};
-          const materialId = uuid(m.material_id);
-          const item = text(m.item, 120);
-          const quantity = between(m.quantity, 0, 1000000, { above: true });
-          const unitPrice = between(m.unit_price, 0, MAX_MONEY);
-          if (!materialId) errors.push('A materials row has no valid ID. Remove the row and add it again.');
-          if (!item) errors.push('Write what was bought on each materials row.');
-          if (quantity === null) errors.push('Quantity must be more than 0 and at most 1,000,000.');
-          if (unitPrice === null) errors.push('Price each must be a number from 0 to 100,000,000.');
-          if (!materialId || !item || quantity === null || unitPrice === null || seenMaterials.has(materialId)) continue;
-          seenMaterials.add(materialId);
-          materials.push({ material_id: materialId, entry_id: entryId, item, quantity: cents(quantity), unit_price: cents(unitPrice) });
-        }
-        const seenWages = new Set();
-        for (const raw of list(b.wages).slice(0, MAX_ROWS)) {
-          const w = raw && typeof raw === 'object' ? raw : {};
-          const wageId = uuid(w.wage_id);
-          const workerId = uuid(w.worker_id);
-          const hours = between(w.hours, 0, 10000, { above: true });
-          const amount = between(w.amount, 0, MAX_MONEY);
-          if (!wageId) errors.push('A wages row has no valid ID. Remove the row and add it again.');
-          if (!workerId || !workersOk.has(workerId)) errors.push(NOT_ON_LIST.worker);
-          if (hours === null) errors.push('Hours must be more than 0 and at most 10,000.');
-          if (amount === null) errors.push('Wages paid must be a number from 0 to 100,000,000.');
-          if (!wageId || !workerId || !workersOk.has(workerId) || hours === null || amount === null || seenWages.has(wageId)) continue;
-          seenWages.add(wageId);
-          wages.push({ wage_id: wageId, entry_id: entryId, worker_id: workerId, hours: cents(hours), amount: cents(amount) });
-        }
-        if (list(b.materials).length > MAX_ROWS || list(b.wages).length > MAX_ROWS) errors.push(`A report can have up to ${MAX_ROWS} materials rows and ${MAX_ROWS} wages rows.`);
-        if (!list(b.materials).length && !list(b.wages).length) errors.push('Add at least one materials or wages row.');
-        // Each line is rounded to cents, then added: the same sum the phone
-        // and the Review Queue show.
-        const total = cents(materials.reduce((sum, m) => sum + cents(m.quantity * m.unit_price), 0) + wages.reduce((sum, w) => sum + w.amount, 0));
-        // Thirty rows at the row limits would not fit in the amount column.
-        if (total > MAX_MONEY) errors.push('The total is too large. Check the amounts.');
-        else row.amount = total;
+      } else if (project) {
+        // Wages, materials and other costs of running a business are not
+        // help given to people. They go on a Business record, so they are
+        // never stored on (or counted with) People Served.
+        // Only a business has a Business record to point to.
+        errors.push(project.kind === 'business'
+          ? 'On this project, People Served can only record a service. Record wages, materials and other costs on a Business record.'
+          : 'On this project, People Served can only record a service.');
       }
     } else {
       errors.push('Choose a service or funded support.');
+    }
+  }
+
+  if (isBusiness) {
+    // Anything about running a business: its monthly numbers, and wages,
+    // materials and other costs. Only for a business project.
+    if (project && project.kind !== 'business') errors.push('A business record is only for a business project.');
+    // Why no public note: the map shows the newest approved note of a place,
+    // and cost lines can name workers. Words on a Business record go in
+    // extra_note, which only the office reads.
+    row.note = null;
+    // Without monthly numbers the row feeds no public figure, like a visit.
+    row.entry_type = 'visit';
+    const hasMonthly = b.monthly !== undefined && b.monthly !== null;
+    if (hasMonthly) checkMonthly(b.monthly, row, errors);
+    const costs = checkCosts(b, entryId, workersOk, errors);
+    materials = costs.materials;
+    wages = costs.wages;
+    const hasCosts = list(b.materials).length > 0 || list(b.wages).length > 0;
+    if (!hasMonthly && !hasCosts) errors.push('Add the monthly numbers or at least one cost.');
+    if (hasCosts) {
+      // Thirty rows at the row limits would not fit in the amount column.
+      if (costs.total > MAX_MONEY) errors.push('The total is too large. Check the amounts.');
+      else row.amount = costs.total;
     }
   }
 
@@ -472,7 +519,9 @@ const CORRECTION_FIELDS = {
   place_text: 'Place',
 };
 
-// Checks a correction against the report it is for.
+// Checks a correction against the report it is for. A Business record has
+// no public note, no status and no headcount, so only its date, other notes,
+// place, location and (where it has them) monthly numbers can be corrected.
 //   entry: the field_entries row as it is now (any date columns are not read)
 //   fields: what the phone sent, for example { note: '...', headcount: 20 }
 // Returns { errors, fields, columns }: `fields` is the cleaned copy to store,
@@ -500,6 +549,9 @@ function checkCorrection(entry, fields) {
       else { clean.entry_date = value; columns.entry_date = value; }
     } else if (key === 'note') {
       const note = text(value, 2000);
+      // A Business record keeps its words in extra_note only, never in the
+      // note that can reach the public map.
+      if (entry.record_type === 'business') { misfit(); continue; }
       // The same reports that need a note when they are first sent.
       const needed = entry.record_type === 'visit' || entry.activity_kind === 'service' || (entry.activity_kind === 'funded' && !entry.spending_type);
       if (!note && needed) errors.push(entry.record_type === 'visit' ? 'Write a short update about the visit.' : 'Describe the activity.');
@@ -539,7 +591,7 @@ function checkCorrection(entry, fields) {
       const moneyOut = between(m.money_out, 0, MAX_MONEY);
       // Only where the office's copy already has monthly numbers: adding or
       // removing them would change which public figure the report feeds.
-      if (entry.record_type !== 'visit' || entry.entry_type !== 'business_metrics') misfit();
+      if (!['visit', 'business'].includes(entry.record_type) || entry.entry_type !== 'business_metrics') misfit();
       else if (!monthOk || workers === null || hours === null || moneyIn === null || moneyOut === null) errors.push('One of the monthly numbers looks wrong. Workers and hours are whole numbers.');
       else {
         clean.monthly = { month: m.month, workers, hours, money_in: cents(moneyIn), money_out: cents(moneyOut) };
