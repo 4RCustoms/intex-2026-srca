@@ -1,4 +1,4 @@
-<%# Accounts (/admin/users, admins only). Drawn by routes/admin/users.js, with %>
+<%# Accounts (/admin/users; every role reads it, admins change it). Drawn by routes/admin/users.js, with %>
 <%# the rules in services/staffAccounts.js. Gets: staff (each with a status worked out %>
 <%# from its setup link and active flag, and isSelf), roles, roleLabels, values, notice, error. %>
 <%# Every action here is a small POST form with the _csrf token, and every change is %>
@@ -7,13 +7,15 @@
 <%# admin types their password in "Add a field employee" or "Reset password". officeRoles %>
 <%# is the role list without employee, for the setup-link form. %>
 <%- include('../partials/top') %>
+<%# Every role may open this page (Kyle, 3 Dec 2026); only admins see the forms. The routes check again. %>
+<% const canManage = user.role === 'admin'; %>
 <h1>Accounts</h1>
 <% if (notice) { %><p class="crm-notice" role="status"><%= notice %></p><% } %>
 <% if (error) { %><p class="admin-error" role="alert"><%= error %></p><% } %>
 
 <div class="dt-wrap staff-table">
 <table class="dt-grid">
-  <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Password set</th><th scope="col">Actions</th></tr></thead>
+  <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Password set</th><% if (canManage) { %><th scope="col">Actions</th><% } %></tr></thead>
   <tbody>
   <% staff.forEach((s) => { %>
     <tr<% if (!s.is_active) { %> class="staff-row--off"<% } %>>
@@ -22,7 +24,7 @@
       <td>
         <%# You can't change your own role (so an admin can't lock themselves out), and a %>
         <%# deactivated account's role is fixed until it is turned back on. The server checks this too. %>
-        <% if (s.isSelf || !s.is_active) { %><%= roleLabels[s.role] %><% } else { %>
+        <% if (s.isSelf || !s.is_active || !canManage) { %><%= roleLabels[s.role] %><% } else { %>
         <form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/role" method="post">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <label class="sr-only" for="role-<%= s.staff_user_id %>">Role for <%= s.full_name %></label>
@@ -35,6 +37,7 @@
       <td><%= s.password_changed_at ? formatDate(s.password_changed_at) : (s.totp_enabled ? 'Before this page' : 'Not set yet') %></td>
       <%# Reset link: a new one-time setup link for a forgotten password or lost phone. %>
       <%# Deactivate signs the person out everywhere at once (their sessions are deleted). %>
+      <% if (canManage) { %>
       <td class="staff-actions">
         <% if (s.is_active) { %>
           <% if (s.role === 'employee') { %>
@@ -59,6 +62,7 @@
           <form class="staff-inline" action="/admin/users/<%= s.staff_user_id %>/reactivate" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="admin-signout" type="submit">Turn back on</button></form>
         <% } %>
       </td>
+      <% } %>
     </tr>
   <% }) %>
   </tbody>
@@ -66,6 +70,7 @@
 </div>
 
 <div class="staff-columns">
+<% if (canManage) { %>
 <div>
 <section class="admin-panel crm-panel" aria-labelledby="new-staff">
   <h2 id="new-staff">Add office staff</h2>
@@ -104,6 +109,7 @@
   </form>
 </section>
 </div>
+<% } %>
 
 <section class="admin-panel crm-panel" aria-labelledby="roles-title">
   <%# Plain-words summary of the rules enforced in routes/admin/workspaces.js and services/adminNav.js. %>
@@ -112,11 +118,11 @@
   <table class="dt-grid">
     <thead><tr><th scope="col"></th><th scope="col">Admin</th><th scope="col">Editor</th><th scope="col">Viewer</th><th scope="col">Field employee</th></tr></thead>
     <tbody>
-      <tr><td>Open Pages, Blog posts and Media</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+      <tr><td>Open every area and read it</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
       <tr><td>Edit and publish pages and posts, upload photos</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
-      <tr><td>Inquiries, contacts, Data Tables, Review Queue, consent</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+      <tr><td>Change inquiries, contacts, Data Tables, Review Queue, consent</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
       <tr><td>Export CSV, delete rows</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
-      <tr><td>Manage accounts, see Security and the audit log</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+      <tr><td>Manage accounts, end sessions, change security settings</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
       <%# Who may use the field app: canUseField in services/staffAccounts.js (employee and admin). %>
       <tr><td>Record visits in the field app</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td></tr>
     </tbody>

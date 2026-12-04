@@ -3,7 +3,6 @@ const express = require('express'); // Reuse the app's existing router and reque
 const db = require('../../db/knex'); // Read and write inquiry details through Knex parameters.
 const form = require('../../services/inquiryForm'); // Reuse labels for inquiry types and support categories.
 const { requireRole } = require('../../services/staffAuth'); // Require a staff role on every CRM action.
-const maskContact = require('../../services/maskContact'); // Viewers see contact emails and phones partly hidden.
 const viewAudit = require('../../services/viewAudit'); // Record who opened which record.
 const reauth = require('../../services/reauth'); // Why: Ask for the password again before the CSV export.
 const { sendOwnerNotice, deliver, ready: emailReady } = require('../../services/email');
@@ -60,7 +59,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => { // Let every 
       db('staff_users').where((q) => q.where({ role: 'admin', is_active: true }).orWhereIn('staff_user_id', db('inquiries').whereNotNull('owner_user_id').select('owner_user_id'))).select('staff_user_id', 'full_name').orderBy('full_name'),
     ]); // Why: Finish the independent CRM list queries.
     inquiries.forEach((row) => { row.overdue = !filters.archived && isOverdue(row); }); // Flag unanswered inquiries past their reply date.
-    res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries: maskContact.rows(req.staffUser.role, inquiries, { email: 'email' }), statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
+    res.render('admin/inquiries', { title: 'Inquiries | SR&C', description: 'Staff inquiry records.', noindex: true, inquiries, statuses, inquiryTypes: form.INQUIRY_TYPES, pillars, owners, filters }); // Why: Keep the chosen values visible after filtering.
   } catch (error) { // Preserve database diagnostics for the server log.
     next(error); // Keep internal query details out of the staff page.
   } // Finish loading the recent inquiry list.
@@ -113,10 +112,21 @@ router.get('/:id', requireRole('viewer'), async (req, res, next) => { // Let sta
     }).whereNotIn('a.action', Object.values(viewAudit.ACTIONS)).select('a.action', 'a.created_at', 's.full_name as staff_name').orderBy('a.created_at', 'desc').limit(100); // Why: Views are listed separately, for admins only.
     await viewAudit.record(req.staffUser, 'inquiry', inquiryId);
     const recentViews = req.staffUser.role === 'admin' ? await viewAudit.recent('inquiry', inquiryId) : []; // Why: Keep the detail timeline readable and bounded for large records.
+    const viewCount = req.staffUser.role === 'admin' ? Number((await db('staff_audit_events').where({ action: viewAudit.ACTIONS.inquiry, target_type: 'inquiry', target_key: String(inquiryId) }).count({ n: '*' }).first()).n) : 0;
+    // Note 1: the reply box opens with the saved AI draft, or the page asks for one in the background (public/js/admin-inquiry.js).
+    const canDraft = ['editor', 'admin'].includes(req.staffUser.role) && replyDraft.available();
+    const wantsDraft = canDraft && await replyDraft.wantsFirstDraft(inquiry);
+    const savedDraft = wantsDraft ? await replyDraft.latest(inquiryId) : null;
+    // Note 3: one Activity list, newest first. Note and reply audit rows are left out because the note itself is listed.
+    const usedDrafts = notes.length ? new Set((await db('inquiry_reply_drafts').whereIn('used_in_note_id', notes.map((note) => note.inquiry_note_id)).pluck('used_in_note_id')).map(Number)) : new Set();
+    const activity = [
+      ...notes.map((note) => ({ type: note.body.startsWith('Emailed a reply to ') ? 'reply' : 'note', at: note.created_at, note, fromDraft: usedDrafts.has(Number(note.inquiry_note_id)) })),
+      ...auditEvents.filter((event) => !['crm_note_added', 'crm_reply_sent'].includes(event.action)).map((event) => ({ type: event.action === 'crm_reply_drafted' ? 'draft' : 'change', at: event.created_at, event })),
+    ].sort((a, b) => new Date(b.at) - new Date(a.at));
     // Why: Masked copies only for display; the IDs used above are unchanged.
-    const [shownInquiry] = maskContact.rows(req.staffUser.role, [inquiry], { contact_email: 'email', contact_phone: 'phone' });
-    const shownContacts = maskContact.rows(req.staffUser.role, additionalContacts, { email: 'email', phone: 'phone' });
-    res.render('admin/inquiry', { recentViews, overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1', aiReady: replyDraft.available(), emailOff: process.env.NODE_ENV === 'production' && !emailReady() }); // aiReady and emailOff: the reply box on this page says so when AI drafts or email are off. // Why: Share only the safe labels and records needed by this staff view.
+    const shownInquiry = inquiry; // Viewers see contact details in full here (team decision, 3 Dec 2026).
+    const shownContacts = additionalContacts;
+    res.render('admin/inquiry', { recentViews, viewCount, activity, savedDraft, wantsDraft, replyBlocked: !inquiry.owner_user_id || inquiry.status === 'new', overdue: isOverdue(inquiry), dueOn: dueDate(inquiry.created_at), title: `Inquiry ${inquiryId} | SR&C`, description: 'Inquiry details and staff follow-up.', noindex: true, inquiry: shownInquiry, owners, notes, additionalContacts: shownContacts, pillars, allPillars, selectedPillarIds, selectedSupportTypes: supportTypes.map((row) => row.support_type), supportTypes: supportTypes.map((row) => form.SUPPORT_TYPES[row.support_type] || row.support_type), statuses, inquiryTypes: form.INQUIRY_TYPES, auditEvents, auditLabels, form, saved: req.query.saved === '1', error: req.query.error === '1', aiReady: replyDraft.available(), emailOff: process.env.NODE_ENV === 'production' && !emailReady() }); // aiReady and emailOff: the reply box on this page says so when AI drafts or email are off. // Why: Share only the safe labels and records needed by this staff view.
   } catch (error) { // Route database errors through the app's standard handler.
     next(error); // Avoid rendering partial inquiry details after a failed lookup.
   } // Finish loading the requested inquiry record.
@@ -174,9 +184,13 @@ router.post('/:id', requireRole('editor'), async (req, res, next) => { // Requir
 }); // Finish registering the editor-only status and owner action.
 
 // Reply to the person who wrote. Staff always read and send the text themselves.
-const loadForReply = (inquiryId) => db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').where('i.inquiry_id', inquiryId).whereNull('i.archived_at').select('i.inquiry_id', 'i.inquiry_type', 'i.message', 'c.full_name as contact_name', 'c.email as contact_email').first();
-const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SR&C`, description: 'Reply to an inquiry.', noindex: true, inquiry, aiReady: replyDraft.available(), subject: 'Re: your message to SR&C', body: '', note: '', error: '', emailOff: process.env.NODE_ENV === 'production' && !emailReady(), ...extra }); // Why: emailOff tells staff before they write that nothing can be sent.
-router.get('/:id/reply', requireRole('editor'), async (req, res, next) => {
+// Note 2: nothing is sent until the saved inquiry has an owner and a status other than New.
+const replyBlocked = (inquiry) => !inquiry.owner_user_id || inquiry.status === 'new';
+const BLOCKED_MESSAGE = 'Assign an owner and set a status first, then send your reply.';
+const draftIdFrom = (value) => recordId(typeof value === 'string' ? value : ''); // Why: The box says which saved draft it began as.
+const loadForReply = (inquiryId) => db('inquiries as i').join('contacts as c', 'c.contact_id', 'i.contact_id').where('i.inquiry_id', inquiryId).whereNull('i.archived_at').select('i.inquiry_id', 'i.inquiry_type', 'i.message', 'i.owner_user_id', 'i.status', 'c.full_name as contact_name', 'c.email as contact_email').first(); // owner_user_id and status: Note 2, a reply needs both saved first.
+const showReply = (res, inquiry, extra = {}) => res.render('admin/inquiry-reply', { title: `Reply to inquiry ${inquiry.inquiry_id} | SR&C`, description: 'Reply to an inquiry.', noindex: true, inquiry, replyBlocked: replyBlocked(inquiry), draft: null, aiReady: replyDraft.available(), subject: 'Re: your message to SR&C', body: '', note: '', error: '', emailOff: process.env.NODE_ENV === 'production' && !emailReady(), ...extra }); // Why: emailOff tells staff before they write that nothing can be sent.
+router.get('/:id/reply', requireRole('admin'), async (req, res, next) => {
   try {
     const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
@@ -189,15 +203,39 @@ router.post('/:id/draft', requireRole('editor'), async (req, res, next) => {
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
     // Why: The button sits in the reply form, so a subject the person already typed is kept.
     const subject = typeof req.body.subject === 'string' && req.body.subject.trim() ? req.body.subject.replace(/[\r\n]+/g, ' ').trim().slice(0, 150) : undefined;
-    const kept = { ...(subject ? { subject } : {}), body: typeof req.body.body === 'string' ? req.body.body.slice(0, 4000) : '' };
+    const priorId = draftIdFrom(req.body.draft_id); // Why: A failed redraw keeps the text and what it began as.
+    const kept = { ...(subject ? { subject } : {}), body: typeof req.body.body === 'string' ? req.body.body.slice(0, 4000) : '', draft: priorId ? await replyDraft.findForInquiry(inquiry.inquiry_id, priorId) : null };
     if (!replyDraft.available()) return showReply(res, inquiry, { ...kept, error: 'AI drafts are not switched on.' });
     try {
-      const body = await replyDraft.draft({ firstName: inquiry.contact_name.split(' ')[0], typeKey: inquiry.inquiry_type, typeLabel: form.INQUIRY_TYPES[inquiry.inquiry_type] || 'Other', message: inquiry.message });
-      await db('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_reply_drafted', target_type: 'inquiry', target_key: String(inquiry.inquiry_id), details: {} }); // Why: Records that AI was asked, not what it wrote.
-      return showReply(res, inquiry, { ...kept, body, note: 'AI draft below. Read it and change anything before sending.' });
+      const draft = await replyDraft.again(inquiry, req.staffUser, form.INQUIRY_TYPES); // Saves the draft and records crm_reply_drafted.
+      return showReply(res, inquiry, { ...kept, body: draft.body, draft });
     } catch (err) {
       console.error('Reply draft failed:', err.statusCode || err.name); // Why: Provider errors can echo the visitor's words.
-      return showReply(res, inquiry, { ...kept, error: 'The AI draft could not be made. You can write the reply yourself.' });
+      return showReply(res, inquiry, { ...kept, error: "Couldn't write a draft. Your text is unchanged." });
+    }
+  } catch (error) { next(error); }
+});
+// Note 1: the inquiry page script asks for the first draft after the page has loaded,
+// and "Draft again with AI" asks for a new one. Both answer in JSON and never send anything.
+router.post('/:id/drafts/first', requireRole('editor'), async (req, res, next) => {
+  try {
+    const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
+    if (!inquiry) return res.status(404).json({ draft: null });
+    const draft = await replyDraft.first(inquiry, req.staffUser, form.INQUIRY_TYPES);
+    res.set('Cache-Control', 'no-store').json({ draft: draft ? { id: draft.reply_draft_id, body: draft.body } : null });
+  } catch (error) { next(error); }
+});
+router.post('/:id/drafts/again', requireRole('editor'), async (req, res, next) => {
+  try {
+    const inquiry = recordId(req.params.id) && await loadForReply(recordId(req.params.id));
+    if (!inquiry) return res.status(404).json({ draft: null });
+    if (!replyDraft.available()) return res.status(503).json({ draft: null });
+    try {
+      const draft = await replyDraft.again(inquiry, req.staffUser, form.INQUIRY_TYPES);
+      return res.set('Cache-Control', 'no-store').json({ draft: { id: draft.reply_draft_id, body: draft.body } });
+    } catch (err) {
+      console.error('Reply draft failed:', err.statusCode || err.name); // Why: Provider errors can echo the visitor's words.
+      return res.status(502).json({ draft: null });
     }
   } catch (error) { next(error); }
 });
@@ -208,19 +246,25 @@ router.post('/:id/reply', requireRole('editor'), async (req, res, next) => {
   try {
     const inquiry = inquiryId && await loadForReply(inquiryId);
     if (!inquiry) return res.redirect('/admin/inquiries?error=1');
-    if (!subject || subject.length > 150 || !body || body.length > 4000) return showReply(res, inquiry, { subject, body, error: 'Add a subject (up to 150 characters) and a reply (up to 4,000).' });
+    const draftId = draftIdFrom(req.body.draft_id);
+    const draft = draftId ? await replyDraft.findForInquiry(inquiryId, draftId) : null;
+    // Note 2: read from the saved inquiry, never from the form. The typed text stays in the box.
+    if (replyBlocked(inquiry)) return showReply(res, inquiry, { subject, body, draft, error: BLOCKED_MESSAGE });
+    if (!subject || subject.length > 150 || !body || body.length > 4000) return showReply(res, inquiry, { subject, body, draft, error: 'Add a subject (up to 150 characters) and a reply (up to 4,000).' });
     let mail; // Why: Only a message SES accepted may be recorded as sent.
     try { mail = await deliver({ to: inquiry.contact_email, subject, text: body, kind: 'staff_reply', inquiryId }); } catch (err) {
       console.error(`Reply failed for inquiry ${inquiryId}: ${err.name}`);
       const permanent = ['MessageRejected', 'MailFromDomainNotVerifiedException', 'AccountSuspendedException', 'SendingPausedException', 'AccessDeniedException', 'CredentialsProviderError'].includes(err && err.name); // Why: These fail the same way every time, so "try again" would waste staff time.
-      return showReply(res, inquiry, { subject, body, error: permanent ? 'The email was not sent and trying again will not help. Your text is kept here. Send it from your own mailbox, then add a note on the inquiry.' : 'The email was not sent. Your text is kept here. Try again in a minute.' });
+      return showReply(res, inquiry, { subject, body, draft, error: permanent ? 'The email was not sent and trying again will not help. Your text is kept here. Send it from your own mailbox, then add a note on the inquiry.' : 'The email was not sent. Your text is kept here. Try again in a minute.' });
     }
     // Why: With email off the message only reaches the server log. On the live site that must not leave a "sent" note; on a developer's machine the log is the inbox, so the flow carries on.
-    if (!(mail && mail.sent) && process.env.NODE_ENV === 'production') return showReply(res, inquiry, { subject, body, error: 'Nothing was sent: email is not switched on. Your text is kept here.' });
+    if (!(mail && mail.sent) && process.env.NODE_ENV === 'production') return showReply(res, inquiry, { subject, body, draft, error: 'Nothing was sent: email is not switched on. Your text is kept here.' });
     await db.transaction(async (trx) => {
-      await trx('inquiry_notes').insert({ inquiry_id: inquiryId, author_user_id: req.staffUser.staff_user_id, body: `Emailed a reply to ${inquiry.contact_email}:\n\n${body}` }); // Why: Keep what was sent with the record.
-      await trx('inquiries').where({ inquiry_id: inquiryId, status: 'new' }).update({ status: 'contacted' }); // Why: A reply means first contact has happened.
-      await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_reply_sent', target_type: 'inquiry', target_key: String(inquiryId), details: {} });
+      const [note] = await trx('inquiry_notes').insert({ inquiry_id: inquiryId, author_user_id: req.staffUser.staff_user_id, body: `Emailed a reply to ${inquiry.contact_email}:\n\n${body}` }).returning('inquiry_note_id'); // Why: Keep what was sent with the record.
+      // Note 2: the old "New becomes Contacted" step is gone, because a reply can no longer be sent while the status is New.
+      // Note 1: Activity says "Started from an AI draft." when the box began as a saved draft.
+      if (draft) await trx('inquiry_reply_drafts').where({ reply_draft_id: draft.reply_draft_id, inquiry_id: inquiryId }).update({ used_in_note_id: note.inquiry_note_id });
+      await trx('staff_audit_events').insert({ staff_user_id: req.staffUser.staff_user_id, action: 'crm_reply_sent', target_type: 'inquiry', target_key: String(inquiryId), details: draft ? { from_ai_draft: true } : {} });
     });
     res.redirect(`/admin/inquiries/${inquiryId}?saved=1`);
   } catch (error) { next(error); }

@@ -26,6 +26,8 @@
   <% } %>
 </section>
 
+<%# Why: A viewer never scores, so "Your score" is left out for them; everyone's scores are listed below. %>
+<% if (user.role !== 'viewer') { %>
 <section class="admin-panel crm-panel" aria-labelledby="uni-score">
   <h2 id="uni-score">Your score</h2>
   <% if (open) { %>
@@ -48,6 +50,7 @@
   <p>You did not score this team.</p>
   <% } %>
 </section>
+<% } %>
 </div>
 
 <h2 id="uni-scores">Scores</h2>

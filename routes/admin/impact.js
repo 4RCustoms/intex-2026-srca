@@ -10,7 +10,7 @@ const impact = require('../../services/impactReport');
 const router = express.Router();
 const TREND_YEARS = 5;
 
-router.get('/', staffAuth.requireRole('admin'), async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), async (req, res, next) => {
   try {
     const period = impact.readPeriod(req.query);
     const [pillars, years] = await Promise.all([impact.pillars(), results.years()]);

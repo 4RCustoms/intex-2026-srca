@@ -65,6 +65,7 @@ const LABELS = {
   access_reset: 'Access reset with the reset tool',
   crm_inquiry_viewed: 'Opened an inquiry',
   crm_contact_viewed: 'Opened a contact',
+  admin_page_viewed: 'Opened a staff page',
   data_insert: 'Added a Data Tables row',
   data_update: 'Edited a Data Tables value',
   data_delete: 'Deleted a Data Tables row',

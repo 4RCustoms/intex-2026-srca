@@ -46,4 +46,57 @@ async function draft({ firstName, typeKey, typeLabel, message }) {
   return text;
 }
 
-module.exports = { available, draft };
+// Saved drafts (table inquiry_reply_drafts). The first draft is made once,
+// when an editor first opens the inquiry, and kept: a reload or a second staff
+// member reads the saved one and Google is not asked again.
+const LOCK_SPACE = 7301; // Why: Postgres advisory locks take two numbers; this one is only for first drafts.
+
+const latest = (inquiryId) => require('../db/knex')('inquiry_reply_drafts')
+  .where({ inquiry_id: inquiryId }).orderBy('created_at', 'desc').orderBy('reply_draft_id', 'desc').first('reply_draft_id', 'body');
+
+const findForInquiry = (inquiryId, draftId) => require('../db/knex')('inquiry_reply_drafts')
+  .where({ inquiry_id: inquiryId, reply_draft_id: draftId }).first('reply_draft_id', 'body');
+
+// No first draft for an archived inquiry or one that already has a reply.
+// (There is no spam flag to check: the contact form never saves spam.)
+async function wantsFirstDraft(inquiry) {
+  if (!inquiry || inquiry.archived_at) return false;
+  const replied = await require('../db/knex')('staff_audit_events')
+    .where({ action: 'crm_reply_sent', target_type: 'inquiry', target_key: String(inquiry.inquiry_id) }).first('staff_audit_event_id');
+  return !replied;
+}
+
+const askFor = (inquiry, labels) => draft({ firstName: String(inquiry.contact_name || '').split(' ')[0], typeKey: inquiry.inquiry_type, typeLabel: labels[inquiry.inquiry_type] || 'Other', message: inquiry.message });
+
+async function save(trx, inquiry, body, staffUser, kind) {
+  const [row] = await trx('inquiry_reply_drafts').insert({ inquiry_id: inquiry.inquiry_id, body, kind, requested_by_user_id: staffUser.staff_user_id }).returning(['reply_draft_id', 'body']);
+  // Why: Records that AI was asked, not what it wrote.
+  await trx('staff_audit_events').insert({ staff_user_id: staffUser.staff_user_id, action: 'crm_reply_drafted', target_type: 'inquiry', target_key: String(inquiry.inquiry_id), details: { kind } });
+  return row;
+}
+
+// The saved first draft, made now if there is none yet. Returns null when AI is
+// off, the inquiry does not want one, or Google fails. The lock makes a second
+// request for the same inquiry wait and then read the saved draft.
+async function first(inquiry, staffUser, labels) {
+  if (!available() || !(await wantsFirstDraft(inquiry))) return null;
+  return require('../db/knex').transaction(async (trx) => {
+    await trx.raw('select pg_advisory_xact_lock(?, ?)', [LOCK_SPACE, inquiry.inquiry_id]);
+    const saved = await trx('inquiry_reply_drafts').where({ inquiry_id: inquiry.inquiry_id }).orderBy('created_at', 'desc').orderBy('reply_draft_id', 'desc').first('reply_draft_id', 'body');
+    if (saved) return saved;
+    let body;
+    try { body = await askFor(inquiry, labels); } catch (err) {
+      console.error('First reply draft failed:', err.statusCode || err.name); // Why: Provider errors can echo the visitor's words.
+      return null;
+    }
+    return save(trx, inquiry, body, staffUser, 'auto');
+  });
+}
+
+// "Draft again with AI": always a new draft, saved. Throws when Google fails.
+async function again(inquiry, staffUser, labels) {
+  const body = await askFor(inquiry, labels);
+  return require('../db/knex').transaction((trx) => save(trx, inquiry, body, staffUser, 'again'));
+}
+
+module.exports = { available, draft, latest, findForInquiry, wantsFirstDraft, first, again };

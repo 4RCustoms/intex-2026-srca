@@ -1,5 +1,5 @@
 // Projects (/admin/projects): every project and business SR&C runs, with its
-// pillar, place, status and recent field activity. Editors and admins may
+// pillar, place, status and recent field activity. Every role may
 // look; only admins add, change, finish or delete (the gate for looking is in
 // services/adminNav.js, the gates for changing are on each route below).
 //
@@ -13,7 +13,7 @@ const projects = require('../../services/projectAdmin');
 const { ENTRY_TYPES, RECORD_LABELS, VISIT_STATUSES } = require('../../services/fieldEntries');
 
 const router = express.Router();
-const look = staffAuth.requireRole('editor');
+const look = staffAuth.requireRole('viewer'); // Why: Every role may look (Kyle, 3 Dec 2026).
 const admin = staffAuth.requireRole('admin');
 
 const FIELDS = ['name', 'pillar_id', 'kind', 'description', 'province', 'latitude', 'start_date', 'stage', 'is_sample'];

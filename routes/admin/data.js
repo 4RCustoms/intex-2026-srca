@@ -1,5 +1,5 @@
-// The Data Tables page: every table in a grid. Staff read it; editors change
-// and add records; admins delete them. Every change is written to
+// The Data Tables page: every table in a grid. Every role reads it; only
+// admins change, add or delete records. Every change is written to
 // data_changes in the same transaction as the change itself, so there is never
 // a change without a log line or a log line without a change.
 const express = require('express');
@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const db = require('../../db/knex');
 const { requireRole } = require('../../services/staffAuth');
 const dt = require('../../services/dataTables');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 
 const router = express.Router();
 const PAGE_SIZE = 50;
@@ -62,7 +63,7 @@ const log = (trx, req, table, key, action, extra) => trx('data_changes').insert(
 
 // ---- Read ------------------------------------------------------------
 
-router.get('/', requireRole('viewer'), async (req, res, next) => {
+router.get('/', requireRole('viewer'), viewAudit.opened((req) => `Data Tables: ${(dt.getTable(req.query.table) || dt.TABLES[0]).name}`), async (req, res, next) => {
   try {
     const table = dt.getTable(req.query.table) || dt.TABLES[0];
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
@@ -88,7 +89,8 @@ router.get('/', requireRole('viewer'), async (req, res, next) => {
     const rows = await query.clone().select(dt.selectList(table))
       .orderBy(sort, dir).orderBy(table.pk || sort).limit(PAGE_SIZE).offset((current - 1) * PAGE_SIZE);
 
-    const canEdit = table.editable && atLeast(req, 'editor');
+    // Why: Every role may read the tables (Kyle, 3 Dec 2026); changing them needs an admin, as before (services/adminNav.js).
+    const canEdit = table.editable && atLeast(req, 'admin');
     const counts = await Promise.all(dt.TABLES.map(async (t) => [t.name, Number((await db(t.name).count({ n: '*' }).first()).n)]));
 
     res.render('admin/data', {
@@ -96,7 +98,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => {
       // Why: Any table's email and phone columns are partly hidden from viewers here too.
       dt, table, rows: maskContact.rows(req.staffUser.role, rows, { email: 'email', phone: 'phone' }), labels: await linkLabels(table, rows), options: canEdit ? await linkOptions(table) : {},
       counts: Object.fromEntries(counts), q, sort, dir, page: current, pages, pageSize: PAGE_SIZE, total,
-      canEdit, canCreate: table.creatable && atLeast(req, 'editor'), canDelete: table.deletable && atLeast(req, 'admin'),
+      canEdit, canCreate: table.creatable && atLeast(req, 'admin'), canDelete: table.deletable && atLeast(req, 'admin'),
       notice: req.query.added ? 'Record added.' : req.query.deleted ? 'Record deleted.' : '',
     });
   } catch (err) {
@@ -106,7 +108,7 @@ router.get('/', requireRole('viewer'), async (req, res, next) => {
 
 // ---- Edit one cell (from the grid; answers JSON) ----------------------
 
-router.post('/cell', requireRole('editor'), async (req, res) => {
+router.post('/cell', requireRole('admin'), async (req, res) => {
   const fail = (status, error) => res.status(status).json({ error });
   try {
     const table = dt.getTable(req.body.table);
@@ -155,7 +157,7 @@ async function newForm(req, res, table, values = {}, errors = {}) {
   });
 }
 
-router.get('/new', requireRole('editor'), async (req, res, next) => {
+router.get('/new', requireRole('admin'), async (req, res, next) => {
   try {
     const table = dt.getTable(req.query.table);
     if (!table || !table.creatable) return res.redirect('/admin/data');
@@ -165,7 +167,7 @@ router.get('/new', requireRole('editor'), async (req, res, next) => {
   }
 });
 
-router.post('/new', requireRole('editor'), async (req, res, next) => {
+router.post('/new', requireRole('admin'), async (req, res, next) => {
   try {
     const table = dt.getTable(req.body.table);
     if (!table || !table.creatable) return res.redirect('/admin/data');

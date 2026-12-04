@@ -1,7 +1,6 @@
-// Giving (/admin/giving, admins only): whether online giving is on, what it
+// Giving (/admin/giving; every role reads it, admins change it): whether online giving is on, what it
 // takes to turn it on, the switch, and the gifts made on the Give page.
-// Admins only because the list shows givers' names and emails, and the switch
-// decides whether the public site takes money (see services/giving.js).
+// Only admins change the switch, because it decides whether the public site takes money (see services/giving.js).
 
 const express = require('express');
 const db = require('../../db/knex');
@@ -11,6 +10,7 @@ const giving = require('../../services/giving');
 
 const router = express.Router();
 const admin = staffAuth.requireRole('admin');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 
 // What an admin confirms before real gifts are taken. Each line is a check a
 // person makes outside this site; the site cannot make it for them.
@@ -28,7 +28,7 @@ const ERRORS = {
   checklist: 'Tick all three checks before choosing Live. Nothing was changed.',
 };
 
-router.get('/', admin, async (req, res, next) => {
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Giving'), async (req, res, next) => {
   try {
     const [settings, mode, gifts, totals] = await Promise.all([
       giving.settings(),

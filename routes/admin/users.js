@@ -1,4 +1,5 @@
-// Staff Accounts: who can sign in and what they can do. Admins only.
+// Staff Accounts: who can sign in and what they can do. Every role reads it;
+// only admins change it.
 // Office accounts (admin, editor, viewer) get a one-time setup link
 // (services/staffAccounts.js); an admin never sets or sees their password.
 // Field employees are different: they have no email on their phone and no
@@ -15,6 +16,7 @@ const email = require('../../services/email');
 
 const router = express.Router();
 const admin = staffAuth.requireRole('admin');
+const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 
 const MESSAGES = {
   role: 'Role changed. They were signed out.',
@@ -101,8 +103,8 @@ function idParam(req) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-// Staff Accounts list (/admin/users). Admins only.
-router.get('/', admin, async (req, res, next) => {
+// Staff Accounts list (/admin/users). Every role; opens are recorded.
+router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Accounts'), async (req, res, next) => {
   try {
     await render(req, res);
   } catch (err) {

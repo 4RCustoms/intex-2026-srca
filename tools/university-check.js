@@ -125,8 +125,9 @@ async function main() {
   const viewer = await staff('viewer', stamp, password, hash);
 
   for (const path of ['/admin/university', '/admin/university/applications', '/admin/university/scoring', '/admin/university/funding', page]) {
+    // Viewers open every tab, read only (Kyle, note 7, 3 Dec 2026).
     res = await viewer.get(path);
-    check(`viewer refused: GET ${path}`, res.status === 403);
+    check(`viewer opens read only: GET ${path}`, res.status === 200 && !res.text.includes('/score"'));
   }
   await viewer.get('/admin/pages'); // picks up the viewer's CSRF token
   res = await viewer.post(`${page}/score`, { fit_score: 5, feasibility_score: 5, skills_score: 5, cost_score: 5 });

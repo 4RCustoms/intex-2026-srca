@@ -1,4 +1,4 @@
-<%# Giving (/admin/giving, admins only). Drawn by routes/admin/giving.js, with the %>
+<%# Giving (/admin/giving; every role reads it, admins change the switch). Drawn by routes/admin/giving.js, with the %>
 <%# rules in services/giving.js. Gets: mode (what the site really runs in: off, test %>
 <%# or live), chosen (what an admin picked), keyKind, keySet, webhookSet (only whether %>
 <%# each server setting is there, never a value), checklist, checklistDone, gifts, %>
@@ -43,6 +43,9 @@
 
 <section class="admin-panel admin-panel--plain" aria-labelledby="giving-switch">
   <h2 id="giving-switch">Switch</h2>
+  <% if (user.role !== 'admin') { %>
+  <p>Online giving: <%= { off: 'Off', test: 'Test', live: 'Live' }[chosen] || 'Off' %></p>
+  <% } else { %>
   <form class="admin-form" method="post" action="/admin/giving/mode">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <fieldset class="crm-checklist">
@@ -65,6 +68,7 @@
     <p class="admin-help">Nothing to save yet. Test and Live open once step 1 is done.</p>
     <% } %>
   </form>
+  <% } %>
 </section>
 
 <h2 id="giving-gifts">Gifts made online</h2>
