@@ -51,7 +51,9 @@
     // giveLines answers no lines for an amount outside the limits, and the
     // box is then hidden: an empty box would be read out as nothing.
     const box = document.getElementById('impact');
-    const estimate = window.giveLines(a, f, items, facts);
+    // If give-lines.js did not load, hide the box: the server's lines would
+    // be for a different amount once the donor changes it.
+    const estimate = window.giveLines ? window.giveLines(a, f, items, facts) : { lines: [], note: '' };
     form.querySelector('[data-amount]').textContent = money(a) + (monthly ? ' a month' : '');
     box.querySelector('ul').replaceChildren(...estimate.lines.map((l) => {
       // Built from text nodes, never innerHTML: a business name from the

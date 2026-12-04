@@ -115,6 +115,9 @@
     const parts = [];
     if (lines.some((l) => l.from === 'reports')) parts.push("Figures without \"about\" come from SR&C's approved field reports.");
     if (lines.some((l) => l.from === 'research')) parts.push('Estimates from published costs in the Solomon Islands and Pacific region.');
+    // Why: every line is worked out from the whole gift. Without this a donor
+    // could add the lines up and think one gift pays for all of them.
+    if (lines.length > 1) parts.push('Each line counts the whole gift on its own, so read them as "or", not "and".');
     if (lines.length) parts.push('Gifts go where the need is greatest.');
     return { lines, note: parts.join(' ') };
   };

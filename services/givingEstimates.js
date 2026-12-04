@@ -35,17 +35,21 @@ const CHECKED = 'December 2026';
 // one / many: the words after the number ("one <one>", "3 <many>").
 const ITEMS = [
   {
-    // AUD 10,000 gave 25 high school students a refurbished laptop each
-    // through a charity that also equips Pacific schools: AUD 400 a laptop.
-    // 400 x 0.663 = 265, rounded up to 275. Shipping to the Solomon Islands is
-    // not in this figure, which is one reason it is rounded up.
+    // An Australian foundation's 10,000 dollar grant was to give 25 high school
+    // students a refurbished laptop each, through a charity that also equips
+    // Pacific schools: 400 a laptop. The page writes "$10,000" with no currency
+    // name; it is read as Australian dollars because the foundation and the
+    // program are both in Australia. 400 x 0.663 = 265, rounded up to 275.
+    // Shipping to the Solomon Islands is not in this figure, which is one
+    // reason it is rounded up. This is the weakest source in the list: it is
+    // one grant in another country. Replace it when SR&C has a real quote.
     key: 'laptop',
     area: 'computers',
     usd: 275,
     one: 'refurbished laptop for a student',
     many: 'refurbished laptops for students',
     label: 'A refurbished laptop for a student',
-    basis: 'A grant of 10,000 Australian dollars gave 25 students a refurbished laptop each, which is 400 Australian dollars a laptop. This was a program in Australia; shipping to the Solomon Islands is extra.',
+    basis: 'An Australian foundation gave a charity 10,000 Australian dollars to supply 25 students with a refurbished laptop each, which is 400 Australian dollars a laptop. This was a program in Australia, not the Solomon Islands; shipping there is extra.',
     sourceName: 'Lyone Foundation, grant to LiteHaus International (June 2024)',
     sourceUrl: 'https://lyonefoundation.com.au/?p=4548',
     checked: CHECKED,
@@ -120,7 +124,7 @@ const ITEMS = [
     many: 'start-up grants for small businesses',
     label: 'A start-up grant for a small business',
     basis: 'A training program for women in business gave a Honiara craft shop a seed grant of 5,000 Solomon Islands dollars.',
-    sourceName: 'Academy for Women Entrepreneurs grant report (10 January 2025)',
+    sourceName: 'News report on an Academy for Women Entrepreneurs seed grant (10 January 2025)',
     sourceUrl: 'https://womensmedia.islesmedia.net/betty-akao-receives-first-ever-awe-grant-to-boost-solomon-islands-craft-business/',
     checked: CHECKED,
   },

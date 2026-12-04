@@ -39,6 +39,8 @@ const AMOUNTS = [5, 25, 50, 100, 250, 1000, 5000, 50000];
     const areas = lines.map((l) => estimates.ITEMS.find((i) => l.after.endsWith(i.one) || l.after.endsWith(i.many)).area);
     check(`${name}: one line per area of work`, new Set(areas).size === areas.length, areas.join(', '));
     check(`${name}: the note calls them estimates`, /^Estimates from published costs/.test(note) && /Gifts go where the need is greatest\.$/.test(note));
+    // More than one line: the note must say the lines are not added together.
+    check(`${name}: the note says each line is the whole gift`, lines.length < 2 || /Each line counts the whole gift on its own/.test(note), note);
     if (frequency === 'monthly') check(`${name}: says the count is over 12 months`, lines.every((l) => l.before.startsWith('In 12 months')));
   });
 });
