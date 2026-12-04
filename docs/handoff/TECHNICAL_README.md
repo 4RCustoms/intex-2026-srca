@@ -20,7 +20,7 @@ There is no separate front end, no build step and no framework beyond Express. P
 |---|---|
 | Language and server | Node.js 20 or newer (production runs Node 22), Express 5 |
 | Pages | EJS templates in `views/`, plain CSS and JavaScript in `public/` |
-| Database | PostgreSQL 17, reached through Knex. 42 tables, 39 migrations |
+| Database | PostgreSQL 17, reached through Knex. 42 tables, 40 migrations |
 | Sessions | Stored in PostgreSQL (`staff_sessions`, `field_sessions`), so any server can answer any request |
 | Uploads | Resized with `sharp`, stored in S3 in production and on disk locally |
 | Packages | 16 direct dependencies, listed in `package.json` |
@@ -37,7 +37,7 @@ npm install
 cp .env.example .env
 ```
 
-Open `.env` and fill in `SESSION_SECRET` and `MFA_ENCRYPTION_KEY`. The file shows the command that makes each one. Staff sign-in does not work without `MFA_ENCRYPTION_KEY`.
+Open `.env` and fill in `MFA_ENCRYPTION_KEY`: staff sign-in does not work without it. Fill in `SESSION_SECRET` too, or you are signed out each time the server restarts. The file shows the command that makes each one.
 
 ```bash
 createdb srca_dev
@@ -195,7 +195,7 @@ Read this before promising anything to SR&C.
 | Field app on real phones | Checked by script and in a desktop browser. Offline start-up, the install prompt, camera and GPS were not checked on a real phone by this team | Run the 10-report airplane-mode test in [docs/FIELD_APP.md](../FIELD_APP.md) on an Android phone |
 | Accessibility | Built to WCAG 2.2 AA. No written audit exists | Run an audit and record it |
 | Audit log | Nothing in the app edits or deletes audit rows, but the database does not forbid it | Add a database rule if SR&C needs proof |
-| Commands on the server | Session Manager reaches the server. The line that loads the settings for a tool was not run in that exact form | Try it once while nothing is wrong. See the [runbook](RUNBOOK.md#run-a-command-on-the-server) |
+| Commands on the server | Session Manager reaches the server, and the line that loads the settings was run there on 3 December 2026. The tools themselves were not run on the server | Try one once while nothing is wrong. See the [runbook](RUNBOOK.md#run-a-command-on-the-server) |
 
 ## 9. Other documents
 
@@ -212,5 +212,6 @@ Read this before promising anything to SR&C.
 | [docs/THREAT_MODEL.md](../THREAT_MODEL.md) | What could go wrong and what stops it |
 | [docs/INCIDENT_RESPONSE.md](../INCIDENT_RESPONSE.md) | What staff do when something looks wrong |
 | [docs/DONATIONS.md](../DONATIONS.md) | Online giving and why it is off |
+| [docs/README.md](../README.md) | Every document in the repository, by reader |
 | [infra/README.md](../../infra/README.md) | The network |
 | [BRAND_GUIDE.md](../../BRAND_GUIDE.md) | Colours, type, voice and photo rules |

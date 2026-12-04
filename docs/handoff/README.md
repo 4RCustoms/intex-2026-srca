@@ -5,7 +5,7 @@ What SR&C needs to run the website after the student team steps away.
 | Document | For | What it covers |
 |---|---|---|
 | [Admin guide](ADMIN_GUIDE.md) | Office staff | Every admin screen: signing in, inquiries, the Review Queue, consent, projects, reports, pages and posts, accounts, security |
-| [Field app guide](FIELD_APP_GUIDE.md) | Field staff | Installing and signing in, recording visits, people served and money spent, working with no signal, fixing a report, choosing between two versions |
+| [Field app guide](FIELD_APP_GUIDE.md) | Field staff | Installing and signing in, recording visits, people served and business numbers, working with no signal, fixing a report, choosing between two versions |
 | [Runbook](RUNBOOK.md) | Office staff and the developer | Step-by-step routine jobs. Part 1 needs no developer. Part 2 is deploys, backups, settings and AWS |
 | [Technical README](TECHNICAL_README.md) | The developer | What the system is, how to run it, where it is hosted, the accounts SR&C must own, and what is not finished |
 | [Sign-off sheet](SIGN_OFF.md) | SR&C and the team, together | The handoff test: an SR&C staff member publishes an update, approves a field entry and exports the CRM, alone |

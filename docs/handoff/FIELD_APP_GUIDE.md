@@ -1,6 +1,6 @@
 # Field app guide
 
-For SR&C field staff. How to record project visits, people served and money spent on a phone, with or without signal.
+For SR&C field staff. How to record project visits, people served and business numbers on a phone, with or without signal.
 
 - The office side (approving reports, accepting corrections) is in the [admin guide](ADMIN_GUIDE.md#review-queue).
 - How the app stores and sends reports, for a developer, is in [docs/FIELD_APP.md](../FIELD_APP.md).
@@ -16,7 +16,7 @@ The team checked the app by script and in a desktop browser. The camera, locatio
 - [Working with no signal](#working-with-no-signal)
 - [Visit a project](#visit-a-project)
 - [Serve people](#serve-people)
-- [Money spent](#money-spent)
+- [Business](#business)
 - [Photos, location and stories](#photos-location-and-stories)
 - [To send and My entries](#to-send-and-my-entries)
 - [Fixing a report](#fixing-a-report)
@@ -70,12 +70,12 @@ Until the app is installed, the Home screen shows a box: "Put this app on your h
 
 ## Your screens
 
-<img src="img/field-01-home.png" width="260" alt="The field app Home screen: the SR&C Field bar with an Online dot, Visit a project and Serve people buttons, the Install app box, Saved on this phone, and the Home, To send and My entries tabs">
+<img src="img/field-01-home.png" width="260" alt="The field app Home screen: the SR&C Field bar with an Online dot, the Visit a project, Serve people and Business buttons, the Install app box, Saved on this phone, and the Home, To send and My entries tabs">
 
 | Part | What it does |
 |---|---|
 | Top bar | The SR&C logo and a dot with **Online** or **Offline**. It tells you if the phone can reach the office right now. Under it, a line says what is waiting to send |
-| **Home** | Start a record: **Visit a project** or **Serve people**. Reports saved on this phone are listed under "Saved on this phone". Your name and **Sign out** are at the bottom |
+| **Home** | Start a record: **Visit a project**, **Serve people** or **Business**. **Business** only shows when your project list has a business. Reports saved on this phone are listed under "Saved on this phone". Your name and **Sign out** are at the bottom |
 | **To send** | Reports and photos the office does not have yet. Each row says why it is waiting. A number on the tab counts them |
 | **My entries** | Reports the office has. Kept on the phone for 30 days |
 
@@ -130,28 +130,18 @@ Use this each time you visit a project. It takes about two minutes.
 
 Leave people's names out of the update. Once the office approves it, the update can show on the public site. Names go in the people list of a Serve people record, which never goes on the public site.
 
-**If you visit a business**
-
-A business project shows a **Monthly numbers for this business** section. Press **Add numbers** once a month, or **Not this visit** to skip. Fill in all five:
-
-| Field | What to type |
-|---|---|
-| **Which month?** | The month the numbers are for |
-| **Number of workers** | A whole number |
-| **Hours worked that month** | All workers together, a whole number |
-| **Money that came in (SBD)** | Sales and other money received |
-| **Money that went out (SBD)** | Costs, wages and supplies |
+Monthly numbers and costs for a business go on a [Business](#business) record, not on a visit.
 
 ## Serve people
 
-Use this when SR&C helped people: a class, a training, a repair, or money for school. The office adds these up for the public numbers.
+Use this when SR&C helped people: a class, a training, a repair, or school fees and supplies. The office adds these up for the public numbers.
 
 1. On Home, press **Serve people**. Choose the project and check the date.
 2. Under **Who was served?**, choose **Named people** or **Headcount only**.
    - **Named people:** for small groups where you know each person. Find each one with **Find a person**, or add them. Pick at least one.
    - **Headcount only:** for a large group, like a village or a class. Type **About how many people?** as a whole number.
-3. Under **What kind of help was it?**, choose **A service** or **Money spent**.
-4. For a service, describe the activity. For money, see [Money spent](#money-spent). Like a visit update, this text can show on the public site once approved, so leave names out.
+3. On an Education project, the app asks **What kind of help was it?** Choose **A service** or **Money spent**. On any other project it does not ask: the record is a service.
+4. For a service, fill in **Describe the activity**. For money, see [School fees and supplies](#school-fees-and-supplies). Like a visit update, this text can show on the public site once approved, so leave names out.
 5. Press **Save**.
 
 **Add a person**
@@ -169,27 +159,55 @@ Press **Add this person**.
 
 Never record a name without the person's agreement. Names go to the office and onto every signed-in field phone, and never go on the public site. A person who changes their mind should tell the office; taking a name off the list needs the developer. As with visits, write what was done, not who was there.
 
-## Money spent
+### School fees and supplies
 
-Choose **Money spent** on a Serve people record when SR&C paid for something. All amounts are in Solomon Islands dollars (SBD). Choose the project first: the questions depend on it.
+**Money spent** on a Serve people record is only for school fees and school supplies, and only on an Education project. Amounts are in Solomon Islands dollars (SBD).
 
-| Education projects | Other projects |
+1. Choose the project first. The money questions only show for an Education project.
+2. Under **What kind of help was it?**, choose **Money spent**.
+3. Under **What was the money for?**, choose **School fees** or **School supplies**.
+4. Type the **Amount (SBD)**.
+5. Add a receipt photo if you have one ([below](#receipt-photo)).
+6. **What was done?** is optional here.
+
+Costs of a business, such as materials and wages, go on a [Business](#business) record.
+
+## Business
+
+Use this for a business SR&C runs: its monthly numbers, what it bought and what it paid in wages. **Business** shows on Home only when your project list has a business. All amounts are in Solomon Islands dollars (SBD).
+
+1. On Home, press **Business**.
+2. Choose the business under **Which project?** Only businesses are listed. Check the date.
+3. Fill in the monthly numbers, the costs, or both. The app will not save a Business record with neither.
+4. Press **Save**.
+
+A Business record has no **Update** box and no story, and nothing you write on it goes on the public site. Write anything the office should know in **Other notes**. It never counts as people served.
+
+**Monthly numbers for this business.** Press **Add numbers** once a month, or **Not now** to skip. Fill in all five:
+
+| Field | What to type |
 |---|---|
-| 1. Under **What was the money for?**, choose **School fees** or **School supplies**. | 1. Add **Raw materials**, **Wages**, or both. |
-| 2. Type the **Amount (SBD)**. | 2. Check **Total spent** at the bottom. |
-| 3. Describe what the money did. | 3. Describe what the money did. |
+| **Which month?** | The month the numbers are for |
+| **Number of workers** | A whole number |
+| **Hours worked that month, all workers** | A whole number |
+| **Money that came in (SBD)** | Sales and other money received |
+| **Money that went out (SBD)** | Costs, wages and supplies |
 
-**Raw materials.** Press **Add an item** for each thing bought and fill in all three boxes: **Item**, **Quantity**, **Price each (SBD)**. Or press **Remove item**. The app multiplies for you and shows the materials total.
+Once the office approves the record, these numbers show on the business's public page.
 
-**Wages.** Press **Add a worker's pay** for each paid worker. Choose the worker, or press **Add a new worker** and type their **Full name**. Then fill in **Hours worked** and **Paid (SBD)**. The app shows the wages total.
+**Materials and other costs.** Press **Add an item** for each thing bought and fill in all three boxes: **Item**, **Quantity**, **Price each (SBD)**. Or press **Remove item**. The app multiplies for you and shows the **Costs total**.
+
+**Wages.** Press **Add a worker's pay** for each paid worker. Choose the worker, or choose **Add a new worker…** and type their **Full name**. Then fill in **Hours worked** and **Paid (SBD)**. Or press **Remove worker**. The app shows the **Wages total**, and **Total spent** at the bottom adds costs and wages together.
 
 Paid workers are not counted as people served. Workers have their own list, so they never mix with the people SR&C helped.
 
-**Receipt photo.** Press **Add receipt photo** to keep proof of the purchase. It is optional, for the office only, and never goes on a public page. Press **Remove receipt** if you picked the wrong one.
+### Receipt photo
+
+On a Business record with costs, or a Serve people record with **Money spent**, press **Add receipt photo** to keep proof of the purchase. It is optional, for the office only, and never goes on a public page. Press **Remove receipt** if you picked the wrong one.
 
 ## Photos, location and stories
 
-These are optional on both records.
+These are optional. A Business record can have photos and a location, but not a story.
 
 **Photos.** Press **Add photo** to take a picture or pick one, up to 6. The app makes each photo smaller so it sends on weak signal, and removes the location and camera details hidden inside it. Press **Remove photo** if you picked the wrong one.
 
@@ -247,7 +265,8 @@ The office checks a story on its own. Approving your visit does not publish the 
 | Write a short update about the visit. | Fill in the update box |
 | Choose at least one person, or switch to Headcount only. | Add a person, or change to a headcount |
 | Enter how many people, as a whole number. | Type digits only, like 25 |
-| Finish every materials row, or remove it. | Fill in item, quantity and price, or press **Remove item** |
+| Finish every cost row, or remove it. | Fill in item, quantity and price, or press **Remove item** |
+| Add the monthly numbers or at least one cost. | A Business record needs one or the other |
 | A photo with children needs the parent or guardian who gave permission. | Write their name under the photo |
 
 **After the app tried to send.** Sometimes the office's server refuses a report because something does not fit the rules. The report shows **This report needs a fix** in **To send**, with the reason.
@@ -307,12 +326,13 @@ Good habits:
 |---|---|
 | Put the app on my phone | Home › **Install app** ([Install and sign in](#install-and-sign-in)) |
 | Tell the office how a project is going | Home › **Visit a project** |
-| Record monthly business numbers | **Visit a project** › **Add numbers** |
+| Record monthly business numbers | Home › **Business** › **Add numbers** |
 | Record people we helped | Home › **Serve people** |
 | Add a new person | **Serve people** › **Add a person** |
-| Record school fees, supplies, materials or wages | **Serve people** › **Money spent** |
+| Record school fees or supplies | **Serve people** › **Money spent** (Education projects) |
+| Record what a business bought or paid in wages | Home › **Business** |
 | Add photos, a receipt or my location | Any record ([Photos, location and stories](#photos-location-and-stories)) |
-| Share a story | Any record › **Share as a story** |
+| Share a story | A visit or Serve people record › **Share as a story** |
 | See what has not been sent | **To send** |
 | See what the office has | **My entries** |
 | Fix a report | **To send** ([Fixing a report](#fixing-a-report)) |

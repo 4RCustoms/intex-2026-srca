@@ -205,12 +205,12 @@ Write in plain words and short sentences. Many readers have English as a second 
 
 ## Review Queue
 
-Field staff record visits and people served on their phones, even without signal. When the phone reconnects, each report arrives here. **Only approved reports show on the public site** and count toward the numbers donors see. Admins decide. Editors and viewers can read the queue. People served show as numbers (P-0142) to them, but workers' names and pay, photos and notes show in full to every role.
+Field staff record visits, people served and business numbers on their phones, even without signal. When the phone reconnects, each report arrives here. **Only approved reports show on the public site** and count toward the numbers donors see. Admins decide. Editors and viewers can read the queue. People served show as numbers (P-0142) to them, but workers' names and pay, photos and notes show in full to every role.
 
 ### Review a report
 
 1. Open **Review Queue**. The **Waiting for review** tab lists reports oldest first. The number beside it in the menu says how many.
-2. Read each report in the list: the project, the date, the update, the people or headcount, the money, the photos and any receipt. Money is in Solomon Islands dollars (SBD). Check totals against the lines above them. **Other notes** are for the office only. The newest approved text for a project (a visit update, a Serve people description or a story) shows on the Impact map as **Latest update**, so check it has no names.
+2. Read each report in the list: the project, the date, the update, the people or headcount, the money, the photos and any receipt. A Business record has no update: it shows the month's numbers, a table of materials and other costs, and a table of wages. Money is in Solomon Islands dollars (SBD). Check totals against the lines above them. **Other notes** are for the office only. The newest approved text for a project (a visit update, a Serve people description or a story) shows on the Impact map as **Latest update**, so check it has no names.
    - Wait for a report's photos before approving. The phone sends figures first and photos after; a photo that arrives once the report is reviewed is refused and is not sent again.
 3. Press **Approve** if it is right. The page says **Report approved. Public numbers now include it.** and the report moves to the **Approved** tab.
 4. Press **Reject** if something is wrong. It moves to **Rejected** and is not counted.
@@ -496,7 +496,7 @@ Security has four tabs. Every office role can read them.
 
 | Tab | What it shows |
 |---|---|
-| **Security** | Hits on decoy addresses: pages the site never uses, which only bots try. A hit means a bot tried, not that the site was broken into. Two tables: the last 7 days, and the latest 50 hits. A row ending "(canary contact email)" or "(canary AWS key used)" is serious: see [docs/INCIDENT_RESPONSE.md](../INCIDENT_RESPONSE.md) |
+| **Security** | Hits on decoy addresses: pages the site never uses, which only bots try. A hit means a bot tried, not that the site was broken into. Two tables: the last 7 days, and the latest 50 hits. A row ending "(canary contact email)" or "(canary AWS key used)" is serious: see [docs/INCIDENT_RESPONSE.md](../INCIDENT_RESPONSE.md). Under the tables, **Canary contact** names the trap contact. Do not email, edit or delete it |
 | **Audit log** | Who did what and when: sign-ins, approvals, exports, role changes, pages opened. Filter by **Who**, **What** and dates, then press **Show**. Admins can **Download CSV** |
 | **Sign-in activity** | Failed sign-ins and sign-ins from a new browser. If one person has many failures, or a new browser nobody recognises, send them a reset link |
 | **Active sessions** | Browsers and field phones signed in now. If a laptop or phone is lost, an admin presses **End this phone** or **Sign [name] out everywhere** (this also ends their field phones). The site asks for the admin's password first |
