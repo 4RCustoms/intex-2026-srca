@@ -143,6 +143,7 @@ The student team set these up. Each one has to move to a person or mailbox at SR
 | Network Solutions | The `solomonrise.org` domain and the `info@` mailbox | $29.99 a year, plus the mailbox plan | Confirm SR&C is the registrant and holds the sign-in |
 | GitHub | This repository | $0 | Transfer the repository to an SR&C organization |
 | Google AI Studio | The Gemini key for the chat guide and reply drafts | $0 on the free tier | SR&C makes its own key and replaces the team's |
+| Google Maps Platform | The map on the impact page (`GOOGLE_MAPS_API_KEY`) | $0 within Google's free monthly allowance; see section 11 | SR&C makes its own Google Cloud project and key, restricted to `solomonrise.org`, and replaces the team's |
 | Google Search Console, Bing Webmaster Tools | Search listings | $0 | Add an SR&C owner, then remove the students |
 | Canarytokens | The trap AWS key that reports to the Security page | $0 | Re-create it under an SR&C email |
 | Android signing key | Signs the field app file. Every later version must use the same key | $0 | Hand the key file and its password to SR&C in person. It is not in this repository |
@@ -215,3 +216,90 @@ Read this before promising anything to SR&C.
 | [docs/README.md](../README.md) | Every document in the repository, by reader |
 | [infra/README.md](../../infra/README.md) | The network |
 | [BRAND_GUIDE.md](../../BRAND_GUIDE.md) | Colours, type, voice and photo rules |
+
+## 10. Build, configure or buy
+
+The brief asked us to compare three ways of getting each of the three big pieces: build it ourselves, configure an existing tool, or buy a finished product. Prices below are typical list prices at the time of writing; check the vendor's page before deciding anything.
+
+### CRM (inquiries, contacts, owners, statuses, notes)
+
+| Option | Example | Cost | Maintenance | Fit for SR&C |
+|---|---|---|---|---|
+| **Build (chosen)** | The Inquiries and Contacts screens in this app | $0 extra: same server and database | Needs someone who can read Node.js for fixes and package updates (about one or two hours a month, see the runbook) | The form, the CRM, the field reports and the public results share one database, one sign-in with MFA, one set of roles and one audit log. Nothing is copied between systems |
+| Configure | HubSpot free CRM; Salesforce Nonprofit Cloud (donated licences for eligible nonprofits) | $0 to start; paid tiers once SR&C needs more users or automation | Vendor runs it; SR&C learns its settings | Strong CRM, but the website form, roles and audit log would live in a second system, and the field data would not be in it |
+| Buy | A donor CRM such as Bloomerang or Little Green Light | A monthly subscription, usually priced by number of contacts | Vendor runs it | Built for US fundraising; more than SR&C needs today, and still separate from the field app |
+
+**Recommendation: build, which is what is running.** It costs nothing extra, it does exactly what the brief lists (statuses, owners, notes, extra contacts, filters, CSV export for admins, five-day flag, repeat submitters matched by email), and it keeps donor data and field results in one place SR&C controls. If SR&C ever has no developer at all, HubSpot's free CRM is the fallback: export the CSV and import it.
+
+### Site management (pages, posts, photos, draft and publish)
+
+| Option | Example | Cost | Maintenance | Fit for SR&C |
+|---|---|---|---|---|
+| **Build (chosen)** | The page editor, Blog posts, Media and Menus screens | $0 extra | Same as above | Public results are calculated from approved field reports in the same database. Drafts, publishing by editors and admins, and version history are built in. One staff sign-in |
+| Configure | WordPress on its own hosting | Hosting plus paid plugins for some features | Core, theme and plugin updates every month; WordPress sites are a common target for attacks (the Security page already shows bots trying `/wp-login.php`) | Would need a plugin or custom code to show field results, and a second login and audit trail |
+| Buy | Squarespace or Wix | A monthly plan | Vendor runs it | Easy to edit, but cannot read SR&C's field data, so results would be typed in by hand, which the brief rules out |
+
+**Recommendation: build.** The brief's core rule is that results come from recorded data, not typed text. A separate website builder cannot do that without custom work, which removes its advantage.
+
+### Email (automatic replies, staff notices, security alerts)
+
+| Option | Example | Cost | Maintenance | Fit for SR&C |
+|---|---|---|---|---|
+| Build | Run our own mail server | Server time plus a lot of work | High: deliverability, spam lists, security | Poor. Mail from a home-made server usually lands in spam |
+| **Configure (chosen)** | Amazon SES, sending from `solomonrise.org` | $0.10 per 1,000 emails; SR&C's volume rounds to $0 | Low: AWS runs it. SPF, DKIM and DMARC are set in DNS (see the runbook) | Same AWS account as the site, so no extra account or bill. Still in the SES sandbox: see section 8 |
+| Buy | A newsletter or transactional service (Mailchimp, SendGrid, Brevo) | Free tiers exist; paid plans by volume | Low | Good for newsletters to many people; more than needed for one reply per inquiry |
+
+**Recommendation: configure Amazon SES** for the site's own emails. If SR&C later sends a newsletter to the people who ticked "Send me SR&C updates", export those contacts and use a newsletter service's free tier rather than building one.
+
+## 11. Running costs
+
+Every paid service, and what it costs each month. AWS figures are on-demand prices for `us-east-2` (Ohio) for the setup in section 4, rounded up. Use the AWS Pricing Calculator or the Billing console for exact numbers.
+
+| Service | What it is | Monthly cost (estimate) |
+|---|---|---|
+| EC2 | One `t3.micro` app server plus its disk | about $8 |
+| Application Load Balancer | HTTPS in front of the server, two zones | about $18 to $22 (hourly charge plus traffic units) |
+| RDS PostgreSQL | `db.t4g.micro`, 20 GB, one zone, 7 days of backups | about $14 |
+| Public IPv4 addresses | AWS charges about $3.65 a month for each public address (the load balancer uses two, the server one) | about $11 |
+| Route 53 | Hosted zone and DNS lookups | about $1 |
+| Secrets Manager | Two secrets | about $1 |
+| S3 | Photos and the home page film | under $1 |
+| SES | Email | under $1 |
+| Data out of AWS, CloudWatch logs | Pages and images sent to visitors | $0 to $3 at current traffic |
+| **AWS total** | | **about $52 to $62** |
+| Domain (Network Solutions) | `solomonrise.org`, $29.99 a year | about $2.50 |
+| `info@` mailbox (Network Solutions) | The mailbox plan on the domain | the plan's price; check the Network Solutions account |
+| Gemini API | Chat guide and reply drafts | $0 on the free tier (section 12) |
+| Google Maps Platform | The impact map | $0 within Google's free monthly allowance for map loads; beyond it Google charges per 1,000 loads. At current traffic this stays free |
+| Stripe | Online giving | No monthly fee; a fee on each gift (see section 6) |
+| GitHub | The repository | $0 |
+| **Total today** | | **about $55 to $65 a month** |
+
+**Optional upgrades** (listed in the runbook under "Add a server or a bigger server"): a second app server (about $11), a bigger server (about $8) and a database in two zones (about $14). With all three the AWS total is about $85 to $95 a month.
+
+**Budget.** SR&C has not given the team a monthly budget in writing. The team planned to stay under $200 a month ([docs/PLAN.md](../PLAN.md)), and today's setup is well under that. SR&C should choose a number and set an alert at that amount in AWS (Billing › Budgets › Create budget, monthly cost budget, email alert), and a budget alert in Google Cloud for the Maps and Gemini keys.
+
+**What the estimate assumes:** traffic of a small nonprofit site (a few thousand visits a month), one app server running all month, no NAT gateway, under 1,000 emails a month, under 5 GB of photos, and prices as published by AWS and Google at the time of writing.
+
+## 12. AI services
+
+| | Chat guide (public site) | Reply drafts (admin, Inquiries) |
+|---|---|---|
+| Service | Google Gemini API (Google AI Studio key, free tier). Model `gemini-3.8-flash`, with `gemini-flash-latest`, `gemini-flash-lite-latest` and `gemini-3.7-flash` tried in turn if one is busy (`services/gemini.js`) | Same |
+| What it receives | The visitor's question and SR&C's public facts. No staff, inquiry or field data | The inquiry's type, areas of interest and message, with email addresses and phone numbers removed first. No beneficiary information, no photos |
+| Who approves the output | The visitor reads an answer about public facts only; the site tells them it is AI | A staff member edits every draft and presses Send. Nothing is sent automatically |
+| Limits | 300 questions a day for the whole site (`routes/public/index.js`) | Only when a staff member presses the button |
+| Monthly cost | $0 on the free tier. Google's free tier may use submitted text to improve its products, which the privacy page tells visitors | $0 on the free tier |
+| If Gemini is down or the key is missing | The chat says it is unavailable and points to the site and the contact form. Every other page works | The draft button returns nothing; the staff member writes the reply themselves. The inquiry is saved as normal |
+
+If SR&C moves to Google's paid tier (so submitted text is not used for training), cost depends on the model and on how many questions arrive. At the 300-question daily cap it would be a few dollars a month on a Flash model; set a Google Cloud budget alert before switching.
+
+**Accuracy.** The brief asked for AI inquiry triage and an accuracy test on at least 30 inquiries. Triage was not built (see [docs/AI_DISCLOSURE.md](../AI_DISCLOSURE.md)), so there is no triage accuracy result. Reply drafts have not been scored for accuracy either. One known fault: the instructions in `services/replyDraft.js` describe giving as arranged person to person, so a draft to a donor can say so even when online giving is switched on. Staff must check every draft before sending, which the screen says.
+
+## 13. Logo and brand files
+
+- **What is in this repository:** web versions only, in `public/img/brand/` (WebP logos, PNG app icons and favicon), and the rules for colour, type and photos in [BRAND_GUIDE.md](../../BRAND_GUIDE.md).
+- **Where the originals are:** the full brand folder, `Images/SRCA Brand Guide/`, is kept out of git because of its size. Jordan holds it. It is handed to SR&C with the other account details, in person or through a shared drive SR&C owns.
+- **What SR&C should check is in that folder:** the full logo and the compact icon, each in colour, one-colour black and one-colour white; SVG, PNG and PDF exports; and the editable source files.
+- **Ownership:** the logo and brand were made for SR&C under the project brief, which says SR&C owns all rights to them. SR&C may use, change and print them anywhere without asking the team.
+- **Remaking the web files** after a change to the originals: `python3 tools/photos/build.py`, as described in BRAND_GUIDE.md.
