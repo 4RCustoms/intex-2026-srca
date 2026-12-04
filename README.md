@@ -6,6 +6,8 @@ It is live at **https://solomonrise.org**.
 
 Four BYU students built it for the INTEX project, Fall 2026. You will see "SRCA" in file and folder names. That is the same organization; the site itself says "SR&C".
 
+**Looking after the site from here?** Go to [docs/handoff](docs/handoff/README.md). It has the admin guide, the field app guide, a runbook for routine jobs, a technical README and the sign-off sheet. Every other document is listed in [docs/README.md](docs/README.md).
+
 ## What it does
 
 The website is one program with three parts. Each part is for a different group of people.
@@ -96,6 +98,8 @@ What you can do depends on your role:
 
 An admin creates accounts under **Admin › Accounts**.
 
+Every screen is explained in the [admin guide](docs/handoff/ADMIN_GUIDE.md).
+
 Common jobs:
 
 - **Answer a message:** People › Inquiries › open one › choose an owner and a status › write the reply › **Send reply**. When AI drafts are switched on, a first draft is already in the reply box for you to edit, and **Draft again with AI** writes a new one.
@@ -111,11 +115,13 @@ Common jobs:
 
 The three tabs at the bottom:
 
-- **Home**: pick a project, then record a **Project visit** (how the project is doing, with photos) or **People served** (who was helped).
+- **Home**: start a record. **Visit a project** says how a project is doing, with photos. **Serve people** records who was helped. **Business** records a business's monthly numbers and costs, and shows only when the project list has a business.
 - **To send**: reports saved on the phone that are waiting for signal. They send on their own. There is no button to press.
 - **My entries**: what you have already sent, and whether the office approved it.
 
 The words **Online** or **Offline** at the top tell you which state the phone is in.
+
+The [field app guide](docs/handoff/FIELD_APP_GUIDE.md) covers each form, and what to do when a report will not send.
 
 ## Why it is built this way
 
@@ -152,7 +158,7 @@ Every page in the site follows those five steps.
 | `db/seeds` | Sample data for trying the site on your own computer |
 | `tools/` | Small programs you run by hand, such as creating the first staff account |
 | `infra/`, `.ebextensions`, `.platform` | Settings for the Amazon (AWS) servers the live site runs on |
-| `docs/` | Longer explanations (listed at the bottom of this page) |
+| `docs/` | Guides and longer explanations. [docs/README.md](docs/README.md) lists them all. `docs/handoff` is the set written for SR&C. |
 
 If you want to change something, start here:
 
@@ -195,7 +201,7 @@ Build the tables and add sample data:
 npm run migrate && npm run seed
 ```
 
-Create a staff account for yourself. It asks for a name, a role and a password, then shows a code to add to your authenticator app:
+Create a staff account for yourself. It asks for an email, a name, a role and a password, then shows a code to add to your authenticator app:
 
 ```bash
 node tools/create-staff-user.js
@@ -209,6 +215,8 @@ npm run dev
 
 Open http://localhost:3000 for the public site, http://localhost:3000/login for admin and http://localhost:3000/field/ for the field app.
 
+If you also fill in `SESSION_SECRET` in `.env`, you stay signed in when the site restarts.
+
 `npm run seed` wipes the sample tables and fills them again. Only run it on your own computer, never on the live database.
 
 ## How a change reaches the live site
@@ -220,7 +228,7 @@ Open http://localhost:3000 for the public site, http://localhost:3000/login for 
 
 Nobody changes `main` directly, and one change goes out at a time. If a deploy goes wrong, the previous version is put back and the database is left as it is.
 
-The live site runs on Amazon Web Services: the app on Elastic Beanstalk, the database on RDS, photos and video in S3, email through SES. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) follows a request through all of it.
+The live site runs on Amazon Web Services: the app on Elastic Beanstalk, the database on RDS, photos and video in S3, email through SES. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) follows a request through all of it. The exact steps to deploy, roll back and restore a backup are in the [runbook](docs/handoff/RUNBOOK.md).
 
 ## What is real and what is sample
 
@@ -230,6 +238,10 @@ The facts about the organization (mission, founders, address, phone numbers) cam
 
 | If you want to know | Read |
 |---|---|
+| How office staff use each admin screen | [Admin guide](docs/handoff/ADMIN_GUIDE.md) |
+| How field staff use the phone app | [Field app guide](docs/handoff/FIELD_APP_GUIDE.md) |
+| How to do a routine job: reset a password, deploy, restore a backup | [Runbook](docs/handoff/RUNBOOK.md) |
+| Hosting, settings, the accounts SR&C must own, and what is not finished | [Technical README](docs/handoff/TECHNICAL_README.md) |
 | How the code and the AWS servers connect | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Every table and feature, and where a new one plugs in | [docs/INTEGRATION.md](docs/INTEGRATION.md) |
 | The database tables as a diagram | [docs/ERD.md](docs/ERD.md) |
@@ -241,6 +253,7 @@ The facts about the organization (mission, founders, address, phone numbers) cam
 | Colors, fonts and tone of voice | [BRAND_GUIDE.md](BRAND_GUIDE.md) |
 | The team's decisions, build order and open questions | [docs/PLAN.md](docs/PLAN.md) |
 | The assignment and team rules | [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) |
+| Everything else, including old planning notes | [docs/README.md](docs/README.md) |
 
 ## The team
 
