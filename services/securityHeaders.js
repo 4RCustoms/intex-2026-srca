@@ -53,11 +53,13 @@ const policy = (formAction = '') => [
 const CSP = policy();
 const CSP_GIVE_PAGE = policy(` ${STRIPE_CHECKOUT}`);
 
+// app.js runs this on every request before any route, so no response leaves without these headers.
 module.exports = function securityHeaders(req, res, next) {
   res.set({
     'Content-Security-Policy': CSP,
     // Why: Older browsers ignore frame-ancestors; this header covers them.
     'X-Frame-Options': 'DENY',
+    // Why: The browser must use the file type the server states and not guess one, so a file sent as an image is never run as a script.
     'X-Content-Type-Options': 'nosniff',
     // Why: Other sites see only "solomonrise.org", never the page path a visitor came from.
     'Referrer-Policy': 'strict-origin-when-cross-origin',

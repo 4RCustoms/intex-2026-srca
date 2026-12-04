@@ -19,6 +19,7 @@
   <section class="inq-card" aria-labelledby="reply-heading">
     <h2 id="reply-heading">Your reply</h2>
     <form class="admin-form inq-composer" id="reply-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post" data-inquiry="<%= inquiry.inquiry_id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%# Why: The id of the draft the box began as goes with the reply, so the record can say the reply started from a draft. %>
       <input type="hidden" name="draft_id" value="<%= draft ? draft.reply_draft_id : '' %>">
       <label for="reply-subject">Subject</label>
       <input id="reply-subject" name="subject" type="text" maxlength="150" value="<%= subject %>" required>

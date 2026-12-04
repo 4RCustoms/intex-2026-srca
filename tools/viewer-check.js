@@ -40,18 +40,23 @@ if (!LOCAL.includes(new URL(BASE).hostname)) {
   process.exit(1);
 }
 
+// Loaded only after the checks above, so nothing connects to a database that is not on this computer.
 const db = require('../db/knex');
 const staffAuth = require('../services/staffAuth');
 
+// A different stamp each run, so test emails and slugs never clash with an earlier run.
 const stamp = Date.now().toString(36);
 const PASSWORD = crypto.randomBytes(18).toString('base64url'); // Chosen at random and never printed.
 
 let passed = 0;
 const failures = [];
+// One pass or fail line per check. Failures are collected so the script can exit with an error at the end.
 function check(name, ok, detail = '') {
   if (ok) { passed += 1; if (process.env.VERBOSE) console.log(`  ok    ${name}`); } else { failures.push(name); console.log(`  FAIL  ${name}${detail ? `  (${detail})` : ''}`); }
 }
 
+// A small cookie jar that acts as one signed-in browser. Redirects are not followed,
+// so a refusal that sends the person to /login is seen as a 302 and not as a page.
 class Client {
   constructor() { this.cookies = new Map(); }
   async request(method, url, { form, headers = {} } = {}) {
@@ -64,6 +69,7 @@ class Client {
       const [pair] = line.split(';');
       const eq = pair.indexOf('=');
       const value = pair.slice(eq + 1).trim();
+      // Why: An empty value or a 1970 expiry is how a server clears a cookie, so the jar drops it as a browser would.
       if (!value || /Expires=Thu, 01 Jan 1970/i.test(line)) this.cookies.delete(pair.slice(0, eq).trim()); else this.cookies.set(pair.slice(0, eq).trim(), value);
     }
     return { status: res.status, location: res.headers.get('location'), text: await res.text() };
@@ -72,6 +78,8 @@ class Client {
   post(url, form) { return this.request('POST', url, { form }); }
 }
 
+// Works out the six-digit authenticator code from the secret (RFC 6238), so the
+// script signs in the way staff do, with a password and a code.
 function totp(secret) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
@@ -84,7 +92,9 @@ function totp(secret) {
   return String((digest.readUInt32BE(at) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
+// Why: The token is read from a real page, so the forced POSTs below can fail only on the role check, not on a missing token.
 const csrfFrom = (html) => (html.match(/name="_csrf" value="([0-9a-f]+)"/) || [])[1] || '';
+// Refused means the 403 "Access denied" page. A redirect or a 404 would not prove the role check ran.
 const denied = (res) => res.status === 403 && /Access denied/.test(res.text);
 const NOTICE = 'You can view this page. You cannot change it.';
 
@@ -94,6 +104,7 @@ function postRoutes() {
   const dir = path.join(__dirname, '..', 'routes', 'admin');
   const index = fs.readFileSync(path.join(dir, 'index.js'), 'utf8');
   const mounts = {};
+  // The .photos mount is left out: it is a second router in review.js that only serves photos.
   for (const m of index.matchAll(/router\.use\('(\/admin[^']*)', require\('\.\/(\w+)'\)(\.photos)?\)/g)) if (!m[3]) mounts[m[2]] = m[1];
   mounts.cms = '/admin';
   const routes = [];
@@ -104,6 +115,7 @@ function postRoutes() {
     for (const m of src.matchAll(/router\.(post|put|delete|patch)\(\s*(\[[^\]]*\]|'[^']*'|`[^`]*`)/g)) {
       const paths = m[2].startsWith('[') ? [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]) : [m[2].slice(1, -1)];
       for (const p of paths) {
+        // cms.js builds each route once for pages and once for posts, so both addresses are tried.
         const expanded = p.includes('${path}') ? ['pages', 'posts'].map((k) => p.replace('${path}', k)) : [p];
         for (const e of expanded) routes.push({ method: m[1].toUpperCase(), file: name, path: (mounts[name] + (e === '/' ? '' : e)) || '/admin' });
       }
@@ -118,15 +130,18 @@ async function fingerprint() {
   const tables = (await db('information_schema.tables').where({ table_schema: 'public' }).pluck('table_name'))
     .filter((t) => !t.startsWith('knex_') && t !== 'staff_sessions').sort();
   const out = {};
+  // A row count and an md5 of every row: any insert, change or delete gives a different fingerprint.
   for (const t of tables) out[t] = (await db.raw(`SELECT count(*)::int AS n, md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) AS h FROM "${t}" x`)).rows[0];
   return out;
 }
 
+// Adds one account of this role straight into the database, then signs in over HTTP with the password and a code.
 async function makeUser(role) {
   const secret = staffAuth.generateTotpSecret();
   const email = `check-${role}-${stamp}@example.test`;
   const [{ staff_user_id: id }] = await db('staff_users').insert({ email, full_name: `Check ${role[0].toUpperCase()}${role.slice(1)}`, password_hash: await staffAuth.hashPassword(PASSWORD), role, totp_secret_ciphertext: staffAuth.encryptTotpSecret(secret), totp_enabled: true }).returning('staff_user_id');
   const client = new Client();
+  // Why: Each sign-in comes from its own made-up address, so the per-address sign-in limit does not stop a second run.
   const fromAddress = { 'X-Forwarded-For': `10.${crypto.randomInt(1, 250)}.${crypto.randomInt(1, 250)}.${crypto.randomInt(1, 250)}` };
   const res = await client.request('POST', '/login', { form: { email, password: PASSWORD, totp_code: totp(secret) }, headers: fromAddress });
   check(`${role} signs in`, res.status === 302 && client.cookies.has('srca.sid'), `status ${res.status}`);
@@ -223,8 +238,10 @@ function closed(f) {
     `/admin/university/problems/${f.problem}/edit`, `/admin/inquiries/${f.inquiry}/reply`, '/admin/pages/new', `/admin/pages/${f.page}/delete`, '/admin/posts/new', '/admin/confirm-password'];
 }
 
+// What a leaked secret would look like in a page: a password hash, the name of a secret column, or a working setup link.
 const SECRET_PATTERNS = [/\$argon2|\$2[aby]\$|scrypt\$|pbkdf2/i, /password_hash/i, /totp_secret/i, /setup_token/i, /recovery_code/i, /\/account-setup\/[A-Za-z0-9_-]{16,}/];
 
+// Runs every check in order. The exit code at the end is 1 when any failed, so a wrapper script can tell.
 async function main() {
   const viewer = await makeUser('viewer');
   const editor = await makeUser('editor');
@@ -240,6 +257,8 @@ async function main() {
   for (const url of pages(f)) {
     const res = await viewer.get(url);
     if (process.env.DUMP_DIR) fs.writeFileSync(path.join(process.env.DUMP_DIR, `${url.replace(/[^a-z0-9]+/gi, '_')}.html`), res.text);
+    // Sign out and changing your own password are the two forms a viewer keeps, so they are not counted.
+    // My account is the viewer's own page, so it carries no read-only notice.
     const forms = [...res.text.matchAll(/<form[^>]*method="post"[^>]*>/gi)].map((m) => (m[0].match(/action="([^"]*)"/) || [])[1]).filter((a) => a !== '/logout' && a !== '/admin/account/password');
     const ok = res.status === 200 && (url === '/admin/account' || res.text.includes(NOTICE)) && forms.length === 0;
     if (ok) opened += 1;
@@ -255,6 +274,7 @@ async function main() {
   }
 
   console.log('\nSecrets never reach Accounts or Data Tables');
+  // Why the admin too: a secret must not reach the page for any role, not only for the lowest one.
   for (const [who, client] of [['viewer', viewer], ['admin', admin]]) {
     for (const url of ['/admin/users', ...pages(f).filter((u) => u.startsWith('/admin/data'))]) {
       const text = (await client.get(url)).text;
@@ -281,6 +301,7 @@ async function main() {
   check('no table changed after the forced POSTs', changed.length === 0, changed.join(', '));
 
   console.log('\nPage opens are recorded');
+  // Why: A viewer can read private records, so each open must leave a row in the audit log.
   const logged = await db('staff_audit_events').where({ staff_user_id: viewer.id, action: 'admin_page_viewed' }).pluck('target_key');
   for (const name of ['Contacts', 'Consent', 'Emails', 'Accounts', 'Review Queue', 'Data Tables: contacts']) check(`viewer's open of ${name} is in the audit log`, logged.includes(name));
   check('viewer\'s open of the inquiry is in the audit log', Boolean(await db('staff_audit_events').where({ staff_user_id: viewer.id, action: 'crm_inquiry_viewed' }).first()));
@@ -295,6 +316,7 @@ async function main() {
       }
       for (const route of routes) {
         const url = fill(route, f, false);
+        // Left out: confirming a password and changing your own are open to every role.
         if (url === '/admin/confirm-password' || url === '/admin/account/password') continue;
         const res = await client.post(url, { _csrf: client.csrf });
         lines.push(`${role}\tPOST\t${route.path}\t${denied(res) ? 'denied' : 'allowed'}`);

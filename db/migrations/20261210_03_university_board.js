@@ -21,11 +21,15 @@ exports.up = async (knex) => {
     t.enu('status', ['to_score', 'approved', 'declined', 'withdrawn']).notNullable().defaultTo('to_score');
     t.text('decision_note');
     // The inquiry saved with the application, so staff can reply from the CRM.
+    // Why SET NULL: deleting the inquiry must not delete the application.
     t.integer('inquiry_id').references('inquiries.inquiry_id').onDelete('SET NULL');
+    // Why: Sample rows from the seed file are marked, so they are never mistaken for a real team.
     t.boolean('is_sample').notNullable().defaultTo(false);
     t.timestamp('created_at', { useTz: true }).notNullable().defaultTo(knex.fn.now());
+    // No ON DELETE rule on staff: accounts are deactivated, never deleted, so the name stays on the record.
     t.integer('decided_by').references(staff);
     t.timestamp('decided_at', { useTz: true });
+    // Indexed because the staff pages count applications per problem and sort by status.
     t.index(['problem_id']);
     t.index(['status']);
   });
@@ -34,6 +38,8 @@ exports.up = async (knex) => {
   // fit with the need, feasibility, team skills, cost and timeline.
   await knex.schema.createTable('university_scores', (t) => {
     t.increments('score_id');
+    // Why CASCADE, here and on the two tables below: scores, funding stages and
+    // reports mean nothing without the application they belong to.
     t.integer('application_id').notNullable().references('university_applications.application_id').onDelete('CASCADE');
     t.integer('reviewer_id').notNullable().references(staff);
     t.smallint('fit_score').notNullable();
@@ -43,7 +49,9 @@ exports.up = async (knex) => {
     t.text('comment');
     t.timestamp('created_at', { useTz: true }).notNullable().defaultTo(knex.fn.now());
     t.timestamp('updated_at', { useTz: true }).notNullable().defaultTo(knex.fn.now());
+    // A reviewer changes their one row; they cannot score the same team twice.
     t.unique(['application_id', 'reviewer_id']);
+    // The database refuses a score outside 1 to 5 even if a form check is missed.
     for (const col of ['fit_score', 'feasibility_score', 'skills_score', 'cost_score']) t.check('?? between 1 and 5', [col]);
   });
 
@@ -63,6 +71,8 @@ exports.up = async (knex) => {
     t.index(['application_id']);
   });
 
+  // A progress report recorded against one funding stage. The staff page
+  // refuses to release a stage's funding until a report exists for it.
   await knex.schema.createTable('university_progress_reports', (t) => {
     t.increments('report_id');
     t.integer('milestone_id').notNullable().references('university_milestones.milestone_id').onDelete('CASCADE');
@@ -79,6 +89,8 @@ exports.up = async (knex) => {
 };
 
 exports.down = async (knex) => {
+  // Dropped in the reverse order they were made, because each table points at
+  // one made before it.
   await knex.schema.dropTableIfExists('university_progress_reports');
   await knex.schema.dropTableIfExists('university_milestones');
   await knex.schema.dropTableIfExists('university_scores');

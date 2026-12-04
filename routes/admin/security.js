@@ -15,6 +15,7 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Security'), a
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const [byPath, latest, canaryRow] = await Promise.all([
       db('security_decoy_events').where('created_at', '>=', since).select('decoy_path').count({ hits: 'decoy_event_id' }).max({ last_hit: 'created_at' }).groupBy('decoy_path').orderBy('hits', 'desc'),
+      // Why: Path, method and time only, capped at 50 rows, so the page stays quick however many hits there are.
       db('security_decoy_events').select('decoy_path', 'http_method', 'created_at').orderBy('created_at', 'desc').limit(50),
       // Why: This page is the one internal place that says which contact is the canary.
       CANARY_CONTACT_EMAIL ? db('contacts').where({ email: CANARY_CONTACT_EMAIL }).select('contact_id').first() : null,

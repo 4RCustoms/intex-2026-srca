@@ -8,8 +8,11 @@
 
 const db = require('../../db/knex');
 
+// What the menus get when the page builder adds nothing. Staff and field pages use it too,
+// because they skip the lookup (app.js).
 const EMPTY = { header: [], footer: [], blog: false };
 let cache = { at: 0, value: null };
+// Why: A failed lookup is logged once, not on every page view.
 let warned = false;
 
 // Reads the menu links from the database (see the cache note at the top).
@@ -45,6 +48,7 @@ async function get() {
   return cache.value;
 }
 
+// Called after a publish or a change on the Menus screen, so this server shows the change on the next page load.
 const clear = () => { cache = { at: 0, value: null }; };
 
 // The links that are always in the menus, for the staff Menus screen
@@ -68,6 +72,7 @@ const BUILT_IN = {
   ],
 };
 
+// Why whereNotNull('published_blocks'): only a page with a published copy can be shown to visitors.
 const published = (query) => query.where({ type: 'page', status: 'published' }).whereNotNull('published_blocks');
 
 // Every published page with its menu ticks as visitors see them now (the

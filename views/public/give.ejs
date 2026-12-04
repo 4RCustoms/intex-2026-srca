@@ -38,11 +38,14 @@
 
     <%# The form posts to this site, which opens Stripe Checkout. It works without %>
     <%# scripts; public/js/give.js only adds the live amounts and estimates. %>
+    <%# Why data attributes: the site allows no inline script, so give.js reads the figures from here. They are written as escaped text. %>
     <form class="give__form" action="/give/checkout" method="post" id="give-form"
           data-facts="<%= JSON.stringify(facts) %>" data-items="<%= JSON.stringify(estimateItems) %>" data-amounts="<%= JSON.stringify(amounts) %>" data-ach="<%= achSuggest %>">
       <% if (mode === 'test') { %><p class="give-test" role="note"><strong>Test mode:</strong> no real money is taken. Pay with card 4242 4242 4242 4242, any future date and any CVC.</p><% } %>
       <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
 
+      <%# Why hidden legends: a screen reader says what each group of buttons is for; %>
+      <%# sighted visitors see it from the layout. %>
       <fieldset class="give__freq">
         <legend class="sr-only">How often</legend>
         <label><input type="radio" name="frequency" value="monthly" <%= frequency === 'monthly' ? 'checked' : '' %>><span>Monthly <small>Helps SR&amp;C plan ahead</small></span></label>
@@ -55,6 +58,8 @@
           <label><input type="radio" name="amount" value="<%= a %>" <%= a === amount ? 'checked' : '' %>><span><%= money(a) %></span></label>
         <% }) %>
       </fieldset>
+      <%# Why type="text" with inputmode: phones show the number pad and "$1,000" can %>
+      <%# still be typed. The server cleans and checks it (giving.cleanAmount). %>
       <label class="give__custom" for="custom_amount">Other amount (US dollars)</label>
       <input class="give__custom-input" id="custom_amount" name="custom_amount" type="text" inputmode="decimal" autocomplete="off" placeholder="$" value="<%= custom %>">
 
@@ -69,6 +74,8 @@
         <p class="give__impact-note"><span data-note><%= estimate.note %></span> <a href="#give-estimates">How these are worked out</a></p>
       </div>
 
+      <%# Empty and hidden until give.js fills it for a large amount, where a bank %>
+      <%# transfer costs SR&C less in fees than a card. %>
       <p class="give__ach" id="ach" hidden></p>
 
       <button class="button give__submit" type="submit" id="give-submit">Continue to Secure Payment</button>

@@ -37,6 +37,7 @@ const WEBHOOK_MAX_AGE_SECONDS = 300;
 // Stripe secret key).
 function keyKind() {
   const key = process.env.STRIPE_SECRET_KEY || '';
+  // sk_ is a secret key and rk_ a restricted key. Both work here. The word after it says live or test.
   if (key.startsWith('sk_live_') || key.startsWith('rk_live_')) return 'live';
   if (key.startsWith('sk_test_') || key.startsWith('rk_test_')) return 'test';
   return null;
@@ -59,6 +60,7 @@ async function settings() {
 async function chooseMode(wanted, staffUser) {
   const before = (await settings()).giving_mode;
   await db.transaction(async (trx) => {
+    // Insert or update in one statement: the setting has no row the first time it is saved.
     const save = (key, value) => trx('site_settings').insert({ key, value, updated_by: staffUser.staff_user_id, updated_at: trx.fn.now() }).onConflict('key').merge();
     if (wanted === 'live') await save('giving_live_checklist', JSON.stringify({ by: staffUser.full_name, at: new Date().toISOString() }));
     await save('giving_mode', wanted);
@@ -67,6 +69,8 @@ async function chooseMode(wanted, staffUser) {
       details: JSON.stringify({ from: before ? before.value : 'off', to: wanted }),
     });
   });
+  // Why: Drop the kept copy, so this server shows the new mode on the next page
+  // view and not up to 30 seconds later.
   cache = { at: 0, values: null };
 }
 
@@ -80,10 +84,16 @@ async function mode() {
   const s = await settings();
   const chosen = s.giving_mode ? s.giving_mode.value : 'off';
   if (chosen === 'test' && kind === 'test') return 'test';
+  // Why: Live also needs the saved checklist, so real money is never taken on
+  // the mode value alone.
   if (chosen === 'live' && kind === 'live' && s.giving_live_checklist) return 'live';
   return 'off';
 }
 
+// Turns what the donor typed ("$1,000", "25") into whole cents, or null when
+// it is not a number or is outside the limits. Checked here on the server,
+// because the browser's own checks can be skipped. Why cents: whole numbers
+// have no rounding errors, and Stripe takes amounts in cents.
 function cleanAmount(value) {
   const dollars = Number(String(value || '').replace(/[$,\s]/g, ''));
   if (!Number.isFinite(dollars)) return null;
@@ -145,6 +155,8 @@ async function createCheckout({ cents, frequency, siteUrl }) {
     // Cards include Apple Pay and Google Pay.
     allowed_payment_method_types: ['card', 'us_bank_account'],
     success_url: `${siteUrl}/give/thanks?session_id={CHECKOUT_SESSION_ID}`,
+    // Why: A donor who backs out of Stripe returns to the Give page with the
+    // same amount and frequency still chosen.
     cancel_url: `${siteUrl}/give?amount=${cents / 100}&frequency=${frequency}`,
     metadata: { source: SOURCE, frequency },
   };
@@ -152,6 +164,7 @@ async function createCheckout({ cents, frequency, siteUrl }) {
     // Lets each month's invoice be traced back to the Give page.
     params.subscription_data = { metadata: { source: SOURCE } };
   } else {
+    // Why: Stripe's button then reads "Donate", not "Pay".
     params.submit_type = 'donate';
     params.customer_creation = 'always';
   }
@@ -162,9 +175,14 @@ async function createCheckout({ cents, frequency, siteUrl }) {
 // Saves a gift once. Every caller passes Stripe's own id, so the webhook and
 // the thank-you page can both call this safely.
 async function record(row) {
+  // Why: A giver is linked to a CRM contact with the same email, but no new
+  // contact is made: the CRM needs a country and other fields the payment page
+  // does not ask for.
   const contact = row.donor_email
     ? await db('contacts').whereRaw('lower(email) = ?', [row.donor_email.toLowerCase()]).first('contact_id')
     : null;
+  // Why ignore on conflict: stripe_ref is unique, so saving the same payment a
+  // second time does nothing and a gift is never counted twice.
   await db('online_gifts').insert({ ...row, contact_id: contact ? contact.contact_id : null }).onConflict('stripe_ref').ignore();
 }
 
@@ -173,6 +191,8 @@ async function record(row) {
 // recorded per paid invoice (recordInvoice), including the first month.
 async function recordSession(sessionId) {
   const session = await stripe('GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`, { expand: ['payment_intent.payment_method', 'invoice'] });
+  // Why: The session id arrives in the thank-you page's address, where anyone
+  // can type one. Only a session the Give page opened is recorded.
   if (!session.metadata || session.metadata.source !== SOURCE) return { session, recorded: false };
 
   if (session.mode === 'subscription') {
@@ -207,8 +227,10 @@ function donorText(value, max) {
 // One paid month of a monthly gift. `session` is given when the donor has
 // just finished Checkout; the webhook for a later month has only the invoice.
 async function recordInvoice(invoice, session) {
+  // Newer Stripe API versions keep the subscription id under parent and older ones on the invoice, so both are read.
   const linked = (invoice.parent && invoice.parent.subscription_details && invoice.parent.subscription_details.subscription) || invoice.subscription || null;
   const subscriptionId = linked && typeof linked === 'object' ? linked.id : linked;
+  // Why: An invoice with no subscription and no Checkout session is not a monthly gift from the Give page.
   if (!subscriptionId && !session) return;
   // Only gifts started on the Give page; the account may have other billing.
   if (!session) {
@@ -247,12 +269,14 @@ function verifyWebhook(rawBody, header) {
   const given = parts.filter(([name]) => name === 'v1').map(([, value]) => value);
   const expected = crypto.createHmac('sha256', process.env.STRIPE_WEBHOOK_SECRET).update(`${time}.`).update(rawBody).digest('hex');
   // Why timingSafeEqual: a plain === comparison leaks how many characters matched.
+  // The length is checked first because timingSafeEqual throws when the two lengths differ.
   const signed = /^\d+$/.test(time || '') && given.some((value) => value.length === expected.length && crypto.timingSafeEqual(Buffer.from(value), Buffer.from(expected)));
   if (!signed || Math.abs(Date.now() / 1000 - Number(time)) > WEBHOOK_MAX_AGE_SECONDS) {
     const error = new Error('The Stripe signature did not match.');
     error.badSignature = true;
     throw error;
   }
+  // Why: The body is read as JSON only after the signature matched, so unsigned input is never parsed.
   return JSON.parse(rawBody.toString('utf8'));
 }
 
@@ -260,6 +284,8 @@ function verifyWebhook(rawBody, header) {
 async function handleWebhook(rawBody, signature) {
   const event = verifyWebhook(rawBody, signature);
   const object = event.data.object;
+  // Why async_payment_succeeded: a bank transfer finishes days after Checkout,
+  // and this is how Stripe says the money has arrived.
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     await recordSession(object.id);
   } else if (event.type === 'invoice.paid') {
@@ -273,5 +299,7 @@ module.exports = {
   keyKind, mode, settings, chooseMode, cleanAmount, createCheckout, recordSession, handleWebhook,
   // True when the server holds a usable Stripe key, whatever the mode.
   configured: () => keyKind() !== null,
+  // True when notifications from Stripe can be checked. Without the secret the
+  // webhook address answers "Page not found" (docs/DONATIONS.md).
   webhookReady: () => keyKind() !== null && Boolean(process.env.STRIPE_WEBHOOK_SECRET),
 };

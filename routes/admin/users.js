@@ -15,6 +15,7 @@ const { isHoneyAccount } = require('../../services/decoys');
 const email = require('../../services/email');
 
 const router = express.Router();
+// Why: Every route that changes an account goes through this gate. Only the list is open to every role.
 const admin = staffAuth.requireRole('admin');
 const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
 
@@ -50,6 +51,7 @@ function statusOf(row) {
 async function render(req, res, { status = 200, error = null, values = {} } = {}) {
   const rows = await db('staff_users')
     .select('staff_user_id', 'full_name', 'email', 'role', 'is_active', 'totp_enabled', 'setup_token_hash', 'setup_expires_at', 'password_changed_at', 'created_at', 'password_hash')
+    // Why: Active accounts first, then by name, so the people who can sign in are at the top.
     .orderBy([{ column: 'is_active', order: 'desc' }, { column: 'full_name' }]);
   res.status(status).render('admin/users', {
     title: 'Accounts | SR&C staff',
@@ -83,6 +85,7 @@ async function sendMail(message) {
 async function showLink(req, res, person, token, isNew) {
   const link = accounts.setupUrl(req, token);
   const emailed = await sendMail({ to: person.email, fullName: person.full_name, kind: 'setup_link', link });
+  // Why: This page holds a working setup link, so no browser or proxy may keep a copy.
   res.set('Cache-Control', 'no-store');
   res.render('admin/users-link', {
     title: 'Setup link | SR&C staff',
@@ -120,6 +123,7 @@ router.post('/', admin, async (req, res, next) => {
     const fullName = typeof req.body.full_name === 'string' ? req.body.full_name.trim() : '';
     const address = accounts.cleanEmail(req.body.email);
     const role = accounts.ROLES.includes(req.body.role) ? req.body.role : null;
+    // Why: After an error the form is drawn again with what was typed, cut to the lengths the checks allow.
     const values = { full_name: fullName.slice(0, 120), email: address.slice(0, 254), role: role || 'viewer' };
     let error = null;
     if (!fullName || fullName.length > 120) error = 'Enter their name (up to 120 characters).';
@@ -135,6 +139,7 @@ router.post('/', admin, async (req, res, next) => {
 
     if (role === 'employee') {
       const passwordHash = await staffAuth.hashPassword(password);
+      // Why one transaction: the account and its audit row are saved together, so no account exists without a record of who made it.
       await db.transaction(async (trx) => {
         const [row] = await trx('staff_users').insert({
           email: address,
@@ -176,6 +181,7 @@ async function changeAccount(req, res, next, change) {
   try {
     const id = idParam(req);
     if (!id) return res.redirect('/admin/users?error=missing');
+    // Why: An admin cannot change their own role or deactivate themselves. Another admin has to do it.
     if (id === req.staffUser.staff_user_id) return res.redirect('/admin/users?error=self');
     const outcome = await db.transaction(async (trx) => {
       // Why: Lock the admin rows so two admins demoting each other at once cannot leave no admin.
@@ -238,6 +244,7 @@ router.post('/:id/reactivate', admin, (req, res, next) => changeAccount(req, res
 router.post('/:id/setup-link', admin, async (req, res, next) => {
   try {
     const id = idParam(req);
+    // Why: Only an active account gets a link. A deactivated one has to be turned back on first.
     const person = id && await db('staff_users').where({ staff_user_id: id, is_active: true }).first();
     if (!person) return res.redirect('/admin/users?error=missing');
     // Why: A setup link ends in an authenticator, which a field employee never has.

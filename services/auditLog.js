@@ -1,6 +1,7 @@
 // One readable list built from the two places staff actions are recorded:
 // staff_audit_events (CRM, exports, pages, photos, field entries, staff
 // accounts) and data_changes (every Data Tables edit with old and new value).
+// Used by the Audit Log page and its CSV download (routes/admin/audit.js).
 const db = require('../db/knex');
 
 // Why: A plain sentence for each recorded action. Anything not listed (for
@@ -95,6 +96,8 @@ const LABELS = {
 const PROJECT_FIELDS = { pillar_id: 'pillar', kind: 'type', province: 'place', latitude: 'map point', longitude: 'map point', is_sample: 'sample' };
 
 // The "What" filter. Each is a test on the action code.
+// Why the backslashes: in LIKE an underscore matches any one character, so it
+// is escaped to match a real underscore and nothing else.
 const CATEGORIES = {
   exports: { label: 'Exports and downloads', where: (q) => q.where('action', 'like', '%export%') },
   crm: { label: 'Inquiries and contacts', where: (q) => q.where('action', 'like', 'crm\\_%') },
@@ -120,6 +123,8 @@ function short(value, max = 80) {
 
 // Both tables as one, newest first. Filters run on the combined rows.
 function baseQuery({ staffId, category, from, to }) {
+  // A union needs the same columns in the same order from both tables, so each
+  // side fills the columns it does not have with NULL.
   const events = db('staff_audit_events').select(
     db.raw("'event' AS source"), 'staff_audit_event_id AS id', 'created_at AS at', 'staff_user_id', 'action', 'target_type', 'target_key',
     db.raw('details::text AS details'), db.raw('NULL::text AS column_name'), db.raw('NULL::text AS old_value'), db.raw('NULL::text AS new_value'),
@@ -139,6 +144,7 @@ function baseQuery({ staffId, category, from, to }) {
 
 // Turn a stored row into what the page and CSV show.
 function describe(row, names) {
+  // Fails soft: one row with unreadable details must not break the whole page.
   let details = {};
   try {
     details = row.details ? JSON.parse(row.details) : {};
@@ -170,6 +176,7 @@ function linkFor(row) {
   if (!row.target_key) return null;
   if (row.target_type === 'inquiry') return `/admin/inquiries/${encodeURIComponent(row.target_key)}`;
   if (row.target_type === 'staff_user') return '/admin/users';
+  // A deleted project has no page left to open.
   if (row.target_type === 'project' && row.action !== 'project_deleted') return `/admin/projects/${encodeURIComponent(row.target_key)}`;
   return null;
 }

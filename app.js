@@ -27,6 +27,7 @@ const { photos, forPillar, forBusiness } = require('./services/photos');
 const programs = require('./services/programs');
 
 const app = express();
+// The site's public address, used to build canonical links. A trailing slash is removed so paths can be added to it.
 const SITE_URL = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
 const sessionSecret = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : randomBytes(32).toString('hex')); // Keep development convenient while requiring a stable production key.
 
@@ -60,12 +61,14 @@ app.use('/img/photos', require('./routes/public/photos')); // Why: Check permiss
 app.get('/field/app.apk', (req, res) => {
   const apk = path.join(__dirname, 'public', 'field', 'app.apk');
   if (!fs.existsSync(apk)) return res.redirect(302, '/field/');
+  // Why no-cache: a phone must fetch the newest build of the app, not an old copy it kept.
   res.set('Cache-Control', 'no-cache');
   res.type('application/vnd.android.package-archive');
   res.set('Content-Disposition', 'attachment; filename="SRC-Field.apk"');
   res.sendFile(apk);
 });
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: staticMaxAge }));
+// Why 20kb: the forms read here are short text. A small limit stops an oversized post from tying up the server.
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 app.use(session({ // Keep session identity and role data out of client-controlled cookies.
   name: 'srca.sid', // Use a project-specific cookie name instead of the framework default.
@@ -109,6 +112,7 @@ app.use((req, res, next) => {
   res.redirect(301, `https://${CANONICAL_HOST}${req.originalUrl}`);
 });
 
+// The load balancer's health check: a plain "ok" with no template and no database query.
 app.get('/health', (req, res) => res.type('text/plain').send('ok'));
 
 // Added to CSS and JS links (?v=...). Browsers cache those files for a week,
@@ -131,6 +135,7 @@ app.use((req, res, next) => {
   res.locals.currentPath = req.path;
   res.locals.adminPage = req.path === '/login' || req.path.startsWith('/account-setup/') || req.path === '/admin' || req.path.startsWith('/admin/'); // Let the shared layout use a plain shell on private staff routes.
   res.locals.canonical = SITE_URL + (req.path === '/' ? '/' : req.path.replace(/\/$/, ''));
+  // Why UTC: a stored date shows as the same day whatever time zone the server runs in.
   res.locals.formatDate = (d) =>
     new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   res.locals.formatNumber = (n) => Number(n || 0).toLocaleString('en-US');
@@ -159,6 +164,7 @@ app.use('/', require('./routes/admin')); // Register staff routes before public 
 app.use('/', require('./routes/public'));
 app.use('/', require('./routes/public/cms')); // Why: Editor-made pages come after every built-in page, so a built-in address always wins.
 
+// Nothing above matched the address. noindex keeps search engines from listing the error page.
 app.use((req, res) => {
   res.status(404).render('public/message', {
     title: 'Page not found',

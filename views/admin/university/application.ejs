@@ -20,6 +20,7 @@
   <p class="crm-message"><%= app.proposal %></p>
   <h3>Team members</h3>
   <p class="crm-message"><%= app.members %></p>
+  <%# Why: Contact details are personal data, so only admins see them, as in the rest of the CRM. %>
   <% if (canManage) { %>
   <h3>Contact</h3>
   <p><%= app.contact_name %> · <a href="mailto:<%= app.contact_email %>"><%= app.contact_email %></a><% if (app.inquiry_id) { %> · <a href="/admin/inquiries/<%= app.inquiry_id %>">Open inquiry</a><% } %></p>
@@ -30,7 +31,9 @@
 <% if (user.role !== 'viewer') { %>
 <section class="admin-panel crm-panel" aria-labelledby="uni-score">
   <h2 id="uni-score">Your score</h2>
+  <%# Why: Scores lock once a decision is made, so the form shows only while the application is still to score. %>
   <% if (open) { %>
+  <%# Every form on this page carries the CSRF token, so another website cannot post a change as a signed-in staff member (services/csrf.js). %>
   <form class="admin-form" method="post" action="<%= base %>/score">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <% uni.CRITERIA.forEach((c) => { %>
@@ -78,6 +81,7 @@
   <% } else if (!canManage) { %>
   <p>No decision yet. An admin decides.</p>
   <% } %>
+  <%# Why: Only an admin decides, and the note is required so the audit log says why as well as who. %>
   <% if (canManage && open) { %>
   <form class="admin-form admin-form--wide" method="post" action="<%= base %>/decision">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -89,6 +93,7 @@
       <button class="admin-signout" type="submit" name="decision" value="withdrawn">Team withdrew</button>
     </div>
   </form>
+  <%# Why: Reopening is offered only while no milestone exists. Milestones mean funding is planned, so the approval cannot be taken back. %>
   <% } else if (canManage && !milestones.length) { %>
   <details class="staff-reset">
     <summary>Reopen for scoring</summary>
@@ -103,6 +108,7 @@
   <% } %>
 </section>
 
+<%# Funding is planned only for an approved team, so milestones show only then. %>
 <% if (app.status === 'approved') { %>
 <h2 id="milestones">Milestones</h2>
 <p class="uni-totals"><span>Planned <strong><%= uni.money(planned) %></strong></span> <span>Released <strong><%= uni.money(released) %></strong></span> <span>Still to release <strong><%= uni.money(planned - released) %></strong></span></p>
@@ -118,6 +124,8 @@
   <p class="crm-message"><strong>Progress report received <%= formatDate(r.submitted_at) %></strong><% if (r.received_by_name) { %> (recorded by <%= r.received_by_name %>)<% } %><br><%= r.summary %></p>
   <% }) %>
   <% if (canManage) { %>
+  <%# Why: Funding is released only after a progress report is on record. The route checks for the report row again. %>
+  <%# The hidden text names the milestone, so a screen reader does not hear several identical buttons. %>
   <% if (m.status === 'report_received') { %>
   <form method="post" action="<%= mid %>/release">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -131,18 +139,21 @@
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label for="summary-<%= m.milestone_id %>">What the report says</label>
       <textarea id="summary-<%= m.milestone_id %>" name="summary" rows="3" maxlength="4000" required></textarea>
+      <%# The date cannot be after today: a report cannot arrive in the future. %>
       <label for="on-<%= m.milestone_id %>">Date it arrived</label>
       <input id="on-<%= m.milestone_id %>" name="submitted_on" type="date" value="<%= today %>" max="<%= today %>">
       <button class="admin-signout" type="submit">Record report</button>
     </form>
   </details>
   <% } %>
+  <%# Why: Only a milestone with no report and no release can be removed, so nothing with a history is deleted. %>
   <% if (m.status === 'planned' && !m.reports.length) { %>
   <form method="post" action="<%= mid %>/remove">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <button class="admin-signout" type="submit">Remove milestone<span class="sr-only"> <%= m.title %></span></button>
   </form>
   <% } %>
+  <%# Why: A release is never undone silently. Undoing needs a reason and writes its own audit row. %>
   <% if (m.status === 'released') { %>
   <details class="staff-reset">
     <summary>Undo this release</summary>

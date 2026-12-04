@@ -14,6 +14,8 @@ const viewAudit = require('../../services/viewAudit'); // Record who opened whic
 const router = express.Router();
 const PAGE_SIZE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Why: One page shows different controls to different roles, so the role is
+// checked per action here as well as on each route.
 const LEVEL = { viewer: 1, editor: 2, admin: 3 };
 const atLeast = (req, role) => LEVEL[req.staffUser.role] >= LEVEL[role];
 
@@ -45,18 +47,23 @@ async function linkOptions(table) {
   const options = {};
   for (const col of table.columns.filter((x) => x.kind === 'link')) {
     const target = dt.getTable(col.table);
+    // Why 500: the dropdown is sent with the page, so a large table cannot make it huge.
     const rows = await db(target.name).orderBy(target.pk).limit(500);
     options[col.name] = rows.map((r) => [r[target.pk], labelOf(target, r)]);
   }
   return options;
 }
 
+// Draws one cell with the partial the page uses, so an edited cell looks the
+// same as a loaded one.
 function renderCell(res, table, col, value, labels, canEdit) {
   return new Promise((resolve, reject) => {
     res.render('admin/partials/data-cell', { dt, table, col, value, labels, canEdit }, (err, html) => (err ? reject(err) : resolve(html)));
   });
 }
 
+// One line in data_changes. It takes the caller's transaction, so the log line
+// and the change are saved together or not at all.
 const log = (trx, req, table, key, action, extra) => trx('data_changes').insert({
   table_name: table.name, row_key: key, action, staff_user_id: req.staffUser.staff_user_id, ...extra,
 });
@@ -67,6 +74,8 @@ router.get('/', requireRole('viewer'), viewAudit.opened((req) => `Data Tables: $
   try {
     const table = dt.getTable(req.query.table) || dt.TABLES[0];
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+    // Why: The table, sort column and direction come from the address, so each is
+    // matched against the known list (services/dataTables.js) and never used as typed.
     const sortCol = dt.column(table, req.query.sort);
     const sort = sortCol && sortCol.kind !== 'longtext' ? sortCol.name : table.pk || table.columns[0].name;
     const dir = req.query.dir === 'desc' ? 'desc' : 'asc';
@@ -86,6 +95,7 @@ router.get('/', requireRole('viewer'), viewAudit.opened((req) => `Data Tables: $
     const total = Number(n);
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const current = Math.min(page, pages);
+    // The key is a second sort, so rows with equal values keep one order across pages.
     const rows = await query.clone().select(dt.selectList(table))
       .orderBy(sort, dir).orderBy(table.pk || sort).limit(PAGE_SIZE).offset((current - 1) * PAGE_SIZE);
 
@@ -108,10 +118,13 @@ router.get('/', requireRole('viewer'), viewAudit.opened((req) => `Data Tables: $
 
 // ---- Edit one cell (from the grid; answers JSON) ----------------------
 
+// Admins only. The grid sends the CSRF token with each save (checked for every
+// POST in app.js), and gets back the cell as the server saved it.
 router.post('/cell', requireRole('admin'), async (req, res) => {
   const fail = (status, error) => res.status(status).json({ error });
   try {
     const table = dt.getTable(req.body.table);
+    // Table, column and key are each checked against the known list before anything is read.
     if (!table || !table.editable) return fail(400, 'This table cannot be edited.');
     const col = dt.column(table, req.body.column);
     if (!col || ['id', 'time'].includes(col.kind) || col.readOnly) return fail(400, 'This column cannot be edited.');
@@ -129,8 +142,11 @@ router.post('/cell', requireRole('admin'), async (req, res) => {
       // Lock the row so two people editing it at once cannot both log the same "old" value.
       const before = await trx(table.name).where({ [table.pk]: key }).forUpdate().first();
       if (!before) return null;
+      // Read the old value the way the grid shows it (dates and decimals as text), so
+      // the comparison and the log match what the admin saw.
       const [shown] = await trx(table.name).where({ [table.pk]: key }).select(dt.selectList({ columns: [col] }));
       const oldValue = shown[col.name];
+      // Nothing changed: no update and no log line.
       if (String(oldValue ?? '') === String(parsed.value ?? '')) return { value: oldValue };
       await trx(table.name).where({ [table.pk]: key }).update({ [col.name]: parsed.value });
       await log(trx, req, table, key, 'update', { column_name: col.name, old_value: oldValue === null ? null : String(oldValue), new_value: parsed.value === null ? null : String(parsed.value) });
@@ -148,6 +164,7 @@ router.post('/cell', requireRole('admin'), async (req, res) => {
 
 // ---- Add a record -----------------------------------------------------
 
+// Ids and timestamps are set by the database, so the add form never asks for them.
 const formColumns = (table) => table.columns.filter((x) => !['id', 'time'].includes(x.kind) && !x.readOnly);
 
 async function newForm(req, res, table, values = {}, errors = {}) {
@@ -157,6 +174,7 @@ async function newForm(req, res, table, values = {}, errors = {}) {
   });
 }
 
+// The add form, for admins, and only for tables marked creatable.
 router.get('/new', requireRole('admin'), async (req, res, next) => {
   try {
     const table = dt.getTable(req.query.table);
@@ -167,6 +185,8 @@ router.get('/new', requireRole('admin'), async (req, res, next) => {
   }
 });
 
+// Saves a new record. Every field is parsed and checked here, because the
+// form's own checks can be skipped.
 router.post('/new', requireRole('admin'), async (req, res, next) => {
   try {
     const table = dt.getTable(req.body.table);
@@ -193,6 +213,7 @@ router.post('/new', requireRole('admin'), async (req, res, next) => {
       key = String(created[table.pk]);
       await log(trx, req, table, key, 'insert', { new_value: JSON.stringify(record) });
     });
+    // Redirect after saving so a page refresh cannot add the record twice.
     res.redirect(`/admin/data?table=${table.name}&sort=${table.pk}&dir=desc&added=1`);
   } catch (err) {
     // A duplicate slug is the one mistake a person can make that the checks
@@ -223,6 +244,8 @@ async function loadForDelete(req, res) {
   return { table, row, key: source.key };
 }
 
+// The page that shows the record and asks "delete this?". 409 when the
+// database refused the delete.
 async function confirmPage(res, found, error = '') {
   res.status(error ? 409 : 200).render('admin/data-delete', {
     title: 'Delete a record | SR&C staff', description: 'Confirm deleting a record.', noindex: true,
@@ -230,6 +253,8 @@ async function confirmPage(res, found, error = '') {
   });
 }
 
+// Why two steps and a fresh password: a delete cannot be undone from the grid,
+// so the admin sees the record first and proves it is still them (services/reauth.js).
 router.get('/delete', requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => {
   try {
     const found = await loadForDelete(req, res);
@@ -239,6 +264,7 @@ router.get('/delete', requireRole('admin'), reauth.requireRecentPassword, async 
   }
 });
 
+// The delete itself. The checks run again here, since the confirm page can be skipped.
 router.post('/delete', requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => {
   let found;
   try {

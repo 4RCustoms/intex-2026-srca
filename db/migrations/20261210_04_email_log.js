@@ -16,12 +16,14 @@ exports.up = async (knex) => {
     // field_ready, lockout, security_alert or other (KINDS in services/email.js).
     t.string('kind', 40).notNullable();
     t.string('subject', 200).notNullable();
+    // Empty for emails that are not about an inquiry, such as an account setup link.
     t.integer('inquiry_id').references('inquiries.inquiry_id').onDelete('CASCADE');
     t.enu('status', ['sent', 'not_sent']).notNullable();
     // Why it was not sent, in plain words. Never the mail service's own
     // message, which can contain the address.
     t.string('reason', 200);
     t.timestamp('created_at', { useTz: true }).notNullable().defaultTo(knex.fn.now());
+    // The Emails screen lists newest first, and deleting an inquiry looks up its emails by inquiry_id.
     t.index(['created_at']);
     t.index(['inquiry_id']);
   });
@@ -30,5 +32,6 @@ exports.up = async (knex) => {
 };
 
 exports.down = async (knex) => {
+  // The migration only added this table, so undoing it only drops the table.
   await knex.schema.dropTableIfExists('email_log');
 };

@@ -7,6 +7,8 @@
 <h1>Overview by pillar</h1>
 <p class="admin-lead">Calculated from approved field entries.</p>
 
+<%# Why: Say plainly when the figures are sample data or when entries still wait for review, %>
+<%# so nobody reads the page as final. %>
 <% const waiting = Number((locals.adminCounts || {}).pendingEntries) || 0; %>
 <% if (sample || waiting) { %>
 <p class="admin-note">
@@ -15,6 +17,8 @@
 </p>
 <% } %>
 
+<%# A GET form: the choices go in the address, so a filtered view can be bookmarked or shared. %>
+<%# It changes nothing, so it needs no CSRF token. %>
 <form class="dt-toolbar audit-filters impact-filters" action="/admin/impact" method="get">
   <label for="i-year">Year</label>
   <select id="i-year" name="year"><option value="">All time</option><% years.forEach((y) => { %><option value="<%= y %>"<%= period.raw.year === String(y) ? ' selected' : '' %>><%= y %></option><% }) %></select>
@@ -44,6 +48,8 @@
 
     <h3>Spending by category (SBD)</h3>
     <% if (f.spendingTotal) { %>
+      <%# Each bar is decoration (aria-hidden): the amount is written as text beside it for screen readers. %>
+      <%# Spending bars share one scale (spendMax) so pillars can be compared; trend bars are scaled within a pillar. %>
       <ul class="impact-bars">
         <% f.spending.forEach((s) => { %>
           <li>
@@ -57,6 +63,7 @@
       <p class="impact-none">No spending approved for this period.</p>
     <% } %>
 
+    <%# A trend needs at least two years before it shows anything. %>
     <% if (c.trend.length > 1) { %>
       <h3>People served by year</h3>
       <ul class="impact-bars">
@@ -72,6 +79,7 @@
   <% }) %>
 </div>
 
+<%# The counting rules in plain words, so staff can explain any figure when a donor asks. %>
 <details class="impact-how">
   <summary>How these numbers are calculated</summary>
   <ul>

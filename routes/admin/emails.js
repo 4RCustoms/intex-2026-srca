@@ -13,6 +13,7 @@ const impact = require('../../services/impactReport');
 const router = express.Router();
 const admin = staffAuth.requireRole('admin');
 const viewAudit = require('../../services/viewAudit'); // Record who opened which page.
+// Why: The log gets a row for every email, so the list is read 100 rows at a time.
 const PAGE_SIZE = 100;
 const RESULTS = { sent: 'Sent', not_sent: 'Not sent' };
 const WORDING_MAX = 2000;
@@ -24,19 +25,28 @@ function readFilters(query) {
   return { kind: email.KINDS[query.kind] ? query.kind : '', result: RESULTS[query.result] ? query.result : '', from: period.raw.from, to: period.raw.to };
 }
 
+// The list of emails. Every role may read it, and each opening is recorded,
+// because the rows show people's addresses.
 router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Emails'), async (req, res, next) => {
   try {
     const f = readFilters(req.query);
+    // Built fresh on each call, so the rows and the count use exactly the same filters.
     const base = () => {
       const q = db('email_log as m');
       if (f.kind) q.where('m.kind', f.kind);
       if (f.result) q.where('m.status', f.result);
       if (f.from) q.where('m.created_at', '>=', `${f.from}T00:00:00Z`);
+      // Why: The "to" day counts in full, so the query stops just before the
+      // start of the next day.
       if (f.to) q.where('m.created_at', '<', new Date(new Date(`${f.to}T00:00:00Z`).getTime() + 24 * 60 * 60 * 1000));
       return q;
     };
+    // Why: The page number comes from the address bar, so it is kept between 1
+    // and 1000 before it reaches the query.
     const page = Math.max(1, Math.min(1000, Number.parseInt(req.query.page, 10) || 1));
     const [rows, total] = await Promise.all([
+      // Why two sort columns: emails logged at the same moment keep a fixed
+      // order, so no row is repeated or skipped between pages.
       base().select('m.*').orderBy([{ column: 'm.created_at', order: 'desc' }, { column: 'm.email_log_id', order: 'desc' }]).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
       base().count({ n: 'm.email_log_id' }).first(),
     ]);
@@ -65,6 +75,7 @@ async function showWording(req, res, { status = 200, error = null, tried = {} } 
   });
 }
 
+// Every role may read the wording. Only the POST below, for admins, changes it.
 router.get('/wording', staffAuth.requireRole('viewer'), viewAudit.opened('Emails: wording'), async (req, res, next) => {
   try { await showWording(req, res); } catch (err) { next(err); }
 });
@@ -74,17 +85,26 @@ router.get('/wording', staffAuth.requireRole('viewer'), viewAudit.opened('Emails
 router.post('/wording/:name', admin, async (req, res, next) => {
   try {
     const name = req.params.name;
+    // Why hasOwnProperty: a name from the address such as "constructor" must
+    // not match something every object has built in.
     const w = Object.prototype.hasOwnProperty.call(email.WORDING, name) ? email.WORDING[name] : null;
     if (!w) return res.status(404).render('public/message', { title: 'Not found', description: 'That message does not exist.', noindex: true, heading: 'Not found', body: 'Go back to Emails and choose a listed message.' });
     const standard = req.body.action === 'standard';
+    // Why: Browsers send line ends as \r\n. Storing \n keeps the length count
+    // and the comparison with the standard wording right.
     const text = typeof req.body.text === 'string' ? req.body.text.replace(/\r\n/g, '\n').trim() : '';
     if (!standard) {
+      // Why: Some messages only work with certain parts in them, such as the
+      // link to the inquiry, so those parts cannot be removed.
       const missing = w.required.filter((field) => !text.includes(field));
       const message = !text ? 'Write the message before saving.'
         : text.length > WORDING_MAX ? `Keep the message under ${WORDING_MAX.toLocaleString('en-US')} characters.`
           : missing.length ? `Keep ${missing.join(' and ')} in the message, so the staff member can open the inquiry.` : null;
       if (message) return await showWording(req, res, { status: 422, error: { name, message }, tried: { [name]: text } });
     }
+    // Why one transaction: the wording and its audit row are saved together or
+    // not at all. With no saved row the site uses the standard wording from
+    // code, so going back to standard deletes the row.
     await db.transaction(async (trx) => {
       if (standard || text === w.standard) await trx('site_settings').where({ key: w.key }).del();
       else await trx('site_settings').insert({ key: w.key, value: text, updated_by: req.staffUser.staff_user_id, updated_at: trx.fn.now() }).onConflict('key').merge();

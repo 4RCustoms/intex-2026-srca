@@ -19,6 +19,8 @@ const admin = staffAuth.requireRole('admin');
 // What the public business page shows that staff can change here.
 const FIELDS = ['name', 'description', 'stage', 'start_date'];
 
+// The list. The figures come straight from results.businesses(), so staff
+// see the same numbers the public business pages show.
 router.get('/', look, async (req, res, next) => {
   try {
     const businesses = (await results.businesses()).map((b) => ({ ...b, status: projects.statusOf(b) }));
@@ -31,6 +33,8 @@ router.get('/', look, async (req, res, next) => {
   }
 });
 
+// Reads the row and refuses one that is not a business, so this form cannot
+// be used to edit an ordinary project.
 async function load(req, res) {
   const business = await projects.one(req.params.id);
   if (business && business.kind === 'business') return business;
@@ -38,10 +42,12 @@ async function load(req, res) {
   return null;
 }
 
+// The edit form. A refused save comes back with 422 and what the person typed.
 const form = (res, business, values, errors = {}) => res.status(Object.keys(errors).length ? 422 : 200).render('admin/business-form', {
   title: `Edit ${business.name} | SR&C staff`, description: 'Business profile.', noindex: true, business, values, errors, stages: projects.STAGES,
 });
 
+// Admins only: opening the form is the first step of changing a profile.
 router.get('/:id/edit', admin, async (req, res, next) => {
   try {
     const business = await load(req, res);
@@ -51,6 +57,8 @@ router.get('/:id/edit', admin, async (req, res, next) => {
   }
 });
 
+// Save a profile. FIELDS limits what can change. The update and its audit
+// row are saved together, and a save that changed nothing writes nothing.
 router.post('/:id', admin, async (req, res, next) => {
   try {
     const business = await load(req, res);

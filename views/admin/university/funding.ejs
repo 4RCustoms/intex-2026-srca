@@ -19,6 +19,7 @@
       <td><%= uni.money(m.amount_cents) %></td>
       <td><span class="crm-status crm-status--<%= s.pill %>"><%= s.label %></span><% if (m.status === 'released') { %><br><small><%= formatDate(m.released_at) %></small><% } %></td>
       <td>
+        <%# Why: A release is offered only once the progress report is in, and only to an admin. The route checks both again. %>
         <% if (m.status === 'report_received' && canManage) { %>
         <form method="post" action="/admin/university/milestones/<%= m.milestone_id %>/release">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">

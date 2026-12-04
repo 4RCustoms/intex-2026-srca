@@ -5,6 +5,8 @@
 // any email address or phone number removed, plus their first name. It never
 // sees their email, phone, organization, staff notes or any other record.
 
+// Extra guidance for each inquiry type. The donor and funder hints forbid amounts, tax claims and
+// results, so a draft never promises anything about money.
 const TYPE_HINTS = {
   donor: 'The person is interested in giving. Thank them, say giving is arranged person to person (there is no online checkout), and offer a conversation. Never state an amount, tax treatment or result.',
   volunteer: 'The person may want to volunteer or help. Thank them and ask what skills and time they have.',
@@ -13,10 +15,14 @@ const TYPE_HINTS = {
   funder: 'The person may represent a funder. Thank them and offer a conversation about SR&C’s work. Never state amounts or results.',
 };
 
+// Matches email addresses and phone numbers, so they can be cut from the message before it leaves the server.
 const CONTACT_DETAILS = /[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\+?\d[\d\s().-]{7,}\d/g;
 
+// AI drafting is optional. With no key set the feature is off and staff write the reply themselves.
 const available = () => Boolean(process.env.GEMINI_API_KEY);
 
+// The fixed rules sent with every request. The visitor's message is fenced off as text, not instructions,
+// so words inside it cannot change these rules.
 function instruction(typeLabel, hint) {
   return [
     'You help staff at Solomon Rise & Care Association (SR&C), a charitable association in the Solomon Islands, write a first reply to someone who used the website contact form.',
@@ -29,7 +35,11 @@ function instruction(typeLabel, hint) {
   ].join('\n');
 }
 
+// Asks Google for one draft. Throws when the answer is missing, cut off or too long, so staff are never
+// handed half a reply.
 async function draft({ firstName, typeKey, typeLabel, message }) {
+  // Contact details are removed and the length is capped before anything is sent. The name keeps only
+  // letters, spaces, hyphens and apostrophes, so it cannot carry symbols or instructions.
   const safeMessage = String(message || '').replace(CONTACT_DETAILS, '[removed]').slice(0, 2000);
   const name = String(firstName || '').replace(/[^\p{L}\p{M}'’ -]/gu, '').slice(0, 40) || 'there';
   // Tries the next model when Google's newest one is overloaded (services/gemini.js).
@@ -51,9 +61,11 @@ async function draft({ firstName, typeKey, typeLabel, message }) {
 // member reads the saved one and Google is not asked again.
 const LOCK_SPACE = 7301; // Why: Postgres advisory locks take two numbers; this one is only for first drafts.
 
+// The newest saved draft for an inquiry. The ID breaks a tie when two were saved in the same moment.
 const latest = (inquiryId) => require('../db/knex')('inquiry_reply_drafts')
   .where({ inquiry_id: inquiryId }).orderBy('created_at', 'desc').orderBy('reply_draft_id', 'desc').first('reply_draft_id', 'body');
 
+// One draft, found only if it belongs to this inquiry, so a draft ID from another inquiry cannot be used.
 const findForInquiry = (inquiryId, draftId) => require('../db/knex')('inquiry_reply_drafts')
   .where({ inquiry_id: inquiryId, reply_draft_id: draftId }).first('reply_draft_id', 'body');
 
@@ -66,8 +78,10 @@ async function wantsFirstDraft(inquiry) {
   return !replied;
 }
 
+// Why split the name: only the first name is passed on, never the full name.
 const askFor = (inquiry, labels) => draft({ firstName: String(inquiry.contact_name || '').split(' ')[0], typeKey: inquiry.inquiry_type, typeLabel: labels[inquiry.inquiry_type] || 'Other', message: inquiry.message });
 
+// Saves a draft and its audit row in the caller's transaction, so one is never stored without the other.
 async function save(trx, inquiry, body, staffUser, kind) {
   const [row] = await trx('inquiry_reply_drafts').insert({ inquiry_id: inquiry.inquiry_id, body, kind, requested_by_user_id: staffUser.staff_user_id }).returning(['reply_draft_id', 'body']);
   // Why: Records that AI was asked, not what it wrote.
@@ -95,6 +109,7 @@ async function first(inquiry, staffUser, labels) {
 
 // "Draft again with AI": always a new draft, saved. Throws when Google fails.
 async function again(inquiry, staffUser, labels) {
+  // Why ask first: no database transaction is held open while waiting for Google.
   const body = await askFor(inquiry, labels);
   return require('../db/knex').transaction((trx) => save(trx, inquiry, body, staffUser, 'again'));
 }

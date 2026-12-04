@@ -36,6 +36,8 @@ const SW_SOURCE = fs.readFileSync(path.join(root, 'views/field/sw.js'), 'utf8').
 // address: the service worker's scope is /field/ and needs the slash.
 router.get('/field', (req, res) => {
   if (!req.originalUrl.startsWith('/field/')) return res.redirect(301, '/field/');
+  // No sign-in here: the page holds no data and has to open with no signal. The API routes below ask for the sign-in.
+  // Why no-cache: the browser asks each time whether the page changed, so a new version is picked up.
   res.set('Cache-Control', 'no-cache');
   res.render('field/app', { fieldVersion: FIELD_VERSION, entryTypes: ENTRY_TYPES });
 });
@@ -48,6 +50,7 @@ router.get('/field/sw.js', (req, res) => {
 });
 
 // Sign-in, sign-out and "who am I" live in routes/field/auth.js.
+// Why: The sign-in page loads the same versioned files, so it needs the version too.
 router.use('/field', (req, res, next) => { res.locals.fieldVersion = FIELD_VERSION; next(); });
 router.use(authRouter);
 
@@ -59,6 +62,7 @@ router.get('/field/manifest.webmanifest', (req, res) => {
     name: 'SR&C Field Reports',
     short_name: 'SR&C Field',
     description: 'Record project visits, results, stories and photos with or without signal.',
+    // scope keeps the installed app inside /field/. standalone opens it full screen, with no browser bar.
     start_url: '/field/',
     scope: '/field/',
     display: 'standalone',
@@ -73,6 +77,7 @@ router.get('/field/manifest.webmanifest', (req, res) => {
   }));
 });
 
+// SHA-256 fingerprint of the certificate that signed public/field/app.apk. It is public, not a secret.
 const APK_CERT_SHA256 = '28:F6:A0:7C:2D:E6:05:AC:82:E3:34:81:E0:A9:B9:54:DE:FF:BE:13:42:ED:D8:FA:D5:35:52:75:03:E2:94:C4';
 
 // Proves to Android that the Play Store app and this site belong together,
@@ -100,6 +105,7 @@ router.get('/field/api/projects', requireStaff, async (req, res, next) => {
       .whereNull('p.finished_on') // A project marked finished in admin leaves the phone's list.
       .select('p.project_id', 'p.name', 'p.kind', 'p.province', 'pl.name as pillar', 'pl.slug as pillar_slug')
       .orderBy([{ column: 'pl.pillar_id' }, { column: 'p.name' }]);
+    // Why no-store: the list is behind a sign-in, so nothing on the way keeps a copy.
     res.set('Cache-Control', 'no-store');
     // is_business: the phone offers monthly numbers only on a business.
     res.json(projects.map((p) => ({ ...p, is_business: p.kind === 'business' })));
@@ -115,6 +121,7 @@ router.post('/field/api/entries', requireStaff, express.json({ limit: '256kb' })
   try {
     if (!req.is('application/json')) return res.status(415).json({ errors: ['Send the report as JSON.'] });
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    // Why: Who sent a report comes from the sign-in, never from what the phone wrote in the body.
     const staffId = req.staffUser.staff_user_id;
     if (!UUID.test(body.entry_id || '')) return res.status(400).json({ errors: ['The report has no valid ID. Delete it and record it again.'] });
 
@@ -129,7 +136,9 @@ router.post('/field/api/entries', requireStaff, express.json({ limit: '256kb' })
     const { row, consent, errors } = checkEntry(body, new Set(projects));
     if (errors.length) return res.status(400).json({ errors });
 
+    // Why one transaction: the report, its consent record and its audit row are saved together or not at all.
     const saved = await db.transaction(async (trx) => {
+      // Why pending: nothing sent from a phone counts in the public numbers until the office approves it.
       const inserted = await trx('field_entries')
         .insert({ ...row, recorded_by: staffId, sent_by: staffId, review_status: 'pending' })
         .onConflict('entry_id').ignore()
@@ -202,6 +211,7 @@ router.put('/field/api/photos/:photoId', requireStaff, express.raw({ type: 'imag
     // A receipt never shows people and is never offered for a public page,
     // so it carries no consent.
     const { showsPeople, event } = kind === 'receipt' ? { showsPeople: false, event: null } : checkPhotoConsent(req.query, entryDate);
+    // As with a report: the photo, its consent record and its audit row are saved together or not at all.
     const saved = await db.transaction(async (trx) => {
       const inserted = await trx('field_photos')
         .insert({ photo_id: photoId.toLowerCase(), entry_id: entry.entry_id, kind, bytes: jpeg.bytes, width: jpeg.width, height: jpeg.height, size_bytes: jpeg.bytes.length, shows_people: showsPeople, uploaded_by: req.staffUser.staff_user_id })

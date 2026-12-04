@@ -8,7 +8,9 @@
 <p class="admin-eyebrow"><a href="/admin/university">← Problems</a></p>
 <h1 class="admin-title"><%= problem ? 'Edit problem' : 'Add a problem' %></h1>
 <% if (Object.keys(errors).length) { %><p class="admin-error" role="alert">Check the marked answers and save again.</p><% } %>
+<%# novalidate: the server checks every answer and marks the ones to fix, so the browser's own pop-up messages are off. %>
 <form class="admin-form admin-form--wide" method="post" action="<%= problem ? `/admin/university/problems/${problem.problem_id}` : '/admin/university/problems' %>" novalidate>
+  <%# Why: The token shows the form was sent from this site, not from another one. %>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label for="title">Title</label>
   <input id="title" name="title" maxlength="160" required value="<%= values.title || '' %>"<%- describe('title') %>>

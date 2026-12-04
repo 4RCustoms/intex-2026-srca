@@ -17,12 +17,15 @@
   </div>
 <% } %>
 <form class="admin-form admin-form--wide" method="post" action="<%= project ? back : '/admin/projects/new' %>">
+  <%# Why: The token shows the form was sent from this site, not from another one. %>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label for="f-name">Name</label>
   <input id="f-name" name="name" type="text" maxlength="120" required value="<%= v('name') %>"<%- bad('name') %>>
   <% if (errors.name) { %><p class="admin-help dt-field-error"><%= errors.name %></p><% } %>
 
   <label for="f-pillar_id">Pillar</label>
+  <%# Why: "Choose one" is offered only while no pillar is set, so a saved project %>
+  <%# cannot be changed back to none. %>
   <select id="f-pillar_id" name="pillar_id" required<%- bad('pillar_id') %>>
     <% if (!v('pillar_id')) { %><option value="">Choose one</option><% } %>
     <% pillars.forEach((p) => { %><option value="<%= p.pillar_id %>"<%= String(p.pillar_id) === v('pillar_id') ? ' selected' : '' %>><%= p.name %></option><% }) %>
@@ -68,6 +71,8 @@
   <input id="f-start_date" name="start_date" type="date" value="<%= v('start_date') %>"<%- bad('start_date') %>>
   <% if (errors.start_date) { %><p class="admin-help dt-field-error"><%= errors.start_date %></p><% } %>
 
+  <%# Why: Sample projects are labeled and left out of public results, so demo %>
+  <%# data is never shown as SR&C's own work. %>
   <label class="crm-check"><input type="checkbox" name="is_sample" value="true"<%= v('is_sample') === 'true' ? ' checked' : '' %>> Sample, not a real project</label>
 
   <div class="dt-delete-form prog-actions">

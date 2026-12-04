@@ -25,6 +25,7 @@
     <select class="crm-input" id="filter-pillar" name="pillar"><option value="">Any pillar</option><% pillars.forEach((pillar) => { %><option value="<%= pillar.pillar_id %>" <%= filters.pillar === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.name %></option><% }); %></select></div>
   <div class="crm-field"><label class="crm-label" for="filter-owner">Owner</label>
     <select class="crm-input" id="filter-owner" name="owner"><option value="">Any owner</option><option value="unassigned" <%= filters.owner === 'unassigned' ? 'selected' : '' %>>Unassigned</option><% owners.forEach((owner) => { %><option value="<%= owner.staff_user_id %>" <%= filters.owner === String(owner.staff_user_id) ? 'selected' : '' %>><%= owner.full_name %></option><% }); %></select></div>
+  <%# Why: The five-business-day rule is worked out in services/responseDeadline.js, so the list, this filter and the export agree. %>
   <label class="crm-check"><input type="checkbox" name="overdue" value="1" <%= filters.overdue ? 'checked' : '' %>> No reply after 5 business days</label>
   <div class="crm-field crm-field--actions">
     <button class="button admin-submit" type="submit">Filter inquiries</button>
@@ -42,6 +43,7 @@
   <div class="inq-row inq-row--head" aria-hidden="true"><span>From</span><span>Type</span><span>Status</span><span>Owner</span><span>Received</span></div>
   <% inquiries.forEach((inquiry) => { %>
   <a class="crm-row inq-row" href="/admin/inquiries/<%= inquiry.inquiry_id %>">
+    <%# Why: Everything a visitor typed is printed escaped, so a name or message can never run as HTML. %>
     <span class="crm-row__person inq-from"><strong><%= inquiry.full_name %></strong><span><%= inquiry.organization || 'Individual' %></span><span class="inq-email"><%= inquiry.email %></span></span>
     <span class="inq-type"><%= inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type %></span>
     <%# Why: Status is a word in a pill, so it never depends on colour alone. The late flag sits beside it. %>

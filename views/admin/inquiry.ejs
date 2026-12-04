@@ -5,6 +5,7 @@
 <%- include('../partials/top') %>
 <%
   const staffRole = user.role === 'admin'; // Only admins change inquiries (services/adminNav.js, edit: 'admin').
+  // Why: An archived inquiry is read only until it is restored, so its forms are not drawn.
   const canEdit = staffRole && !inquiry.archived_at;
   const typeLabel = inquiryTypes[inquiry.inquiry_type] || inquiry.inquiry_type;
   const firstName = String(inquiry.contact_name || '').split(' ')[0];
@@ -15,10 +16,12 @@
   // Why: The page they wrote from is saved as an address, so the home page would show as a lone "/".
   const sourceLabel = inquiry.source_page === '/' ? 'Home page' : inquiry.source_page;
   const iso = (value) => new Date(value).toISOString();
+  // Why: The Activity list has three filters, so a sent reply and an AI draft both count as Replies.
   const kindOf = { note: 'notes', reply: 'replies', draft: 'replies', change: 'changes' };
 %>
 <% if (user.role === 'editor') { %><p class="crm-notice inq-readonly" role="note">You can view this page. You cannot change it.</p><% } %>
 
+<%# Every form on this page carries the CSRF token, so another website cannot post a change as a signed-in staff member (services/csrf.js). %>
 <header class="inq-head">
   <p class="inq-crumb"><a href="/admin/inquiries<%= inquiry.archived_at ? '?archived=1' : '' %>"><%= inquiry.archived_at ? 'Archived inquiries' : 'Inquiries' %></a> / #<%= inquiry.inquiry_id %></p>
   <div class="inq-head__row">
@@ -28,6 +31,7 @@
       <p class="inq-head__meta"><%= inquiry.contact_organization || 'Individual' %> · <%= typeLabel %><% if (pillars.length) { %> · about <%= pillars.map((pillar) => pillar.name).join(', ') %><% } %> · received <%= formatDate(inquiry.created_at) %> · #<%= inquiry.inquiry_id %></p>
     </div>
     <% if (staffRole) { %>
+    <%# Why: Archive, not delete. The message, the notes and the contact are kept, and Restore brings the inquiry back. %>
     <details class="inq-menu">
       <summary>More</summary>
       <div class="inq-menu__list">
@@ -54,6 +58,7 @@
 <section class="inq-strip" id="inq-status" aria-labelledby="status-heading">
   <h2 id="status-heading" class="sr-only">Status and owner</h2>
   <% if (canEdit) { %>
+  <%# Why: Leaving the form out only keeps the page clear for people who cannot save. The route checks the role again on every post. %>
   <form class="inq-strip__form" action="/admin/inquiries/<%= inquiry.inquiry_id %>" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%# Why: only=status tells the route to save these two fields and leave the message and answers alone. %>
     <input type="hidden" name="only" value="status">
@@ -65,6 +70,7 @@
       <label for="inquiry-owner">Owner</label>
       <div class="inq-owner__row">
         <select id="inquiry-owner" name="owner_user_id"><option value="">Unassigned</option><% if (ownerMissing) { %><option value="<%= inquiry.owner_user_id %>" selected><%= inquiry.owner_name %> (no longer an admin)</option><% } %><% owners.forEach((owner) => { %><option value="<%= owner.staff_user_id %>" <%= Number(inquiry.owner_user_id) === Number(owner.staff_user_id) ? 'selected' : '' %>><%= owner.full_name %></option><% }); %></select>
+        <%# Why hidden: "Mine" only works with public/js/admin-inquiry.js, which shows it. The same goes for the Copy button and the Activity filter. %>
         <% if (isOwnerChoice) { %><button class="admin-signout inq-mine" type="button" data-mine="<%= user.staffUserId %>" hidden>Mine</button><% } %>
       </div>
     </div>
@@ -124,6 +130,7 @@
       <%# public/js/admin-inquiry.js asks for the first one after the page loads and never overwrites typed text. %>
       <% if (emailOff) { %><p class="admin-error" role="alert">Email is not switched on. Send your reply from your own mailbox to <strong><%= inquiry.contact_email %></strong>, then add a note below.</p><% } %>
       <form class="admin-form inq-composer" id="reply-form" action="/admin/inquiries/<%= inquiry.inquiry_id %>/reply" method="post" data-inquiry="<%= inquiry.inquiry_id %>"<% if (wantsDraft && !savedDraft) { %> data-first-draft<% } %>><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%# Why: The id of the draft the box began as goes with the reply, so the record can say the reply started from a draft. %>
         <input type="hidden" name="draft_id" value="<%= savedDraft ? savedDraft.reply_draft_id : '' %>">
         <p class="inq-to"><span class="inq-quiet">To</span> <%= inquiry.contact_email %></p>
         <label for="reply-subject">Subject</label>
@@ -133,6 +140,7 @@
         <textarea id="reply-body" name="body" rows="9" maxlength="4000" required placeholder="Hello <%= firstName %>,"<% if (savedDraft) { %> data-draft-text="<%= savedDraft.body %>"<% } %>><%= savedDraft ? savedDraft.body : '' %></textarea>
         <p class="inq-ai-status" id="ai-status" role="status" aria-live="polite"></p>
         <div class="inq-actions">
+          <%# The rule: no reply until the inquiry has an owner and a status past New. The button is off here, and the route checks the saved inquiry again. %>
           <button class="button admin-submit inq-btn" type="submit" id="reply-send"<% if (replyBlocked) { %> disabled data-blocked aria-describedby="reply-blocked"<% } %>>Send reply</button>
           <%# Why: formnovalidate, so the form fallback works with an empty box when scripts do not run. %>
           <% if (aiReady) { %><button class="admin-signout inq-ai" type="submit" id="draft-again" formaction="/admin/inquiries/<%= inquiry.inquiry_id %>/draft" formnovalidate>Draft again with AI</button><% } %>
@@ -166,6 +174,7 @@
         <li class="inq-act inq-act--<%= item.type %><%= note.archived_at ? ' crm-archived-item' : '' %>" data-kind="<%= kindOf[item.type] %>">
           <p class="inq-act__what"><%= item.type === 'reply' ? 'Reply emailed' : 'Note' %><% if (note.archived_at) { %> <span class="crm-archived-label">Archived</span><% } %></p>
           <p class="crm-message"><%= note.body %></p>
+          <%# Why: A reply that began as an AI draft is marked, so AI use stays visible in the record. %>
           <% if (item.fromDraft) { %><p class="inq-act__draft">Started from an AI draft.</p><% } %>
           <p class="inq-note__by"><%= note.author_name %> · <time datetime="<%= iso(note.created_at) %>"><%= formatDate(note.created_at) %></time></p>
           <% if (canEdit && !note.archived_at) { %>
@@ -179,6 +188,7 @@
           <% } %>
         </li>
         <% } else { %>
+        <%# Anything that is not a note is a row from the audit log: what changed, who did it and when. %>
         <li class="inq-act inq-act--<%= item.type %>" data-kind="<%= kindOf[item.type] %>">
           <p class="inq-act__line"><span><%= auditLabels[item.event.action] || item.event.action %></span><span class="inq-quiet"><%= item.event.staff_name %> · <time datetime="<%= iso(item.event.created_at) %>"><%= formatDate(item.event.created_at) %></time></span></p>
         </li>

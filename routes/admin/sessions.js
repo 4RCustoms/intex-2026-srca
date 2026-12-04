@@ -32,6 +32,8 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Active sessio
       .map((r) => ({ ...r, signedInAt: r.sess.signedInAt, lastSeenAt: r.sess.lastSeenAt, browser: r.sess.browser, current: r.sid === req.sessionID }))
       .filter((s) => s.lastSeenAt && now - s.lastSeenAt <= sessionTimeout.IDLE_MS && now - s.signedInAt <= sessionTimeout.MAX_MS)
       .sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+    // Grouped by person, because the End button signs a person out everywhere,
+    // not one browser at a time.
     const people = [];
     for (const s of sessions) {
       let person = people.find((p) => p.staff_user_id === s.staff_user_id);
@@ -58,6 +60,8 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Active sessio
   }
 });
 
+// Sign one person out everywhere. Admins only, and the password is asked for
+// again first, so a laptop left signed in cannot be used to sign other staff out.
 router.post('/:staffUserId/end', staffAuth.requireRole('admin'), reauth.requireRecentPassword, async (req, res, next) => {
   const staffUserId = /^\d+$/.test(req.params.staffUserId) ? Number(req.params.staffUserId) : null;
   if (!staffUserId) return res.redirect('/admin/sessions');

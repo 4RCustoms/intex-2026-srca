@@ -49,6 +49,7 @@
       <%# From the university project board: name the problem the team chose. %>
       <% if (v.problem_title) { %><p class="contact-form__problem"><strong>Applying for:</strong> <%= v.problem_title %></p><% } %>
       <% if (Object.keys(errors).length) { %>
+      <%# role="alert" has a screen reader read the summary when the form comes back. Each item links to its field. %>
       <div class="error-summary" role="alert" tabindex="-1">
         <h2>Please fix <%= Object.keys(errors).length %> thing<%= Object.keys(errors).length > 1 ? 's' : '' %> below</h2>
         <ul>
@@ -57,6 +58,7 @@
       </div>
       <% } %>
 
+      <%# Why: Staff see which page the visitor wrote from ("Sent from" on the inquiry). %>
       <input type="hidden" name="source_page" value="<%= v.source_page || '/contact' %>">
       <%# Keep the first time the form was shown when it comes back with errors, so a person who fixes a field and resends quickly is not mistaken for a bot. %>
       <input type="hidden" name="opened_at" value="<%= v.opened_at || Date.now() %>">
@@ -169,10 +171,12 @@
         </div>
 
         <div class="field">
+          <%# Why: Updates are a separate, optional tick. Agreeing to a reply never signs anyone up for email. %>
           <label class="check"><input type="checkbox" name="newsletter_opt_in"<%= v.newsletter_opt_in ? ' checked' : '' %>> Send me SR&amp;C updates by email</label>
         </div>
       </details>
 
+      <%# Why: Consent is a required tick that starts empty. The server refuses the form without it (services/inquiryForm.js), so nothing is stored unless the person agrees. %>
       <div class="<%= cls('consent_to_contact') %>">
         <label class="check"><input type="checkbox" id="consent_to_contact" name="consent_to_contact" required<%= v.consent_to_contact ? ' checked' : '' %><%- describe('consent_to_contact') %>> I agree that SR&amp;C may store this information and reply to me (required). <a href="/privacy">Privacy</a></label>
         <% if (has('consent_to_contact')) { %><p class="error" id="consent_to_contact-error"><%= errors.consent_to_contact %></p><% } %>

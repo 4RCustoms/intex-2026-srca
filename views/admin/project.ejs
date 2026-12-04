@@ -23,9 +23,11 @@
     <dt>Reports approved</dt><dd><%= formatNumber(project.approved_reports) %><% if (project.waiting_reports) { %>, <a href="/admin/review"><%= formatNumber(project.waiting_reports) %> waiting for review</a><% } %></dd>
     <dt>People served</dt><dd><%= formatNumber(project.people_served) %></dd>
     <% if (project.is_sample) { %><dt>Sample</dt><dd>Shown on the public site with a sample label</dd><% } %>
+    <%# A business has its own public page. Any other project appears on its pillar's page. %>
     <% if (project.kind === 'business') { %><dt>Public page</dt><dd><a href="/businesses/<%= project.slug %>">/businesses/<%= project.slug %></a></dd><% } %>
     <% if (project.kind !== 'business') { %><dt>Public page</dt><dd><a href="/our-work/<%= project.pillar_slug %>"><%= project.pillar_name %></a></dd><% } %>
   </dl>
+  <%# Why: Finish and reopen are POST forms with the CSRF token. Delete is only a link: it opens a page that asks to confirm, and the route asks for the password again unless it was entered in the last 10 minutes. %>
   <% if (canEdit) { %>
   <div class="dt-delete-form">
     <form method="post" action="/admin/projects/<%= project.project_id %>/<%= project.finished_on ? 'reopen' : 'finish' %>">
@@ -57,6 +59,7 @@
   </tbody>
 </table>
 </div>
+<%# Why: The route reads only the newest 25. At exactly 25 there may be older ones, so the page says so. %>
 <% if (reports.length === 25) { %><p class="admin-note">The newest 25 reports.</p><% } %>
 <% } %>
 <%- include('../partials/bottom') %>

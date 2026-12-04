@@ -1,5 +1,7 @@
 <%# The media library as one Finder-style list. Each row has one switch on the left, "Shown on the website"; double-click a row (or press its ⓘ) for the details and the consent record. Works without JavaScript: the ⓘ link opens the same panel with ?info=. %>
 <%- include('../../partials/top') %>
+<%# Small helpers for this page only: sizes and labels as text, and the addresses the switches post to. %>
+<%# One of SR&C's own photos is known by its key, an upload by media:<id>. %>
 <%
   const sizeText = (b) => b === null || b === undefined ? '--' : b < 1024 ? `${b} bytes` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`;
   const lengthText = (s) => { if (s === null || s === undefined) return ''; const m = Math.floor(s / 60); return `${m}:${String(Math.round(s % 60)).padStart(2, '0')}`; };
@@ -17,6 +19,7 @@
 %>
 <div class="media-top">
   <h1>Media</h1>
+  <%# Why: Viewers only look, so the upload box is drawn for editors and admins. The route checks the role again. %>
   <% if (canEdit) { %>
   <details class="media-upload-box"<%= values.open ? ' open' : '' %>>
     <summary class="button">Upload photo or video</summary>
@@ -24,6 +27,7 @@
       <label for="media-file">Photo or video</label>
       <input id="media-file" type="file" name="photo" accept="image/jpeg,image/png,image/webp,video/mp4" required aria-describedby="media-file-help">
       <p id="media-file-help" class="media-help">Photos: JPEG, PNG or WebP, up to <%= maxMb %> MB. Videos: MP4 (H.264), up to <%= maxVideoMb %> MB, with location turned off.</p>
+      <%# Why: The description is required, so every picture on the site has alt text for screen readers. %>
       <label for="media-alt">Describe it for people who can't see it</label>
       <input id="media-alt" name="alt_text" maxlength="200" required value="<%= values.alt_text || '' %>">
       <label class="media-check" for="media-people">
@@ -47,6 +51,7 @@
     <label class="sr-only" for="media-<%= key %>"><%= label %></label>
     <select id="media-<%= key %>" name="<%= key %>"><option value=""><%= { kind: 'All kinds', people: 'People: any', use: 'Shown and not shown', source: 'Everywhere' }[key] %></option><% Object.entries(options).forEach(([value, text]) => { %><option value="<%= value %>"<%= filters[key] === value ? ' selected' : '' %>><%= text %></option><% }) %></select>
   <% }) %>
+  <%# Why: These keep the chosen sort when a new search is sent. %>
   <% if (filters.sort !== 'date') { %><input type="hidden" name="sort" value="<%= filters.sort %>"><% } %>
   <% if (filters.dir) { %><input type="hidden" name="dir" value="<%= filters.dir %>"><% } %>
   <button class="button admin-submit" type="submit">Search</button>
@@ -59,6 +64,7 @@
 <% } else { %>
 <div class="media-list-wrap">
 <table class="media-list">
+  <%# Sorting is plain links, so it works with no script. aria-sort tells a screen reader which column is sorted. %>
   <thead>
     <tr>
       <th scope="col" class="media-col-use">Shown</th>
@@ -74,6 +80,8 @@
   <% items.forEach((i) => { %>
     <tr class="media-row<%= i.shown ? '' : ' media-row--off' %>" data-info="<%= i.id %>" id="row-<%= i.id %>">
       <td class="media-col-use">
+        <%# Why: The switch is a real form button, so it works by keyboard and with no script. It is disabled while consent %>
+        <%# is missing, and the hidden sentence tells a screen reader why. %>
         <% if (canEdit) { %>
         <form method="post" action="<%= useAction(i) %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>"><input type="hidden" name="use" value="<%= i.shown ? 'off' : 'on' %>">
           <button class="media-switch" type="submit" role="switch" aria-checked="<%= i.shown %>" aria-label="Shown on the website: <%= i.name %>"<% if (!i.canSwitchOn) { %> disabled aria-describedby="why-<%= i.id %>"<% } %>><span></span></button>
@@ -99,12 +107,14 @@
 </table>
 </div>
 
+<%# One details panel per row, already in the page. With ?info= the server marks it open, so it works with no script. %>
 <% items.forEach((i) => { const isOpen = openId === i.id; %>
 <dialog class="media-info" id="info-<%= i.id %>" aria-labelledby="info-title-<%= i.id %>"<%= isOpen ? ' open data-open-on-load' : '' %>>
   <div class="media-info__head">
     <h2 id="info-title-<%= i.id %>"><%= i.name %></h2>
     <form method="dialog"><a class="media-info__close" href="<%= `/admin/media${back}` %>" data-close aria-label="Close">✕</a></form>
   </div>
+  <%# Why: One of SR&C's own photos whose consent was withdrawn is not served even to staff (routes/admin/media.js), so it has no address and nothing to preview. %>
   <div class="media-info__preview">
     <% if (i.kind === 'video' && i.url) { %><video controls preload="none" playsinline src="<%= i.url %>" width="<%= i.width || 640 %>" height="<%= i.height || 360 %>"></video>
     <% } else if (i.url) { %><img src="<%= i.url %>" alt="<%= i.alt %>" width="<%= i.width %>" height="<%= i.height %>" loading="lazy" decoding="async">
@@ -129,9 +139,11 @@
     <% } else if (!i.shown && i.usage.length) { %>
     <p class="media-hidden-note">Hidden, but still used on: <% i.usage.forEach((u, n) => { %><%= n ? ', ' : '' %><a href="<%= entryLink(u) %>"><%= u.title %></a> (<%= typeWord[u.type] || u.type %>)<% }) %>.</p>
     <% } %>
+    <%# Why: Marking something as showing nobody turns off its consent check, so only an admin may do that. %>
     <% if (lockPeople) { %><p class="media-help" id="people-help-<%= i.id %>">Only an admin can mark this as not showing people.</p><% } %>
     <% if (canEdit) { %>
     <form method="post" action="<%= peopleAction %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= back %>">
+      <%# The edit route also saves the description, so the switch sends the current one back unchanged. %>
       <% if (i.source !== 'site') { %><input type="hidden" name="alt_text" value="<%= i.alt %>"><% } %>
       <% if (!i.shows_people) { %><input type="hidden" name="shows_people" value="yes"><% } %>
       <button class="media-switch" type="submit" role="switch" aria-checked="<%= i.shows_people %>" id="people-<%= i.id %>"<% if (lockPeople) { %> disabled aria-describedby="people-help-<%= i.id %>"<% } %>><span></span></button>
@@ -146,6 +158,7 @@
   <section class="media-consent" aria-labelledby="consent-title-<%= i.id %>">
     <h3 id="consent-title-<%= i.id %>">Consent</h3>
     <p><%= consentText[i.consentStatus] || '' %></p>
+    <%# Why: A consent record names the person and any guardian, so only admins see it or change it. %>
     <% if (isAdmin && i.consent) { %>
     <dl class="media-info__facts">
       <dt>Agreed by</dt><dd><%= i.consent.given_by %></dd>
@@ -195,6 +208,7 @@
     <dt>Used on</dt><dd><% if (!i.usage.length) { %>Not used on any page yet<% } else { %><ul><% i.usage.forEach((u) => { const href = entryLink(u); %><li><% if (href) { %><a href="<%= href %>"><%= u.title %></a><% } else { %><%= u.title %><% } %></li><% }) %></ul><% } %></dd>
   </dl>
 
+  <%# Why: Only uploads can be edited or deleted here. The description of SR&C's own photos is fixed in code. %>
   <% if (canEdit && i.source === 'upload') { %>
   <details>
     <summary>Edit description</summary>

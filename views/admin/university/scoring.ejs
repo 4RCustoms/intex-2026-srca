@@ -4,6 +4,7 @@
 <%# because a form cannot wrap a table row. %>
 <%- include('../../partials/top') %>
 <%- include('_head') %>
+<%# Why: Viewers read scores but cannot give them, so they get a line that explains the numbers, not the scoring instruction. %>
 <% if (user.role !== 'viewer') { %><p class="crm-notice">Score each team 1 to 5 on four criteria. Totals are a guide: staff make the decision. Teams with a decision show every reviewer's average.</p><% } else { %><p class="crm-notice">Each number is the average of every reviewer's score.</p><% } %>
 <% if (!apps.length) { %>
 <p class="admin-empty">No applications to score yet.</p>
@@ -12,12 +13,14 @@
 <table class="dt-grid uni-scoring" aria-label="Scoring">
   <thead><tr><th scope="col">Team</th><% uni.CRITERIA.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %><th scope="col">Your total</th><th scope="col">Average (max <%= uni.MAX_TOTAL %>)</th><th scope="col"></th></tr></thead>
   <tbody>
+  <%# Why: Scores can change only while the team is still "To score". After a decision the row is read only. %>
   <% apps.forEach((a) => { const open = a.status === 'to_score' && user.role !== 'viewer'; const fid = `score-${a.application_id}`; const s = uni.APPLICATION_STATUS[a.status]; %>
     <tr>
       <td><a href="/admin/university/applications/<%= a.application_id %>"><strong><%= a.team_name %></strong></a><br><small><%= a.problem_title %></small></td>
       <% uni.CRITERIA.forEach((c) => { %>
       <td>
         <% if (open) { %>
+        <%# Why: The label names the criterion and the team, because a screen reader meets many selects in one table. %>
         <select form="<%= fid %>" name="<%= c.column %>" aria-label="<%= c.label %>, <%= a.team_name %>" required>
           <option value="">-</option>
           <% [1, 2, 3, 4, 5].forEach((n) => { %><option<%= a.mine && a.mine[c.column] === n ? ' selected' : '' %>><%= n %></option><% }) %>
@@ -26,6 +29,7 @@
       </td>
       <% }) %>
       <td><strong><%= a.mine ? uni.totalOf(a.mine) : '-' %></strong></td>
+      <%# Why: The number in brackets is how many people scored, so an average from one reviewer is not read as agreement. %>
       <td><%= a.average === null ? '-' : a.average %><% if (a.scores.length) { %> <small>(<%= a.scores.length %>)</small><% } %></td>
       <td>
         <% if (open) { %>

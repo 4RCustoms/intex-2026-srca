@@ -25,6 +25,8 @@ async function activeKeys(targetType) { // Why: Centralize the fail-closed visib
 async function visibleCatalogKeys() {
   const { photos } = require('./photos');
   const [events, switchedOff] = await Promise.all([latestEvents('photo'), db('site_photos').where({ in_use: false }).pluck('photo_key')]);
+  // Why: Either reason hides a photo: staff switched it off, or its newest
+  // consent event is a withdrawal.
   const hidden = new Set([...switchedOff, ...events.filter((event) => event.event_type === 'withdrawal').map((event) => event.target_key)]);
   return new Set(Object.keys(photos).filter((key) => !hidden.has(key)));
 }

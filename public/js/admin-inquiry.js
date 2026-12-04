@@ -8,6 +8,7 @@
   const form = document.getElementById('reply-form');
   if (form) composer(form);
 
+  // Everything for the reply box. It runs only on a page that has the reply form.
   function composer(replyForm) {
     const box = replyForm.querySelector('#reply-body');
     const label = replyForm.querySelector('#ai-label');
@@ -18,12 +19,19 @@
     const csrf = replyForm.querySelector('input[name="_csrf"]').value;
     const base = `/admin/inquiries/${replyForm.dataset.inquiry}`;
     // The draft the box began as. Cleared for good once the box is emptied or fully replaced.
+    // Why: A text box gives its text back with \n line ends, so the saved draft is put in the same form before the two are compared.
     let draftText = (box.dataset.draftText || '').replace(/\r\n/g, '\n');
     let writing = false;
 
+    // Why: the reply still counts as started from the draft while it shares one
+    // full line with it. Lines under 12 characters ("Hello Mary,") are ignored,
+    // because any reply would share those.
     const lines = (text) => text.split('\n').map((line) => line.trim()).filter((line) => line.length >= 12);
     const sharesALine = (text) => { const own = new Set(lines(text)); return lines(draftText).some((line) => own.has(line)); };
 
+    // Keeps the label, the hidden draft id and the Send button in step with the box.
+    // Why the id is cleared: the record must not say "started from an AI draft"
+    // when staff wrote the whole reply themselves.
     function refresh() {
       const text = box.value;
       if (draftText && (!text.trim() || (text !== draftText && !sharesALine(text)))) {
@@ -46,6 +54,8 @@
       refresh();
     }
 
+    // Why POST with the CSRF token: asking for a draft saves a row and an audit
+    // entry, so it gets the same protection as any other form on the page.
     async function ask(path) {
       const response = await fetch(`${base}/drafts/${path}`, {
         method: 'POST',
@@ -80,6 +90,7 @@
       again.addEventListener('click', async (event) => {
         event.preventDefault();
         const text = box.value;
+        // Why: an untouched draft is replaced without asking; edits are only replaced after a yes.
         if (text.trim() && text !== draftText && !window.confirm('Replace your edits with a new draft?')) return;
         setWriting('again');
         try {
@@ -118,6 +129,8 @@
     mine.addEventListener('click', () => { document.getElementById('inquiry-owner').value = mine.dataset.mine; });
   }
 
+  // Copy the email address. Why hidden by default: the button only shows when
+  // the browser can copy, so it never sits there doing nothing.
   const copy = document.querySelector('.inq-copy');
   if (copy && navigator.clipboard) {
     copy.hidden = false;

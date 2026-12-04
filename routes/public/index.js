@@ -1,3 +1,10 @@
+// The public website's built-in pages: home, our work, businesses, the impact map,
+// accountability, the university board and the contact form, plus the address the
+// chat box posts to and the files search engines read (robots.txt, sitemap.xml).
+// Mounted at / by app.js, after the staff routes and before the pages made in the editor.
+// Figures from field work come from services/results.js, which counts approved entries only.
+// Why most handlers have no try/catch: Express 5 sends an error thrown in an async
+// handler to the error page by itself.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const db = require('../../db/knex');
@@ -34,12 +41,14 @@ const TEMPLATES_CHANGED = (() => {
     ['views/public', 'views/partials'].forEach((d) => walk(path.join(root, d)));
     walk(path.join(root, 'public/css'));
   } catch (error) {
+    // Fails soft: if the files cannot be read, the sitemap goes without this date.
     return null;
   }
   // Never later than today, in case a file carries a future date.
   return newest ? new Date(Math.min(newest, Date.now())) : null;
 })();
 
+// The pillars in the order staff set (sort_order). Most pages below list them.
 const getPillars = () => db('pillars').orderBy('sort_order');
 
 // Which headline figures each pillar page shows. Jobs and businesses mean
@@ -124,6 +133,7 @@ const publicChatDailyCap = rateLimit({
   message: { error: 'The chat assistant has answered all the questions it can today. Please explore the site or contact SR&C.' },
 });
 
+// The chat box (public/js/chatbot.js) posts here. Both limits run before the body is read, and the body is capped at 8 kb so a huge request is refused early.
 router.post('/api/public-chat', publicChatLimiter, publicChatDailyCap, express.json({ limit: '8kb' }), async (req, res) => {
   // The API key stays on the server; the homepage can still render if setup
   // is unfinished, but the endpoint never pretends an offline reply is AI.
@@ -169,6 +179,7 @@ router.use('/api/public-chat', (error, req, res, next) => {
   return next(error);
 });
 
+// Our mission. The words are in the template, so the route only sets the title and description.
 router.get('/about', (req, res) => {
   res.render('public/about', {
     crumbs: [{ name: 'Our mission', path: '/about' }],
@@ -177,6 +188,7 @@ router.get('/about', (req, res) => {
   });
 });
 
+// Lists the pillars from the database, so a renamed pillar shows here with no change to the code.
 router.get('/our-work', async (req, res) => {
   res.render('public/work', {
     crumbs: [{ name: 'Our work', path: '/our-work' }],
@@ -186,6 +198,7 @@ router.get('/our-work', async (req, res) => {
   });
 });
 
+// One pillar's page. The slug is looked up in the database, so an unknown one gets the normal 404 page.
 router.get('/our-work/:slug', async (req, res, next) => {
   const pillar = await db('pillars').where({ slug: req.params.slug }).first();
   if (!pillar) return next(); // falls through to the 404 page
@@ -212,6 +225,7 @@ router.get('/our-work/:slug', async (req, res, next) => {
   });
 });
 
+// The business list. Its figures are each business's latest approved monthly report (services/results.js).
 router.get('/businesses', async (req, res) => {
   res.render('public/businesses', {
     crumbs: [{ name: 'Our businesses', path: '/businesses' }],
@@ -226,7 +240,9 @@ router.get('/businesses', async (req, res) => {
 // to the real list instead of a "Page not found".
 const RETIRED_BUSINESSES = ['honiara-bakery', 'auki-sewing-workshop', 'gizo-boat-repair'];
 
+// One business's profile. It is found in the same list as the page above, so the two pages show the same figures.
 router.get('/businesses/:slug', async (req, res, next) => {
+  // Why 301: the move is for good, so search engines drop the old address.
   if (RETIRED_BUSINESSES.includes(req.params.slug)) return res.redirect(301, '/businesses');
   const business = (await results.businesses()).find((b) => b.slug === req.params.slug);
   if (!business) return next();
@@ -255,6 +271,7 @@ router.get('/businesses/:slug', async (req, res, next) => {
   });
 });
 
+// The impact map. Each place's latitude and longitude become a point on the built-in island drawing (services/map.js).
 router.get('/impact-map', async (req, res) => {
   const places = (await results.mapPlaces()).map((place) => ({ ...place, point: map.toPoint(place.latitude, place.longitude) }));
   res.render('public/impact-map', {
@@ -287,6 +304,7 @@ router.get('/accountability', async (req, res) => {
   });
 });
 
+// The university project board. A closed problem leaves the board; an open one, or one with a team chosen, stays. Newest first.
 router.get('/university-projects', async (req, res) => {
   const problems = await db('university_problems as u')
     .join('pillars as pl', 'pl.pillar_id', 'u.pillar_id')
@@ -327,6 +345,7 @@ router.get('/get-involved', async (req, res) => {
   });
 });
 
+// The privacy notice. The contact and application forms link to it beside their consent tick.
 router.get('/privacy', (req, res) => {
   res.render('public/privacy', {
     crumbs: [{ name: 'Privacy', path: '/privacy' }],
@@ -337,6 +356,7 @@ router.get('/privacy', (req, res) => {
 
 // ---------- Inquiry form ----------
 
+// Draws the contact form. With errors it answers 422 and gives back what the visitor typed, so nothing has to be entered twice.
 async function renderContact(res, values, errors = {}) {
   res.status(Object.keys(errors).length ? 422 : 200).render('public/contact', {
     crumbs: [{ name: 'Contact', path: '/contact' }],
@@ -397,6 +417,7 @@ const inquiryLimit = rateLimit({
     }),
 });
 
+// Saves an inquiry. The cheap bot checks run first, so a script is turned away before any database work.
 router.post('/contact', inquiryLimit, async (req, res) => {
   // Honeypot: people never see this field, spam bots fill it in. Pretend it
   // worked so the bot learns nothing, and save nothing.
@@ -489,6 +510,7 @@ router.post('/contact', inquiryLimit, async (req, res) => {
   res.redirect('/contact/thanks');
 });
 
+// Its own address, so the page after sending is safe to refresh. It shows nothing the visitor typed.
 router.get('/contact/thanks', (req, res) => {
   res.render('public/message', {
     title: 'Message received | Solomon Rise & Care Association',
@@ -515,6 +537,7 @@ router.get('/.well-known/security.txt', (req, res) => {
   ].join('\n'));
 });
 
+// The trap path is listed as off limits and linked from nowhere, so only a robot hunting for hidden areas visits it (services/decoys.js).
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(
     // Staff areas are kept out of search. Everything public stays open to all

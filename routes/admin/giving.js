@@ -28,11 +28,14 @@ const ERRORS = {
   checklist: 'Tick all three checks before choosing Live. Nothing was changed.',
 };
 
+// The Giving page. Every role may read it, and opening it is recorded (services/viewAudit.js).
+// Totals are grouped by livemode, so test gifts are never added to real money.
 router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Giving'), async (req, res, next) => {
   try {
     const [settings, mode, gifts, totals] = await Promise.all([
       giving.settings(),
       giving.mode(),
+      // Why: The list stops at the newest 200 so the page stays quick. The totals on the next line are counted from every gift, not from this list.
       db('online_gifts as g').leftJoin('contacts as c', 'c.contact_id', 'g.contact_id')
         .select('g.*', 'c.contact_id as crm_contact').orderBy('g.created_at', 'desc').limit(200),
       db('online_gifts').select('livemode', 'frequency').sum({ cents: 'amount_cents' }).count({ n: 'online_gift_id' }).groupBy('livemode', 'frequency').orderBy(['livemode', 'frequency']),
@@ -47,6 +50,7 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Giving'), asy
     res.render('admin/giving', {
       title: 'Giving | SR&C staff', description: 'Online giving: the Give page switch and gifts made through it.', noindex: true,
       mode,
+      // Why: With nothing saved yet the switch shows Off, the safe default.
       chosen: settings.giving_mode ? settings.giving_mode.value : 'off',
       // Why: Only whether each setting is there, never its value.
       keyKind: giving.keyKind(), keySet: Boolean(process.env.STRIPE_SECRET_KEY), webhookSet: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
@@ -66,6 +70,8 @@ router.get('/', staffAuth.requireRole('viewer'), viewAudit.opened('Giving'), asy
 router.post('/mode', admin, reauth.requireRecentPassword, async (req, res, next) => {
   try {
     const wanted = req.body.mode;
+    // Why: A mode that does not match the server's key would be treated as off (services/giving.js).
+    // Refusing it here tells the admin what is missing instead of saving a choice that does nothing.
     if (!['off', 'test', 'live'].includes(wanted)) return res.redirect('/admin/giving?error=mode');
     if (wanted === 'test' && giving.keyKind() !== 'test') return res.redirect('/admin/giving?error=testkeys');
     if (wanted === 'live') {

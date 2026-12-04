@@ -8,6 +8,7 @@
 (function () {
   const form = document.getElementById('give-form');
   if (!form) return;
+  // The figures come from data attributes on the form, because the site allows no inline script to hand them over.
   const facts = JSON.parse(form.dataset.facts);
   const items = JSON.parse(form.dataset.items);
   const amounts = JSON.parse(form.dataset.amounts);
@@ -18,6 +19,7 @@
 
   const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 });
   const freq = () => form.querySelector('[name="frequency"]:checked').value;
+  // A typed amount wins over a chosen tier.
   const amount = () => {
     const typed = Number(String(custom.value).replace(/[$,\s]/g, ''));
     if (custom.value.trim() && Number.isFinite(typed)) return typed;
@@ -25,6 +27,7 @@
     return picked ? Number(picked.value) : 0;
   };
 
+  // Monthly and one-time gifts suggest different amounts, so the four buttons are relabelled when the frequency changes.
   function drawAmounts() {
     const f = freq();
     const current = amount();
@@ -39,10 +42,13 @@
     (match || amountBox.querySelectorAll('input')[1]).checked = !custom.value.trim();
   }
 
+  // Redraws everything that depends on the amount: the button, the estimates and the bank note. Runs after every change.
   function update() {
     const f = freq();
     const a = amount();
     const monthly = f === 'monthly';
+    // Why: The $5 and $50,000 limits in services/giving.js. This check only sets
+    // the button; the server checks the amount again.
     const valid = a >= 5 && a <= 50000;
     submit.textContent = valid ? `Give ${money(a)}${monthly ? ' a Month' : ''}` : 'Choose an Amount';
     submit.disabled = !valid;
@@ -70,6 +76,8 @@
     // On a large one-time gift, point out the bank option and what it saves.
     const ach = document.getElementById('ach');
     if (valid && a >= achFrom) {
+      // Stripe's standard US prices: 2.9% plus 30 cents for a card, 0.8% up to $5
+      // for a bank transfer (docs/DONATIONS.md).
       const cardFee = a * 0.029 + 0.3;
       const bankFee = Math.min(a * 0.008, 5);
       ach.textContent = `Giving ${money(a)}? Choose "US bank account" on the next page. A card would cost SR&C about ${money(Math.round(cardFee))} in fees; a bank transfer costs at most ${money(bankFee)}.`;
@@ -79,6 +87,8 @@
     }
   }
 
+  // Why: Picking a tier or changing how often clears the typed amount, so the
+  // form only ever holds one amount.
   form.addEventListener('change', (e) => {
     if (e.target.name === 'frequency') { custom.value = ''; drawAmounts(); }
     if (e.target.name === 'amount') custom.value = '';
