@@ -45,6 +45,7 @@ The team wrote these before building a feature, so that several people could bui
 |---|---|
 | [PLAN.md](PLAN.md) | The team's decisions, build order and open questions |
 | [PROJECT_BRIEF.md](PROJECT_BRIEF.md) | The class assignment and the team's rules |
+| [AI_DISCLOSURE.md](AI_DISCLOSURE.md) | What AI tools did and what the team did |
 | [AGENTS.md](../AGENTS.md) | Rules for AI tools working in this repository |
 | [data-flow-diagram.png](data-flow-diagram.png) | Level 1 data flow diagram ([SVG](data-flow-diagram.svg)) |
 | [blog-drafts/](blog-drafts/) | Two blog posts drafted for SR&C staff to check and paste into admin |
