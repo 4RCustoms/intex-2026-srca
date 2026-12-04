@@ -37,7 +37,7 @@ Three things to remember:
 
 - Everything is saved on your phone first. With no signal, keep working. Nothing is lost.
 - There is no Send button. The app sends reports on its own, as soon as it can.
-- You never edit a report after the office has it. If something was wrong, tell the office, or use the [Two versions](#two-versions) screen.
+- You never edit a report after the office has it. If something was wrong, tell the office.
 
 What you need:
 
@@ -51,11 +51,11 @@ You do this once. After that the app opens from your home screen like any other 
 
 | Android | iPhone |
 |---|---|
-| 1. Open `https://solomonrise.org/field/` in Chrome, or press **Download for Android** on the staff sign-in page (`/login`). | 1. Open `https://solomonrise.org/field/` in Safari. |
-| 2. Press **Install app** on the Home screen. | 2. Press Share, then Add to Home Screen. |
+| 1. Open `https://solomonrise.org/field/` in Chrome. | 1. Open `https://solomonrise.org/field/` in Safari. |
+| 2. Press **Install app** on the Home screen. Or press **Download for Android** on the staff sign-in page (`/login`) and open the file it downloads. | 2. Press Share, then Add to Home Screen. |
 | 3. Open SR&C Field from your home screen. | 3. Open SR&C Field from your home screen. |
 
-The Home screen says "Put this app on your home screen" until the app is installed.
+Until the app is installed, the Home screen shows a box: "Put this app on your home screen" on Android, or "To install on iPhone: tap Share, then "Add to Home Screen"" on an iPhone.
 
 **Sign in**
 
@@ -92,7 +92,7 @@ The app is made for visits far from a tower. You record, it saves, and it sends 
 - when signal comes back,
 - when you come back to the app from another one,
 - right after you press **Save**,
-- every minute while something is waiting, and
+- every minute while something is waiting, the app is open on screen and the phone has signal, and
 - in the background, when Android allows it.
 
 **What goes first:** reports, because they are small and get through on weak signal. Photos follow, one at a time. If the signal drops in the middle of a photo, only that photo starts again.
@@ -128,7 +128,7 @@ Use this each time you visit a project. It takes about two minutes.
 6. Add photos, a location or a story if you want ([below](#photos-location-and-stories)).
 7. Press **Save**.
 
-Leave people's names out of the update. Once the office approves it, the update can show on the public site. Names go in a Serve people record, where they stay private.
+Leave people's names out of the update. Once the office approves it, the update can show on the public site. Names go in the people list of a Serve people record, which never goes on the public site.
 
 **If you visit a business**
 
@@ -151,12 +151,12 @@ Use this when SR&C helped people: a class, a training, a repair, or money for sc
    - **Named people:** for small groups where you know each person. Find each one with **Find a person**, or add them. Pick at least one.
    - **Headcount only:** for a large group, like a village or a class. Type **About how many people?** as a whole number.
 3. Under **What kind of help was it?**, choose **A service** or **Money spent**.
-4. For a service, write an **Update**. For money, see [Money spent](#money-spent).
+4. For a service, describe the activity. For money, see [Money spent](#money-spent). Like a visit update, this text can show on the public site once approved, so leave names out.
 5. Press **Save**.
 
 **Add a person**
 
-Press **Add a person** and fill in the form. The person is saved in the list, so next time you only search.
+Press **Add a person** and fill in the form. The person is saved in the list, so next time you only search. The list is shared: every signed-in field phone gets it, so other field staff can pick the same person.
 
 | Field | What to type |
 |---|---|
@@ -167,7 +167,7 @@ Press **Add a person** and fill in the form. The person is saved in the list, so
 
 Press **Add this person**.
 
-Never record a name without the person's agreement. Names stay with the office and never go on the public site. A person who changes their mind should tell the office. As with visits, write what was done in the update, not who was there.
+Never record a name without the person's agreement. Names go to the office and onto every signed-in field phone, and never go on the public site. A person who changes their mind should tell the office; taking a name off the list needs the developer. As with visits, write what was done, not who was there.
 
 ## Money spent
 
@@ -197,7 +197,7 @@ If a photo shows people:
 
 1. Tick **Shows people** on that photo.
 2. Fill in **Who gave permission?**
-3. If children are in it, tick **Children in the photo** and fill in **Parent or guardian who gave permission**. The app will not save without it.
+3. If children are in it, tick **Children in the photo** and fill in **Parent or guardian who gave permission**. Once **Who gave permission?** is filled in, the app will not save without the guardian.
 
 Ask first, every time.
 
@@ -209,7 +209,7 @@ Ask first, every time.
 |---|---|
 | **Story title** | A short, clear title |
 | **The story** | What happened, in plain words |
-| **Who agreed to share this story?** | Optional. The person's name. Without it, the story stays private until the office records permission |
+| **Who agreed to share this story?** | The person's name. The app lets you leave it empty, but then the office must record permission before it approves the story |
 
 The office checks a story on its own. Approving your visit does not publish the story.
 
@@ -225,14 +225,15 @@ The office checks a story on its own. Approving your visit does not publish the 
 | No signal. It sends when signal returns. | Nothing to do. Keep the phone on |
 | Sign in to send. | You are signed out. Sign in and it sends |
 | 1 photo still to send | The report is sent. Photos are still going |
+| Photo not sent | The office refused a photo, with the reason under it. It does not try again. Tell the office |
 | This report needs a fix | See [Fixing a report](#fixing-a-report) |
 | Two versions | The office has a different copy. See [Two versions](#two-versions) |
 
-**My entries** lists reports the office has. They stay on the phone for 30 days, then leave the phone. The office keeps them. Sent reports cannot be changed on the phone.
+**My entries** lists reports the office has. They stay on the phone for 30 days, then leave the phone. The office keeps them. A report with a photo the office refused stays in **To send** instead. Sent reports cannot be changed on the phone.
 
 **Change or delete a report before it is sent.** Open it from **To send** or Home, change what you need, and press **Save**. To throw it away, press **Delete this report**. The app asks you to confirm, because this cannot be undone. A report already sent cannot be deleted on the phone: tell the office if it was wrong.
 
-**Sign out.** On Home, press **Sign out**. The app first tries to send what is waiting. If something could not go, it warns you that it stays on this phone and sends the next time someone signs in here. Signing out never deletes anything saved on the phone.
+**Sign out.** On Home, press **Sign out**. The app first tries to send what is waiting. If something could not go, it warns you that it stays on this phone and sends the next time someone signs in here. Signing out never deletes a report or photo. The list of people and workers leaves the phone until the next sign-in, except anyone a waiting report still needs.
 
 ## Fixing a report
 
@@ -255,7 +256,7 @@ The office checks a story on its own. Approving your visit does not publish the 
 2. Read the reason at the top and change what it says.
 3. Press **Save**. The app sends it again.
 
-**Leaving a form.** If you go back with a form half filled, the app asks "Leave this report?" What you typed is not saved. Choose to stay, then press **Save** first.
+**Leaving a form.** If you tap a tab at the bottom with a form half filled, the app asks "Leave this report?" Choose to stay, then press **Save**. **Cancel** at the top of the form and the phone's Back button leave at once, and what you typed is lost.
 
 ## Two versions
 
@@ -274,7 +275,7 @@ What you keep from the phone goes to the office as a correction. An admin checks
 |---|---|
 | The date, how the project is going, the update, other notes, the headcount, the amount, the monthly numbers, the location and place | The project, the people named, the materials and wages rows, the story |
 
-If something in the right-hand column differs, the screen says which. The office's version stays: ask the office to change it. Not sure which is right? Press **Cancel** and ask the office. You can open the same screen later.
+If something in the right-hand column differs, the screen says which. The office's version stays: ask the office to change it. Not sure which is right? Press **Back** and ask the office. You can open the same screen later.
 
 ## If something looks wrong
 
@@ -284,11 +285,12 @@ If something in the right-hand column differs, the screen says which. The office
 | "No project list on this phone yet" | Open the app once with signal, signed in |
 | "Sign in to send" | Sign in again. If the password is refused, ask an admin to set a new one |
 | A report is stuck in **To send** | Read the line under it. Open the app with signal. If it needs a fix, open it and fix it |
-| A photo could not be sent | It tries again by itself. Keep the app open for a minute with signal |
+| A photo is still waiting | It tries again by itself. Keep the app open for a minute with signal |
+| "Photo not sent" | The office refused it, for example because the report was already reviewed. It does not try again. Tell the office, and take the photo again in a new report if it is needed |
 | "That photo could not be opened" | Take or pick another photo |
 | Location not found | Go outside and wait, or type **Where are you?** |
 | You recorded something wrong and it is already sent | Tell the office. Do not record it again. They can fix it |
-| The phone was lost or stolen | Tell an admin. They press **End this phone** in Admin › Security › Active sessions. Reports not yet sent are lost with the phone |
+| The phone was lost or stolen | Tell an admin. They press **End this phone** in Admin › Security › Active sessions. That stops the phone sending or loading anything, but cannot wipe it: saved names and unsent reports stay on it until it next connects, when the names are removed. Reports not yet sent are lost with the phone |
 
 Good habits:
 

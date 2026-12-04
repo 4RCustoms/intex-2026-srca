@@ -9,7 +9,7 @@ One slide for the presentation, then the notes behind it. STRIDE is the six ways
 | **S** | Spoofing | Someone signs in as a staff member | Password + authenticator code (MFA); account lock after 10 failures; honey staff accounts; new-browser sign-ins logged |
 | **T** | Tampering | Another site makes a signed-in staff member's browser change records | CSRF token on every staff form; server checks every form; contact form cannot overwrite a saved contact |
 | **R** | Repudiation | "I never exported that" | Audit log: changes, CSV exports, record views, failed sign-ins, sessions ended, account resets |
-| **I** | Information disclosure | Donor and partner contact details leak | Roles checked on the server; viewers see masked emails and phones; password asked again before export; HTTPS + security headers; old data deleted on schedule |
+| **I** | Information disclosure | Donor and partner contact details leak | Roles checked on the server; viewers see masked emails and phones in Data Tables (in full in Inquiries and Contacts, by team decision on 3 Dec 2026); password asked again before export; HTTPS + security headers; old data deleted on schedule |
 | **D** | Denial of service | Bots flood the contact form, sign-in or chat | Rate limits per address (contact 5, sign-in 8, chat 10 per 15 min; decoy logging capped at 30) |
 | **E** | Elevation of privilege | A viewer acts as an admin | Role checked on every admin route from the database, not the browser; honey cookie records anyone who edits a role cookie |
 

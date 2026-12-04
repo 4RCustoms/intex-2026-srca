@@ -44,7 +44,7 @@ If the page says **This link does not work**, ask an admin for a new link.
 
 **You will be signed out** after 30 minutes without activity, and always after 8 hours. Anything you saved is kept.
 
-**Ten wrong tries in 15 minutes lock the account for 15 minutes**, and the owner gets an email. Wait, or ask an admin.
+**Ten wrong tries in 15 minutes lock the account for 15 minutes**, and the owner gets an email. Wait 15 minutes: an admin cannot unlock it sooner.
 
 Field staff who record visits on a phone use the field app at `https://solomonrise.org/field/`, not this site. A field employee account cannot sign in here.
 
@@ -66,7 +66,7 @@ The menu on the left is the same on every page and is grouped by the job you are
 
 ### What each role can do
 
-**Every office role can open every area.** Where your role cannot change something, the page is read-only and says **You can view this page. You cannot change it.**
+**Every office role can open every area.** A viewer sees **You can view this page. You cannot change it.** at the top of each page. An editor sees pages it cannot change without their buttons (the inquiry page also shows the line).
 
 | | Admin | Editor | Viewer |
 |---|---|---|---|
@@ -80,15 +80,17 @@ The menu on the left is the same on every page and is grouped by the job you are
 | Giving | Change the switch | Look, including givers' names | Look, including givers' names |
 | Accounts | Add, change role, reset, deactivate | See the list | See the list |
 | Security | End sessions, download the audit log | Read all tabs | Read all tabs |
-| Data Tables | Edit, add, delete | Look | Look, with emails and phones partly hidden |
+| Data Tables | Edit, add, delete | Look | Look, with the email and phone columns partly hidden |
 | Reports | Print, download CSV, inquiry export | Print | Print |
 | My account | Change own password | Change own password | Change own password |
+
+**Contact details are not hidden by role.** Only the email and phone columns in Data Tables are partly hidden, and only from viewers. Everywhere else, including Inquiries, Contacts, Emails, Giving and a university team's contact in Data Tables, every role sees names, emails and phones in full.
 
 **Field employee** is a fourth role: the field app only, no admin site.
 
 Choose the lowest role that lets each person do their job.
 
-**Opening a page is recorded.** Opening Contacts, Emails, the Review Queue, Consent, All entries, Giving, Accounts, Security and Data Tables is written to the audit log. Open people's details only when your work needs it.
+**Opening a page is recorded.** Opening Contacts, Emails, the Review Queue, Consent, All entries, Giving, Accounts, Security and Data Tables, and each inquiry and contact you open, is written to the audit log. Open people's details only when your work needs it.
 
 ---
 
@@ -112,7 +114,7 @@ Below the tiles, **Needs attention** lists what is waiting or late, each with an
 4. **Website.** Publish any page or post that is ready.
 5. **Wrap up.** Add a note to each inquiry you touched, so the next person knows where it stands.
 
-**Why 5 business days matter.** SR&C promises people a reply. An inquiry still New 5 business days (Monday to Friday) after it arrived shows an **Overdue** flag on Today and in Inquiries. Moving it to another status clears the flag.
+**Why 5 business days matter.** SR&C promises people a reply. An inquiry still New 5 business days (Monday to Friday) after it arrived is counted on Today ("with no reply after 5 business days"), listed under Needs attention as waiting so many days, and flagged **Overdue** in Inquiries. Moving it to another status clears the flag.
 
 ---
 
@@ -151,7 +153,7 @@ Open an inquiry to see it on one page.
 ### Handle a new inquiry
 
 1. Read the message, and what they chose under areas of work and support offered.
-2. At the top, choose an **Owner** and a status other than New (usually Contacted), then press **Save**. **The reply cannot be sent until both are saved.** The owner gets an email saying the inquiry is theirs. Only active admins can be owners.
+2. At the top, choose an **Owner** and a status other than New (usually Contacted), then press **Save**. **The reply cannot be sent until both are saved.** The owner gets an email saying the inquiry is theirs (not when you choose yourself). Only active admins can be owners.
 3. Under **Reply by email**, write your answer and press **Send reply**.
 4. Under **Add a note**, record anything you promised or agreed, and press **Add note**.
 5. As the conversation moves on, change the status: In conversation, Partner/Donor, or Closed.
@@ -203,12 +205,13 @@ Write in plain words and short sentences. Many readers have English as a second 
 
 ## Review Queue
 
-Field staff record visits and people served on their phones, even without signal. When the phone reconnects, each report arrives here. **Only approved reports show on the public site** and count toward the numbers donors see. Admins decide. Editors and viewers can read the queue, with people's names shown as numbers.
+Field staff record visits and people served on their phones, even without signal. When the phone reconnects, each report arrives here. **Only approved reports show on the public site** and count toward the numbers donors see. Admins decide. Editors and viewers can read the queue. People served show as numbers (P-0142) to them, but workers' names and pay, photos and notes show in full to every role.
 
 ### Review a report
 
 1. Open **Review Queue**. The **Waiting for review** tab lists reports oldest first. The number beside it in the menu says how many.
-2. Read each report in the list: the project, the date, the update, the people or headcount, the money, the photos and any receipt. Money is in Solomon Islands dollars (SBD). Check totals against the lines above them. **Other notes** are for the office only; the **Update** can show on the public site.
+2. Read each report in the list: the project, the date, the update, the people or headcount, the money, the photos and any receipt. Money is in Solomon Islands dollars (SBD). Check totals against the lines above them. **Other notes** are for the office only. The newest approved text for a project (a visit update, a Serve people description or a story) shows on the Impact map as **Latest update**, so check it has no names.
+   - Wait for a report's photos before approving. The phone sends figures first and photos after; a photo that arrives once the report is reviewed is refused and is not sent again.
 3. Press **Approve** if it is right. The page says **Report approved. Public numbers now include it.** and the report moves to the **Approved** tab.
 4. Press **Reject** if something is wrong. It moves to **Rejected** and is not counted.
 5. Changed your mind? Press **Move back to review** on any approved or rejected report.
@@ -232,6 +235,8 @@ Sometimes a field worker changes a report after it was sent. The change waits be
 
 SR&C shows real people. Before a photo or story about a person appears on the website, that person must agree. When a child is shown, a guardian must agree as well.
 
+**Record consent before you approve a story.** Approving a story in the Review Queue puts it on the Success stories page at once, whether or not consent is recorded here. Only the Stories page checks consent. This is a gap in the site, not a rule to rely on.
+
 **Every office role can read consent records,** including who agreed and the guardian's name, and each opening is logged. Only admins record or withdraw consent.
 
 The Consent page has a **Photos** tab and a **Stories** tab. Each row shows who agreed, when, the guardian if a child is involved, and whether it is public.
@@ -239,9 +244,10 @@ The Consent page has a **Photos** tab and a **Stories** tab. Each row shows who 
 ### Record consent for a story
 
 1. Open **Consent**, the **Stories** tab, and find the story. Use **Search** if the list is long.
-2. Fill in who gave consent and the date.
-3. Under **Is a child in the story?**, choose **No child** or **A child is in it**. If a child is in it, add the guardian who gave consent and the date.
-4. Press **Save consent**.
+2. Press **Record** beside it. Stories on sample projects have no Record button: they are never public.
+3. Fill in who gave consent and the date.
+4. Under **Is a child in the story?**, choose **No child** or **A child is in it**. If a child is in it, add the guardian who gave consent and the date.
+5. Press **Save consent**.
 
 ### Record consent for a photo
 
@@ -249,7 +255,10 @@ On the **Photos** tab, **Record** takes you to that photo in **Media**, where th
 
 ### Withdraw consent
 
-A person can change their mind at any time. Press **Withdraw** beside their photo or story and confirm with **Yes, hide it from the website** (photo) or **Yes, take it off the website** (story). It leaves the public site at once.
+A person can change their mind at any time. Press **Withdraw** beside their photo or story and confirm with **Yes, hide it from the website** (photo) or **Yes, take it off the website** (story).
+
+- **A photo** leaves the public site at once. Its file address on S3 still opens for anyone who saved it.
+- **A story** leaves the Stories page, but stays on Success stories and can still show as Latest update on the Impact map. To take it off everywhere, also open Review Queue › **Approved**, press **Move back to review**, then **Reject**.
 
 **Never skip this.** If you are not sure consent was given, leave the photo or story hidden and ask.
 
@@ -315,7 +324,7 @@ The total is out of 20. Add a comment if you like, and save. The page shows each
 3. When the team sends its report, record it with the date it arrived. The milestone becomes Due.
 4. After checking the report, press **Release funding**. The milestone becomes Released. **Undo this release** needs a reason, and the reason is kept.
 
-The **Funding and reports** tab lists every milestone with its project, due date, amount and status. Only admins see a team's contact details.
+The **Funding and reports** tab lists every milestone with its project, due date, amount and status. Every role can read a team's contact name and email, in Data Tables and in the inquiry the application creates.
 
 ---
 
@@ -528,7 +537,7 @@ The raw tables behind the site. Every office role can look. Admins can change fi
 | I can open a page but cannot change it | Your role is read-only there. Ask an admin |
 | I was signed out | Sessions end after 30 minutes without activity, and after 8 hours. Sign in again |
 | My code is rejected | Set your phone's clock to automatic. Wait for the next code, or use a recovery code |
-| My account is locked | Wait 15 minutes, or ask an admin |
+| My account is locked | Wait 15 minutes. An admin cannot unlock it sooner |
 | Changes are not on the live site | Press Publish. Saving a draft is not enough, and that includes the title and address |
 | Send reply is greyed out | Choose an owner and a status other than New, and press Save |
 | The reply box says email is off, or the email was not sent | Reply from your own mailbox and add a note |

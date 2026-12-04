@@ -78,7 +78,7 @@ Keep at least two admins, each with their own phone. If the only admin is locked
 1. Make the field employee's account (above).
 2. On the phone, with signal, open `https://solomonrise.org/field/` and sign in with email and password.
 3. Press **Install app** (Android), or Share › Add to Home Screen (iPhone). On Android there is also an app file at `https://solomonrise.org/field/app.apk` (Android 7 or newer).
-4. Record one practice visit and check the top of the screen says "Nothing waiting to send." Then reject the practice report in the Review Queue so it never counts.
+4. Record one practice visit with **Visit a project** (a visit adds no names to the shared list of people). Check the top of the screen says "Your report is sent." and **To send** says "Nothing is waiting. Everything on this phone has been sent." Then reject the practice report in the Review Queue so it never counts.
 5. From then on the app opens with or without signal, and the phone stays signed in. Give the field employee the [field app guide](FIELD_APP_GUIDE.md).
 
 ### A security email or a strange row on the Security page
@@ -100,7 +100,7 @@ Do not delete records or logs to clean up. They are the evidence.
 |---|---|
 | A page or blog post | Open it › **⋯** More actions › **Unpublish**. The draft and versions stay |
 | A photo or video | Website › Media › turn off the **Shown on the website** switch on its row, or open its details and choose **Consent withdrawn: hide it** |
-| A story from the field | Field Work › Consent › Stories › **Withdraw** |
+| A story from the field | Field Work › Review Queue › Approved › **Move back to review**, then **Reject**. Then Field Work › Consent › Stories › **Withdraw**. Withdraw alone leaves it on the Success stories page |
 | A field report's numbers | Field Work › Review Queue › Approved › **Move back to review**, then **Reject** |
 | A menu link | Website › Menus › untick it › **Save menus** |
 
@@ -109,7 +109,7 @@ Each of these is live at once. If the site itself shows something SR&C did not p
 ### Someone withdraws consent
 
 1. Find the photo (Website › Media) or the story (Field Work › Consent › Stories).
-2. Withdraw it. It leaves every page of the site at once.
+2. Withdraw it. A photo leaves the site at once. **A story does not leave the Success stories page or the Impact map:** also open Field Work › Review Queue › **Approved**, press **Move back to review**, then **Reject**.
 3. Add a note of who asked and when, for example on their inquiry if they wrote in.
 4. If they asked, tell the developer: a copy of a photo already downloaded by someone else cannot be recalled, and the file's direct web address stays reachable until the file is deleted.
 
@@ -124,7 +124,7 @@ Each of these is live at once. If the site itself shows something SR&C did not p
 
 People › Emails › **Sent and not sent** shows each email and why it failed. Until AWS approves public sending, email only reaches addresses at `solomonrise.org` and addresses verified by the developer.
 
-1. Copy your reply from the inquiry.
+1. Copy your text from the reply box before you leave the page. A reply that was not sent is not saved anywhere; if you already left, write it again.
 2. Send it from your own mailbox to the address on the inquiry.
 3. Add a note on the inquiry saying you replied.
 
@@ -187,7 +187,7 @@ aws elasticbeanstalk request-environment-info --environment-name srca-prod --inf
 Wait about 20 seconds, then:
 
 ```bash
-U=$(aws elasticbeanstalk retrieve-environment-info --environment-name srca-prod --info-type tail --query 'EnvironmentInfo[-1].Message' --output text); curl -s "$U" | sed -n '/web.stdout.log/,/^-------/p'
+U=$(aws elasticbeanstalk retrieve-environment-info --environment-name srca-prod --info-type tail --query 'EnvironmentInfo[-1].Message' --output text); curl -s "$U" | awk '/web\.stdout\.log$/{getline; f=1; next} /^---/{f=0} f'
 ```
 
 The link in `$U` works for a short time and the log can hold email addresses and IP addresses: never paste either anywhere. Use `--info-type bundle` for the full logs.
@@ -288,14 +288,14 @@ What runs on the server during a deploy, all from this repository:
 | `.platform/hooks/prebuild/00_swap.sh` | Adds 2 GB of swap so `npm install` fits in the server's 1 GB of memory |
 | `.ebextensions/01-env.config` | Sets `NODE_ENV`, `SITE_URL`, `CANONICAL_HOST` and the `/health` check |
 | `.platform/hooks/postdeploy/01_migrate.sh` | Runs `npm run migrate` |
-| `.platform/confighooks/postdeploy/01_migrate.sh` | The same, after a settings change. Keep the two files identical |
+| `.platform/confighooks/postdeploy/01_migrate.sh` | The same, after a settings change. Keep the commands in the two files the same |
 | `.platform/nginx/conf.d/upload_size.conf` | Allows uploads up to 105 MB |
 
 Do not add an nginx gzip file. Beanstalk already sets gzip, and a second setting stopped nginx starting on 1 December 2026. Compression is done in `app.js`.
 
 ### Roll back
 
-Point the environment at the previous version. This takes about two minutes.
+Point the environment at the previous version. Like a deploy, this takes a minute or two.
 
 ```bash
 aws elasticbeanstalk update-environment --environment-name srca-prod --version-label <previous version label>
@@ -356,7 +356,7 @@ aws rds describe-db-snapshots --db-instance-identifier srca-db --query 'DBSnapsh
    aws rds restore-db-instance-from-db-snapshot --db-instance-identifier srca-db-restore-<date> --db-snapshot-identifier <snapshot name> --db-instance-class db.t4g.micro --db-subnet-group-name srca-db-subnets --vpc-security-group-ids <database security group id> --no-publicly-accessible --no-multi-az
    ```
 
-   To restore to a minute instead of a snapshot, use `restore-db-instance-to-point-in-time` with `--source-db-instance-identifier srca-db` and `--restore-time`.
+   To restore to a minute instead of a snapshot, use `restore-db-instance-to-point-in-time` with `--source-db-instance-identifier srca-db`, `--target-db-instance-identifier srca-db-restore-<date>` and `--restore-time`, plus the same subnet group, security group and class options as above.
 
 2. Wait until it is `available`, and read its address.
 
@@ -371,7 +371,13 @@ aws rds describe-db-snapshots --db-instance-identifier srca-db --query 'DBSnapsh
 
 The database security group id is in [infra/README.md](../../infra/README.md).
 
-**Test a restore** once or twice a year: do steps 1 and 2, connect and count the rows in one table, then delete the copy with `--skip-final-snapshot`. The team's test on 3 December 2026 reached a healthy copy but did not run a query inside it.
+**Test a restore** once or twice a year: do steps 1 and 2, then count the rows in one table of the copy from the app server (the copy uses the same security group, so only the app server can reach it). Open a session as in [Run a command on the server](#run-a-command-on-the-server), go to `/var/app/current`, and run this with the copy's address in place of `<copy address>`:
+
+```bash
+node -e 'Object.assign(process.env, JSON.parse(require("fs").readFileSync(3, "utf8")), { RDS_HOSTNAME: process.argv[1] }); const db = require("./db/knex"); db("inquiries").count("* as rows").first().then((r) => { console.log(r); return db.destroy(); })' <copy address> 3< <(/opt/elasticbeanstalk/bin/get-config environment)
+```
+
+It only reads. Then delete the copy with `--skip-final-snapshot`. The team's test on 3 December 2026 reached a healthy copy but did not run a query inside it.
 
 ### Run a command on the server
 
@@ -403,12 +409,12 @@ The server has no SSH key, so SSH and `eb ssh` do not work. It is registered wit
 
    Put the name of the tool you need in place of `reset-staff-access.js`.
 
-5. Answer the questions. Passwords are typed hidden. Give the printed setup address and recovery codes to the person privately, in person or by phone. They are not shown again.
+5. Answer the questions. Passwords are typed hidden. Give the printed authenticator setup key (a line starting `otpauth://`, which they add to their authenticator app) and recovery codes to the person privately, in person or by phone. They are not shown again.
 6. Close the session.
 
 Check who is asking before you reset anyone: in person, or by calling a number you already have for them.
 
-The line in step 4 reads the settings the same way `.platform/hooks/postdeploy/01_migrate.sh` does on every deploy, so values with spaces or symbols, such as `EMAIL_FROM`, arrive intact. The team has run commands on this server through Systems Manager, but not this line in this form. Try it once while nothing is wrong, with the "codes" choice on your own account, so you know it works before you need it.
+The line in step 4 reads the settings the same way `.platform/hooks/postdeploy/01_migrate.sh` does on every deploy, so values with spaces or symbols, such as `EMAIL_FROM`, arrive intact. The team has run commands on this server through Systems Manager, but not this line in this form. Try it once while nothing is wrong, with the "codes" choice on your own account, so you know it works before you need it. That choice gives you new recovery codes and the old ones stop working, so save the new ones.
 
 Use an interactive session, not Systems Manager Run Command, for these tools. Run Command sends the output back to whoever ran it, and these tools print a setup address and recovery codes that only the person they belong to should see.
 
@@ -445,9 +451,10 @@ The chat allows 10 questions per visitor in 15 minutes and 300 a day in total. O
 It is built and ships switched off. Read [docs/DONATIONS.md](../DONATIONS.md) first: SR&C has to decide who receives the money and what a receipt says before any setting changes.
 
 1. SR&C opens a Stripe account.
-2. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` to the environment. Start with test keys.
-3. In admin, Website › Giving, an admin chooses Test, and makes a gift with a Stripe test card.
-4. Swap in live keys, choose Live, and make one small real gift.
+2. Add `STRIPE_SECRET_KEY` to the environment. Start with a test key.
+3. In Stripe, add `https://solomonrise.org/stripe/webhook` as a webhook endpoint, and put its signing secret in `STRIPE_WEBHOOK_SECRET`. Test mode and live mode each need their own webhook and secret.
+4. In admin, Website › Giving, an admin chooses Test, and makes a gift with a Stripe test card.
+5. Swap in the live key and the live webhook secret, choose Live, tick the three checks, and make one small real gift.
 
 A key alone does not turn the Give page on, and a mode that does not match the key counts as off.
 
@@ -493,15 +500,16 @@ The live site still shows sample projects, businesses and figures. Public pages 
 4. Approve the first real reports from the field.
 5. Check the home page, Our work, Businesses, the impact map and Accountability. The figures should match the Approved tab of the Review Queue.
 
-Do not run `npm run seed` on the live database. It empties every table first.
+Do not run `npm run seed` on the live database. It empties inquiries, contacts, field reports, projects and donations, and every row linked to them, before loading sample data.
 
 ### Pause the site to stop the bill
 
 Between uses, the bill can drop to about $1 a month with no data lost:
 
 1. Take a snapshot.
-2. Terminate the environment `srca-prod` (Elastic Beanstalk keeps the application and its versions).
-3. Stop the database `srca-db`. AWS starts a stopped database again by itself after 7 days, so stop it again or snapshot and delete it for a longer pause.
+2. Save the environment's configuration: Elastic Beanstalk › `srca-prod` › Actions › **Save configuration**. Also keep a copy of the environment properties somewhere private.
+3. Terminate the environment `srca-prod` (Elastic Beanstalk keeps the application and its versions).
+4. Stop the database `srca-db`. AWS starts a stopped database again by itself after 7 days, so stop it again or snapshot and delete it for a longer pause.
 
 To come back: start the database, create the environment again from the saved configuration, set the environment properties, deploy the last version, and point DNS at the new load balancer.
 

@@ -162,7 +162,7 @@ What has to be re-created or copied in the new account:
 5. The Route 53 hosted zone for `solomonrise.org`, then update the name servers at Network Solutions.
 6. A new HTTPS certificate in ACM. Certificates cannot be moved between accounts.
 7. SES: verify the domain again, add its DKIM records, and ask AWS again for public sending.
-8. An instance role with the same permissions (S3 uploads, SES sending, Systems Manager, reading the database secret), under a name without "cougarcalc".
+8. An instance role with the permissions the site uses (S3 uploads, SES sending, Systems Manager), under a name without "cougarcalc". The current role can also read the database secret, but the code never does, so the new role does not need that.
 9. The Elastic Beanstalk application and environment, with every environment property, then deploy the last version.
 
 ## 7. Checks

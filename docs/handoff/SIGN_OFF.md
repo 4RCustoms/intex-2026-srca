@@ -11,7 +11,7 @@ The project brief sets one test for the handoff: **an SR&C staff member, with no
 
 **Before the test, a developer or a field employee prepares two things,** so there is something to approve and something to export:
 
-1. A field employee records one visit in the field app (`https://solomonrise.org/field/`, then **Visit a project**, then **Save**) and checks that the top of the screen says "Nothing waiting to send."
+1. A field employee records one visit in the field app (`https://solomonrise.org/field/`, then **Visit a project**, then **Save**) and checks that **To send** says "Nothing is waiting. Everything on this phone has been sent." If a photo was added, wait until it has gone too before Task 2: a photo that arrives after the report is approved is refused.
 2. Someone sends one message through the public Contact page.
 
 ## The three tasks
@@ -64,7 +64,7 @@ The project brief sets one test for the handoff: **an SR&C staff member, with no
 ### Check the record
 
 1. In the menu, under **Admin**, press **Security**, then the **Audit log** tab.
-2. The top rows show your name with "Published a page or post", "Approved a field entry" and "Exported inquiries to CSV".
+2. Near the top, rows with your name show "Published a page or post", "Approved a field entry" and "Exported inquiries to CSV". Rows saying you opened a staff page sit between them; that is normal.
 
 ![The audit log after the three tasks](img/09-audit-log.png)
 
