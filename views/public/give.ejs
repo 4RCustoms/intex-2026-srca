@@ -1,8 +1,11 @@
 <%# The Give page (/give), drawn by routes/public/give.js only while online giving %>
 <%# is switched on; while it is off the route sends people to the inquiry form. %>
 <%# Gets: mode ('test' or 'live'), amounts, frequency, amount, achSuggest, error, %>
-<%# facts (results.givingFacts(): real projects only, null where there is no data) %>
-<%# and headline (results.headline()). No figure is typed into this page. %>
+<%# facts (results.givingFacts(): real projects only, null where there is no data), %>
+<%# headline (results.headline()), and estimate, estimateItems and estimateSources %>
+<%# (services/givingEstimates.js). No figure is typed into this page: SR&C's own %>
+<%# figures come from approved reports, and the researched costs, each with its %>
+<%# source, are kept in services/givingEstimates.js. %>
 <%- include('../partials/top') %>
 <%
   const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 });
@@ -37,7 +40,7 @@
     <%# scripts; public/js/give.js only adds the live amounts and estimates. %>
     <%# Why data attributes: the site allows no inline script, so give.js reads the figures from here. They are written as escaped text. %>
     <form class="give__form" action="/give/checkout" method="post" id="give-form"
-          data-facts="<%= JSON.stringify(facts) %>" data-amounts="<%= JSON.stringify(amounts) %>" data-ach="<%= achSuggest %>">
+          data-facts="<%= JSON.stringify(facts) %>" data-items="<%= JSON.stringify(estimateItems) %>" data-amounts="<%= JSON.stringify(amounts) %>" data-ach="<%= achSuggest %>">
       <% if (mode === 'test') { %><p class="give-test" role="note"><strong>Test mode:</strong> no real money is taken. Pay with card 4242 4242 4242 4242, any future date and any CVC.</p><% } %>
       <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
 
@@ -60,16 +63,16 @@
       <label class="give__custom" for="custom_amount">Other amount (US dollars)</label>
       <input class="give__custom-input" id="custom_amount" name="custom_amount" type="text" inputmode="decimal" autocomplete="off" placeholder="$" value="<%= custom %>">
 
-      <%# Estimates only when approved reports on real projects exist (facts). %>
-      <% if (facts.termUsd || facts.smallestGap) { %>
-      <div class="give__impact" aria-live="polite" id="impact">
-        <p class="give__impact-title">What <span data-amount><%= money(amount) %><%= frequency === 'monthly' ? ' a month' : '' %></span> does</p>
+      <%# Why always on the page: a donor should see what an amount could do even %>
+      <%# before SR&C has approved reports. The lines come from one function %>
+      <%# (public/js/give-lines.js) that this page and its script both use. %>
+      <div class="give__impact" aria-live="polite" id="impact" <%= estimate.lines.length ? '' : 'hidden' %>>
+        <p class="give__impact-title">What <span data-amount><%= money(amount) %><%= frequency === 'monthly' ? ' a month' : '' %></span> could help pay for</p>
         <ul>
-          <% if (facts.termUsd) { %><li>Helps pay school terms for students in SR&amp;C's programs.</li><% } %>
-          <% if (facts.smallestGap) { %><li>Helps <%= facts.smallestGap.name %> cover its costs while it grows.</li><% } %>
+          <% estimate.lines.forEach((l) => { %><li><%= l.before %><strong><%= l.strong %></strong><%= l.after %></li><% }) %>
         </ul>
+        <p class="give__impact-note"><span data-note><%= estimate.note %></span> <a href="#give-estimates">How these are worked out</a></p>
       </div>
-      <% } %>
 
       <%# Empty and hidden until give.js fills it for a large amount, where a bank %>
       <%# transfer costs SR&C less in fees than a card. %>
@@ -125,6 +128,17 @@
       <summary>Where does the money go?</summary>
       <p>To SR&amp;C's work in education, clean water, housing repair, and new businesses. The <a href="/accountability">Accountability page</a> shows where the money goes.</p>
     </details>
+    <%# Why listed in full: an estimate a donor cannot check is only a claim. %>
+    <%# Each cost shows where it was published and when it was read. %>
+    <details id="give-estimates">
+      <summary>How are the estimates worked out?</summary>
+      <p>The estimates on this page are typical costs from published sources in the Solomon Islands and the Pacific region, in US dollars, rounded up. They are not SR&amp;C's own prices and not a promise about what one gift buys: gifts go where the need is greatest. Where SR&amp;C's approved field reports give a real figure, the page uses that.</p>
+      <ul class="give__sources">
+        <% estimateSources.forEach((item) => { %>
+        <li><strong><%= item.label %>: about <%= money(item.usd) %>.</strong> <%= item.basis %> Source: <a href="<%= item.sourceUrl %>" rel="noopener"><%= item.sourceName %></a>, read <%= item.checked %>.</li>
+        <% }) %>
+      </ul>
+    </details>
     <details>
       <summary>Giving a large amount?</summary>
       <p>Choose <strong>US bank account</strong> on the payment page: a bank transfer costs SR&amp;C much less in fees than a card. For gifts of stock or grants, <a href="/contact?type=funder">talk to us</a>.</p>
@@ -132,4 +146,7 @@
   </div>
 </section>
 
+<%# Loaded before give.js (bottom.ejs adds that one): both are deferred, so they %>
+<%# run in this order and give.js finds giveLines ready. %>
+<script src="/js/give-lines.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/bottom') %>

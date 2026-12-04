@@ -34,6 +34,7 @@ const sharp = require('sharp');
 const db = require('../db/knex');
 const staffAuth = require('../services/staffAuth');
 const results = require('../services/results');
+const accountability = require('../services/accountability');
 
 const HOST_HEADER = process.env.HOST_HEADER || '';
 const stamp = Date.now().toString(36);
@@ -200,17 +201,23 @@ async function main() {
 
   console.log('\nRecords, each sent twice');
   const P = { mary: uuid(), tom: uuid(), worker: uuid() };
-  const ids = { visit: uuid(), story: uuid(), monthly: uuid(), named: uuid(), headcount: uuid(), fees: uuid(), supplies: uuid(), old: uuid() };
+  const ids = { visit: uuid(), story: uuid(), monthly: uuid(), named: uuid(), headcount: uuid(), fees: uuid(), supplies: uuid(), old: uuid(), biz: uuid(), bizMonthly: uuid() };
+  const twoMonthsAgo = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 2, 1)).toISOString().slice(0, 7);
   const common = (entryId, projectId, extra) => ({ entry_id: entryId, project_id: projectId, entry_date: today, recorded_at: new Date().toISOString(), ...extra });
   const bodies = [
     ['Project Visit with a story', 2, common(ids.visit, other.project_id, { record_type: 'visit', visit_status: 'on_track', note: 'Tank crew on site.', latitude: -8.95, longitude: 160.75, story: { story_id: ids.story, title: 'Water at the meeting house', text: 'The tank filled in the first week.', consent_by: 'Check Elder' } })],
-    ['Project Visit to a business with monthly numbers', 1, common(ids.monthly, business.project_id, { record_type: 'visit', visit_status: 'needs_attention', note: 'Seven workers today.', monthly: { month: lastMonth, workers: 7, hours: 210, money_in: 4200, money_out: 3100 } })],
+    // The app now asks for monthly numbers on a Business record. A visit that carries them comes
+    // from a phone still on the earlier app, and must keep sending.
+    ['Project Visit to a business with monthly numbers (earlier app)', 1, common(ids.monthly, business.project_id, { record_type: 'visit', visit_status: 'needs_attention', note: 'Seven workers today.', monthly: { month: lastMonth, workers: 7, hours: 210, money_in: 4200, money_out: 3100 } })],
     // recorded_by: saved on the phone under the admin's sign-in, sent from the employee's.
-    ['People Served by name, with materials and wages', 1, common(ids.named, other.project_id, { record_type: 'served', recorded_by: adminId, served_mode: 'named', people: [P.mary, P.tom], activity_kind: 'funded', note: 'Roof for the meeting house.', amount: 1,
+    ['People Served by name, a service', 1, common(ids.named, other.project_id, { record_type: 'served', recorded_by: adminId, served_mode: 'named', people: [P.mary, P.tom], activity_kind: 'service', note: 'Reading club at the meeting house.',
+      people_new: [{ person_id: P.mary, first_name: 'Mary', family_name: `Check${stamp}`, age_group: 'child', consent_by: 'Agnes (mother)', consent_at: today }, { person_id: P.tom, first_name: 'Tom', family_name: `Check${stamp}`, age_group: 'adult', consent_by: 'Tom himself', consent_at: today }] })],
+    // Business: wages, materials and other costs, with a new worker. The note is never stored.
+    ['Business record with costs and wages', 1, common(ids.biz, business.project_id, { record_type: 'business', note: 'Should not be stored.', extra_note: 'Bought for the new drying racks.', amount: 1,
       materials: [{ material_id: uuid(), item: 'Roofing iron sheets', quantity: 40, unit_price: 120 }, { material_id: uuid(), item: 'Nails', quantity: 2.5, unit_price: 33.34 }],
       wages: [{ wage_id: uuid(), worker_id: P.worker, hours: 16, amount: 400 }],
-      people_new: [{ person_id: P.mary, first_name: 'Mary', family_name: `Check${stamp}`, age_group: 'child', consent_by: 'Agnes (mother)', consent_at: today }, { person_id: P.tom, first_name: 'Tom', family_name: `Check${stamp}`, age_group: 'adult', consent_by: 'Tom himself', consent_at: today }],
       workers_new: [{ worker_id: P.worker, full_name: `John Check${stamp}` }] })],
+    ['Business record with monthly numbers only', 1, common(ids.bizMonthly, business.project_id, { record_type: 'business', monthly: { month: twoMonthsAgo, workers: 5, hours: 150, money_in: 3000, money_out: 2500 } })],
     // recorded_by: an id that is no staff row, so the session is used.
     ['People Served by headcount, a service', 1, common(ids.headcount, other.project_id, { record_type: 'served', recorded_by: 99999999, served_mode: 'headcount', headcount: 18, activity_kind: 'service', note: 'Hygiene talk.' })],
     ['People Served, school fees', 1, common(ids.fees, school.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 30, activity_kind: 'funded', spending_type: 'school_fees', amount: 1850 })],
@@ -236,8 +243,13 @@ async function main() {
 
   const row = async (id) => db('field_entries').where({ entry_id: id }).first();
   const named = await row(ids.named);
-  check('server adds up the total (4,883.35 + 400) and ignores the amount sent', Number(named.amount) === 5283.35 && named.spending_type === null && named.people_served === 2, `amount ${named.amount}`);
+  check('a People Served service by name stores the count and no money', named.amount === null && named.activity_kind === 'service' && named.people_served === 2);
   check('recorded_by is the phone stamp when it is a real staff id; sent_by is the session', named.recorded_by === adminId && named.sent_by === empId);
+  const biz = await row(ids.biz);
+  check('Business: server adds up the total (4,883.35 + 400) and ignores the amount sent', Number(biz.amount) === 5283.35 && biz.spending_type === null, `amount ${biz.amount}`);
+  check('Business with costs only: record_type business, feeds no public figure, no people, no public note', biz.record_type === 'business' && biz.entry_type === 'visit' && biz.people_served === null && biz.note === null && biz.extra_note === 'Bought for the new drying racks.' && biz.activity_kind === null);
+  const bizMonthly = await row(ids.bizMonthly);
+  check('Business with monthly numbers is stored as business_metrics, with no money spent', bizMonthly.record_type === 'business' && bizMonthly.entry_type === 'business_metrics' && bizMonthly.employees === 5 && Number(bizMonthly.monthly_costs) === 2500 && bizMonthly.amount === null && bizMonthly.visit_status === null);
   const head = await row(ids.headcount);
   check('recorded_by falls back to the session for an unknown id', head.recorded_by === empId && head.sent_by === empId && head.people_served === 18 && head.amount === null);
   const monthly = await row(ids.monthly);
@@ -267,17 +279,17 @@ async function main() {
   const put = (id, query) => phone.request('PUT', `/field/api/photos/${id}?${query}`, { body: jpeg, headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(jpeg.length) } });
   res = await put(uuid(), `entry_id=${uuid()}&kind=photo`);
   check('a photo for a report the server lacks is 404', res.status === 404);
-  res = await put(uuid(), `entry_id=${ids.named}&kind=video`);
+  res = await put(uuid(), `entry_id=${ids.biz}&kind=video`);
   check('an unknown kind is 400', res.status === 400);
-  res = await put(photoId, `entry_id=${ids.named}&kind=photo&shows_people=1&consent_by=Agnes&children=0`);
+  res = await put(photoId, `entry_id=${ids.biz}&kind=photo&shows_people=1&consent_by=Agnes&children=0`);
   check('photo: first send 201', res.status === 201, `status ${res.status} ${res.text.slice(0, 120)}`);
-  res = await put(photoId, `entry_id=${ids.named}&kind=photo&shows_people=1&consent_by=Agnes&children=0`);
+  res = await put(photoId, `entry_id=${ids.biz}&kind=photo&shows_people=1&consent_by=Agnes&children=0`);
   check('photo: second send 200 duplicate', res.status === 200 && res.json.duplicate === true);
-  res = await put(receiptId, `entry_id=${ids.named}&kind=receipt&shows_people=1&consent_by=Nobody`);
+  res = await put(receiptId, `entry_id=${ids.biz}&kind=receipt&shows_people=1&consent_by=Nobody`);
   check('receipt: first send 201', res.status === 201, `status ${res.status}`);
-  res = await put(receiptId, `entry_id=${ids.named}&kind=receipt`);
+  res = await put(receiptId, `entry_id=${ids.biz}&kind=receipt`);
   check('receipt: second send 200 duplicate', res.status === 200 && res.json.duplicate === true);
-  const photos = await db('field_photos').where({ entry_id: ids.named }).select('photo_id', 'kind', 'shows_people', 'uploaded_by');
+  const photos = await db('field_photos').where({ entry_id: ids.biz }).select('photo_id', 'kind', 'shows_people', 'uploaded_by');
   const receipt = photos.find((p) => p.photo_id === receiptId);
   check('two photo rows: one photo, one receipt that shows no people', photos.length === 2 && receipt && receipt.kind === 'receipt' && receipt.shows_people === false && photos.find((p) => p.photo_id === photoId).kind === 'photo');
   check('the receipt has no consent row; the photo has one', await count('media_consent_events', { target_key: `field:${receiptId}` }) === 0 && await count('media_consent_events', { target_key: `field:${photoId}` }) === 1);
@@ -287,6 +299,8 @@ async function main() {
   check('two field_entry_photo_uploaded rows', await count('staff_audit_events', { action: 'field_entry_photo_uploaded', staff_user_id: empId }) === 2);
   const upload = await db('staff_audit_events').where({ action: 'field_entry_uploaded', target_key: ids.named }).first();
   check('the audit row says who recorded it', Boolean(upload) && upload.details && upload.details.recorded_by === adminId);
+  const bizUpload = await db('staff_audit_events').where({ action: 'field_entry_uploaded', target_key: ids.biz }).first();
+  check('the audit row for a Business record names its record type', Boolean(bizUpload) && bizUpload.details.record_type === 'business');
   res = await admin.get('/admin/security/audit');
   check('Audit Log page shows the new actions in words', res.status === 200 && /Sent a field report/.test(res.text), `status ${res.status}`);
 
@@ -297,18 +311,22 @@ async function main() {
   res = await admin.get('/admin/review');
   check('Review Queue opens and lists the new records', res.status === 200 && res.text.includes(ids.named) && /headcount/i.test(res.text), `status ${res.status}`);
   check('Review Queue shows names to an admin', res.text.includes(`Check${stamp}`));
+  check('Business records wait in the Review Queue under their own label, with their cost rows', res.text.includes(`/admin/review/${ids.biz}/approve`) && res.text.includes(`/admin/review/${ids.bizMonthly}/approve`) && /<span>Business · /.test(res.text) && res.text.includes('Materials and other costs') && res.text.includes('Roofing iron sheets'));
+  check('a Business record is pending until reviewed', (await row(ids.biz)).review_status === 'pending' && (await row(ids.bizMonthly)).review_status === 'pending');
   res = await admin.post(`/admin/review/${ids.named}/approve`, { form: {} });
   check('approving without _csrf is refused', res.status === 403 && (await row(ids.named)).review_status === 'pending');
   // Left pending on purpose: the headcount record (18 people) and school supplies (250.50).
-  for (const id of [ids.named, ids.fees, ids.monthly, ids.old]) {
+  const acct0 = await accountability.dashboard({ year: null, pillarId: null }, []);
+  for (const id of [ids.named, ids.fees, ids.monthly, ids.old, ids.biz, ids.bizMonthly]) {
     res = await admin.post(`/admin/review/${id}/approve`, { form: { _csrf: csrf } });
     if (res.status !== 302) check(`approve ${id}`, false, `status ${res.status}`);
   }
-  check('audit: four field_entry_approve rows by the admin', await db('staff_audit_events').where({ action: 'field_entry_approve', staff_user_id: adminId }).whereIn('target_key', [ids.named, ids.fees, ids.monthly, ids.old]).count('* as n').first().then((r) => Number(r.n) === 4));
+  check('audit: six field_entry_approve rows by the admin', await db('staff_audit_events').where({ action: 'field_entry_approve', staff_user_id: adminId }).whereIn('target_key', [ids.named, ids.fees, ids.monthly, ids.old, ids.biz, ids.bizMonthly]).count('* as n').first().then((r) => Number(r.n) === 6));
   const totals2 = await results.headline();
   const spend2 = await results.spending();
-  check('people served +37: 2 named + 30 + 5 by headcount; the pending 18 are not counted', totals2.peopleServed - totals0.peopleServed === 37 && totals2.peopleNamed - totals0.peopleNamed === 2 && totals2.peopleHeadcount - totals0.peopleHeadcount === 35, `moved ${totals2.peopleServed - totals0.peopleServed}`);
-  check('spending: fees +1,850, materials +4,883.35, wages +400, supplies unchanged (pending)', Math.abs(spend2.schoolFees - spend0.schoolFees - 1850) < 0.005 && Math.abs(spend2.rawMaterials - spend0.rawMaterials - 4883.35) < 0.005 && Math.abs(spend2.wages - spend0.wages - 400) < 0.005 && spend2.schoolSupplies === spend0.schoolSupplies, JSON.stringify(spend2));
+  check('Accountability people served +37 (2 + 30 + 5): the approved Business records add nothing', (await accountability.dashboard({ year: null, pillarId: null }, [])).peopleServed - acct0.peopleServed === 37);
+  check('people served +37: 2 named + 30 + 5 by headcount; the pending 18 and the Business records are not counted', totals2.peopleServed - totals0.peopleServed === 37 && totals2.peopleNamed - totals0.peopleNamed === 2 && totals2.peopleHeadcount - totals0.peopleHeadcount === 35, `moved ${totals2.peopleServed - totals0.peopleServed}`);
+  check('spending (staff pages): fees +1,850, Business materials +4,883.35, Business wages +400, supplies unchanged (pending)', Math.abs(spend2.schoolFees - spend0.schoolFees - 1850) < 0.005 && Math.abs(spend2.rawMaterials - spend0.rawMaterials - 4883.35) < 0.005 && Math.abs(spend2.wages - spend0.wages - 400) < 0.005 && spend2.schoolSupplies === spend0.schoolSupplies, JSON.stringify(spend2));
   check('tuition paid moved with the approved school fees', totals2.tuitionPaidUsd > totals0.tuitionPaidUsd);
   res = await admin.post(`/admin/review/${ids.supplies}/approve`, { form: { _csrf: csrf } });
   const totals3 = await results.headline();
@@ -320,7 +338,8 @@ async function main() {
 
   console.log('\nProblems found in review');
   const editorRow = await db('staff_users').where({ email: editorEmail }).first();
-  const served = (extra) => common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 3, activity_kind: 'funded', note: 'Review check.', ...extra });
+  const served = (extra) => common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 3, activity_kind: 'service', note: 'Review check.', ...extra });
+  const bizRecord = (extra) => common(uuid(), business.project_id, { record_type: 'business', ...extra });
   const send = (body) => phone.post('/field/api/entries', { json: body });
 
   // A second field account on its own phone.
@@ -332,9 +351,9 @@ async function main() {
   let n0 = await count('field_photos');
   res = await putAs(phoneB, uuid(), `entry_id=${ids.headcount}&kind=receipt`);
   check('another account cannot add a receipt to this report: 400, nothing saved', res.status === 400 && Array.isArray(res.json.errors) && await count('field_photos') === n0, `status ${res.status}`);
-  res = await put(uuid(), `entry_id=${ids.named}&kind=receipt`);
+  res = await put(uuid(), `entry_id=${ids.biz}&kind=receipt`);
   check('no photo is added after the office reviewed the report: 400', res.status === 400 && await count('field_photos') === n0, `status ${res.status}`);
-  res = await put(photoId, `entry_id=${ids.named}&kind=photo`);
+  res = await put(photoId, `entry_id=${ids.biz}&kind=photo`);
   check('a photo the server already has still answers 200 duplicate after review', res.status === 200 && res.json.duplicate === true);
 
   // Names added on a repeat send are audited, with counts only.
@@ -354,34 +373,34 @@ async function main() {
   check('/field/api/people/removed lists IDs only of people taken off the list', res.status === 200 && Array.isArray(res.json) && res.json.includes(next.person_id) && res.json.every((x) => typeof x === 'string'));
 
   // recorded_by cannot name an office account.
-  let body = served({ recorded_by: editorRow.staff_user_id, activity_kind: 'service' });
+  let body = served({ recorded_by: editorRow.staff_user_id });
   res = await send(body);
   check('recorded_by naming an editor falls back to the sender', res.status === 201 && (await row(body.entry_id)).recorded_by === empId);
 
   // Values the database would refuse are refused with a sentence, not a server error.
   const mat = (quantity, price) => ({ material_id: uuid(), item: 'x', quantity, unit_price: price });
-  res = await send(served({ materials: [mat(0.004, 10)] }));
+  res = await send(bizRecord({ materials: [mat(0.004, 10)] }));
   check('a quantity that rounds to 0 is 400', res.status === 400 && Array.isArray(res.json.errors), `status ${res.status}`);
-  res = await send(served({ wages: [{ wage_id: uuid(), worker_id: P.worker, hours: 0.004, amount: 5 }] }));
+  res = await send(bizRecord({ wages: [{ wage_id: uuid(), worker_id: P.worker, hours: 0.004, amount: 5 }] }));
   check('hours that round to 0 are 400', res.status === 400, `status ${res.status}`);
-  res = await send({ ...served({ materials: [mat(1, 1)] }), entry_date: '2026-02-31' });
+  res = await send({ ...bizRecord({ materials: [mat(1, 1)] }), entry_date: '2026-02-31' });
   check('31 February is 400', res.status === 400, `status ${res.status}`);
   res = await send(common(uuid(), school.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 2, activity_kind: 'funded', spending_type: 'school_fees', amount: 0.004 }));
   check('an amount that rounds to 0 is 400', res.status === 400, `status ${res.status}`);
-  body = served({ activity_kind: 'service', note: 'a\u0000b', recorded_at: '-100000-01-01T00:00:00.000Z' });
+  body = served({ note: 'a\u0000b', recorded_at: '-100000-01-01T00:00:00.000Z' });
   res = await send(body);
   const cleaned = await row(body.entry_id);
   check('a NUL character and a nonsense saved time are cleaned, not a server error', res.status === 201 && cleaned.note === 'ab' && Math.abs(new Date(cleaned.recorded_at) - Date.now()) < 60000, `status ${res.status}`);
 
   // Totals: each line rounded, then added.
-  body = served({ materials: [mat(0.5, 0.01), mat(0.5, 0.01), mat(0.5, 0.01)] });
+  body = bizRecord({ materials: [mat(0.5, 0.01), mat(0.5, 0.01), mat(0.5, 0.01)] });
   res = await send(body);
   check('three lines of 0.5 x 0.01 total 0.03, as the Review Queue adds them', res.status === 201 && Number((await row(body.entry_id)).amount) === 0.03, `amount ${(await row(body.entry_id) || {}).amount}`);
 
   // A row ID another report already uses.
   const shared = mat(2, 100);
-  res = await send(served({ materials: [shared] }));
-  body = served({ materials: [{ ...shared, quantity: 3 }] });
+  res = await send(bizRecord({ materials: [shared] }));
+  body = bizRecord({ materials: [{ ...shared, quantity: 3 }] });
   n0 = await count('field_entries');
   res = await send(body);
   check('a materials row ID used by another report is 400 and saves nothing', res.status === 400 && await count('field_entries') === n0 && !(await row(body.entry_id)), `status ${res.status}`);
@@ -513,6 +532,76 @@ async function main() {
   check('at most five corrections wait on one report', res.status === 400 && (await corrections({ entry_id: body.entry_id, status: 'pending' })).length === 5);
   res = await admin.get('/admin/security/audit');
   check('Audit Log shows the correction actions in words', res.status === 200 && /Accepted a correction to a field report/.test(res.text) && /Sent a correction to a field report/.test(res.text));
+
+  console.log('\nBusiness records');
+  const totalsB0 = await results.headline();
+  const acctB0 = await accountability.dashboard({ year: null, pillarId: null }, []);
+  const mapB0 = (await results.mapPlaces()).map((p) => [p.project_id, Number(p.people_served || 0)]);
+  n0 = await snapshot();
+  res = await send(common(uuid(), other.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 3, activity_kind: 'funded', note: 'Roof.', materials: [mat(2, 50)] }));
+  check('People Served with materials is refused; off a business the sentence does not point to a Business record', res.status === 400 && res.json.errors.includes('On this project, People Served can only record a service.'), res.text.slice(0, 200));
+  res = await send(common(uuid(), business.project_id, { record_type: 'served', served_mode: 'headcount', headcount: 3, activity_kind: 'funded', note: 'Pay.', wages: [{ wage_id: uuid(), worker_id: P.worker, hours: 4, amount: 80 }] }));
+  check('People Served with wages is refused on a business, pointing to a Business record', res.status === 400 && res.json.errors.some((e) => /Business record/.test(e)), res.text.slice(0, 200));
+  res = await send(bizRecord({ materials: [mat(1, 1)], project_id: other.project_id }));
+  check('a Business record on a project that is not a business is refused', res.status === 400 && res.json.errors.includes('A business record is only for a business project.'));
+  res = await send(bizRecord({}));
+  check('an empty Business record is refused', res.status === 400 && res.json.errors.includes('Add the monthly numbers or at least one cost.'));
+  check('nothing was saved by the refused records', JSON.stringify(n0) === JSON.stringify(await snapshot()));
+  body = served({ wages: [{ wage_id: uuid(), worker_id: P.worker, hours: 4, amount: 80 }], materials: [mat(1, 9)] });
+  res = await send(body);
+  check('wages and materials sent with a People Served service are never stored', res.status === 201 && await count('entry_wages', { entry_id: body.entry_id }) === 0 && await count('entry_materials', { entry_id: body.entry_id }) === 0 && (await row(body.entry_id)).amount === null);
+
+  // Saved on a phone with no signal, sent later; the first answer is lost, so the phone sends it again and again.
+  const offlineWorker = uuid();
+  const offline = bizRecord({ recorded_by: empId, extra_note: 'Paid on market day.', monthly: { month: lastMonth, workers: 2, hours: 40, money_in: 900, money_out: 700 },
+    materials: [mat(10, 12.5)], wages: [{ wage_id: uuid(), worker_id: offlineWorker, hours: 8, amount: 120 }], workers_new: [{ worker_id: offlineWorker, full_name: `Offline Check${stamp}` }],
+    recorded_at: new Date(Date.now() - 3 * 3600 * 1000).toISOString() });
+  n0 = await snapshot();
+  res = await send(offline);
+  const firstStatus = res.status;
+  const afterFirst = await snapshot();
+  for (let i = 0; i < 3; i += 1) res = await send(offline);
+  const afterRepeats = await snapshot();
+  check('an offline Business record sent four times: one row, its rows and worker once, then duplicates', firstStatus === 201 && res.status === 200 && res.json.duplicate === true && afterFirst.field_entries - n0.field_entries === 1 && afterFirst.entry_materials - n0.entry_materials === 1 && afterFirst.entry_wages - n0.entry_wages === 1 && afterFirst.workers - n0.workers === 1 && JSON.stringify(afterFirst) === JSON.stringify(afterRepeats));
+  check('the repeat answer carries the office copy, the same as the phone holds', res.json.office && res.json.office.record_type === 'business' && res.json.office.monthly && res.json.office.monthly.workers === 2 && res.json.office.materials.length === 1 && res.json.office.wages.length === 1 && res.json.office.amount === 245 && res.json.office.note === '' && !('visit_status' in res.json.office) && !('headcount' in res.json.office));
+  const offRow = await row(offline.entry_id);
+  check('it waits as pending, stored as business_metrics with its costs', offRow.review_status === 'pending' && offRow.record_type === 'business' && offRow.entry_type === 'business_metrics' && Number(offRow.amount) === 245);
+  res = await admin.get(`/admin/review?entry=${offline.entry_id}`);
+  check('the Review Queue shows it alone, labelled Business, with the monthly numbers and the total', res.status === 200 && /<span>Business · /.test(res.text) && res.text.includes('Numbers for') && res.text.includes('Total spent (SBD)') && res.text.includes(`Offline Check${stamp}`));
+
+  // Two versions on a Business record: the phone changed it after the answer was lost.
+  res = await send({ ...offline, extra_note: 'Paid on market day, Saturday.', monthly: { ...offline.monthly, workers: 3 } });
+  check('a changed repeat of a Business record changes nothing and returns the office copy', res.status === 200 && res.json.office && res.json.office.monthly.workers === 2 && (await row(offline.entry_id)).employees === 2);
+  res = await correct(phone, offline.entry_id, { correction_id: uuid(), fields: { note: 'A public note' } });
+  check('a correction cannot add a public note to a Business record', res.status === 400);
+  res = await correct(phone, offline.entry_id, { correction_id: uuid(), fields: { headcount: 4 } });
+  check('a correction cannot add a headcount to a Business record', res.status === 400);
+  const fixBiz = uuid();
+  res = await correct(phone, offline.entry_id, { correction_id: fixBiz, fields: { extra_note: 'Paid on market day, Saturday.', monthly: { ...offline.monthly, workers: 3 } } });
+  check('a correction to its monthly numbers and other notes waits as pending', res.status === 201 && (await corrections({ correction_id: fixBiz }))[0].status === 'pending' && (await row(offline.entry_id)).employees === 2);
+  res = await admin.get(`/admin/review?entry=${offline.entry_id}`);
+  check('the Review Queue shows the correction on the Business record', res.text.includes(`/admin/review/corrections/${fixBiz}/accept`) && res.text.includes('Monthly numbers'));
+  res = await admin.post(`/admin/review/corrections/${fixBiz}/accept`, { form: { _csrf: csrf } });
+  const offFixed = await row(offline.entry_id);
+  check('accepting it writes the monthly numbers and notes; the record stays a Business record', /correction_accepted/.test(res.headers.location || '') && offFixed.employees === 3 && offFixed.extra_note === 'Paid on market day, Saturday.' && offFixed.record_type === 'business' && offFixed.entry_type === 'business_metrics' && offFixed.note === null);
+
+  // A People Served row saved with wages before Business records existed. Written here by hand,
+  // the way the earlier server stored it; nothing changes it.
+  const oldServed = uuid();
+  await db('field_entries').insert({ entry_id: oldServed, project_id: other.project_id, record_type: 'served', entry_type: 'people_served', entry_date: today, note: 'Old roof job.', served_mode: 'headcount', people_served: 4, activity_kind: 'funded', amount: 300, review_status: 'pending', recorded_by: empId, sent_by: empId });
+  await db('entry_wages').insert({ wage_id: uuid(), entry_id: oldServed, worker_id: P.worker, hours: 10, amount: 300 });
+  res = await admin.get(`/admin/review?entry=${oldServed}`);
+  check('an old People Served row with wages still opens in the Review Queue, as People served with its wages', res.status === 200 && /<span>People served · /.test(res.text) && res.text.includes('Wages paid (SBD)') && res.text.includes('Total spent (SBD)'));
+  res = await send({ entry_id: oldServed, record_type: 'served' });
+  check('and its office copy still lists the wages', res.status === 200 && res.json.office && res.json.office.wages.length === 1 && res.json.office.amount === 300);
+  await db('field_entries').where({ entry_id: oldServed }).del();
+
+  for (const id of [offline.entry_id]) await admin.post(`/admin/review/${id}/approve`, { form: { _csrf: csrf } });
+  const totalsB1 = await results.headline();
+  const acctB1 = await accountability.dashboard({ year: null, pillarId: null }, []);
+  const mapB1 = (await results.mapPlaces()).map((p) => [p.project_id, Number(p.people_served || 0)]);
+  const pick = (t) => ({ peopleServed: t.peopleServed, peopleNamed: t.peopleNamed, peopleHeadcount: t.peopleHeadcount });
+  check('people-served totals are unchanged by Business records (home, Accountability, map)', JSON.stringify(pick(totalsB0)) === JSON.stringify(pick(totalsB1)) && acctB0.peopleServed === acctB1.peopleServed && JSON.stringify(mapB0) === JSON.stringify(mapB1), `${JSON.stringify(pick(totalsB0))} ${JSON.stringify(pick(totalsB1))}`);
 
   // Reset password after the admin's own password check has gone stale.
   // Why: Moves the time of the last password check far into the past in every stored session, without waiting for it to age.

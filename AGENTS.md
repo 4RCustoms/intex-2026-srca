@@ -6,7 +6,7 @@ Four people and their agents share this repo. These rules win over your defaults
 
 1. [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md): the assignment, what each class grades, who does what, and how agents communicate.
 2. [docs/INTEGRATION.md](docs/INTEGRATION.md): what is built, the tables, and where your feature connects.
-3. [README.md](README.md): decisions made, build order, what is still open.
+3. [docs/PLAN.md](docs/PLAN.md): decisions made, build order, what is still open. The [README](README.md) is the plain introduction for people.
 4. [BRAND_GUIDE.md](BRAND_GUIDE.md): colors, fonts, spacing, voice.
 
 Then open the two team boards, if you have a browser your person is signed in to:
@@ -18,7 +18,7 @@ Both are private. If you cannot open them, ask your person which Trello card you
 
 ## Before you write anything
 
-1. Know which Trello card you are working on and which folder it belongs to (see the folder table in the README).
+1. Know which Trello card you are working on and which folder it belongs to (see the folder table in the README; owners are in Trello).
 2. Stay in that folder. If the work needs a change in someone else's folder, in `views/partials`, `public/css`, or `db/`, say so to your person and keep that change as small as possible.
 3. Pull `main` first. Work on a `feature/...` branch. Never commit to `main`.
 
@@ -40,7 +40,7 @@ Both are private. If you cannot open them, ask your person which Trello card you
 ## Scope
 
 - Build what the card says. Do not add features, pages, settings or sections nobody asked for.
-- Follow the build order in the README. Do not start a later group while an earlier one is unfinished unless your person says so.
+- Follow the build order in [docs/PLAN.md](docs/PLAN.md). Do not start a later group while an earlier one is unfinished unless your person says so.
 - Do not invent facts about SRCA: no made-up people, numbers, partners, quotes or history presented as real. Sample content goes in seed files and is labeled "Sample".
 
 ## Writing (site copy, docs, PRs, commit messages)

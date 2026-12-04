@@ -4,8 +4,8 @@
 <%# because a form cannot wrap a table row. %>
 <%- include('../../partials/top') %>
 <%- include('_head') %>
-<%# Why: Viewers read scores but cannot give them, so the instruction is not shown to them. %>
-<% if (user.role !== 'viewer') { %><p class="crm-notice">Score each team 1 to 5 on four criteria. Totals are a guide: staff make the decision.</p><% } %>
+<%# Why: Viewers read scores but cannot give them, so they get a line that explains the numbers, not the scoring instruction. %>
+<% if (user.role !== 'viewer') { %><p class="crm-notice">Score each team 1 to 5 on four criteria. Totals are a guide: staff make the decision. Teams with a decision show every reviewer's average.</p><% } else { %><p class="crm-notice">Each number is the average of every reviewer's score.</p><% } %>
 <% if (!apps.length) { %>
 <p class="admin-empty">No applications to score yet.</p>
 <% } else { %>
@@ -25,7 +25,7 @@
           <option value="">-</option>
           <% [1, 2, 3, 4, 5].forEach((n) => { %><option<%= a.mine && a.mine[c.column] === n ? ' selected' : '' %>><%= n %></option><% }) %>
         </select>
-        <% } else { %><%= a.mine ? a.mine[c.column] : '-' %><% } %>
+        <% } else { const avg = uni.criterionAverage(a.scores, c.column); %><%= avg === null ? '-' : avg %><% } %>
       </td>
       <% }) %>
       <td><strong><%= a.mine ? uni.totalOf(a.mine) : '-' %></strong></td>

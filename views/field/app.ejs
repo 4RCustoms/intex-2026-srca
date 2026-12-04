@@ -22,7 +22,7 @@
 </head>
 <body>
   <header class="bar">
-    <a class="bar-home" href="#/"><img src="/img/brand/icon-64.png" alt="" width="32" height="32">SR&amp;C Field</a>
+    <a class="bar-home" href="#/"><img src="/img/brand/mark-white-96.png" alt="" width="32" height="32">SR&amp;C Field</a>
     <%# A dot and a word: Online or Offline. app.js (showNet) keeps it up to date. %>
     <span class="net" id="net"><span class="net-dot" aria-hidden="true"></span><span id="net-word">Offline</span></span>
   </header>
@@ -34,7 +34,8 @@
   <%# Every view starts hidden. app.js shows the one that matches the address (#/, #/send, #/entries ...), %>
   <%# so moving between screens needs no request to the server. %>
   <main id="main">
-    <%# Home: the two things staff do, then what this phone has saved. %>
+    <%# Home: the things staff record, then what this phone has saved. Business only shows %>
+    <%# when the phone's project list has a business (app.js, paint). %>
     <section id="view-home" class="view" aria-labelledby="home-title" hidden>
       <h1 class="visually-hidden" id="home-title">Home</h1>
       <div class="notice" id="signin" hidden>
@@ -47,7 +48,11 @@
       </a>
       <a class="big" href="#/served">
         <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm8.5 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 13c-3.3 0-7 1.6-7 4v3h14v-3c0-2.4-3.7-4-7-4zm8.5 0c-.5 0-1 0-1.5.1 1.2.9 2 2.2 2 3.9v3h6v-3c0-2.4-3.5-4-6.5-4z"/></svg>
-        <span><strong>Serve people</strong><small>Help given: a service, or money spent.</small></span>
+        <span><strong>Serve people</strong><small>Help given: a service, or school fees and supplies.</small></span>
+      </a>
+      <a class="big" href="#/business" id="home-business" hidden>
+        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M3 4h18l1 5c0 1.4-1.1 2.5-2.5 2.5S17 10.4 17 9c0 1.4-1.1 2.5-2.5 2.5S12 10.4 12 9c0 1.4-1.1 2.5-2.5 2.5S7 10.4 7 9c0 1.4-1.1 2.5-2.5 2.5S2 10.4 2 9zm1 9h2v6h7v-6h2v8H4zm13 0h2v8h-2z"/></svg>
+        <span><strong>Business</strong><small>Monthly numbers, wages and other costs.</small></span>
       </a>
 
       <%# Android Chrome offers its own install prompt (app.js shows the button then). %>
@@ -112,7 +117,7 @@
       </form>
     </section>
 
-    <%# One form for both records. app.js shows the parts that fit the record, the %>
+    <%# One form for the three records. app.js shows the parts that fit the record, the %>
     <%# project and the answers so far, and checks it in plain words before saving. %>
     <%# The server checks everything again (services/fieldEntries.js). %>
     <section id="view-form" class="view" aria-labelledby="form-title" hidden>
@@ -183,22 +188,27 @@
             <p class="hint" id="headcount-hint">For a large group, like a village or a class.</p>
           </div>
 
-          <fieldset class="seg">
+          <%# Money spent is only school fees or supplies, so app.js hides this on any other project. %>
+          <fieldset class="seg" id="activity">
             <legend>What kind of help was it?</legend>
             <label><input type="radio" name="activity_kind" value="service"><span>A service</span></label>
             <label><input type="radio" name="activity_kind" value="funded"><span>Money spent</span></label>
           </fieldset>
         </div>
 
-        <label for="note" id="note-label">Update</label>
-        <textarea id="note" name="note" rows="4" maxlength="2000" aria-describedby="note-hint"></textarea>
-        <p class="hint" id="note-hint">Leave people's names out. Once approved, this can show on the public site.</p>
+        <%# A Business record has no public update: its words go in Other notes. %>
+        <div id="note-box">
+          <label for="note" id="note-label">Update</label>
+          <textarea id="note" name="note" rows="4" maxlength="2000" aria-describedby="note-hint"></textarea>
+          <p class="hint" id="note-hint">Leave people's names out. Once approved, this can show on the public site.</p>
+        </div>
 
-        <%# Only on a visit to a business. Stored as that month's business numbers. %>
+        <%# On a Business record. Stored as that month's business numbers. A visit saved %>
+        <%# with them before Business records existed still shows them when opened. %>
         <div class="panel" id="monthly" hidden>
           <fieldset class="seg">
             <legend>Monthly numbers for this business</legend>
-            <label><input type="radio" name="monthly_on" value="0"><span>Not this visit</span></label>
+            <label><input type="radio" name="monthly_on" value="0"><span>Not now</span></label>
             <label><input type="radio" name="monthly_on" value="1"><span>Add numbers</span></label>
           </fieldset>
           <div id="monthly-fields" hidden>
@@ -215,7 +225,8 @@
           </div>
         </div>
 
-        <%# Spending. An Education project asks for one amount; any other project asks for the rows. %>
+        <%# Spending. People Served on an Education project asks for one amount; a Business %>
+        <%# record asks for the rows of costs and wages. %>
         <div id="funded" hidden>
           <p class="hint" id="funded-choose">Choose a project first to see the spending options.</p>
 
@@ -230,10 +241,10 @@
           </div>
 
           <div id="funded-other" hidden>
-            <h2>Raw materials</h2>
+            <h2>Materials and other costs</h2>
             <ul class="rows" id="materials"></ul>
             <button class="button-secondary wide" type="button" id="material-add">Add an item</button>
-            <p class="total"><span>Materials total</span><span id="materials-total">SBD 0</span></p>
+            <p class="total"><span>Costs total</span><span id="materials-total">SBD 0</span></p>
 
             <h2>Wages</h2>
             <p class="hint">Paid workers are not counted as people served.</p>
@@ -289,7 +300,8 @@
           </div>
         </fieldset>
 
-        <%# A story is sent with the report but reviewed on its own in the office. %>
+        <%# A story is sent with the report but reviewed on its own in the office. Not on a Business record. %>
+        <div id="story-box">
         <label class="check story-check"><input type="checkbox" id="story-on" name="story_on"> Share as a story</label>
         <div class="panel" id="story" hidden>
           <label for="story-title">Story title</label>
@@ -299,6 +311,7 @@
           <label for="story-consent">Who agreed to share this story? <span class="optional">(optional)</span></label>
           <input id="story-consent" name="story_consent" type="text" maxlength="120" aria-describedby="story-consent-hint">
           <p class="hint" id="story-consent-hint">Their name. Without it, the story stays private until the office records permission.</p>
+        </div>
         </div>
 
         <p class="muted" id="recorded-by"></p>

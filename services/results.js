@@ -52,7 +52,8 @@ function latestSchoolReports(opts) {
 
 // People served, for the whole organisation or one pillar: by headcount, and
 // by name. headline() and the yearly trend on the staff Impact page both read
-// this, so the two can never disagree.
+// this, so the two can never disagree. Paid workers and Business records are
+// never counted here.
 async function people(pillarId, opts) {
   const scope = (query) => within(pillarId ? query.where('p.pillar_id', pillarId) : query, opts);
 
@@ -64,6 +65,8 @@ async function people(pillarId, opts) {
       .join('projects as p', 'p.project_id', 'e.project_id')
       .where({ 'e.review_status': 'approved', 'e.entry_type': 'people_served' })
       .whereRaw("e.served_mode IS DISTINCT FROM 'named'")
+      // A Business record is never people served, even if a row is edited by hand.
+      .whereRaw("e.record_type IS DISTINCT FROM 'business'")
       .sum({ total: 'e.people_served' })
       .first()
   );
@@ -74,6 +77,7 @@ async function people(pillarId, opts) {
       .join('field_entries as e', 'e.entry_id', 'ep.entry_id')
       .join('projects as p', 'p.project_id', 'e.project_id')
       .where({ 'e.review_status': 'approved', 'e.served_mode': 'named' })
+      .whereRaw("e.record_type IS DISTINCT FROM 'business'")
       .countDistinct({ total: 'ep.person_id' })
       .first()
   );

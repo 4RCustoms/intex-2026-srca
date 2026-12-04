@@ -72,14 +72,16 @@
       </div>
     <% } %>
 
-    <%# Spending lines on a funded record outside Education: materials bought and wages paid. %>
+    <%# Spending lines: costs and wages on a Business record, or materials and wages on a People %>
+    <%# Served record saved before Business records existed (those keep their old headings). %>
     <% if (e.materials && e.materials.length) { %>
+      <% const business = e.record_type === 'business'; %>
       <div class="dt-wrap staff-table">
-      <table class="dt-grid" aria-label="Raw materials">
-        <thead><tr><th scope="col">Raw material</th><th scope="col">Quantity</th><th scope="col">Price each (SBD)</th><th scope="col">Line total (SBD)</th></tr></thead>
+      <table class="dt-grid" aria-label="<%= business ? 'Materials and other costs' : 'Raw materials' %>">
+        <thead><tr><th scope="col"><%= business ? 'Item' : 'Raw material' %></th><th scope="col">Quantity</th><th scope="col">Price each (SBD)</th><th scope="col">Line total (SBD)</th></tr></thead>
         <tbody>
           <% e.materials.forEach((m) => { %><tr><td><%= m.item %></td><td><%= Number(m.quantity).toLocaleString('en-US') %></td><td><%= sbd(m.unit_price) %></td><td><%= sbd(m.line_total) %></td></tr><% }) %>
-          <tr><th scope="row" colspan="3">Materials total</th><td><strong><%= sbd(e.materialsTotal) %></strong></td></tr>
+          <tr><th scope="row" colspan="3"><%= business ? 'Materials and other costs total' : 'Materials total' %></th><td><strong><%= sbd(e.materialsTotal) %></strong></td></tr>
         </tbody>
       </table>
       </div>

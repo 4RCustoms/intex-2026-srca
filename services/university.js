@@ -110,7 +110,15 @@ function averageTotal(scores) {
   return Math.round((scores.reduce((sum, s) => sum + totalOf(s), 0) / scores.length) * 10) / 10;
 }
 
+// Average of one criterion across every reviewer, to one decimal place. Null with no scores.
+// Why: A row that cannot be scored (decided, or a viewer looking) shows the team's averages,
+// so the Scoring tab is not blank for anyone who has not scored it themselves.
+function criterionAverage(scores, column) {
+  if (!scores.length) return null;
+  return Math.round((scores.reduce((sum, s) => sum + Number(s[column] || 0), 0) / scores.length) * 10) / 10;
+}
+
 module.exports = {
   CRITERIA, MAX_TOTAL, APPLICATION_STATUS, PROBLEM_STATUS, MILESTONE_STATUS,
-  clean, money, parseAmount, parseDate, slugify, validateApplication, readScores, totalOf, averageTotal,
+  clean, money, parseAmount, parseDate, slugify, validateApplication, readScores, totalOf, averageTotal, criterionAverage,
 };
