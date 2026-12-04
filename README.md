@@ -268,4 +268,4 @@ Tasks are tracked in [Trello](https://trello.com/b/wyjX5XE7/2026-intex-trello).
 
 ## AI disclosure
 
-We used AI tools (Claude Code, Codex) for planning, code and documentation. The team reviewed and tested the work and is responsible for all of it. Rules for AI tools working in this repository are in [AGENTS.md](AGENTS.md).
+We used AI tools (Claude Code, Codex) for planning, code and documentation. The team reviewed and tested the work and is responsible for all of it. The full statement, with what each person did and what the tools did, is in [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md). Rules for AI tools working in this repository are in [AGENTS.md](AGENTS.md).
