@@ -6,7 +6,7 @@ For SR&C field staff. How to record project visits, people served and business n
 - How the app stores and sends reports, for a developer, is in [docs/FIELD_APP.md](../FIELD_APP.md).
 - This guide is also a designed PDF for printing, kept outside this repository. Button names here are written exactly as the app shows them.
 
-The team checked the app by script and in a desktop browser. The camera, location, the install prompt and starting with no signal have not yet been tried on a real phone. Do the [practice visit](RUNBOOK.md#set-up-the-field-app-on-a-phone) on each new phone before relying on it.
+The team checked the app by script and in a desktop browser, and Jordan tested it on a real phone in airplane mode and on slow 3G. Phones differ, so do the [practice visit](RUNBOOK.md#set-up-the-field-app-on-a-phone) on each new phone before relying on it.
 
 **Contents**
 
