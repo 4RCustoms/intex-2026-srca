@@ -55,8 +55,10 @@ const BUILT_IN = {
   header: [
     { label: 'About Us: Our Mission', href: '/about' }, { label: 'About Us: Our Work', href: '/our-work' }, { label: 'About Us: Our Businesses', href: '/businesses' },
     { label: 'Impact Map', href: '/impact-map' }, { label: 'Accountability', href: '/accountability' },
+    // Same order as the bar: Get Involved is a text link, Contact Us is the yellow button.
+    { label: 'Get Involved', href: '/get-involved' },
     { label: 'Blog', href: '/blog', note: 'Shows once a post is published' },
-    { label: 'Contact Us', href: '/contact' }, { label: 'Get Involved', href: '/get-involved' },
+    { label: 'Contact Us', href: '/contact', note: 'The yellow button' },
   ],
   footer: [
     { label: 'Our Work', href: '/our-work' }, { label: 'Impact Map', href: '/impact-map' }, { label: 'Businesses', href: '/businesses' },

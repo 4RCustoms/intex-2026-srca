@@ -11,10 +11,12 @@ A figure with open arms rising over waves, in a square, with a serif wordmark.
 | File | Use |
 |---|---|
 | `public/img/brand/logo.webp` | Horizontal logo on white or light backgrounds |
-| `public/img/brand/logo-white.webp` | White horizontal logo on photos and dark backgrounds |
+| `public/img/brand/logo-white-2.webp` | White horizontal logo on photos and dark backgrounds (site header and footer). Carries the new mark |
+| `public/img/brand/mark-white-96.png` | White mark alone, for the field app's dark top bar |
+| `public/img/brand/logo-white.webp` | The earlier white logo. Kept for the link preview images; not used in the header or footer |
 | `public/img/brand/icon-64.png`, `icon-192.png`, `icon-512.png` | Browser tab, phone home screen, schema |
 
-The originals are in `Images/SRCA Brand Guide/` (kept out of git; ask Jordan for the folder). The web files are made by `python3 tools/photos/build.py`. The white horizontal logo is assembled there from the official white mark and the official wordmark, because the brand folder has no white horizontal file.
+The originals are in `Images/SRCA Brand Guide/` (kept out of git; ask Jordan for the folder). The web files are made by `python3 tools/photos/build.py`. The white horizontal logo is assembled there from the official white mark and the official wordmark, because the brand folder has no white horizontal file. `logo-white-2.webp` and `mark-white-96.png` are made from the new mark by `python3 tools/photos/logo_reverse.py path/to/new-mark.png`.
 
 Do not redraw, recolor or stretch the logo. Keep clear space around it equal to half its height.
 

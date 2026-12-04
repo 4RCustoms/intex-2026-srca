@@ -12,7 +12,9 @@ const SHELL = [
   `/field/store.js?v=${VERSION}`,
   `/field/app.js?v=${VERSION}`,
   '/field/manifest.webmanifest',
+  // The browser tab icon, and the white mark shown in the top bar.
   '/img/brand/icon-64.png',
+  '/img/brand/mark-white-96.png',
 ];
 
 importScripts(`/field/store.js?v=${VERSION}`);

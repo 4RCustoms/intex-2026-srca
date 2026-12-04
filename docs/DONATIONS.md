@@ -33,11 +33,11 @@ The Live checklist on the Giving screen asks an admin to confirm all three.
 
 ## How it works
 
-- `/give`: the Give page (`routes/public/give.js`, `views/public/give.ejs`). Monthly is chosen by default. Amount tiers, an "other amount" box, and a box that shows what the chosen amount does.
-- **Estimates are calculated, never typed.** `services/results.js` `givingFacts()` reads approved field reports on real projects only:
+- `/give`: the Give page (`routes/public/give.js`, `views/public/give.ejs`). Monthly is chosen by default. Amount tiers, an "other amount" box, and a box that shows what the chosen amount could help pay for (see "What a gift could help pay for" below).
+- **SR&C's own figures are calculated, never typed.** `services/results.js` `givingFacts()` reads approved field reports on real projects only:
   - average tuition per student per term = tuition paid ÷ students enrolled, across approved school reports;
   - how much each business is still short each month = latest approved costs − revenue.
-  Solomon Islands dollars are converted at `SBD_PER_USD`. Until staff approve reports on real projects there is nothing to calculate, and the page shows no estimate and no results band. Sample projects never count.
+  Solomon Islands dollars are converted at `SBD_PER_USD`. Until staff approve reports on real projects there is nothing to calculate, and the page shows the researched estimates below and no results band. Sample projects never count.
 - The page uses SR&C's real before-and-after home photos (`BRAND_GUIDE.md`), shown only with consent recorded, like every public page.
 - **Stripe Checkout** takes the payment on Stripe's own page: cards, Apple Pay and Google Pay, and US bank account (ACH). From $1,000 the page suggests bank transfer and shows the fee difference, using Stripe's standard US prices; check them against the live account. Card details never touch this site.
 - **No `stripe` npm package.** `services/giving.js` calls Stripe's API with Node's `fetch` and checks the webhook signature with Node's `crypto`. It sends `Stripe-Version: 2026-11-18.endive`, the version the first build was tested with.
@@ -49,6 +49,18 @@ The Live checklist on the Giving screen asks an admin to confirm all three.
   - Live works only with `sk_live_` keys and after an admin ticks the checklist. Who turned it live and when is shown.
   - Changing the mode asks for the admin's password again and is written to the Audit Log.
 - Migration `20261209_01_online_gifts.js` creates `online_gifts` and `site_settings` (the mode and the checklist), both with row level security on.
+
+## What a gift could help pay for
+
+The box under the amounts shows up to three lines for the chosen amount, for example "About 2 sheets of roofing iron for home repairs". A monthly gift is counted over 12 months and the line says so.
+
+- **Where the figures are.** `services/givingEstimates.js` holds one list: a refurbished laptop, a 5,000 litre rainwater tank, a year of school fees (junior and senior secondary), a sheet of roofing iron, and a start-up grant for a small business. Each has a US dollar cost, the source's name and link, and the month it was read.
+- **They are research figures, not SR&C's prices.** Each comes from a published source in the Solomon Islands or the region (government notices and releases, and two charity grant reports), read on 3 December 2026. Solomon Islands and Australian dollars were converted at the Central Bank of Solomon Islands rate for that day, and every figure was rounded up so the page does not overstate a gift. The comments in the file show the sums. The page labels the lines as estimates and lists every source under "How are the estimates worked out?" in Before You Give.
+- **Real figures replace them.** When approved reports give an average tuition figure, the school line uses it and the researched school fee is left out. When a business is short of its monthly costs, that line replaces the researched start-up grant. Lines from reports come first.
+- **The rules.** Counts are rounded down. Under one whole thing the line gives a share in words ("about a quarter of"), rounded down. A share under 5% gets no line. One line for each area of work. Every line is worked out from the whole gift, so the note under the box says to read the lines as "or", not "and". Nothing says a gift buys a particular thing: the same note says gifts go where the need is greatest.
+- **One wording, used twice.** `public/js/give-lines.js` writes the lines. The server loads it to draw the box (so it is there with scripts off) and the page loads the same file to redraw it when the amount changes.
+- **To change a figure:** edit the item's `usd`, `basis`, source fields and the comment with the sum in `services/givingEstimates.js`, then run `node tools/giving-estimates-check.js`. To remove an item, delete it. Do not add an item without a published source. Check the figures again at least once a year: prices and the exchange rate move.
+- **Ask SR&C.** Before the page goes Live, SR&C should read the list and say whether these costs match what it pays. Its own figures are better than any of these.
 
 ## Settings
 

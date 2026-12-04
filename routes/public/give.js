@@ -9,6 +9,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const giving = require('../../services/giving');
 const results = require('../../services/results');
+const givingEstimates = require('../../services/givingEstimates');
 const securityHeaders = require('../../services/securityHeaders');
 
 const router = express.Router();
@@ -49,6 +50,11 @@ router.get('/give', async (req, res, next) => {
       pageCss: 'give',
       pageJs: 'give',
       mode, facts, headline, amounts: AMOUNTS, frequency, amount,
+      // Why worked out here as well as in the browser: the "could help pay
+      // for" lines must be in the page for a visitor with scripts off.
+      estimate: givingEstimates.estimate(amount, frequency, facts),
+      estimateItems: givingEstimates.forPage(),
+      estimateSources: givingEstimates.ITEMS,
       achSuggest: giving.ACH_SUGGEST_CENTS / 100,
       error: ERRORS[req.query.error] || null,
     });
