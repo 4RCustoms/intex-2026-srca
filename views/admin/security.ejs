@@ -39,4 +39,13 @@
 <% } else { %>
 <p>Nothing caught yet.</p>
 <% } %>
+<h2>Canary contact</h2>
+<%# Why: Staff must know which contact is the trap so nobody writes to it or deletes it. %>
+<% if (canary.contactId) { %>
+<p><a href="/admin/contacts/<%= canary.contactId %>">Contact #<%= canary.contactId %></a> (<code><%= canary.email %></code>) is a trap. Do not email, edit or delete it. If <code>/login (canary contact email)</code> or <code>/contact (canary contact email)</code> appears above, someone has copied the contact list: follow docs/INCIDENT_RESPONSE.md.</p>
+<% } else if (canary.email) { %>
+<p>The canary address is set, but no contact has it yet. A developer runs <code>node tools/add-canary-contact.js</code> on the server.</p>
+<% } else { %>
+<p>Not set up. A developer sets <code>CANARY_CONTACT_EMAIL</code> on the server, then runs <code>node tools/add-canary-contact.js</code>.</p>
+<% } %>
 <%- include('../partials/bottom') %>

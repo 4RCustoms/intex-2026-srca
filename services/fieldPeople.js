@@ -1,6 +1,6 @@
-// Saves and reads the two-record field app's data: a Project Visit or People
-// Served record with the people, workers, materials and wages that belong to
-// it (docs/FIELD_APP_V2.md, sections C and E). The checks themselves are in
+// Saves and reads the field app's records: a Project Visit, People Served or
+// Business record with the people, workers, materials and wages that belong
+// to it (docs/FIELD_APP_V2.md, sections C, E and I). The checks themselves are in
 // services/fieldEntries.js; this file does the database work.
 
 const db = require('../db/knex');
@@ -50,7 +50,7 @@ const validDay = (value) => { try { return typeof value === 'string' && /^\d{4}-
 // The report as the office has it, in the shape the phone keeps reports in
 // (the POST body of docs/FIELD_APP_V2.md, section C). The phone compares it
 // with its own copy to see whether the two differ.
-// Only for a Project Visit or People Served record, and only for the account
+// Only for a record from the current app (visit, served or business), and only for the account
 // that recorded or sent it: anyone else gets null.
 async function officeCopy(entryId, staffUserId) {
   // Dates are read as text so the server's time zone cannot move them a day.
@@ -59,9 +59,20 @@ async function officeCopy(entryId, staffUserId) {
   if (!e || !e.record_type || (e.sent_by !== staffUserId && e.recorded_by !== staffUserId)) return null;
   const data = { entry_id: e.entry_id, record_type: e.record_type, project_id: e.project_id, entry_date: e.day, note: e.note || '', extra_note: e.extra_note || '', place_text: e.place_text || '' };
   if (e.latitude !== null && e.longitude !== null) { data.latitude = Number(e.latitude); data.longitude = Number(e.longitude); }
+  const monthly = () => ({ month: e.month, workers: e.employees, hours: e.hours_worked, money_in: Number(e.monthly_revenue), money_out: Number(e.monthly_costs) });
+  const costRows = async () => {
+    data.materials = (await db('entry_materials').where({ entry_id: entryId }).select('material_id', 'item', 'quantity', 'unit_price').orderBy('material_id'))
+      .map((m) => ({ ...m, quantity: Number(m.quantity), unit_price: Number(m.unit_price) }));
+    data.wages = (await db('entry_wages').where({ entry_id: entryId }).select('wage_id', 'worker_id', 'hours', 'amount').orderBy('wage_id'))
+      .map((w) => ({ ...w, hours: Number(w.hours), amount: Number(w.amount) }));
+  };
   if (e.record_type === 'visit') {
     data.visit_status = e.visit_status;
-    if (e.entry_type === 'business_metrics') data.monthly = { month: e.month, workers: e.employees, hours: e.hours_worked, money_in: Number(e.monthly_revenue), money_out: Number(e.monthly_costs) };
+    if (e.entry_type === 'business_metrics') data.monthly = monthly();
+  } else if (e.record_type === 'business') {
+    if (e.entry_type === 'business_metrics') data.monthly = monthly();
+    await costRows();
+    if (e.amount !== null) data.amount = Number(e.amount);
   } else {
     data.served_mode = e.served_mode;
     if (e.served_mode === 'named') data.people = (await db('entry_people').where({ entry_id: entryId }).pluck('person_id')).sort();
@@ -70,12 +81,8 @@ async function officeCopy(entryId, staffUserId) {
     if (e.activity_kind === 'funded') {
       data.amount = Number(e.amount);
       if (e.spending_type) data.spending_type = e.spending_type;
-      else {
-        data.materials = (await db('entry_materials').where({ entry_id: entryId }).select('material_id', 'item', 'quantity', 'unit_price').orderBy('material_id'))
-          .map((m) => ({ ...m, quantity: Number(m.quantity), unit_price: Number(m.unit_price) }));
-        data.wages = (await db('entry_wages').where({ entry_id: entryId }).select('wage_id', 'worker_id', 'hours', 'amount').orderBy('wage_id'))
-          .map((w) => ({ ...w, hours: Number(w.hours), amount: Number(w.amount) }));
-      }
+      // A People Served record with rows was saved before Business records existed.
+      else await costRows();
     }
   }
   const story = await db('field_entries').where({ parent_entry_id: entryId, entry_type: 'story' }).orderBy('created_at').first('entry_id', 'story_title', 'note');

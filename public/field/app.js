@@ -1,5 +1,5 @@
 // The field app's screens: Home, To send and My entries (the bottom tabs),
-// the two forms (Project Visit and People Served), the "Saved" screen and
+// the forms (Project Visit, People Served and Business), the "Saved" screen and
 // the "Two versions" screen (a report the office has in another version).
 // Everything is saved on the phone first (FieldStore, in store.js) and sent
 // by itself when there is signal. Staff never press a send button.
@@ -20,7 +20,7 @@
   let people = [];
   let workers = [];
   let me = null; // { staff_user_id, name, role } from the last time the server answered
-  let editing = null; // { entry, type, photos, removed, receipt, people, place, placeFailed, wageRow } while the form is open
+  let editing = null; // { entry, type, photos, removed, receipt, people, place, placeFailed, wageRow, legacyMonthly } while the form is open
   let signedIn = null; // true, false, or null when unknown (no signal yet)
   let asked = false; // true once the first send has finished, whatever it found
   let sending = false;
@@ -54,6 +54,8 @@
   // options; everything else gets materials and wages. The name is a fallback
   // for a project list saved before the server sent slugs.
   const isEducation = (p) => (p.pillar_slug ? p.pillar_slug === 'education' : p.pillar === 'Education');
+  // A Business record is only for a project the office marked as a business.
+  const isBusiness = (p) => p.kind === 'business' || p.is_business === true;
 
   // ---------- Online or offline ----------
 
@@ -192,6 +194,10 @@
   function summaryOf(d) {
     if (!d.record_type) return OLD_LABELS[d.entry_type] || 'Report';
     if (d.record_type === 'visit') return `Project visit · ${STATUS_WORDS[d.visit_status] || ''}${d.monthly ? ' · monthly numbers' : ''}`;
+    if (d.record_type === 'business') {
+      const costs = (d.materials || []).length + (d.wages || []).length > 0;
+      return ['Business', d.monthly ? 'monthly numbers' : '', costs ? money(d.amount) : ''].filter(Boolean).join(' · ');
+    }
     const who = d.served_mode === 'named' ? plural((d.people || []).length, 'person', 'people') : `about ${plural(d.headcount, 'person', 'people')}`;
     return `People served · ${who} · ${d.activity_kind === 'funded' ? money(d.amount) : 'service'}`;
   }
@@ -274,9 +280,9 @@
     $('done-title').textContent = words[0];
     $('done-text').textContent = words[1];
     $('done-report').replaceChildren(rowFor(await withStatus(entry)));
-    const served = entry.data.record_type === 'served';
-    $('done-again').href = served ? '#/served' : '#/visit';
-    $('done-again').textContent = served ? 'Record more people served' : 'Record another visit';
+    const type = entry.data.record_type;
+    $('done-again').href = type === 'served' ? '#/served' : type === 'business' ? '#/business' : '#/visit';
+    $('done-again').textContent = type === 'served' ? 'Record more people served' : type === 'business' ? 'Add another business record' : 'Record another visit';
   }
 
   // Redraws whatever screen is showing from what the phone holds now.
@@ -298,6 +304,8 @@
       $('send-count').hidden = unsent.length === 0;
       $('send-count').textContent = unsent.length;
       $('tab-send').setAttribute('aria-label', unsent.length ? `To send, ${unsent.length} waiting` : 'To send');
+      // Business only appears when the phone's project list has a business.
+      $('home-business').hidden = !projects.some(isBusiness);
       const done = location.hash.match(/^#\/done\/([0-9a-f-]{36})$/);
       if (done) await showDone(done[1]);
     }
@@ -330,7 +338,9 @@
     $('project-find').hidden = !long;
     const find = long ? $('project-find').value.trim().toLowerCase() : '';
     const label = (p) => (p.province ? `${p.name} (${p.province})` : p.name);
-    const shown = projects
+    // A Business record lists businesses only.
+    const offered = editing && editing.type === 'business' ? projects.filter(isBusiness) : projects;
+    const shown = offered
       // The chosen project stays in the list whatever is typed.
       .filter((p) => !find || String(p.project_id) === current || label(p).toLowerCase().includes(find))
       .sort((x, y) => x.name.localeCompare(y.name));
@@ -360,23 +370,32 @@
   function refreshForm() {
     const type = editing.type;
     const p = project($('project_id').value);
+    const business = type === 'business';
     form.querySelectorAll('[data-for="visit"], [data-for="served"]').forEach((n) => { n.hidden = n.dataset.for !== type; });
     $('named').hidden = radio('served_mode') !== 'named';
     $('headcount-box').hidden = radio('served_mode') !== 'headcount';
-    // Monthly numbers are only for a business.
-    $('monthly').hidden = !(type === 'visit' && p && p.kind === 'business');
+    const school = Boolean(p) && isEducation(p);
+    // People Served can spend money only on school fees and supplies. On any
+    // other project it records a service, so there is nothing to choose.
+    const noMoney = type === 'served' && Boolean(p) && !school;
+    if (noMoney && radio('activity_kind') !== 'service') form.elements.activity_kind.value = 'service';
+    $('activity').hidden = noMoney;
+    // Monthly numbers are only for a business, on a Business record (or a
+    // visit saved with them before Business records existed).
+    $('monthly').hidden = !(p && isBusiness(p) && (business || (type === 'visit' && editing.legacyMonthly)));
     $('monthly-fields').hidden = radio('monthly_on') !== '1';
     const funded = type === 'served' && radio('activity_kind') === 'funded';
-    const school = Boolean(p) && isEducation(p);
-    $('funded').hidden = !funded;
+    // A Business record shows its costs once a business is chosen.
+    $('funded').hidden = !funded && !(business && p);
     $('funded-choose').hidden = Boolean(p);
-    $('funded-edu').hidden = !p || !school;
-    $('funded-other').hidden = !p || school;
+    $('funded-edu').hidden = !p || !funded || !school;
+    $('funded-other').hidden = !p || !business;
     $('spent').hidden = !p;
-    $('story').hidden = !$('story-on').checked;
+    $('note-box').hidden = business;
+    $('story-box').hidden = business;
+    $('story').hidden = business || !$('story-on').checked;
     $('note-label').textContent = type === 'visit' ? 'Update: what did you see, what has changed?'
-      : !funded ? 'Describe the activity'
-        : school ? 'What was done? (optional)' : 'What did the money do?';
+      : !funded ? 'Describe the activity' : 'What was done? (optional)';
     showTotals();
   }
 
@@ -404,7 +423,7 @@
     const p = project($('project_id').value);
     $('materials-total').textContent = money(t.materials);
     $('wages-total').textContent = money(t.wages);
-    $('spent-total').textContent = money(p && isEducation(p) ? num($('amount').value) || 0 : round2(t.materials + t.wages));
+    $('spent-total').textContent = money(editing && editing.type === 'business' ? round2(t.materials + t.wages) : num($('amount').value) || 0);
   }
 
   // Gives a row from a template its own ids, so each label points at its input.
@@ -601,11 +620,13 @@
       people: [...(d.people || [])],
       place: d.latitude != null ? { latitude: d.latitude, longitude: d.longitude, accuracy: d.accuracy } : null,
       wageRow: null,
+      // A visit saved with monthly numbers before Business records existed keeps them.
+      legacyMonthly: d.record_type === 'visit' && Boolean(d.monthly),
     };
     form.reset();
     ['errors', 'person-new', 'worker-new'].forEach((id) => { $(id).hidden = true; });
     ['photo-list', 'materials', 'wages'].forEach((id) => $(id).replaceChildren());
-    $('form-title').textContent = editing.type === 'visit' ? 'Visit a project' : 'Serve people';
+    $('form-title').textContent = { visit: 'Visit a project', served: 'Serve people', business: 'Business' }[editing.type];
     $('delete').hidden = !entryId;
     $('person-find').value = '';
     $('project-find').value = '';
@@ -673,22 +694,39 @@
     else if (date < '2020-01-01') errors.push('Check the date.');
 
     const data = { entry_id: editing.entry.entry_id, record_type: type, project_id: p ? p.project_id : null, entry_date: date, note, extra_note: $('extra_note').value.trim() };
+    // A Business record has no public update.
+    if (type === 'business') delete data.note;
     if (editing.place) Object.assign(data, editing.place);
     const typedPlace = $('place_text').value.trim();
     if (typedPlace && !$('place-typed').hidden) data.place_text = typedPlace;
     const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
     const amountOk = (v) => Number.isFinite(v) && v >= 0 && v <= MAX_MONEY;
 
+    const readMonthly = () => {
+      if (!p || $('monthly').hidden || radio('monthly_on') !== '1') return;
+      const m = { month: $('m-month').value, workers: num($('m-workers').value), hours: num($('m-hours').value), money_in: round2(num($('m-in').value)), money_out: round2(num($('m-out').value)) };
+      if ([m.workers, m.hours, m.money_in, m.money_out].some(Number.isNaN)) errors.push('Fill in all four monthly numbers, or choose "Not now".');
+      else if (!whole(m.workers, 10000) || !whole(m.hours, 1000000) || !amountOk(m.money_in) || !amountOk(m.money_out)) errors.push('One of the monthly numbers looks wrong. Workers and hours are whole numbers.');
+      data.monthly = m;
+    };
+
     if (type === 'visit') {
       data.visit_status = radio('visit_status');
       if (!data.visit_status) errors.push('Choose how the project is going.');
       if (!note) errors.push('Write a short update about the visit.');
-      if (p && p.kind === 'business' && radio('monthly_on') === '1') {
-        const m = { month: $('m-month').value, workers: num($('m-workers').value), hours: num($('m-hours').value), money_in: round2(num($('m-in').value)), money_out: round2(num($('m-out').value)) };
-        if ([m.workers, m.hours, m.money_in, m.money_out].some(Number.isNaN)) errors.push('Fill in all four monthly numbers, or choose "Not this visit".');
-        else if (!whole(m.workers, 10000) || !whole(m.hours, 1000000) || !amountOk(m.money_in) || !amountOk(m.money_out)) errors.push('One of the monthly numbers looks wrong. Workers and hours are whole numbers.');
-        data.monthly = m;
-      }
+      readMonthly();
+    } else if (type === 'business') {
+      if (p && !isBusiness(p)) errors.push('Choose a business.');
+      readMonthly();
+      data.materials = readRows($('materials')).map((r) => ({ material_id: r.id, item: r.item, quantity: round2(num(r.quantity)), unit_price: round2(num(r.unit_price)) }));
+      data.wages = readRows($('wages')).map((r) => ({ wage_id: r.id, worker_id: r.worker_id, hours: round2(num(r.hours)), amount: round2(num(r.amount)) }));
+      if (!data.monthly && !data.materials.length && !data.wages.length) errors.push('Add the monthly numbers or at least one cost.');
+      if (data.materials.some((r) => !r.item || !(r.quantity > 0) || r.quantity > 1000000 || !amountOk(r.unit_price))) errors.push('Finish every cost row, or remove it.');
+      if (data.wages.some((r) => !r.worker_id || !(r.hours > 0) || r.hours > 10000 || !amountOk(r.amount))) errors.push('Finish every wages row, or remove it.');
+      // The server works the total out again; this copy is for the list on the phone.
+      const t = totals();
+      data.amount = round2(t.materials + t.wages);
+      if (data.amount > MAX_MONEY) errors.push('The total is too large. Check the amounts.');
     } else {
       data.served_mode = radio('served_mode');
       if (data.served_mode === 'named') {
@@ -708,20 +746,11 @@
         if (!data.spending_type) errors.push('Choose what the money was for.');
         if (!(data.amount > 0) || data.amount > MAX_MONEY) errors.push('Enter the amount.');
       } else if (p) {
-        if (!note) errors.push('Describe what the money did.');
-        data.materials = readRows($('materials')).map((r) => ({ material_id: r.id, item: r.item, quantity: round2(num(r.quantity)), unit_price: round2(num(r.unit_price)) }));
-        data.wages = readRows($('wages')).map((r) => ({ wage_id: r.id, worker_id: r.worker_id, hours: round2(num(r.hours)), amount: round2(num(r.amount)) }));
-        if (!data.materials.length && !data.wages.length) errors.push('Add at least one material or one worker\'s pay.');
-        if (data.materials.some((r) => !r.item || !(r.quantity > 0) || r.quantity > 1000000 || !amountOk(r.unit_price))) errors.push('Finish every materials row, or remove it.');
-        if (data.wages.some((r) => !r.worker_id || !(r.hours > 0) || r.hours > 10000 || !amountOk(r.amount))) errors.push('Finish every wages row, or remove it.');
-        // The server works the total out again; this copy is for the list on the phone.
-        const t = totals();
-        data.amount = round2(t.materials + t.wages);
-        if (data.amount > MAX_MONEY) errors.push('The total is too large. Check the amounts.');
+        errors.push(isBusiness(p) ? 'Money spent here can only be school fees or supplies. Record business costs on a Business record.' : 'Money spent can only be school fees or supplies, on an Education project.');
       }
     }
 
-    if ($('story-on').checked) {
+    if ($('story-on').checked && type !== 'business') {
       const old = editing.entry.data.story;
       data.story = { story_id: (old && old.story_id) || crypto.randomUUID(), title: $('story-title').value.trim(), text: $('story-text').value.trim(), consent_by: $('story-consent').value.trim() };
       if (!data.story.title) errors.push('Give the story a title.');
@@ -785,7 +814,8 @@
 
     const photos = photoCheck.photos;
     // A receipt only belongs to a record where money was spent.
-    if (editing.receipt && data.activity_kind === 'funded') photos.push(editing.receipt);
+    const spent = data.activity_kind === 'funded' || (data.record_type === 'business' && (data.materials.length || data.wages.length));
+    if (editing.receipt && spent) photos.push(editing.receipt);
     else if (editing.receipt) editing.removed.push(editing.receipt.photo_id);
 
     await S.saveEntry(entry, photos, editing.removed);
@@ -1003,7 +1033,7 @@
   // A tiny router on the address's #part. It works offline because nothing loads.
   async function route() {
     const hash = location.hash;
-    if (hash === '#/visit' || hash === '#/served') return openForm(hash.slice(2), null);
+    if (hash === '#/visit' || hash === '#/served' || hash === '#/business') return openForm(hash.slice(2), null);
     const edit = hash.match(/^#\/edit\/([0-9a-f-]{36})$/);
     if (edit) return openForm(null, edit[1]);
     editing = null;
