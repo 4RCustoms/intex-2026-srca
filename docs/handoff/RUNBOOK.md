@@ -371,10 +371,10 @@ aws rds describe-db-snapshots --db-instance-identifier srca-db --query 'DBSnapsh
 
 The database security group id is in [infra/README.md](../../infra/README.md).
 
-**Test a restore** once or twice a year: do steps 1 and 2, then count the rows in one table of the copy from the app server (the copy uses the same security group, so only the app server can reach it). Open a session as in [Run a command on the server](#run-a-command-on-the-server), go to `/var/app/current`, and run this with the copy's address in place of `<copy address>`:
+**Test a restore** once or twice a year: do steps 1 and 2, then count the rows in one table of the copy from the app server (the copy uses the same security group, so only the app server can reach it). Open a session and load the settings as in steps 1 to 4 of [Run a command on the server](#run-a-command-on-the-server), then run this with the copy's address in place of `<copy address>`:
 
 ```bash
-node -e 'Object.assign(process.env, JSON.parse(require("fs").readFileSync(3, "utf8")), { RDS_HOSTNAME: process.argv[1] }); const db = require("./db/knex"); db("inquiries").count("* as rows").first().then((r) => { console.log(r); return db.destroy(); })' <copy address> 3< <(/opt/elasticbeanstalk/bin/get-config environment)
+RDS_HOSTNAME=<copy address> node -e 'const db = require("./db/knex"); db("inquiries").count("* as rows").first().then((r) => { console.log(r); return db.destroy(); })'
 ```
 
 It only reads. Then delete the copy with `--skip-final-snapshot`. The team's test on 3 December 2026 reached a healthy copy but did not run a query inside it.
@@ -401,22 +401,26 @@ The server has no SSH key, so SSH and `eb ssh` do not work. It is registered wit
    cd /var/app/current
    ```
 
-4. Run the tool with the environment's settings loaded. The settings are read straight from Beanstalk and are not written to disk.
+4. Load the environment's settings into this session, one line at a time:
 
    ```bash
-   node -e 'Object.assign(process.env, JSON.parse(require("fs").readFileSync(3, "utf8"))); require("./tools/reset-staff-access.js")' 3< <(/opt/elasticbeanstalk/bin/get-config environment)
+   while IFS= read -r l; do export "$l"; done < /opt/elasticbeanstalk/deployment/env
    ```
 
-   Put the name of the tool you need in place of `reset-staff-access.js`.
+5. Run the tool you need:
 
-5. Answer the questions. Passwords are typed hidden. Give the printed authenticator setup key (a line starting `otpauth://`, which they add to their authenticator app) and recovery codes to the person privately, in person or by phone. They are not shown again.
-6. Close the session.
+   ```bash
+   node tools/reset-staff-access.js
+   ```
+
+6. Answer the questions. Passwords are typed hidden. Give the printed authenticator setup key (a line starting `otpauth://`, which they add to their authenticator app) and recovery codes to the person privately, in person or by phone. They are not shown again.
+7. Close the session. The settings loaded in step 4 go with it.
 
 Check who is asking before you reset anyone: in person, or by calling a number you already have for them.
 
-The line in step 4 reads the settings the same way `.platform/hooks/postdeploy/01_migrate.sh` does on every deploy, so values with spaces or symbols, such as `EMAIL_FROM`, arrive intact. The team has run commands on this server through Systems Manager, but not this line in this form. Try it once while nothing is wrong, with the "codes" choice on your own account, so you know it works before you need it. That choice gives you new recovery codes and the old ones stop working, so save the new ones.
+The line in step 4 keeps values with spaces or symbols intact. **Do not load the file with `. /opt/elasticbeanstalk/deployment/env`** (or `source`): since 3 December 2026 `EMAIL_FROM` contains `&`, `<` and `>`, and the shell stops with a syntax error. The step 4 line was run on this server on 3 December 2026 and the app's database module connected with it. The tools themselves have not been run there in this form. Try it once while nothing is wrong, with the "codes" choice on your own account, so you know it works before you need it. That choice gives you new recovery codes and the old ones stop working, so save the new ones.
 
-Use an interactive session, not Systems Manager Run Command, for these tools. Run Command sends the output back to whoever ran it, and these tools print a setup address and recovery codes that only the person they belong to should see.
+Use an interactive session, not Systems Manager Run Command, for these tools. Run Command sends the output back to whoever ran it, and these tools print an authenticator setup key and recovery codes that only the person they belong to should see. Run Command also cannot answer the tools' questions.
 
 **Keep at least two admin accounts**, each with its own authenticator phone. If the only admin loses their phone and their recovery codes, this server command is the only way back in.
 
