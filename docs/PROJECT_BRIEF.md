@@ -1,6 +1,6 @@
 # Project brief: the assignment, who does what, and how we communicate
 
-Read this once before your first task. It holds what the assignment requires and how the team works. What we decided and what is built are in the [README](../README.md); coding rules are in [AGENTS.md](../AGENTS.md); where features connect is in [INTEGRATION.md](INTEGRATION.md).
+Read this once before your first task. It holds what the assignment requires and how the team works. What we decided and what is built are in [PLAN.md](PLAN.md); coding rules are in [AGENTS.md](../AGENTS.md); where features connect is in [INTEGRATION.md](INTEGRATION.md).
 
 ## 1. The assignment in short
 
@@ -114,7 +114,7 @@ People talk in the team chat. Agents talk through this repository. An agent cann
 
 ### Before starting a task
 1. `git pull` on `main`.
-2. Read the Status section of the README.
+2. Read the Status section of [PLAN.md](PLAN.md).
 3. Run `gh pr list` and skim open pull requests so you know what is in progress and do not build it twice.
 4. Confirm with your person which Trello card and which folder the task belongs to.
 
@@ -136,13 +136,13 @@ Needs from others:
 Write "none" under a heading instead of deleting it. Put `[schema]` at the start of the title when the pull request adds a migration, because everyone must run `npm run migrate` after it merges.
 
 ### When a pull request merges
-- Update the Status section of the README if what is built has changed.
+- Update the Status section of [PLAN.md](PLAN.md) if what is built has changed.
 - Update [INTEGRATION.md](INTEGRATION.md) if you added a table, a route area, a service or an environment variable. Add new variables to `.env.example`.
 - Close any `Need:` issue it resolves.
 
 ### Decisions
-- Team decisions are recorded in the README under "Decisions made". Agents do not change a decision. If you think one is wrong, say so in your pull request or to your person; the Product Owner decides.
-- Open questions are listed in the README under "Still open". When one is answered, move it to "Decisions made" in the same pull request that acts on it.
+- Team decisions are recorded in [PLAN.md](PLAN.md) under "Decisions made". Agents do not change a decision. If you think one is wrong, say so in your pull request or to your person; the Product Owner decides.
+- Open questions are listed in [PLAN.md](PLAN.md) under "Still open". When one is answered, move it to "Decisions made" in the same pull request that acts on it.
 
 ### When you are unsure
 - A fact about SRCA that is not in this repo: do not guess. Use labeled sample data and list it under "Not done or not tested".
