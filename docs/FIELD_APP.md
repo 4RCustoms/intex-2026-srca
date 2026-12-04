@@ -102,6 +102,8 @@ Tested locally on 2026-12-02 (v2): `tools/field-v2-check.js` passes against a de
 
 Tested locally on 2026-12-03: `tools/field-v2-check.js` passes with the place and correction checks. The phone's `store.js`, run under node against the real local server, handled lost answers, two versions and corrections (33 checks). The new screens were checked in a desktop browser at 360 by 740. Not run: the service worker, and any real phone.
 
+Tested on a real phone during the build week: Jordan ran the field app on his own phone in airplane mode and on slow 3G. The two entries above are the scripted checks and were written before that.
+
 ## Getting it into the Google Play Store (later)
 
 The app is already a Play Store-ready web app (installable, works offline, has a manifest and maskable icon). Google Play accepts it wrapped as a Trusted Web Activity, so the same code serves the website and the store app and an update to the site updates the app.
