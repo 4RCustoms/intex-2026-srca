@@ -1,6 +1,6 @@
 # Database ERD
 
-Every table, column and relationship in the SR&C PostgreSQL database: 35 tables and 43 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
+Every table, column and relationship in the SR&C PostgreSQL database: 42 tables and 59 foreign keys. It was generated from the migrated schema by `tools/export-erd.js`, so it matches `db/migrations` exactly.
 
 How to read it:
 - **PK** primary key, **FK** foreign key, **UK** unique. A column marked "optional" may be empty; every other column is required.
@@ -232,6 +232,15 @@ erDiagram
     integer inquiry_id PK, FK
     integer pillar_id PK, FK
   }
+  inquiry_reply_drafts {
+    integer reply_draft_id PK
+    integer inquiry_id FK
+    text body
+    varchar_10 kind
+    integer requested_by_user_id FK "optional"
+    integer used_in_note_id FK "optional"
+    timestamptz created_at
+  }
   inquiry_support_types {
     integer inquiry_id PK, FK
     text support_type PK
@@ -371,6 +380,34 @@ erDiagram
     text setup_totp_ciphertext "optional"
     timestamptz password_changed_at "optional"
   }
+  university_applications {
+    integer application_id PK
+    integer problem_id FK
+    varchar_160 team_name
+    varchar_160 university
+    varchar_120 contact_name
+    varchar_254 contact_email
+    text members
+    text proposal
+    text status
+    text decision_note "optional"
+    integer inquiry_id FK "optional"
+    boolean is_sample
+    timestamptz created_at
+    integer decided_by FK "optional"
+    timestamptz decided_at "optional"
+  }
+  university_milestones {
+    integer milestone_id PK
+    integer application_id FK
+    varchar_160 title
+    date due_on "optional"
+    integer amount_cents
+    text status
+    integer released_by FK "optional"
+    timestamptz released_at "optional"
+    timestamptz created_at
+  }
   university_problems {
     integer problem_id PK
     varchar_80 slug UK
@@ -382,6 +419,25 @@ erDiagram
     text status
     date posted_on
     boolean is_sample
+  }
+  university_progress_reports {
+    integer report_id PK
+    integer milestone_id FK
+    text summary
+    timestamptz submitted_at
+    integer received_by FK "optional"
+  }
+  university_scores {
+    integer score_id PK
+    integer application_id FK
+    integer reviewer_id FK
+    smallint fit_score
+    smallint feasibility_score
+    smallint skills_score
+    smallint cost_score
+    text comment "optional"
+    timestamptz created_at
+    timestamptz updated_at
   }
   workers {
     uuid worker_id PK
@@ -423,74 +479,18 @@ erDiagram
   pillars |o--o{ donations : "pillar_id"
   field_entries |o--o{ field_entries : "parent_entry_id"
   staff_users |o--o{ field_entries : "sent_by"
+  contacts |o--o{ online_gifts : "contact_id"
   staff_users ||--o{ people : "created_by"
   staff_users ||--o{ workers : "created_by"
   field_entries ||--o{ entry_people : "entry_id"
   people ||--o{ entry_people : "person_id"
   field_entries ||--o{ entry_materials : "entry_id"
-  contacts |o--o{ online_gifts : "contact_id"
   field_entries ||--o{ entry_wages : "entry_id"
   workers ||--o{ entry_wages : "worker_id"
   staff_users |o--o{ site_settings : "updated_by"
   field_entries ||--o{ field_entry_corrections : "entry_id"
   staff_users ||--o{ field_entry_corrections : "sent_by"
   staff_users |o--o{ field_entry_corrections : "decided_by"
-  inquiries |o--o{ email_log : "inquiry_id"
-```
-
-## University board (added 3 Dec 2026)
-
-Four tables from migration `20261210_03_university_board.js`. They are shown here on their own; the next run of `tools/export-erd.js` folds them into the diagram above. `university_problems`, `inquiries` and `staff_users` are in the diagram above.
-
-```mermaid
-erDiagram
-  university_applications {
-    integer application_id PK
-    integer problem_id FK
-    varchar_160 team_name
-    varchar_160 university
-    varchar_120 contact_name
-    varchar_254 contact_email
-    text members
-    text proposal
-    text status
-    text decision_note "optional"
-    integer inquiry_id FK "optional"
-    boolean is_sample
-    timestamptz created_at
-    integer decided_by FK "optional"
-    timestamptz decided_at "optional"
-  }
-  university_scores {
-    integer score_id PK
-    integer application_id FK
-    integer reviewer_id FK
-    smallint fit_score
-    smallint feasibility_score
-    smallint skills_score
-    smallint cost_score
-    text comment "optional"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  university_milestones {
-    integer milestone_id PK
-    integer application_id FK
-    varchar_160 title
-    date due_on "optional"
-    integer amount_cents
-    text status
-    integer released_by FK "optional"
-    timestamptz released_at "optional"
-    timestamptz created_at
-  }
-  university_progress_reports {
-    integer report_id PK
-    integer milestone_id FK
-    text summary
-    timestamptz submitted_at
-    integer received_by FK "optional"
-  }
   university_problems ||--o{ university_applications : "problem_id"
   inquiries |o--o{ university_applications : "inquiry_id"
   staff_users |o--o{ university_applications : "decided_by"
@@ -500,25 +500,7 @@ erDiagram
   staff_users |o--o{ university_milestones : "released_by"
   university_milestones ||--o{ university_progress_reports : "milestone_id"
   staff_users |o--o{ university_progress_reports : "received_by"
-```
-
-`university_scores` allows one row per reviewer per application (unique on `application_id`, `reviewer_id`); each score is 1 to 5. `status` values: applications `to_score`, `approved`, `declined`, `withdrawn`; milestones `planned`, `report_received`, `released`.
-
-## Saved AI reply drafts (added 3 Dec 2026)
-
-One table from migration `20261211_01_inquiry_reply_drafts.js` (Kyle's Note 1). The first AI draft for an inquiry is made once and kept, so a reload or a second staff member does not ask Google again; each "Draft again with AI" adds a row. `used_in_note_id` is set when a reply that began as the draft is sent. `kind` is `auto` (made when the page opened) or `again`. Shown on its own; the next run of `tools/export-erd.js` folds it into the diagram above.
-
-```mermaid
-erDiagram
-  inquiry_reply_drafts {
-    integer reply_draft_id PK
-    integer inquiry_id FK
-    text body
-    varchar_10 kind
-    integer requested_by_user_id FK "optional"
-    integer used_in_note_id FK "optional"
-    timestamptz created_at
-  }
+  inquiries |o--o{ email_log : "inquiry_id"
   inquiries ||--o{ inquiry_reply_drafts : "inquiry_id"
   staff_users |o--o{ inquiry_reply_drafts : "requested_by_user_id"
   inquiry_notes |o--o{ inquiry_reply_drafts : "used_in_note_id"

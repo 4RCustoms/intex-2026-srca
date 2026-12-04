@@ -77,6 +77,7 @@ Supabase also publishes tables through its own web API. Every table there has ro
 | `university_scores` | `score_id` | One row per reviewer per application (unique). `fit_score`, `feasibility_score`, `skills_score`, `cost_score`, each 1 to 5, and a `comment`. |
 | `university_milestones` | `milestone_id` | Funding stages for an approved team: `title`, `due_on`, `amount_cents`, `status` (`planned`, `report_received`, `released`), `released_by`, `released_at`. |
 | `university_progress_reports` | `report_id` | A progress report recorded against a milestone: `summary`, `submitted_at`, `received_by`. |
+| `inquiry_reply_drafts` | `reply_draft_id` | Saved AI reply drafts for an inquiry. The first draft is made once and kept, so a reload or a second staff member does not ask Google again; each "Draft again with AI" adds a row. `kind` is `auto` (made when the page opened) or `again`. `used_in_note_id` is set when a reply that began as the draft is sent. |
 | `contacts` | `contact_id` | One row per email address. |
 | `inquiries` | `inquiry_id` | Belongs to a contact. `status`: `new`, `contacted`, `in_conversation`, `partner_donor`, `closed`. |
 | `inquiry_pillars` | (`inquiry_id`, `pillar_id`) | Multi-select answers |

@@ -42,7 +42,7 @@ Reports saved by the old app (five report types) still send and are still accept
 - Migration `20261211_02_field_business_record.js`: allows `record_type` `business` (only the check changes).
 - Migration `20261203_01_field_app.js`: `recorded_by`, `recorded_at` on `field_entries`; new `field_photos` table. Migrations `20261208_01` to `_03`: the employee role, phone details on `field_sessions`, and the tables `people`, `workers`, `entry_people`, `entry_materials`, `entry_wages`.
 
-**A sent report is never overwritten.** A change that reaches the office after the report did becomes a correction. It waits in the Review Queue beside the report, where an editor or admin presses **Accept correction** (the report changes, and the Audit Log keeps the before and after) or **Dismiss correction**.
+**A sent report is never overwritten.** A change that reaches the office after the report did becomes a correction. It waits in the Review Queue beside the report, where an admin presses **Accept correction** (the report changes, and the Audit Log keeps the before and after) or **Dismiss correction**.
 
 **No duplicates:** the phone makes each report's and photo's ID when staff press Save. The server ignores an ID it already has, so a retried send changes nothing.
 
