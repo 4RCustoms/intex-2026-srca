@@ -53,6 +53,11 @@
 .give__impact li { position: relative; padding-left: 22px; line-height: 1.4; }
 .give__impact li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); }
 .give__impact strong { color: var(--sun); font-size: 1.125rem; }
+/* Says these are estimates. Smaller than the lines, white on ocean (passes 4.5:1). */
+.give__impact-note { margin: 12px 0 0; font-size: 0.875rem; line-height: 1.45; }
+.give__impact-note a { color: var(--white); text-decoration: underline; }
+/* The hidden attribute must win over any display rule on the box. */
+.give__impact[hidden] { display: none; }
 
 .give__ach { margin: 14px 0 0; padding: 12px 14px; border-left: 4px solid var(--sun); border-radius: 8px; background: var(--sand); color: var(--ocean); font-size: 0.9375rem; }
 
@@ -66,3 +71,6 @@
 .give__faq details { padding: 14px 0; border-top: 1px solid var(--rule); }
 .give__faq summary { color: var(--ocean); font-weight: 600; cursor: pointer; }
 .give__faq details p { margin: 10px 0 0; }
+/* The list of researched costs and their sources. */
+.give__sources { display: grid; gap: 10px; margin: 12px 0 0; padding-left: 20px; }
+.give__sources a { overflow-wrap: anywhere; }

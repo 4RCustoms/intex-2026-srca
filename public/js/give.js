@@ -1,12 +1,15 @@
-// Give page: switches amounts between monthly and one time, and shows what
-// the chosen amount does, using figures the server worked out from SR&C's
-// approved field reports (services/results.js givingFacts). Without this
-// script the form still works; it just shows the general lines.
+// Give page: switches amounts between monthly and one time, and redraws what
+// the chosen amount could help pay for. The wording comes from giveLines
+// (public/js/give-lines.js), the same function the server used to draw the
+// box, fed with the same figures: SR&C's approved field reports (data-facts)
+// and the researched costs (data-items, services/givingEstimates.js).
+// Without this script the form still works and shows the server's lines.
 
 (function () {
   const form = document.getElementById('give-form');
   if (!form) return;
   const facts = JSON.parse(form.dataset.facts);
+  const items = JSON.parse(form.dataset.items);
   const amounts = JSON.parse(form.dataset.amounts);
   const achFrom = Number(form.dataset.ach);
   const custom = document.getElementById('custom_amount');
@@ -36,54 +39,33 @@
     (match || amountBox.querySelectorAll('input')[1]).checked = !custom.value.trim();
   }
 
-  function strong(text) {
-    const b = document.createElement('strong');
-    b.textContent = text;
-    return b;
-  }
-
-  function line(parts) {
-    const li = document.createElement('li');
-    parts.forEach((p) => li.append(typeof p === 'string' ? document.createTextNode(p) : p));
-    return li;
-  }
-
   function update() {
     const f = freq();
     const a = amount();
     const monthly = f === 'monthly';
     const valid = a >= 5 && a <= 50000;
-    // The estimate box is on the page only when the server had figures for it.
-    const list = document.querySelector('#impact ul');
-    if (list) form.querySelector('[data-amount]').textContent = valid ? money(a) + (monthly ? ' a month' : '') : 'your gift';
     submit.textContent = valid ? `Give ${money(a)}${monthly ? ' a Month' : ''}` : 'Choose an Amount';
     submit.disabled = !valid;
     form.querySelector('[data-monthly-note]').textContent = monthly ? ' Change or stop a monthly gift any time.' : '';
 
-    if (list) list.replaceChildren();
-    if (list && valid) {
-      const yearly = monthly ? a * 12 : a;
-      if (facts.termUsd) {
-        const terms = yearly / facts.termUsd;
-        list.append(terms >= 1
-          ? line(['Pays ', strong(`${Math.floor(terms)} school term${Math.floor(terms) === 1 ? '' : 's'}`), monthly ? ' a year' : '', ' for students in SR&C programs'])
-          : line(['Covers ', strong(`${Math.round(terms * 100)}% of a school term`), ' for one student']));
-      }
-      if (facts.smallestGap) {
-        const g = facts.smallestGap;
-        if (monthly) {
-          const share = a / g.gapUsd;
-          list.append(share >= 1
-            ? line(['Covers ', strong(`all ${money(g.gapUsd)}`), ` ${g.name} needs each month to cover its costs, until it pays its own way`])
-            : line(['Covers ', strong(`${Math.round(share * 100)}%`), ` of the ${money(g.gapUsd)} ${g.name} needs each month to cover its costs`]));
-        } else {
-          const months = a / g.gapUsd;
-          list.append(months >= 1
-            ? line(['Covers ', strong(`${Math.floor(months)} month${Math.floor(months) === 1 ? '' : 's'}`), ` of what ${g.name} is short while it grows to cover its own costs`])
-            : line(['Covers ', strong(`${Math.round(months * 100)}% of a month`), ` of ${g.name}'s shortfall`]));
-        }
-      }
-    }
+    // giveLines answers no lines for an amount outside the limits, and the
+    // box is then hidden: an empty box would be read out as nothing.
+    const box = document.getElementById('impact');
+    // If give-lines.js did not load, hide the box: the server's lines would
+    // be for a different amount once the donor changes it.
+    const estimate = window.giveLines ? window.giveLines(a, f, items, facts) : { lines: [], note: '' };
+    form.querySelector('[data-amount]').textContent = money(a) + (monthly ? ' a month' : '');
+    box.querySelector('ul').replaceChildren(...estimate.lines.map((l) => {
+      // Built from text nodes, never innerHTML: a business name from the
+      // database is in these lines.
+      const li = document.createElement('li');
+      const b = document.createElement('strong');
+      b.textContent = l.strong;
+      li.append(l.before, b, l.after);
+      return li;
+    }));
+    box.querySelector('[data-note]').textContent = estimate.note;
+    box.hidden = !estimate.lines.length;
 
     // On a large one-time gift, point out the bank option and what it saves.
     const ach = document.getElementById('ach');
@@ -101,6 +83,11 @@
     if (e.target.name === 'frequency') { custom.value = ''; drawAmounts(); }
     if (e.target.name === 'amount') custom.value = '';
     update();
+  });
+  // The link under the estimates points at a folded answer lower on the page.
+  // Open it on the way, so the donor lands on the sources and not a closed row.
+  form.querySelector('a[href="#give-estimates"]').addEventListener('click', () => {
+    document.getElementById('give-estimates').open = true;
   });
   custom.addEventListener('input', () => {
     if (custom.value.trim()) amountBox.querySelectorAll('input').forEach((i) => { i.checked = false; });
