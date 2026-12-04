@@ -42,7 +42,8 @@ h2 { font-size: 1.1rem; line-height: 1.25; margin: 1.6rem 0 .5rem; color: var(--
   background: var(--ocean); color: #fff;
 }
 .bar-home { display: inline-flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; min-height: 44px; }
-.bar-home img { width: 32px; height: 32px; border-radius: 7px; background: #fff; }
+/* The white mark sits straight on the dark bar, so it needs no white box behind it. */
+.bar-home img { width: 32px; height: 32px; }
 /* Online or offline, in a word and a dot, so it never depends on colour alone. */
 .net { display: inline-flex; align-items: center; gap: .4rem; flex: none; padding: .3rem .7rem; border-radius: 999px; font-size: .9rem; font-weight: 700; background: #FBE7C2; color: #5A3B00; }
 .net-dot { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid currentColor; }
