@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRCA Staff Admin - Prototype v2 (job-based layout)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ocean:#123C46;--teal:#177A70;--sun:#EBAA3A;--sky:#E4F2EF;--sand:#FBF3E3;--slate:#48606A;--err:#A92D3B;--rule:#C9DEDA;--ink:#0E2A31;--white:#fff;--ok:#1E7A4B}
+*{box-sizing:border-box}
+body{margin:0;font-family:Outfit,system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:#F5F9F8;font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--teal)}
+.app{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+nav.side{background:var(--ocean);color:#fff;padding:18px 12px 24px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 6px 14px;cursor:pointer}
+.brand img{width:92px;height:auto}
+.brand span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#BFE0DB}
+.grp{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8FBDB6;margin:18px 10px 6px}
+.nl{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:0;color:#E8F3F1;padding:8px 10px;border-radius:8px;cursor:pointer}
+.nl:hover{background:rgba(255,255,255,.08)}
+.nl[aria-current=page]{background:var(--teal);color:#fff;font-weight:600}
+.cnt{background:var(--sun);color:var(--ocean);font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;min-width:22px;text-align:center}
+.nl.adv{color:#9DBFBA;font-size:14px}
+main{min-width:0}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px clamp(16px,2.6vw,40px);background:#fff;border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+.top .search{flex:1 1 220px;max-width:520px;position:relative;min-width:0}
+#menu{display:none;background:var(--ocean);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}
+.top input[type=search]{width:100%;padding:9px 12px 9px 12px;border:1px solid var(--rule);border-radius:10px;background:#F5F9F8}
+.top label{font-size:13px;color:var(--slate)}
+.top select{padding:7px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff}
+.who{margin-left:auto;display:flex;gap:14px;align-items:center}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer}
+.btn:hover{background:#12655D}
+.btn.alt{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+.btn.warn{background:var(--err)}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.page{padding:clamp(16px,2.4vw,36px) clamp(16px,2.6vw,40px) 60px;width:100%}
+h1{font-size:28px;margin:0 0 4px;color:var(--ocean)}
+h2{font-size:18px;margin:0 0 10px;color:var(--ocean)}
+.lead{color:var(--slate);margin:0 0 20px;max-width:880px}
+.crumb{font-size:13px;color:var(--slate);margin-bottom:6px}
+.crumb a,.link{cursor:pointer;color:var(--teal);text-decoration:underline;background:none;border:0;padding:0}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.card{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:18px}
+.stat b{display:block;font-size:30px;color:var(--ocean);line-height:1.1}
+.stat span{color:var(--slate);font-size:14px}
+.stat small{display:block;margin-top:4px;color:var(--teal);font-size:12.5px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--slate);background:var(--sky);padding:9px 12px}
+td{padding:10px 12px;border-top:1px solid #E5EFED;vertical-align:top}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#F2F9F7}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--sky);color:var(--ocean);white-space:nowrap}
+.tag.new{background:#FFF1D1;color:#7A5200}
+.tag.late{background:#F9DDE0;color:var(--err)}
+.tag.ok{background:#D9F0E3;color:var(--ok)}
+.tag.grey{background:#E9EEEF;color:var(--slate)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--rule);margin-bottom:18px;flex-wrap:wrap}
+.tab{background:none;border:0;padding:9px 16px;cursor:pointer;color:var(--slate);border-bottom:3px solid transparent;margin-bottom:-2px;font-weight:500}
+.tab[aria-selected=true]{color:var(--teal);border-color:var(--teal);font-weight:700}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.filters select,.filters input{padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff}
+.attn{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--rule);background:#fff;border-radius:12px;margin-bottom:8px;cursor:pointer}
+.attn:hover{border-color:var(--teal)}
+.attn .dot{width:10px;height:10px;border-radius:50%;background:var(--sun);flex:none}
+.attn .dot.red{background:var(--err)}
+.bar{height:14px;background:var(--sky);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.bar i.s{background:var(--sun)}
+.notice{background:var(--sand);border:1px solid #EBD9AE;border-radius:12px;padding:10px 14px;margin-bottom:16px;color:#5C4306;font-size:14px}
+.ro{background:#EEF2F3;border:1px solid #D5DEE0;border-radius:12px;padding:10px 14px;margin-bottom:16px;color:var(--slate);font-size:14px}
+label.f{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+textarea,.in{width:100%;padding:9px 11px;border:1px solid var(--rule);border-radius:10px;background:#fff}
+textarea{min-height:130px;resize:vertical}
+.two{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  #menu{display:inline-block}
+  nav.side{display:none;position:fixed;top:0;left:0;bottom:0;width:272px;height:auto;z-index:40;box-shadow:6px 0 24px rgba(0,0,0,.3)}
+  nav.side.open{display:block}
+  .who{margin-left:0;width:100%;justify-content:space-between}
+  .guide{display:none}
+}
+@media(max-width:760px){
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  th,td{padding:9px 10px}
+  h1{font-size:24px}
+  .mod{padding:8px}.mod .box{padding:16px 16px;border-radius:12px}
+  .row{gap:8px}
+}
+.note{border-left:3px solid var(--teal);padding:4px 10px;margin:8px 0;background:#F7FBFA;font-size:14px}
+.note small{color:var(--slate)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ocean);color:#fff;padding:11px 20px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:20}
+.toast[hidden]{display:none}
+.filters input[type=search]{min-width:0!important;flex:1 1 220px;max-width:420px}
+.card,.notice,.ro{min-width:0}
+.mapbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ph{aspect-ratio:4/3;background:linear-gradient(135deg,var(--sky),#CFE6E1);border-radius:10px;display:grid;place-items:center;color:var(--slate);font-size:13px;text-align:center;padding:6px}
+.sample{font-size:12px;background:var(--sun);color:var(--ocean);border-radius:6px;padding:1px 7px;font-weight:700;margin-left:6px;vertical-align:middle}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 12px;vertical-align:-1px}
+.empty{padding:26px;text-align:center;color:var(--slate)}
+.map{display:grid;gap:14px}
+.sc{display:flex;gap:6px;align-items:center}
+.sc select{padding:4px 6px;border:1px solid var(--rule);border-radius:6px}
+.fx th.c,.fx td.c{width:58px;text-align:center}
+.fx td{vertical-align:middle}
+.thumb{width:56px;height:42px;border-radius:6px;display:grid;place-items:center;font-size:11px;color:#fff;text-align:center;line-height:1.1;padding:2px;flex:none}
+input.sw{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:99px;background:#B8C9CC;position:relative;cursor:pointer;flex:none;margin:0;transition:background .15s}
+.fx input.cb{width:20px;height:20px;accent-color:var(--teal);cursor:pointer}
+.fx input.cb[disabled]{cursor:not-allowed}
+input.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+input.sw:checked{background:var(--teal)}
+input.sw:checked::after{left:19px}
+input.sw:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.fx tr[tabindex]:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+.fx input[type=checkbox][disabled]{cursor:not-allowed}
+.fn{display:flex;gap:10px;align-items:center}
+.fn .ico{width:28px;height:28px;border-radius:6px;background:var(--sky);display:grid;place-items:center;font-size:11px;color:var(--teal);font-weight:700;flex:none}
+.sub{font-size:12.5px;color:var(--slate)}
+.mod{position:fixed;inset:0;background:rgba(10,30,36,.55);display:grid;place-items:center;z-index:30;padding:16px}
+.mod[hidden]{display:none}
+.mod .box{background:#fff;border-radius:16px;max-width:600px;width:100%;max-height:92vh;overflow:auto;padding:22px 24px}
+.mod h2{margin-top:0}
+.meta{background:#F5F9F8;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-family:Consolas,monospace;font-size:12.5px;white-space:pre-wrap;color:var(--slate)}
+.req{color:var(--err);font-weight:700}
+.dt-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.dt-tab{background:#fff;border:1px solid var(--rule);border-radius:99px;padding:6px 14px;cursor:pointer;color:var(--slate);font-weight:500}
+.dt-tab[aria-selected=true]{background:var(--ocean);border-color:var(--ocean);color:#fff;font-weight:600}
+.dt-tab small{opacity:.7;margin-left:6px}
+.dt-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--rule);border-bottom:0;border-radius:12px 12px 0 0;padding:8px 10px;position:relative}
+.dt-bar .vw{font-weight:700;color:var(--ocean);margin-right:8px}
+.dt-btn{background:none;border:1px solid transparent;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--slate);font-size:14px}
+.dt-btn:hover{background:#F2F9F7}
+.dt-btn.on{background:var(--sky);color:var(--teal);font-weight:600}
+.dt-bar input[type=search]{padding:5px 10px;border:1px solid var(--rule);border-radius:8px;min-width:0;width:170px}
+.dt-pop{position:absolute;top:100%;left:10px;z-index:6;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px;min-width:270px;max-width:92vw}
+.dt-pop label{display:flex;gap:8px;align-items:center;padding:3px 0}
+.dt-pop select,.dt-pop input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;margin:4px 0 8px}
+.dt-wrap{overflow:auto;max-height:calc(100vh - 380px);min-height:260px;border:1px solid var(--rule);background:#fff}
+table.dtg{display:table!important;border:0;border-radius:0;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;overflow:visible}
+.dtg th{position:sticky;top:0;z-index:2;white-space:nowrap;padding:8px 10px;border-right:1px solid #D5E6E2;border-bottom:1px solid var(--rule);cursor:pointer;user-select:none}
+.dtg th .ty{display:inline-block;width:18px;color:var(--teal);font-weight:700;text-transform:none;letter-spacing:0}
+.dtg td{border-top:0;border-bottom:1px solid #E5EFED;border-right:1px solid #EEF4F3;padding:0;height:36px;max-width:320px;vertical-align:middle}
+td.dtc{padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:cell;min-width:130px}
+td.dtc.sel{outline:2px solid var(--teal);outline-offset:-2px;background:#F2F9F7}
+td.dtc.dro{color:var(--slate)}
+.dtc input.ed,.dtc select.ed,.dtc textarea.ed{width:100%;border:0;outline:0;background:#fff;font:inherit;padding:0;margin:0;min-height:0}
+.dtc textarea.ed{min-height:90px;white-space:normal}
+.dtr:hover td{background:#F7FBFA}
+.dtr.picked td{background:#E4F2EF}
+td.dtn{width:78px;min-width:78px;text-align:left;color:var(--slate);font-size:12px;padding:0 8px;position:sticky;left:0;background:#fff;z-index:1;white-space:nowrap}
+.dtn .x{border:0;background:none;cursor:pointer;color:var(--teal);font-size:14px;padding:2px 4px}
+.dtg input.cb{width:16px;height:16px;accent-color:var(--teal);cursor:pointer;vertical-align:middle}
+.dtag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;color:var(--ink)}
+.dtchip{display:inline-block;padding:1px 8px;border-radius:6px;background:#E3E8FB;font-size:13px}
+.dt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--rule);border-top:0;border-radius:0 0 12px 12px;padding:8px 12px;color:var(--slate);font-size:13px}
+.dt-add{background:none;border:0;color:var(--teal);font-weight:600;cursor:pointer}
+.guide{position:fixed;right:18px;bottom:18px;max-width:300px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--slate);box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:8}
+.guide b{color:var(--ocean)}
+.guide button{float:right;background:none;border:0;cursor:pointer;color:var(--slate)}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" id="side" aria-label="Staff"></nav>
+  <main>
+    <div class="top">
+      <button id="menu" aria-label="Open the menu" aria-expanded="false">Menu</button>
+      <div class="search"><input type="search" id="q" placeholder="Search people, inquiries, projects" aria-label="Search"></div>
+      <div class="who">
+        <label for="role">Preview as</label>
+        <select id="role"><option value="1">Viewer: sees all, edits nothing</option><option value="2">Website editor: Website only</option><option value="3" selected>Admin: sees and edits all</option></select>
+        <button class="link" id="me" style="font-weight:600;text-decoration:none;color:inherit" title="My account"></button>
+      </div>
+    </div>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="mod" id="mod" hidden><div class="box" id="modbox" role="dialog" aria-modal="true" aria-labelledby="mt"></div></div>
+<div class="guide" id="guide"><button id="gx" aria-label="Close">x</button><b>Prototype v2.</b> Click around. Use <b>Preview as</b> to see how the menu and buttons change for Viewer, Editor and Admin. All figures are sample data and nothing is saved.</div>
+
+<script>
+// ---------- sample data (everything here is invented for the prototype) ----------
+const STAFF = ['Maria Tan','Peter Rau','Lena Okafor'];
+const inquiries = [
+ {id:1,name:'Dr. Ana Pomeroy',org:'BYU Marriott School',type:'University',status:'New',owner:'',age:8,pillar:'Education',msg:'Our capstone class would like to help with a business plan for a school canteen. Could we talk about which projects are open this term?',notes:[]},
+ {id:2,name:'Grace Whitaker',org:'',type:'Donor',status:'New',owner:'',age:6,pillar:'Basic Human Needs',msg:'I read about your clean water work. How can I support a village water project, and how do I know where the money goes?',notes:[]},
+ {id:3,name:'Daniel Cho',org:'Cho Family Foundation',type:'Funder',status:'In conversation',owner:'Maria Tan',age:12,pillar:'Job Creation',msg:'We fund small enterprise projects. Please send your most recent results and governance documents.',notes:[{by:'Maria Tan',t:'Sent annual report. Call booked for next week.'}]},
+ {id:4,name:'Priya Nair',org:'Coastline Supply Co.',type:'Business',status:'Contacted',owner:'Peter Rau',age:4,pillar:'Job Creation',msg:'We can donate boat engine parts for the fish drying business. Who should we ship them to?',notes:[]},
+ {id:5,name:'Tom Reyes',org:'',type:'Volunteer',status:'Contacted',owner:'Lena Okafor',age:3,pillar:'Education',msg:'Retired teacher. I can mentor remotely two evenings a week.',notes:[]},
+ {id:6,name:'Hannah Brooks',org:'Lakeview Church',type:'Donor',status:'Partner/Donor',owner:'Maria Tan',age:30,pillar:'Basic Human Needs',msg:'Our youth group raised money for housing repair. Where should we send it?',notes:[{by:'Maria Tan',t:'Gift received. Thank-you sent.'}]},
+ {id:7,name:'Samuel Idu',org:'Univ. of the South Pacific',type:'University',status:'Closed',owner:'Peter Rau',age:45,pillar:'Education',msg:'Interested in a joint research visit.',notes:[]},
+ {id:8,name:'Olivia Marsh',org:'',type:'Other',status:'New',owner:'',age:1,pillar:'Education',msg:'Can I visit the projects in person next year?',notes:[]}
+];
+const LATE = 5; // working days approximated as calendar days here
+// Field entries mirror the real field_entries table: one row per report, each type fills only its own figures.
+// type: visit, people_served, business_metrics, school_report, story, expense (new).
+const CATS = {'Education': ['Tuition', 'School supplies', 'Mentoring session'], 'Basic Human Needs': ['Water: capital', 'Water: installation', 'Water: awareness', 'Housing: labor', 'Housing: materials', 'Food', 'Emergency aid'], 'Job Creation': []};
+const EXP_CATS = ['School supplies', 'Mentoring session', 'Water: capital', 'Water: installation', 'Water: awareness', 'Housing: labor', 'Housing: materials', 'Food', 'Emergency aid'];
+const TYPE_LABEL = {visit: 'Project visit', people_served: 'People served', business_metrics: 'Business report', school_report: 'School report', story: 'Story', expense: 'Expense'};
+const nfmt = (n) => Number(n || 0).toLocaleString();
+const pillarOf = (p) => (dtProjects.find((x) => x.name === p) || {}).pillar || '';
+function edetail(e) {
+  const n = e.note ? ' ' + e.note : '';
+  if (e.type === 'expense') return 'Spent SBD ' + nfmt(e.amt) + ' on ' + String(e.cat).toLowerCase() + '.' + n;
+  if (e.type === 'people_served') return nfmt(e.people) + ' people served.' + n;
+  if (e.type === 'business_metrics') return nfmt(e.emp) + ' workers, ' + nfmt(e.hours) + ' hours, money in SBD ' + nfmt(e.rev) + ', money out SBD ' + nfmt(e.costs) + '.' + n;
+  if (e.type === 'school_report') return nfmt(e.students) + ' students enrolled, tuition paid SBD ' + nfmt(e.tuition) + '.' + n;
+  return (e.note || '').trim();
+}
+function efig(e) {
+  if (e.type === 'expense') return 'SBD ' + nfmt(e.amt);
+  if (e.type === 'people_served') return nfmt(e.people) + ' people';
+  if (e.type === 'business_metrics') return 'in ' + nfmt(e.rev) + ' / out ' + nfmt(e.costs);
+  if (e.type === 'school_report') return nfmt(e.students) + ' students';
+  return '-';
+}
+const E = (o) => Object.defineProperties(o, {pillar: {get() { return pillarOf(this.project); }}, kind: {get() { return this.type === 'expense' ? 'Expense: ' + (this.cat || 'no category') : TYPE_LABEL[this.type]; }}, detail: {get() { return edetail(this); }}});
+const entries = [
+ E({id:101,date:'Dec 1',ts:1201,staff:'Field: J. Maelasi',project:'Gizo Primary Supplies',type:'expense',cat:'School supplies',amt:1850,note:'120 exercise books and pencils.',photo:'Yes (consent given)',status:'Pending'}),
+ E({id:102,date:'Dec 1',ts:1201,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'expense',cat:'Water: installation',amt:3200,note:'Tank stand finished, pipes laid to 3 houses.',photo:'No photos',status:'Pending'}),
+ E({id:103,date:'Nov 30',ts:1130,staff:'Field: J. Maelasi',project:'Gizo Fish Drying',type:'business_metrics',emp:7,hours:210,rev:4200,costs:3100,note:'',photo:'Yes (consent given)',status:'Pending'}),
+ E({id:104,date:'Nov 29',ts:1129,staff:'Field: T. Wale',project:'Honiara Roof Repairs',type:'expense',cat:'Housing: materials',amt:6400,note:'Roofing iron and nails for 4 homes.',photo:'Photo of a child, guardian consent missing',status:'Pending'}),
+ E({id:105,date:'Nov 28',ts:1128,staff:'Field: R. Sope',project:'Auki Youth Mentoring',type:'people_served',people:18,note:'12 sessions this week.',photo:'No photos',status:'Approved'}),
+ E({id:106,date:'Nov 25',ts:1125,staff:'Field: J. Maelasi',project:'Gizo Primary Supplies',type:'school_report',students:120,tuition:9800,note:'Term 4.',photo:'No photos',status:'Approved'}),
+ E({id:107,date:'Nov 20',ts:1120,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'people_served',people:150,note:'',photo:'No photos',status:'Approved'}),
+ E({id:108,date:'Nov 22',ts:1122,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'expense',cat:'Water: capital',amt:14200,note:'Tank and fittings.',photo:'No photos',status:'Approved'}),
+ E({id:109,date:'Nov 18',ts:1118,staff:'Field: T. Wale',project:'Honiara Roof Repairs',type:'people_served',people:60,note:'',photo:'No photos',status:'Approved'}),
+ E({id:110,date:'Nov 18',ts:1118,staff:'Field: T. Wale',project:'Honiara Roof Repairs',type:'expense',cat:'Housing: labor',amt:5100,note:'Crew of 6 for two weeks.',photo:'No photos',status:'Approved'}),
+ E({id:111,date:'Nov 15',ts:1115,staff:'Field: J. Maelasi',project:'Gizo Fish Drying',type:'business_metrics',emp:7,hours:200,rev:3900,costs:3000,note:'',photo:'No photos',status:'Approved'}),
+ E({id:112,date:'Nov 28',ts:1128,staff:'Field: J. Maelasi',project:'Honiara Coconut Oil',type:'business_metrics',emp:12,hours:340,rev:6800,costs:7400,note:'',photo:'No photos',status:'Approved'}),
+ E({id:113,date:'Nov 28',ts:1128,staff:'Field: T. Wale',project:'Auki Carpentry',type:'business_metrics',emp:5,hours:150,rev:2100,costs:2600,note:'',photo:'No photos',status:'Approved'}),
+ E({id:114,date:'Nov 10',ts:1110,staff:'Field: R. Sope',project:'Auki Village Water Tank',type:'expense',cat:'Water: awareness',amt:450,note:'Hygiene talks in 3 villages.',photo:'No photos',status:'Approved'}),
+ E({id:115,date:'Nov 12',ts:1112,staff:'Field: J. Maelasi',project:'Gizo Primary Supplies',type:'expense',cat:'School supplies',amt:3600,note:'Term 4 supplies.',photo:'No photos',status:'Approved'}),
+ E({id:116,date:'Nov 12',ts:1112,staff:'Field: R. Sope',project:'Auki Youth Mentoring',type:'expense',cat:'Mentoring session',amt:1200,note:'Mentor travel and materials.',photo:'No photos',status:'Approved'}),
+ E({id:117,date:'Nov 8',ts:1108,staff:'Field: T. Wale',project:'Honiara Food Pantry',type:'expense',cat:'Food',amt:3800,note:'Rice, flour and oil for 220 people.',photo:'No photos',status:'Approved'}),
+ E({id:118,date:'Nov 8',ts:1108,staff:'Field: T. Wale',project:'Honiara Food Pantry',type:'people_served',people:220,note:'',photo:'No photos',status:'Approved'}),
+ E({id:119,date:'Nov 5',ts:1105,staff:'Field: T. Wale',project:'Honiara Food Pantry',type:'expense',cat:'Emergency aid',amt:3100,note:'Cyclone relief packs.',photo:'No photos',status:'Approved'})
+];
+// Impact numbers are always calculated from approved entries only.
+const approvedEntries = () => entries.filter((e) => e.status === 'Approved');
+const servedBy = (pl) => approvedEntries().filter((e) => e.type === 'people_served' && (!pl || e.pillar === pl)).reduce((a, e) => a + (e.people || 0), 0);
+function latestPer(type) { const m = {}; approvedEntries().filter((e) => e.type === type).forEach((e) => { if (!m[e.project] || e.ts > m[e.project].ts) m[e.project] = e; }); return Object.values(m); }
+const spendBy = (pl) => CATS[pl].map((c) => [c, c === 'Tuition' ? approvedEntries().filter((e) => e.type === 'school_report' && e.pillar === pl).reduce((a, e) => a + (e.tuition || 0), 0) : approvedEntries().filter((e) => e.type === 'expense' && e.cat === c && e.pillar === pl).reduce((a, e) => a + (e.amt || 0), 0)]);
+const CG = (by, date, how, rec, minor, g, rel) => ({by, date, how, rec, minor: !!minor, g, rel, gdate: date});
+const media = [
+ {id:1,file:'gizo-class-photo.jpg',kind:'Photo',bytes:412,dims:'2400 x 1600',added:'Nov 28',ts:1128,by:'R. Sope',desc:'Class at Gizo Primary holding new exercise books.',people:true,who:'6 children',src:'Uploaded',on:true,keep:false,used:['Our work: Education'],hue:'#177A70',consent:CG('Guardians of 6 children (group form)','2026-11-28','Signed paper form, scanned','R. Sope',true,'Rose Maelasi (for the group)','Parent')},
+ {id:2,file:'mary-market-stall.jpg',kind:'Photo',bytes:356,dims:'2000 x 1500',added:'Nov 20',ts:1120,by:'R. Sope',desc:'Mary at her market stall.',people:true,who:'1 adult',src:'Uploaded',on:true,keep:false,used:['Story: Mary opens her stall'],hue:'#EBAA3A',consent:CG('Mary Kekeo','2026-11-20','Verbal, recorded on the field app','R. Sope')},
+ {id:3,file:'roof-repair-family.jpg',kind:'Photo',bytes:498,dims:'2400 x 1800',added:'Nov 29',ts:1129,by:'T. Wale',desc:'A family outside their repaired home.',people:true,who:'Family of 5 (1 child)',src:'Uploaded',on:false,keep:false,used:[],hue:'#A92D3B',consent:null},
+ {id:4,file:'auki-water-tank.jpg',kind:'Photo',bytes:301,dims:'2000 x 1333',added:'Nov 27',ts:1127,by:'R. Sope',desc:'Water tank on its new stand.',people:false,who:'No people',src:'Uploaded',on:true,keep:false,used:['Our work: Basic Human Needs'],hue:'#123C46',consent:null},
+ {id:5,file:'gizo-fish-drying-team.jpg',kind:'Photo',bytes:389,dims:'2200 x 1467',added:'Nov 30',ts:1130,by:'J. Maelasi',desc:'The Gizo Fish Drying team.',people:true,who:'7 adults',src:'Uploaded',on:true,keep:false,used:['Business: Gizo Fish Drying'],hue:'#48606A',consent:CG('Gizo Fish Drying team (7 workers)','2026-11-30','Signed paper form, scanned','J. Maelasi')},
+ {id:6,file:'carpentry-workshop.jpg',kind:'Photo',bytes:275,dims:'1800 x 1200',added:'Dec 1',ts:1201,by:'J. Maelasi',desc:'Two carpenters at work.',people:true,who:'2 adults',src:'Uploaded',on:false,keep:false,used:[],hue:'#5E8C61',consent:null},
+ {id:7,file:'mentoring-session.jpg',kind:'Photo',bytes:340,dims:'2000 x 1333',added:'Dec 1',ts:1201,by:'R. Sope',desc:'A mentoring session.',people:true,who:'4 students',src:'Uploaded',on:false,keep:false,used:[],hue:'#7A5200',consent:null},
+ {id:8,file:'founders-portrait.jpg',kind:'Photo',bytes:520,dims:'2400 x 1600',added:'Nov 30',ts:1130,by:'Sent by SR&C',desc:'Corey and Janis Lindley.',people:true,who:'2 adults',src:'Sent by SR&C',on:true,keep:true,used:['About','Home'],hue:'#123C46',consent:CG('Corey and Janis Lindley','2026-11-30','Signed paper form, scanned','SR&C office')},
+ {id:9,file:'honiara-office.jpg',kind:'Photo',bytes:290,dims:'2000 x 1333',added:'Nov 30',ts:1130,by:'Sent by SR&C',desc:'The SR&C office in Honiara.',people:false,who:'No people',src:'Sent by SR&C',on:true,keep:true,used:['Contact'],hue:'#177A70',consent:null},
+ {id:10,file:'fish-drying-how-it-works.mp4',kind:'Video',bytes:38400,dims:'1280 x 720',dur:'0:48',added:'Dec 1',ts:1201,by:'J. Maelasi',desc:'How fish are dried and sold.',people:true,who:'3 adults',src:'Uploaded',on:false,keep:false,used:[],hue:'#A92D3B',consent:null}
+];
+const S = (o) => Object.defineProperties(o, {file: {get() { return this.title; }}, who: {get() { return this.teller; }}});
+const PROJECTS = ['Gizo Fish Drying', 'Auki Youth Mentoring', 'Honiara Roof Repairs', 'Auki Carpentry', 'Gizo Primary Supplies', 'Auki Village Water Tank', 'Honiara Coconut Oil', 'Honiara Food Pantry'];
+const stories = [
+ S({id:1,title:'Mary opens her stall',project:'Gizo Fish Drying',pillar:'Job Creation',teller:'Mary Kekeo',src:'Field app',text:'Mary learned to dry and sell fish at Gizo Fish Drying. After six months she saved enough to open her own stall at the market. She now trains a new worker every month.',orig:'Mary learned to dry and sell fish at Gizo Fish Drying. After 6 months she saved enough to open her own stall at the market. She now trains a new worker every month.',consent:CG('Mary Kekeo','2026-11-12','Verbal, recorded on the field app','R. Sope'),approved:true,withdrawn:false,media:[2]}),
+ S({id:2,title:'What mentoring changed',project:'Auki Youth Mentoring',pillar:'Education',teller:'Four students',src:'Field app',text:'Four students describe how weekly mentoring helped them finish their homework and think about work after school.',orig:'Four students describe how weekly mentoring helped them finish their homework and think about work after school.',consent:CG('Four students (with guardians)','2026-11-18','Signed paper form, scanned','R. Sope',true,'Rose Maelasi (for the group)','Parent'),approved:true,withdrawn:false,media:[1]}),
+ S({id:3,title:'Home again after the storm',project:'Honiara Roof Repairs',pillar:'Basic Human Needs',teller:'The Tuhaika family',src:'Field app',text:'After the storm a family of five returned to a repaired home with a new roof.',orig:'After the storm a family of 5 returned to a repaired home with a new roof.',consent:null,approved:false,withdrawn:false,media:[]}),
+ S({id:4,title:'Learning to build',project:'Auki Carpentry',pillar:'Job Creation',teller:'Ben Ofa',src:'Written by staff',text:'Ben joined the Auki workshop as his first job. He now builds the school desks that Auki Primary uses.',orig:'',consent:CG('Ben Ofa','2026-12-01','Signed paper form, scanned','You'),approved:false,withdrawn:false,media:[]}),
+ S({id:5,title:'First month of the school canteen',project:'Gizo Primary Supplies',pillar:'Education',teller:'',src:'Written by staff',text:'',orig:'',consent:null,approved:false,withdrawn:false,media:[]})
+];
+function sstatus(x) { if (x.withdrawn) return 'Withdrawn'; if (!x.title || !x.text) return 'Draft'; if (!x.consent) return 'Needs consent'; return x.approved ? 'Published' : 'Ready to approve'; }
+const businesses = [
+ {n:'Gizo Fish Drying',w:7,h:210,in:4200,out:3100,cover:92,since:'Mar 2026'},
+ {n:'Honiara Coconut Oil',w:12,h:340,in:6800,out:7400,cover:61,since:'Jan 2026'},
+ {n:'Auki Carpentry',w:5,h:150,in:2100,out:2600,cover:44,since:'Jun 2026'}
+];
+const pillars = [
+ {n:'Education',served:412,spend:[['Tuition',9800],['School supplies',3600],['Mentoring',1200]]},
+ {n:'Basic Human Needs',served:688,spend:[['Water and sanitation',14200],['Housing repair',11500],['Food and emergency aid',6900]]},
+ {n:'Job Creation',served:96,spend:[['Business set-up',8400],['Wages while learning',5200]]}
+];
+const problems = [
+ {id:1,t:'Business plan for a school canteen (Gizo Primary)',pillar:'Education',st:'Open',apps:2},
+ {id:2,t:'Low-cost rainwater filter design',pillar:'Basic Human Needs',st:'Open',apps:1},
+ {id:3,t:'Bookkeeping app for small businesses',pillar:'Job Creation',st:'Team selected',apps:3},
+ {id:4,t:'Disaster-ready housing design',pillar:'Basic Human Needs',st:'Closed',apps:2}
+];
+const CRIT = ['Fit with the need','Feasibility','Team skills','Cost and timeline'];
+const apps = [
+ {id:1,team:'BYU capstone Team Alpha',uni:'BYU',problem:3,status:'Approved',scores:[5,4,5,4]},
+ {id:2,team:'USP Student Group',uni:'Univ. of the South Pacific',problem:3,status:'Not selected',scores:[3,3,4,3]},
+ {id:3,team:'Utah Tech Team',uni:'Utah Tech',problem:1,status:'To score',scores:[0,0,0,0]},
+ {id:4,team:'BYU-Hawaii Team',uni:'BYU-Hawaii',problem:1,status:'To score',scores:[0,0,0,0]},
+ {id:5,team:'UQ Engineers',uni:'Univ. of Queensland',problem:2,status:'To score',scores:[0,0,0,0]}
+];
+const miles = [
+ {id:1,project:'Bookkeeping app (BYU capstone Team Alpha)',name:'Kickoff',amt:500,st:'Released'},
+ {id:2,project:'Bookkeeping app (BYU capstone Team Alpha)',name:'Midpoint prototype',amt:1000,st:'Due',report:'Progress report received Dec 1: prototype works offline.'},
+ {id:3,project:'Bookkeeping app (BYU capstone Team Alpha)',name:'Final delivery',amt:500,st:'Pending'}
+];
+const emails = [
+ {id:1,when:'Today 09:12',kind:'Auto-reply',to:'Olivia Marsh',st:'Sent'},
+ {id:2,when:'Today 08:40',kind:'Owner notice',to:'Peter Rau',st:'Sent'},
+ {id:3,when:'Yesterday 16:05',kind:'Reply',to:'Daniel Cho',st:'Sent'},
+ {id:4,when:'Yesterday 11:20',kind:'Auto-reply',to:'Grace Whitaker',st:'Failed'}
+];
+const templates = {
+ 'Auto-reply to the person who wrote':'Hello {first name},\n\nThank you for writing to Solomon Rise & Care Association (SRCA). A member of our staff will reply within five working days.\n\nSolomon Rise & Care Association',
+ 'Notice to the assigned staff member':'Hello {staff name},\n\n{assigned by} assigned inquiry #{number} to you. Please reply within five working days of when it arrived.\n\nOpen it: {link}'
+};
+const pages = [
+ {t:'Home',s:'Published',u:'Dec 1'},{t:'About',s:'Published',u:'Nov 30'},{t:'Our work: Education',s:'Published',u:'Nov 30'},
+ {t:'Accountability',s:'Published',u:'Nov 29'},{t:'Get involved: Universities',s:'Draft',u:'Today'}
+];
+const posts = [{t:'How SRCA began',s:'Draft',u:'Dec 1'},{t:'Gizo fish drying: six months in',s:'Published',u:'Nov 25'}];
+const users = [
+ {n:'Megan De Graw',e:'megan@srca.example',r:'Admin',mfa:'On'},{n:'Maria Tan',e:'maria@srca.example',r:'Editor',mfa:'On'},
+ {n:'Peter Rau',e:'peter@srca.example',r:'Editor',mfa:'On'},{n:'Board member (read-only)',e:'board@srca.example',r:'Viewer',mfa:'On'},
+ {n:'J. Maelasi',e:'j.maelasi@srca.example',r:'Employee',mfa:'Off'},{n:'R. Sope',e:'r.sope@srca.example',r:'Employee',mfa:'Off'},{n:'T. Wale',e:'t.wale@srca.example',r:'Employee',mfa:'Off'}
+];
+const audit = [
+ ['Today 09:20','Maria Tan','Replied to inquiry #3'],['Today 09:05','Peter Rau','Approved field entry #105'],
+ ['Yesterday','Megan De Graw','Exported inquiries (CSV)'],['Yesterday','Maria Tan','Published page "About"'],['Nov 29','Lena Okafor','Withdrew consent: photo #2 (test)']
+];
+
+// ---------- state ----------
+let role = 3, page = 'today', tab = {}, toastT;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const can = (min) => role >= min; // can(2): may edit (editors and admins). can(3): admin-only actions.
+// Admins and viewers see every section. A website editor sees only the Website tabs.
+const vis = (pid) => role !== 2 || SECTION[pid] === 'Website';
+const landing = () => (role === 2 ? 'pages' : 'today');
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); };
+const lateList = () => inquiries.filter((i) => i.status === 'New' && i.age >= LATE);
+const counts = () => ({inquiries: inquiries.filter((i) => i.status === 'New').length, review: entries.filter((e) => e.status === 'Pending').length, consent: media.filter((m) => m.people && !m.consent).length, stories: stories.filter((x) => sstatus(x) === 'Ready to approve').length, uni: apps.filter((a) => a.status === 'To score').length});
+
+const NAV = [
+ {g:'',items:[['today','Today',1]]},
+ {g:'Impact',items:[['impact','Overview by pillar',1],['reports','Reports',1]]},
+ {g:'People',items:[['inquiries','Inquiries',1,'inquiries'],['contacts','Contacts',1],['emails','Emails',1]]},
+ {g:'Field Work',items:[['review','Review Queue',1,'review'],['consent','Consent',3,'consent'],['entries','All entries',1]]},
+ {g:'Programs',items:[['projects','Projects',1],['businesses','Businesses',1],['university','University board',1,'uni']]},
+ {g:'Website',items:[['pages','Pages',1],['posts','Blog posts',1],['media','Media',1,'stories'],['menus','Menus',1]]},
+ {g:'Admin',items:[['users','Accounts',3],['account','My account',1],['audit','Audit and Security',3],['data','Advanced: Data Tables',3,'','adv']]}
+];
+const SECTION = {};
+NAV.forEach((s) => s.items.forEach((i) => SECTION[i[0]] = s.g));
+
+function side() {
+  const c = counts();
+  let h = '<div class="brand" data-go="' + landing() + '"><img src="assets/srac-mark-reverse.png" alt="Solomon Rise &amp; Care Association"><span>Staff Admin</span></div>';
+  NAV.forEach((s) => {
+    const items = s.items.filter((i) => vis(i[0]));
+    if (!items.length) return;
+    if (s.g) h += '<p class="grp">' + s.g + '</p>';
+    items.forEach((i) => {
+      const n = i[3] ? c[i[3]] : 0;
+      const cur = page === i[0] || page.split(':')[0] === i[0] || (i[0] === 'inquiries' && page.startsWith('inquiry:')) || (i[0] === 'contacts' && page.startsWith('contact:'));
+      h += '<button class="nl ' + (i[4] || '') + '" data-go="' + i[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + i[1] + (n ? '<span class="cnt">' + n + '</span>' : '') + '</button>';
+    });
+  });
+  $('#side').innerHTML = h;
+  $('#me').textContent = ['', 'Viewer', 'Website editor', 'Admin'][role] + ': ' + (role === 3 ? 'Megan' : role === 2 ? 'Maria' : 'Board member');
+  document.querySelector('.search').style.display = role === 2 ? 'none' : '';
+}
+
+const head = (t, lead, actions) => '<h1>' + t + '</h1><p class="lead">' + (lead || '') + '</p>' + (actions ? '<div class="row" style="margin-bottom:16px">' + actions + '</div>' : '');
+const tabs = (key, list) => { const cur = tab[key] || list[0]; return '<div class="tabs" role="tablist">' + list.map((t) => '<button class="tab" role="tab" aria-selected="' + (t === cur) + '" data-tab="' + key + '|' + t + '">' + t + '</button>').join('') + '</div>'; };
+const curTab = (key, list) => tab[key] || list[0];
+const stag = (s) => '<span class="tag ' + ({New:'new','To score':'new',Pending:'new',Due:'new',Failed:'late','Held back':'late',Sent:'ok',Approved:'ok',Released:'ok',Public:'ok',Published:'ok',Closed:'grey','Not selected':'grey',Draft:'grey','Needs consent':'late','Ready to approve':'new',Withdrawn:'grey'}[s] || '') + '">' + s + '</span>';
+const ro = () => can(2) ? '' : '<div class="ro">You can look at everything here but not change it. Ask an editor or admin to make changes.</div>';
+const money = (n) => 'SBD ' + n.toLocaleString();
+
+// ---------- pages ----------
+const PAGES = {};
+
+PAGES.today = () => {
+  const c = counts(), late = lateList();
+  let h = head('Today', 'What needs a person right now. Each line opens the thing to do.');
+  h += '<div class="grid g4" style="margin-bottom:22px">'
+   + '<div class="card stat"><b>' + c.inquiries + '</b><span>New inquiries</span><small>' + late.length + ' waiting over ' + LATE + ' working days</small></div>'
+   + '<div class="card stat"><b>' + c.review + '</b><span>Field entries to review</span></div>'
+   + '<div class="card stat"><b>' + nfmt(servedBy()) + '</b><span>People served<span class="sample">Sample</span></span></div>'
+   + '<div class="card stat"><b>' + money(latestPer('business_metrics').reduce((a, e) => a + e.rev, 0)) + '</b><span>Business money in, latest month<span class="sample">Sample</span></span></div></div>';
+  h += '<h2>Needs attention</h2>';
+  const items = [];
+  late.forEach((i) => items.push(['red', 'Inquiry from ' + i.name + ' has waited ' + i.age + ' days with no reply', 'inquiry:' + i.id]));
+  inquiries.filter((i) => i.status === 'New' && i.age < LATE).forEach((i) => items.push(['', 'New inquiry from ' + i.name + ' (' + i.type + ')', 'inquiry:' + i.id]));
+  if (c.review) items.push(['', c.review + ' field entries are waiting for review', 'review']);
+  if (c.consent) items.push(['red', c.consent + ' photos show people but have no consent on file', 'consent']);
+  if (c.stories) items.push(['', c.stories + ' stories are ready to approve', 'stories']);
+  if (c.uni) items.push(['', c.uni + ' university applications need scores', 'university']);
+  if (miles.some((m) => m.st === 'Due')) items.push(['', 'A funding milestone is due for the bookkeeping app project', 'university']);
+  if (emails.some((e) => e.st === 'Failed')) items.push(['red', 'An email failed to send', 'emails']);
+  h += items.map((i) => '<div class="attn" data-go="' + i[2] + '"><span class="row"><span class="dot ' + i[0] + '"></span>' + i[1] + '</span><span class="link">Open</span></div>').join('') || '<div class="card empty">Nothing waiting. Nice work.</div>';
+  return h;
+};
+
+PAGES.inquiries = () => {
+  const f = tab.inqf || {};
+  let rows = inquiries.filter((i) => (!f.s || i.status === f.s) && (!f.t || i.type === f.t) && (!f.o || (f.o === 'none' ? !i.owner : i.owner === f.o)) && (!f.late || (i.status === 'New' && i.age >= LATE)));
+  let h = head('Inquiries', 'Everyone who wrote to SRCA through the website. Open one to reply, assign an owner or add a note.', can(3) ? '<button class="btn alt" data-act="csv">Export CSV (admins)</button>' : '');
+  h += ro();
+  h += '<div class="filters">'
+   + '<select data-f="s"><option value="">Any status</option>' + ['New','Contacted','In conversation','Partner/Donor','Closed'].map((s) => '<option' + (f.s === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>'
+   + '<select data-f="t"><option value="">Any type</option>' + ['Donor','Funder','University','Business','Volunteer','Other'].map((s) => '<option' + (f.t === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>'
+   + '<select data-f="o"><option value="">Any owner</option><option value="none"' + (f.o === 'none' ? ' selected' : '') + '>Unassigned</option>' + STAFF.map((s) => '<option' + (f.o === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>'
+   + '<label class="row" style="gap:6px"><input type="checkbox" data-f="late"' + (f.late ? ' checked' : '') + '> No reply after ' + LATE + ' working days</label></div>';
+  h += '<table><tr><th>From</th><th>Type</th><th>Status</th><th>Owner</th><th>Waiting</th></tr>'
+   + (rows.map((i) => '<tr class="click" data-go="inquiry:' + i.id + '"><td><b>' + esc(i.name) + '</b><br><small>' + esc(i.org || 'Individual') + '</small></td><td>' + i.type + '</td><td>' + stag(i.status) + (i.status === 'New' && i.age >= LATE ? ' <span class="tag late">Overdue</span>' : '') + '</td><td>' + (i.owner || '<span style="color:var(--slate)">Unassigned</span>') + '</td><td>' + i.age + ' days</td></tr>').join('') || '<tr><td colspan="5" class="empty">No inquiries match.</td></tr>') + '</table>';
+  return h;
+};
+
+PAGES.inquiry = (id) => {
+  const i = inquiries.find((x) => x.id == id);
+  let h = '<div class="crumb"><a data-go="inquiries">People / Inquiries</a> / #' + i.id + '</div>' + head(esc(i.name), esc(i.org || 'Individual') + ' · ' + i.type + ' inquiry · about ' + i.pillar);
+  h += ro();
+  h += '<div class="two"><div><div class="card" style="margin-bottom:16px"><h2>Their message</h2><p>' + esc(i.msg) + '</p></div>';
+  h += '<div class="card" style="margin-bottom:16px"><h2>Reply by email</h2>' + (can(2) ? '<label class="f" for="rb">Your reply (plain text, nothing sends until you press Send)</label><textarea id="rb" placeholder="Hello ' + esc(i.name.split(' ')[0]) + ',"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="send" data-id="' + i.id + '">Send reply</button><span style="color:var(--slate);font-size:13px">Later: a "Draft with AI" button will go here.</span></div>' : '<p style="color:var(--slate)">Editors and admins can reply.</p>') + '</div>';
+  h += '<div class="card"><h2>Staff notes</h2>' + (i.notes.map((n) => '<div class="note">' + esc(n.t) + '<br><small>' + esc(n.by) + '</small></div>').join('') || '<p style="color:var(--slate)">No notes yet.</p>')
+   + (can(2) ? '<div class="row" style="margin-top:8px"><input class="in" id="nb" placeholder="Add a private note" style="flex:1"><button class="btn sm" data-act="note" data-id="' + i.id + '">Add</button></div>' : '') + '</div></div>';
+  h += '<div><div class="card" style="margin-bottom:16px"><h2>Status and owner</h2>'
+   + '<label class="f">Status</label><select class="in" data-set="status|' + i.id + '"' + (can(2) ? '' : ' disabled') + '>' + ['New','Contacted','In conversation','Partner/Donor','Closed'].map((s) => '<option' + (i.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>'
+   + '<label class="f">Owner</label><select class="in" data-set="owner|' + i.id + '"' + (can(2) ? '' : ' disabled') + '><option value="">Unassigned</option>' + STAFF.map((s) => '<option' + (i.owner === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>'
+   + (i.status === 'New' ? '<p class="notice" style="margin-top:12px">Waiting ' + i.age + ' days. Due within ' + LATE + ' working days.</p>' : '') + '</div>'
+   + '<div class="card"><h2>Contact</h2><p><button class="link" data-go="contact:' + esc(i.name) + '">View all of ' + esc(i.name.split(' ')[0]) + "'s history</button></p><p style=\"color:var(--slate);font-size:14px\">Everything this person has ever sent us lives on their contact record.</p></div></div></div>";
+  return h;
+};
+
+PAGES.contacts = () => {
+  const people = {};
+  inquiries.forEach((i) => { (people[i.name] = people[i.name] || {name: i.name, org: i.org, items: []}).items.push(i); });
+  let h = head('Contacts', 'One record per person or organization, with every inquiry they have made. Use this to find partners and donors.', can(2) ? '<button class="btn" data-act="newcontact">New contact</button>' : '') + ro();
+  h += '<table><tr><th>Name</th><th>Organization</th><th>Inquiries</th><th>Latest status</th></tr>' + Object.values(people).map((p) => '<tr class="click" data-go="contact:' + esc(p.name) + '"><td><b>' + esc(p.name) + '</b></td><td>' + esc(p.org || '-') + '</td><td>' + p.items.length + '</td><td>' + stag(p.items[0].status) + '</td></tr>').join('') + '</table>';
+  return h;
+};
+PAGES.contact = (name) => {
+  const list = inquiries.filter((i) => i.name === name);
+  let h = '<div class="crumb"><a data-go="contacts">People / Contacts</a> / ' + esc(name) + '</div>' + head(esc(name), esc(list[0] ? list[0].org || 'Individual' : ''));
+  h += '<h2>Inquiries from this person</h2><table><tr><th>Type</th><th>Status</th><th>Owner</th><th>Received</th></tr>' + list.map((i) => '<tr class="click" data-go="inquiry:' + i.id + '"><td>' + i.type + '</td><td>' + stag(i.status) + '</td><td>' + (i.owner || 'Unassigned') + '</td><td>' + i.age + ' days ago</td></tr>').join('') + '</table>';
+  return h;
+};
+
+PAGES.emails = () => {
+  const T = ['Sent and failed', 'Wording'], cur = curTab('em', T);
+  let h = head('Emails', 'What the site sent on SRCA\'s behalf, and the wording of the automatic messages.') + tabs('em', T);
+  if (cur === T[0]) {
+    h += '<table><tr><th>When</th><th>Kind</th><th>To</th><th>Result</th><th></th></tr>' + emails.map((e) => '<tr><td>' + e.when + '</td><td>' + e.kind + '</td><td>' + e.to + '</td><td>' + stag(e.st) + '</td><td>' + (e.st === 'Failed' && can(2) ? '<button class="btn sm" data-act="retry" data-id="' + e.id + '">Try again</button>' : '') + '</td></tr>').join('') + '</table>';
+  } else {
+    h += ro() + Object.entries(templates).map(([k, v]) => '<div class="card" style="margin-bottom:16px"><h2>' + k + '</h2><textarea' + (can(3) ? '' : ' readonly') + '>' + esc(v) + '</textarea>' + (can(3) ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="savetpl">Save wording</button></div>' : '') + '</div>').join('') + (can(3) ? '' : '<p class="lead">Only admins can change the wording.</p>');
+  }
+  return h;
+};
+
+PAGES.review = () => {
+  const pend = entries.filter((e) => e.status === 'Pending');
+  let h = head('Review Queue', 'Reports staff sent from the field app. Only approved entries reach the public numbers and the map.') + ro();
+  h += pend.map((e) => '<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><div><b>' + e.kind + '</b> · ' + e.project + '<br><small style="color:var(--slate)">' + e.date + ' · ' + e.staff + ' · ' + e.pillar + '</small></div>' + stag('Pending') + '</div><p>' + e.detail + '</p><p style="font-size:13.5px;color:' + (e.photo.includes('missing') ? 'var(--err)' : 'var(--slate)') + '">Photo: ' + e.photo + '</p>'
+   + (can(2) ? '<div class="row"><button class="btn sm" data-act="approve" data-id="' + e.id + '"' + (e.photo.includes('missing') ? ' disabled title="Needs guardian consent first"' : '') + '>Approve</button><button class="btn alt sm" data-act="return" data-id="' + e.id + '">Send back with a note</button></div>' : '') + '</div>').join('') || '<div class="card empty">All caught up. No entries are waiting.</div>';
+  return h;
+};
+const words = (q, text) => q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => text.toLowerCase().includes(w));
+PAGES.consent = () => {
+  const cur = tab.cons || 'photos', q = (tab.cq && tab.cq[cur]) || '';
+  const photos = media.filter((m) => m.people), pt = (m) => [m.file, m.desc, m.consent ? m.consent.by + ' ' + (m.consent.g || '') : ''].join(' ');
+  const pl = photos.filter((m) => words(q, pt(m))), sl = stories.filter((x) => words(q, [x.title, x.project, x.text, x.consent ? x.consent.date + ' ' + x.consent.by + ' ' + (x.consent.g || '') : ''].join(' ')));
+  let h = head('Story and Photo Consent', 'Every story and photo records who agreed and when. Withdrawing consent removes the item from the public site. Admins only.');
+  h += '<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="' + (cur === 'photos') + '" data-tab="cons|photos">Photos (' + photos.length + ')</button><button class="tab" role="tab" aria-selected="' + (cur === 'stories') + '" data-tab="cons|stories">Stories (' + stories.length + ')</button></div>';
+  h += '<div class="filters"><input type="search" data-cq="1" value="' + esc(q) + '" placeholder="Search ' + cur + ' (press Enter)" style="min-width:300px">' + (q ? '<button class="link" data-act="clearcq">Clear</button>' : '') + (q ? '<span class="sub">' + (cur === 'photos' ? pl.length : sl.length) + ' matched</span>' : '') + '</div>';
+  if (cur === 'photos') {
+    h += '<table><tr><th>Photo</th><th>Who agreed</th><th>When</th><th>Guardian (if a minor)</th><th>Public</th><th></th></tr>' + (pl.map((m) => { const c = m.consent; return '<tr><td><b>' + m.file + '</b><br><span class="sub">' + m.who + '</span></td><td>' + (c ? esc(c.by) : '<span style="color:var(--err)">Not recorded</span>') + '</td><td>' + (c ? c.date : '-') + '</td><td>' + (c && c.minor ? esc(c.g) + ' (' + c.rel + ')' : '-') + '</td><td>' + (m.on && c ? stag('Public') : stag('Held back')) + '</td><td><div class="row"><button class="btn alt sm" data-act="consent" data-id="' + m.id + '">' + (c ? 'View' : can(2) ? 'Record' : 'View') + '</button>' + (c && can(2) ? '<button class="btn warn sm" data-act="withdrawphoto" data-id="' + m.id + '">Withdraw</button>' : '') + '</div></td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">No photos match.</td></tr>') + '</table>';
+  } else {
+    h += '<p class="sub">This tab is a record of permission. To edit, approve or withdraw a story, open it on the Stories page.</p><table><tr><th>Story</th><th>Who agreed</th><th>When</th><th>Guardian (if a minor)</th><th>Status</th><th></th></tr>' + (sl.map((x) => { const c = x.consent; return '<tr><td><b>' + x.title + '</b><br><span class="sub">' + x.project + '</span></td><td>' + (c ? esc(c.by) : '<span style="color:var(--err)">Not recorded</span>') + '</td><td>' + (c ? c.date : '-') + '</td><td>' + (c && c.minor ? esc(c.g) + ' (' + c.rel + ')' : '-') + '</td><td>' + stag(sstatus(x)) + '</td><td><button class="btn alt sm" data-act="openstory" data-id="' + x.id + '">Open story</button></td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">No stories match.</td></tr>') + '</table>';
+  }
+  return h;
+};
+PAGES.entries = () => {
+  const f = tab.ef || '', t = tab.et || '';
+  let h = head('All entries', 'Everything field staff have reported, searchable by pillar, project, type and date.');
+  h += '<div class="notice"><b>Recording spending:</b> staff add an <b>Expense</b> entry: pick a category, enter the amount in Solomon Islands dollars, and choose the project, which sets the pillar. Tuition is entered in the <b>School report</b>, so it is never counted twice.</div>';
+  h += '<div class="filters"><select data-ef="1"><option value="">All pillars</option>' + pillars.map((p) => '<option' + (f === p.n ? ' selected' : '') + '>' + p.n + '</option>').join('') + '</select><select data-et="1"><option value="">All types</option>' + Object.keys(TYPE_LABEL).map((k) => '<option value="' + k + '"' + (t === k ? ' selected' : '') + '>' + TYPE_LABEL[k] + '</option>').join('') + '</select></div>';
+  h += '<table><tr><th>Date</th><th>Project</th><th>Type</th><th>Figure</th><th>Pillar</th><th>Status</th></tr>' + (entries.filter((e) => (!f || e.pillar === f) && (!t || e.type === t)).map((e) => '<tr><td>' + e.date + '</td><td>' + e.project + '</td><td>' + e.kind + '</td><td>' + efig(e) + '</td><td>' + e.pillar + '</td><td>' + stag(e.status) + '</td></tr>').join('') || '<tr><td colspan="6" class="empty">No entries match.</td></tr>') + '</table>';
+  return h;
+};
+PAGES.impact = () => {
+  const pend = entries.filter((e) => e.status === 'Pending').length, biz = latestPer('business_metrics'), sch = latestPer('school_report');
+  let h = head('Overview by pillar', 'How each pillar is doing, calculated from approved field entries. For directors and the board. Read only.');
+  h += '<div class="notice">All figures are sample data until SR&amp;C real records are entered. ' + (pend ? pend + ' entries are still waiting for review and are not counted. <button class="link" data-go="review">Open the Review Queue</button>' : 'Every entry has been reviewed.') + '</div>';
+  const max = Math.max(1, ...PL.flatMap((p) => spendBy(p).map((x) => x[1])));
+  h += '<div class="grid g2">' + PL.map((p) => {
+    let b = '<div class="card"><h2>' + p + '</h2>';
+    b += '<p style="margin:0 0 4px"><b style="font-size:26px;color:var(--ocean)">' + nfmt(servedBy(p)) + '</b> people served<span class="sample">Sample</span></p>';
+    if (p === 'Education') b += '<p class="sub" style="margin:0 0 10px">' + nfmt(sch.reduce((a, e) => a + e.students, 0)) + ' students enrolled (latest report per school)</p>';
+    if (p === 'Job Creation') b += '<p class="sub" style="margin:0 0 10px">' + nfmt(biz.reduce((a, e) => a + e.emp, 0)) + ' people employed across ' + biz.length + ' businesses (latest report each)</p>';
+    if (CATS[p].length) { const sp = spendBy(p); b += '<p class="sub" style="margin:8px 0 4px"><b>Spending by category (SBD)</b> · total ' + nfmt(sp.reduce((a, x) => a + x[1], 0)) + '</p>' + sp.map((x) => '<div style="margin:8px 0"><div class="row" style="justify-content:space-between;font-size:14px"><span>' + x[0] + '</span><span>' + (x[1] ? money(x[1]) : 'none recorded') + '</span></div><div class="bar"><i style="width:' + Math.round(x[1] / max * 100) + '%"></i></div></div>').join(''); }
+    else b += '<p class="sub" style="margin:8px 0 4px">Money in: ' + money(biz.reduce((a, e) => a + e.rev, 0)) + ' · money out: ' + money(biz.reduce((a, e) => a + e.costs, 0)) + ' (latest month per business)</p><p><button class="link" data-go="businesses">See each business</button></p>';
+    return b + '</div>';
+  }).join('') + '</div>';
+  h += '<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;color:var(--ocean)">How these numbers are calculated</summary><ul style="margin:10px 0 0;padding-left:20px;color:var(--slate)"><li>Only <b>approved</b> entries count. Nobody types a result into this page.</li><li><b>People served</b> adds every approved People served entry for the pillar.</li><li><b>Spending</b> adds approved Expense entries by category. Tuition comes from School reports, so it appears once.</li><li><b>Workers, students, money in and money out</b> use only the latest approved report for each business or school, so the same people are not counted every month.</li><li>The pillar of an entry comes from its project.</li></ul></details>';
+  return h;
+};
+PAGES.businesses = () => {
+  const biz = latestPer('business_metrics');
+  let h = head('Businesses', 'How each SR&C business is doing and how close it is to covering its own costs.') + '<div class="notice">Sample figures from each business latest approved report.</div>';
+  h += '<table><tr><th>Business</th><th>Workers</th><th>Hours</th><th>Money in</th><th>Money out</th><th style="width:22%">Money in as % of money out</th></tr>' + biz.map((e) => { const c = e.costs ? Math.min(100, Math.round(e.rev / e.costs * 100)) : 100; return '<tr><td><b>' + e.project + '</b><br><small>Report of ' + e.date + '</small></td><td>' + e.emp + '</td><td>' + e.hours + '</td><td>' + money(e.rev) + '</td><td>' + money(e.costs) + '</td><td><div class="bar"><i class="' + (c < 60 ? 's' : '') + '" style="width:' + c + '%"></i></div><small>' + c + '%' + (c >= 100 ? ' (covers its costs)' : '') + '</small></td></tr>'; }).join('') + '</table>';
+  return h;
+};
+PAGES.reports = () => {
+  let h = head('Reports', 'Downloads and summaries for donors, funders and the board.');
+  h += '<div class="grid g2">'
+   + '<div class="card"><h2>Impact summary</h2><p>One page: people served, spending by category and business progress.</p><button class="btn" data-act="gen">Create summary</button></div>'
+   + '<div class="card"><h2>Inquiry export</h2><p>All inquiries as a spreadsheet. Admins only, and every export is logged.</p><button class="btn alt" data-act="csv"' + (can(3) ? '' : ' disabled') + '>Export CSV</button></div>'
+   + '<div class="card"><h2>Donor update <span class="tag grey">Later</span></h2><p>A draft built from approved entries, with every figure linked to its source. Staff edit before anything is sent.</p></div></div>';
+  return h;
+};
+
+PAGES.projects = () => {
+  let h = head('Projects', 'Every SRCA project, with its pillar and recent field reports.', can(2) ? '<button class="btn" data-act="newproject">New project</button>' : '') + ro();
+  const list = dtProjects.map((p) => [p.name, p.pillar, p.kind]);
+  h += '<table><tr><th>Project</th><th>Pillar</th><th>Type</th><th>Entries</th></tr>' + list.map((p) => '<tr><td><b>' + p[0] + '</b></td><td>' + p[1] + '</td><td>' + p[2] + '</td><td>' + entries.filter((e) => e.project === p[0]).length + '</td></tr>').join('') + '</table>';
+  return h;
+};
+const score = (a) => a.scores.reduce((x, y) => x + y, 0);
+PAGES.university = () => {
+  const T = ['Problems', 'Applications', 'Scoring', 'Funding and reports'], cur = curTab('un', T);
+  let h = head('University board', 'Problems for student teams, their applications, scoring and funding released in stages.') + tabs('un', T) + ro();
+  if (cur === T[0]) {
+    h += (can(2) ? '<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newproblem">Add a problem</button></div>' : '') + '<table><tr><th>Problem</th><th>Pillar</th><th>Status</th><th>Applications</th></tr>' + problems.map((p) => '<tr><td><b>' + p.t + '</b></td><td>' + p.pillar + '</td><td>' + stag(p.st) + '</td><td>' + p.apps + '</td></tr>').join('') + '</table>';
+  } else if (cur === T[1]) {
+    h += '<table><tr><th>Team</th><th>University</th><th>Problem</th><th>Decision</th></tr>' + apps.map((a) => '<tr><td><b>' + a.team + '</b></td><td>' + a.uni + '</td><td>' + problems.find((p) => p.id === a.problem).t + '</td><td>' + stag(a.status) + '</td></tr>').join('') + '</table>';
+  } else if (cur === T[2]) {
+    h += '<div class="notice">Score each team 1 to 5 on four criteria. Totals are a guide: staff make the decision.</div><table><tr><th>Team</th>' + CRIT.map((c) => '<th>' + c + '</th>').join('') + '<th>Total (max 20)</th><th></th></tr>' + apps.map((a) => '<tr><td><b>' + a.team + '</b></td>' + a.scores.map((s, k) => '<td><select data-score="' + a.id + '|' + k + '"' + (can(2) && a.status === 'To score' ? '' : ' disabled') + '><option value="0">-</option>' + [1,2,3,4,5].map((n) => '<option' + (s === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td>').join('') + '<td><b>' + score(a) + '</b></td><td>' + (a.status === 'To score' && can(2) ? '<button class="btn sm" data-act="decide" data-id="' + a.id + '"' + (a.scores.includes(0) ? ' disabled' : '') + '>Approve</button>' : stag(a.status)) + '</td></tr>').join('') + '</table>';
+  } else {
+    h += '<div class="notice">The site records funding; it never moves money. Releasing a payment needs an editor or admin and is logged.</div><table><tr><th>Project</th><th>Milestone</th><th>Amount</th><th>Status</th><th></th></tr>' + miles.map((m) => '<tr><td>' + m.project + '</td><td><b>' + m.name + '</b>' + (m.report ? '<br><small>' + m.report + '</small>' : '') + '</td><td>' + money(m.amt) + '</td><td>' + stag(m.st) + '</td><td>' + (m.st === 'Due' && can(2) ? '<button class="btn sm" data-act="release" data-id="' + m.id + '">Record release</button>' : '') + '</td></tr>').join('') + '</table>';
+  }
+  return h;
+};
+
+PAGES.pages = () => head('Pages', 'The pages on the public website. Edit a draft, then publish.', can(2) ? '<button class="btn" data-act="newpage">New page</button>' : '') + ro() + '<table><tr><th>Page</th><th>Status</th><th>Updated</th><th></th></tr>' + pages.map((p) => '<tr><td><b>' + p.t + '</b></td><td>' + stag(p.s) + '</td><td>' + p.u + '</td><td>' + (can(2) ? '<button class="btn alt sm" data-act="editpage">Edit</button>' : '') + '</td></tr>').join('') + '</table>';
+PAGES.posts = () => head('Blog posts', 'News and stories for the public site.', can(2) ? '<button class="btn" data-act="newpage">New post</button>' : '') + ro() + '<table><tr><th>Post</th><th>Status</th><th>Updated</th></tr>' + posts.map((p) => '<tr><td><b>' + p.t + '</b></td><td>' + stag(p.s) + '</td><td>' + p.u + '</td></tr>').join('') + '</table>';
+const mqState = () => (tab.mq = tab.mq || {q: '', kind: '', people: '', on: '', src: '', sort: 'ts', dir: -1});
+const sizeText = (b) => b >= 1024 ? (b / 1024).toFixed(1) + ' MB' : b + ' KB';
+PAGES._photos = () => {
+  const f = mqState();
+  const given = (m) => Boolean(m.consent);
+  let list = media.filter((m) => words(f.q, [m.file, m.kind].join(' ')) && (!f.kind || m.kind === f.kind) && (!f.cons || (f.cons === 'yes') === given(m)));
+  list = list.slice().sort((a, b) => { const x = a[f.sort], y = b[f.sort]; return (x > y ? 1 : x < y ? -1 : 0) * f.dir; });
+  const th = (k, t) => '<th><button class="link" style="text-decoration:none;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit" data-sort="' + k + '">' + t + (f.sort === k ? (f.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
+  const sel = (key, label, opts) => '<select data-mf="' + key + '" aria-label="' + label + '"><option value="">' + label + '</option>' + opts.map((o) => '<option value="' + o[0] + '"' + (f[key] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  let h = head('Media', 'Photos and videos for pages and posts. Click one for its details.', can(2) ? '<button class="btn" data-act="upload">Upload photo or video</button>' : '') + ro();
+  h += '<div class="filters"><input type="search" data-mf="q" value="' + esc(f.q) + '" placeholder="Search media (press Enter)" style="min-width:240px">' + sel('kind', 'Photos and videos', [['Photo', 'Photos'], ['Video', 'Videos']]) + sel('cons', 'Any consent', [['yes', 'Consent given'], ['no', 'No consent yet']]) + '</div>';
+  h += '<table class="fx"><tr><th class="c">Consent</th>' + th('file', 'Name') + th('kind', 'Type') + '</tr>';
+  h += list.map((m) => '<tr class="click" tabindex="0" data-mid="' + m.id + '"><td class="c"><input type="checkbox" class="cb" aria-label="Consent given for ' + m.file + '" data-act="consent" data-id="' + m.id + '"' + (given(m) ? ' checked' : '') + (can(2) || given(m) ? '' : ' disabled') + '></td><td><div class="fn"><div class="thumb" style="background:' + m.hue + ';margin:0">' + (m.kind === 'Video' ? '▶' : m.file.split('-')[0]) + '</div><b>' + m.file + '</b></div></td><td>' + m.kind + '</td></tr>').join('') || '<tr><td colspan="3" class="empty">Nothing matches. Clear the search or filters.</td></tr>';
+  return h + '</table>';
+};
+function openMedia(id) {
+  const m = media.find((x) => x.id === id), c = m.consent, dis = can(2) ? '' : ' disabled';
+  modalId = id;
+  const cons = c ? '<span class="tag ok">On file</span> ' + esc(c.by) + ', ' + c.date + (c.minor ? '<br><span class="sub">Guardian: ' + esc(c.g) + ' (' + c.rel + '), approved ' + c.gdate + '</span>' : '') : m.people ? '<span class="tag late">Needed</span>' : '<span class="tag grey">Not needed: no people</span>';
+  let h = '<h2 id="mt">' + m.file + '</h2>';
+  h += '<div class="ph" style="aspect-ratio:16/9;background:' + m.hue + ';color:#fff;font-size:15px;margin-bottom:12px">' + (m.kind === 'Video' ? '▶ Video player (MP4)' : 'Preview of ' + m.file) + '</div>';
+  h += '<table style="font-size:14px"><tr><td>Size</td><td>' + sizeText(m.bytes) + '</td><td>Dimensions</td><td>' + m.dims + '</td></tr><tr><td>Added by</td><td>' + m.by + '</td><td>' + (m.dur ? 'Length' : 'Added') + '</td><td>' + (m.dur || m.added) + '</td></tr><tr><td>Consent</td><td colspan="3">' + cons + ' <button class="link" data-act="consent" data-id="' + m.id + '">' + (c ? 'View record' : can(2) && m.people ? 'Record consent' : '') + '</button></td></tr></table>';
+  h += '<div class="row" style="gap:28px;margin:14px 0"><label class="row" style="gap:8px"><input type="checkbox" role="switch" class="sw" data-act="mswitch" data-f="on" data-id="' + m.id + '"' + (m.on ? ' checked' : '') + dis + '> Can be used on the website</label><label class="row" style="gap:8px"><input type="checkbox" role="switch" class="sw" data-act="mswitch" data-f="people" data-id="' + m.id + '"' + (m.people ? ' checked' : '') + dis + '> Shows people</label></div>';
+  h += '<p class="sub" style="margin-top:-6px">Editors can mark an item as showing people. Only admins can unmark it. ' + (m.keep ? 'Switching this off will not remove it from pages that use it today.' : '') + '</p>';
+  h += '<label class="f" for="md-desc">Description</label><textarea id="md-desc" style="min-height:70px"' + dis + '>' + esc(m.desc) + '</textarea>';
+  h += '<label class="f">Pages that use it</label><p style="margin:0">' + (m.used.length ? m.used.map((u) => '<span class="tag">' + u + '</span>').join(' ') : '<span class="sub">None yet</span>') + '</p>';
+  h += '<div class="row" style="margin-top:16px;justify-content:space-between"><div class="row">' + (can(2) ? '<button class="btn" data-act="mdesc" data-id="' + m.id + '">Save description</button>' : '') + '<button class="btn alt" data-act="closemod">Close</button></div>' + (can(2) ? '<button class="btn warn" data-act="mdelete" data-id="' + m.id + '"' + (m.used.length ? ' disabled title="A page uses this"' : '') + '>Delete</button>' : '') + '</div>';
+  $('#modbox').innerHTML = h;
+  $('#mod').hidden = false;
+}
+const reopen = (id) => { if (!$('#mod').hidden) openMedia(id); render(); };
+// ---------- admin and website pages (restored) ----------
+PAGES.menus = () => head('Menus', 'Choose which pages appear in the header and footer of the public site.') + ro() + '<table><tr><th>Page</th><th>Header</th><th>Footer</th></tr>' + pages.filter((p) => p.s === 'Published').map((p, k) => '<tr><td>' + p.t + '</td><td><input type="checkbox"' + (k < 4 ? ' checked' : '') + (can(2) ? '' : ' disabled') + '></td><td><input type="checkbox"' + (k > 1 ? ' checked' : '') + (can(2) ? '' : ' disabled') + '></td></tr>').join('') + '</table>';
+PAGES.users = () => head('Accounts', 'Who can sign in and what they can do.', can(3) ? '<button class="btn" data-act="invite">Add a staff member</button>' : '') + ro() + '<p class="note">Employees sign in to the field app only. Admins can use both. Editors and viewers use the admin site only.</p><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Signs in to</th><th>Sign-in code</th>' + (can(3) ? '<th></th>' : '') + '</tr>' + users.map((u, i) => '<tr><td><b>' + u.n + '</b></td><td>' + u.e + '</td><td><select data-ur="' + i + '"' + (can(3) ? '' : ' disabled') + '>' + ['Viewer', 'Editor', 'Admin', 'Employee'].map((r) => '<option' + (u.r === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></td><td>' + (u.r === 'Employee' ? 'Field app' : u.r === 'Admin' ? 'Admin site and field app' : 'Admin site') + '</td><td>' + u.mfa + '</td>' + (can(3) ? '<td><button class="btn alt sm" data-act="resetpw" data-i="' + i + '">Reset password</button></td>' : '') + '</tr>').join('') + '</table>';
+PAGES.account = () => head('My account', 'Your own sign-in details.') + '<div class="card" style="max-width:760px"><label class="f">Name</label><input class="in" value="' + (role === 3 ? 'Megan De Graw' : role === 2 ? 'Maria Tan' : 'Board member') + '"><label class="f">Sign-in code app</label><p style="margin:0">On. <button class="link" data-act="codes">Get new recovery codes</button></p><div class="row" style="margin-top:14px"><button class="btn" data-act="savepw">Change password</button></div></div>';
+PAGES._audit = () => head('Audit log', 'Who changed, published, approved, withdrew or exported what, and when.') + '<table><tr><th>When</th><th>Who</th><th>What</th></tr>' + audit.map((a) => '<tr><td>' + a[0] + '</td><td>' + a[1] + '</td><td>' + a[2] + '</td></tr>').join('') + '</table>';
+PAGES._security = () => head('Security', 'Decoy addresses and failed sign-ins. Admins only.') + '<table><tr><th>When</th><th>What was probed</th><th>From</th></tr><tr><td>Today 03:12</td><td>/wp-login.php (decoy)</td><td>203.0.113.8</td></tr><tr><td>Yesterday</td><td>/backup.zip (decoy)</td><td>198.51.100.4</td></tr></table>';
+PAGES.data = () => head('Advanced: Data Tables', 'Every table in the database as a spreadsheet. Click a cell, then press Enter or double-click to change it. This is a power tool: the normal pages above check your entries, and this page does not.') + '<div class="notice">Changes here skip the safety checks of the normal pages, such as the consent rule. Every change is still written to the audit log.</div>' + (can(3) ? '' : ro()) + '<div id="dtroot">' + dtHtml() + '</div>';
+PAGES.search = (q) => {
+  const k = q.toLowerCase();
+  const hit = inquiries.filter((i) => (i.name + i.org + i.msg + i.type).toLowerCase().includes(k));
+  const prj = PROJECTS.filter((p) => p.toLowerCase().includes(k));
+  const sto = stories.filter((x) => (x.title + ' ' + x.text + ' ' + x.project).toLowerCase().includes(k));
+  return head('Search: "' + esc(q) + '"', 'Matches across people, inquiries, projects and stories.') + '<h2>People and inquiries</h2>' + (hit.map((i) => '<div class="attn" data-go="inquiry:' + i.id + '"><span><b>' + esc(i.name) + '</b> · ' + i.type + ' · ' + i.status + '</span><span class="link">Open</span></div>').join('') || '<p class="lead">None found.</p>') + '<h2 style="margin-top:20px">Projects</h2>' + (prj.map((p) => '<div class="attn" data-go="projects"><span>' + p + '</span><span class="link">Open</span></div>').join('') || '<p class="lead">None found.</p>') + '<h2 style="margin-top:20px">Stories</h2>' + (sto.map((x) => '<div class="attn" data-act="openstory" data-id="' + x.id + '"><span><b>' + esc(x.title || 'Untitled story') + '</b> · ' + sstatus(x) + '</span><span class="link">Open</span></div>').join('') || '<p class="lead">None found.</p>');
+};
+
+PAGES.audit = () => {
+  const cur = tab.as || 'audit';
+  const inner = (cur === 'security' ? PAGES._security : PAGES._audit)().replace(/^<h1>.*?<\/h1>/, '');
+  const tb = (k, label) => '<button class="tab" role="tab" aria-selected="' + (cur === k) + '" data-tab="as|' + k + '">' + label + '</button>';
+  return '<h1>Audit and Security</h1><div class="tabs" role="tablist" style="margin-top:14px">' + tb('audit', 'Audit log') + tb('security', 'Security') + '</div>' + inner;
+};
+
+// ---------- Advanced: Data Tables (Airtable-style grid) ----------
+const PL = ['Education', 'Basic Human Needs', 'Job Creation'];
+const TAGC = ['#D9F0E3', '#FFF1D1', '#E4F2EF', '#F9DDE0', '#E3E8FB', '#EFE3F7'];
+pillars.forEach((p, i) => { p.id = i + 1; });
+users.forEach((u, i) => { u.id = i + 1; if (u.active === undefined) u.active = true; });
+const dtProjects = [
+ {id:1,name:'Gizo Primary Supplies',pillar:'Education',kind:'Project',status:'Active'},
+ {id:2,name:'Auki Village Water Tank',pillar:'Basic Human Needs',kind:'Project',status:'Active'},
+ {id:3,name:'Honiara Roof Repairs',pillar:'Basic Human Needs',kind:'Project',status:'Active'},
+ {id:4,name:'Auki Youth Mentoring',pillar:'Education',kind:'Project',status:'Active'},
+ {id:5,name:'Gizo Fish Drying',pillar:'Job Creation',kind:'Business',status:'Active'},
+ {id:6,name:'Honiara Coconut Oil',pillar:'Job Creation',kind:'Business',status:'Active'},
+ {id:7,name:'Honiara Food Pantry',pillar:'Basic Human Needs',kind:'Project',status:'Active'}
+];
+const dtContacts = [
+ {id:1,name:'Dr. Ana Pomeroy',org:'BYU Marriott School',email:'ana@example.edu',country:'United States'},
+ {id:2,name:'Grace Whitaker',org:'',email:'grace@example.com',country:'United States'},
+ {id:3,name:'Daniel Cho',org:'Cho Family Foundation',email:'dcho@example.org',country:'United States'},
+ {id:4,name:'Priya Nair',org:'Coastline Supply Co.',email:'priya@example.com',country:'Australia'},
+ {id:5,name:'Tom Reyes',org:'',email:'tom@example.com',country:'United States'}
+];
+const C = (k, l, t, o, ro) => ({k, l, t, o, ro});
+const DT = {
+ inquiries: {label: 'inquiries', rows: () => inquiries, blank: () => ({name: '', org: '', type: 'Other', status: 'New', owner: '', age: 0, pillar: 'Education', msg: '', notes: []}), cols: [C('id', 'inquiry_id', 'id'), C('name', 'name', 'text'), C('org', 'organization', 'text'), C('type', 'type', 'select', ['Donor', 'Funder', 'University', 'Business', 'Volunteer', 'Other']), C('status', 'status', 'select', ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed']), C('owner', 'owner', 'select', ['', ...STAFF]), C('age', 'days_waiting', 'number'), C('pillar', 'pillar', 'select', PL), C('msg', 'message', 'long')]},
+ contacts: {label: 'contacts', rows: () => dtContacts, blank: () => ({name: '', org: '', email: '', country: 'United States'}), cols: [C('id', 'contact_id', 'id'), C('name', 'full_name', 'text'), C('org', 'organization', 'text'), C('email', 'email', 'text'), C('country', 'country', 'text')]},
+ field_entries: {label: 'field_entries', rows: () => entries, blank: () => E({date: 'Today', ts: 1202, staff: '', project: '', type: 'visit', note: '', photo: 'No photos', status: 'Pending'}), cols: [C('id', 'entry_id', 'id'), C('date', 'entry_date', 'text'), C('project', 'project', 'select', ['', ...PROJECTS]), {k: 'pillar', l: 'pillar (from project)', t: 'select', o: [], ro: true, get: (r) => r.pillar}, C('type', 'entry_type', 'select', Object.keys(TYPE_LABEL)), C('people', 'people_served', 'number'), C('emp', 'employees', 'number'), C('hours', 'hours_worked', 'number'), C('rev', 'monthly_revenue', 'number'), C('costs', 'monthly_costs', 'number'), C('students', 'students_enrolled', 'number'), C('tuition', 'tuition_paid', 'number'), C('cat', 'expense_category', 'select', ['', ...EXP_CATS]), C('amt', 'expense_amount_sbd', 'number'), C('note', 'note', 'long'), C('staff', 'recorded_by', 'text'), C('status', 'review_status', 'select', ['Pending', 'Approved', 'Returned'])]},
+ projects: {label: 'projects', rows: () => dtProjects, blank: () => ({name: '', pillar: 'Education', kind: 'Project', status: 'Active'}), cols: [C('id', 'project_id', 'id'), C('name', 'name', 'text'), C('pillar', 'pillar', 'select', PL), C('kind', 'kind', 'select', ['Project', 'Business']), C('status', 'status', 'select', ['Active', 'Paused', 'Finished'])]},
+ university_problems: {label: 'university_problems', rows: () => problems, blank: () => ({t: '', pillar: 'Education', st: 'Open', apps: 0}), cols: [C('id', 'problem_id', 'id'), C('t', 'title', 'text'), C('pillar', 'pillar', 'select', PL), C('st', 'status', 'select', ['Open', 'Team selected', 'Closed']), C('apps', 'applications', 'number')]},
+ media: {label: 'media', rows: () => media, blank: () => ({file: '', kind: 'Photo', bytes: 0, dims: '', added: 'Today', ts: 1202, by: 'You', desc: '', people: false, who: 'No people', src: 'Uploaded', on: false, keep: false, used: [], hue: '#177A70', consent: null}), cols: [C('id', 'media_id', 'id'), C('file', 'file_name', 'text'), C('kind', 'kind', 'select', ['Photo', 'Video']), C('bytes', 'size_kb', 'number'), C('added', 'added', 'text'), C('by', 'added_by', 'text'), C('people', 'shows_people', 'bool'), C('on', 'can_be_used', 'bool'), C('src', 'source', 'select', ['Uploaded', 'Sent by SR&C']), C('desc', 'description', 'long')]},
+ stories: {label: 'stories', rows: () => stories, blank: () => S({title: '', project: '', pillar: 'Education', teller: '', src: 'Written by staff', text: '', orig: '', consent: null, approved: false, withdrawn: false, media: []}), cols: [C('id', 'story_id', 'id'), C('title', 'title', 'text'), C('project', 'project', 'select', ['', ...PROJECTS]), C('pillar', 'pillar', 'select', PL), C('teller', 'told_by', 'text'), C('src', 'source', 'select', ['Field app', 'Written by staff']), C('text', 'story', 'long'), {k: 'status', l: 'status', t: 'select', o: [], ro: true, get: (r) => sstatus(r)}]},
+ staff_users: {label: 'staff_users', rows: () => users, blank: () => ({n: '', e: '', r: 'Viewer', mfa: 'Off', active: true}), cols: [C('id', 'staff_user_id', 'id'), C('n', 'full_name', 'text'), C('e', 'email', 'text'), C('r', 'role', 'select', ['Viewer', 'Editor', 'Admin', 'Employee']), C('active', 'is_active', 'bool'), C('mfa', 'sign_in_code', 'select', ['On', 'Off'], true), {k: 'pw', l: 'password_hash', t: 'text', ro: true, get: () => '••••••••••••'}, {k: 'totp', l: 'totp_secret_encrypted', t: 'text', ro: true, get: () => '••••••••••••'}]},
+ pillars: {label: 'pillars', rows: () => pillars, blank: () => ({n: '', served: 0}), cols: [C('id', 'pillar_id', 'id'), C('n', 'name', 'text'), C('served', 'people_served', 'number')]}
+};
+const TY = {id: '#', text: 'A', long: '¶', number: '9', select: '▾', bool: '☑'};
+const dts = () => (tab.dt = tab.dt || {t: 'inquiries', st: {}});
+const dst = () => { const d = dts(); return (d.st[d.t] = d.st[d.t] || {q: '', filter: null, sort: null, hidden: [], sel: [], cell: null, edit: false, pop: ''}); };
+const cval = (r, c) => (c.get ? c.get(r) : r[c.k]);
+const ctext = (r, c) => { const v = cval(r, c); return c.t === 'bool' ? (v ? 'yes' : 'no') : v === null || v === undefined ? '' : String(v); };
+const tagc = (v) => TAGC[[...String(v)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % TAGC.length];
+function dtRows() {
+  const T = DT[dts().t], st = dst();
+  let rows = T.rows().slice();
+  const vis = T.cols.filter((c) => !st.hidden.includes(c.k));
+  if (st.q) rows = rows.filter((r) => words(st.q, vis.map((c) => ctext(r, c)).join(' ')));
+  if (st.filter && st.filter.v) { const fc = T.cols.find((c) => c.k === st.filter.c); rows = rows.filter((r) => (fc ? ctext(r, fc) : T.cols.map((c) => ctext(r, c)).join(' ')).toLowerCase().includes(st.filter.v.toLowerCase())); }
+  if (st.sort) { const sc = T.cols.find((c) => c.k === st.sort.c); if (sc) rows.sort((a, b) => { const x = cval(a, sc), y = cval(b, sc); return (x > y ? 1 : x < y ? -1 : 0) * st.sort.d; }); }
+  return rows;
+}
+function dtCellHtml(r, c, editing) {
+  const v = cval(r, c);
+  if (editing) {
+    if (c.t === 'select') return '<select class="ed" id="dt-edit">' + c.o.map((o) => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+    if (c.t === 'long') return '<textarea class="ed" id="dt-edit">' + esc(v || '') + '</textarea>';
+    return '<input class="ed" id="dt-edit" type="' + (c.t === 'number' ? 'number' : 'text') + '" value="' + esc(v === null || v === undefined ? '' : v) + '">';
+  }
+  if (c.t === 'bool') return '<input type="checkbox" class="cb" data-dt="tog|' + r.id + '|' + c.k + '"' + (v ? ' checked' : '') + (can(3) ? '' : ' disabled') + '>';
+  if (c.t === 'select') return v ? '<span class="dtag" style="background:' + tagc(v) + '">' + esc(v) + '</span>' : '';
+  if (c.t === 'id') return '<span style="color:var(--slate)">' + v + '</span>';
+  return esc(v === null || v === undefined ? '' : v);
+}
+function dtHtml() {
+  const d = dts(), T = DT[d.t], st = dst(), cols = T.cols.filter((c) => !st.hidden.includes(c.k)), rows = dtRows(), total = T.rows().length;
+  let h = '<div class="dt-tabs" role="tablist">' + Object.keys(DT).map((k) => '<button class="dt-tab" role="tab" aria-selected="' + (k === d.t) + '" data-dt="tbl|' + k + '">' + DT[k].label + '<small>' + DT[k].rows().length + '</small></button>').join('') + '</div>';
+  h += '<div class="dt-bar"><span class="vw">Grid view</span>'
+    + '<button class="dt-btn' + (st.hidden.length ? ' on' : '') + '" data-dt="pop|fields">' + (st.hidden.length ? st.hidden.length + ' hidden fields' : 'Hide fields') + '</button>'
+    + '<button class="dt-btn' + (st.filter && st.filter.v ? ' on' : '') + '" data-dt="pop|filter">' + (st.filter && st.filter.v ? 'Filtered' : 'Filter') + '</button>'
+    + '<button class="dt-btn' + (st.sort ? ' on' : '') + '" data-dt="pop|sort">' + (st.sort ? 'Sorted by ' + (T.cols.find((c) => c.k === st.sort.c) || {l: ''}).l : 'Sort') + '</button>'
+    + '<input type="search" data-dtin="q" value="' + esc(st.q) + '" placeholder="Find in this table" aria-label="Find in this table">'
+    + (can(3) && st.sel.length ? '<button class="dt-btn" style="color:var(--err)" data-dt="delsel">Delete ' + st.sel.length + ' selected</button>' : '')
+    + '<span style="margin-left:auto"></span>' + (can(3) ? '<button class="btn sm" data-dt="add">+ Add record</button>' : '');
+  if (st.pop === 'fields') h += '<div class="dt-pop"><b>Show these fields</b>' + T.cols.map((c) => '<label><input type="checkbox" data-dt="hide|' + c.k + '"' + (st.hidden.includes(c.k) ? '' : ' checked') + '> ' + c.l + '</label>').join('') + '</div>';
+  if (st.pop === 'filter') h += '<div class="dt-pop"><b>Show records where</b><select data-dtin="ff"><option value="">any field</option>' + T.cols.map((c) => '<option value="' + c.k + '"' + (st.filter && st.filter.c === c.k ? ' selected' : '') + '>' + c.l + '</option>').join('') + '</select><span style="font-size:13px;color:var(--slate)">contains</span><input type="text" data-dtin="fv" value="' + esc(st.filter ? st.filter.v : '') + '" placeholder="Type a value, press Enter">' + '<button class="link" data-dt="clearf">Clear filter</button></div>';
+  if (st.pop === 'sort') h += '<div class="dt-pop"><b>Sort by</b><select data-dtin="sf"><option value="">no sorting</option>' + T.cols.map((c) => '<option value="' + c.k + '"' + (st.sort && st.sort.c === c.k ? ' selected' : '') + '>' + c.l + '</option>').join('') + '</select><select data-dtin="sd"><option value="1"' + (st.sort && st.sort.d === 1 ? ' selected' : '') + '>first to last (A to Z, 1 to 9)</option><option value="-1"' + (st.sort && st.sort.d === -1 ? ' selected' : '') + '>last to first (Z to A, 9 to 1)</option></select></div>';
+  h += '</div><div class="dt-wrap"><table class="dtg"><thead><tr><th style="width:78px;position:sticky;left:0;z-index:3;cursor:default"></th>' + cols.map((c) => '<th data-dt="sort|' + c.k + '"><span class="ty">' + TY[c.t] + '</span>' + c.l + (c.ro ? ' 🔒' : '') + (st.sort && st.sort.c === c.k ? (st.sort.d > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>';
+  h += rows.map((r, i) => '<tr class="dtr' + (st.sel.includes(String(r.id)) ? ' picked' : '') + '"><td class="dtn"><input type="checkbox" class="cb" aria-label="Select record ' + r.id + '" data-dt="rowsel|' + r.id + '"' + (st.sel.includes(String(r.id)) ? ' checked' : '') + (can(3) ? '' : ' disabled') + '> ' + (i + 1) + ' <button class="x" title="Expand record" data-dt="exp|' + r.id + '">⤢</button></td>' + cols.map((c) => { const on = st.cell && String(st.cell[0]) === String(r.id) && st.cell[1] === c.k; return '<td class="dtc' + (on ? ' sel' : '') + (c.ro || c.t === 'id' ? ' dro' : '') + '" data-dt="cell|' + r.id + '|' + c.k + '">' + dtCellHtml(r, c, on && st.edit) + '</td>'; }).join('') + '</tr>').join('') || '<tr><td colspan="' + (cols.length + 1) + '" class="empty">No records match.</td></tr>';
+  h += '</tbody></table></div><div class="dt-foot"><span>' + rows.length + (rows.length !== total ? ' of ' + total : '') + ' records · table <b>' + T.label + '</b></span>' + (can(3) ? '<button class="dt-add" data-dt="add">+ Add record</button>' : '<span>Read only</span>') + '</div>';
+  return h;
+}
+function dtRefresh() { const root = $('#dtroot'); if (!root) return; const sc = root.querySelector('.dt-wrap'), top = sc ? sc.scrollTop : 0, left = sc ? sc.scrollLeft : 0; root.innerHTML = dtHtml(); const w = root.querySelector('.dt-wrap'); if (w) { w.scrollTop = top; w.scrollLeft = left; } side(); const ed = $('#dt-edit'); if (ed) { ed.focus(); if (ed.select && ed.type !== 'number') ed.select(); } }
+const dtFind = (rid) => DT[dts().t].rows().find((r) => String(r.id) === String(rid));
+const dtLog = (what) => audit.unshift(['Just now', 'You', what]);
+function dtCommit() {
+  const st = dst(), T = DT[dts().t], ed = $('#dt-edit'); if (!st.edit || !ed || !st.cell) return;
+  const c = T.cols.find((x) => x.k === st.cell[1]), r = dtFind(st.cell[0]);
+  let v = ed.value; if (c.t === 'number') v = v === '' ? null : Number(v);
+  st.edit = false;
+  if (r && r[c.k] !== v) { r[c.k] = v; dtLog('Edited ' + T.label + ' #' + r.id + ' ' + c.l); toast('Saved and logged.'); }
+  dtRefresh();
+}
+function dtStart() {
+  const st = dst(), T = DT[dts().t]; if (!st.cell) return;
+  const c = T.cols.find((x) => x.k === st.cell[1]);
+  if (!can(3)) return toast('Read only: only admins can change records here.');
+  if (c.ro || c.t === 'id') return toast('This field is calculated or fixed, so it cannot be edited.');
+  if (c.t === 'bool') { const r = dtFind(st.cell[0]); r[c.k] = !r[c.k]; dtLog('Edited ' + T.label + ' #' + r.id + ' ' + c.l); toast('Saved and logged.'); return dtRefresh(); }
+  st.edit = true; dtRefresh();
+}
+function dtMove(dr, dc) {
+  const st = dst(), T = DT[dts().t], cols = T.cols.filter((c) => !st.hidden.includes(c.k)), rows = dtRows(); if (!st.cell || !rows.length) return;
+  let ri = rows.findIndex((r) => String(r.id) === String(st.cell[0])), ci = cols.findIndex((c) => c.k === st.cell[1]);
+  ri = Math.max(0, Math.min(rows.length - 1, ri + dr)); ci = Math.max(0, Math.min(cols.length - 1, ci + dc));
+  st.cell = [rows[ri].id, cols[ci].k]; dtRefresh();
+  const el = document.querySelector('td.dtc.sel'); if (el) el.scrollIntoView({block: 'nearest', inline: 'nearest'});
+}
+function dtExpand(rid) {
+  const T = DT[dts().t], r = dtFind(rid); if (!r) return; const dis = can(3) ? '' : ' disabled';
+  let h = '<h2 id="mt">' + T.label + ' #' + r.id + '</h2><p class="sub" style="margin:0 0 6px">Every field of this record.</p>';
+  h += T.cols.map((c) => { const v = cval(r, c), off = dis || (c.ro || c.t === 'id' ? ' disabled' : ''); const id = 'dx-' + c.k;
+    return '<label class="f" for="' + id + '">' + c.l + (c.ro ? ' 🔒' : '') + '</label>' + (c.t === 'select' ? '<select class="in" id="' + id + '"' + off + '>' + c.o.map((o) => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' : c.t === 'long' ? '<textarea class="in" id="' + id + '"' + off + '>' + esc(v || '') + '</textarea>' : c.t === 'bool' ? '<select class="in" id="' + id + '"' + off + '><option value="no"' + (v ? '' : ' selected') + '>No</option><option value="yes"' + (v ? ' selected' : '') + '>Yes</option></select>' : '<input class="in" id="' + id + '" type="' + (c.t === 'number' ? 'number' : 'text') + '" value="' + esc(v === null || v === undefined ? '' : v) + '"' + off + '>'); }).join('');
+  h += '<div class="row" style="margin-top:16px;justify-content:space-between"><div class="row">' + (can(3) ? '<button class="btn" data-dt="save|' + r.id + '">Save record</button>' : '') + '<button class="btn alt" data-act="closemod">Close</button></div>' + (can(3) ? '<button class="btn warn" data-dt="del|' + r.id + '">Delete record</button>' : '') + '</div>';
+  $('#modbox').innerHTML = h; $('#mod').hidden = false;
+}
+function dtClick(el) {
+  const [a, x, y] = el.dataset.dt.split('|'), d = dts(), T = DT[d.t], st = dst();
+  if (a === 'tbl') { d.t = x; return dtRefresh(); }
+  if (a === 'cell') { if (!st.edit && !st.pop && st.cell && String(st.cell[0]) === x && st.cell[1] === y) return; if (st.edit) dtCommit(); st.pop = ''; st.cell = [x, y]; return dtRefresh(); }
+  if (a === 'tog') { if (!can(3)) return; const r = dtFind(x), c = T.cols.find((q) => q.k === y); r[y] = !r[y]; dtLog('Edited ' + T.label + ' #' + r.id + ' ' + c.l); toast('Saved and logged.'); st.cell = [x, y]; return dtRefresh(); }
+  if (a === 'rowsel') { st.sel = st.sel.includes(x) ? st.sel.filter((q) => q !== x) : [...st.sel, x]; return dtRefresh(); }
+  if (a === 'sort') { st.sort = !st.sort || st.sort.c !== x ? {c: x, d: 1} : st.sort.d === 1 ? {c: x, d: -1} : null; return dtRefresh(); }
+  if (a === 'pop') { st.pop = st.pop === x ? '' : x; return dtRefresh(); }
+  if (a === 'hide') { st.hidden = st.hidden.includes(x) ? st.hidden.filter((q) => q !== x) : [...st.hidden, x]; return dtRefresh(); }
+  if (a === 'clearf') { st.filter = null; st.pop = ''; return dtRefresh(); }
+  if (a === 'exp') return dtExpand(x);
+  if (a === 'add') { if (!can(3)) return; const rows = T.rows(), r = T.blank(); r.id = Math.max(0, ...rows.map((q) => q.id)) + 1; rows.push(r); dtLog('Added ' + T.label + ' #' + r.id); toast('Record added and logged. Fill in its cells.'); st.q = ''; st.filter = null; st.cell = [r.id, T.cols[1].k]; dtRefresh(); const w = document.querySelector('.dt-wrap'); if (w) w.scrollTop = w.scrollHeight; return; }
+  if (a === 'delsel') { if (confirm('Delete ' + st.sel.length + ' records from ' + T.label + '? The full record is kept in the audit log.')) { const rows = T.rows(); st.sel.forEach((id) => { const i = rows.findIndex((q) => String(q.id) === id); if (i >= 0) rows.splice(i, 1); }); dtLog('Deleted ' + st.sel.length + ' records from ' + T.label); st.sel = []; st.cell = null; toast('Deleted and logged.'); } return dtRefresh(); }
+  if (a === 'save') { const r = dtFind(x); T.cols.forEach((c) => { if (c.ro || c.t === 'id') return; const e = $('#dx-' + c.k); if (!e) return; r[c.k] = c.t === 'number' ? (e.value === '' ? null : Number(e.value)) : c.t === 'bool' ? e.value === 'yes' : e.value; }); dtLog('Edited ' + T.label + ' #' + r.id); $('#mod').hidden = true; toast('Saved and logged.'); return dtRefresh(); }
+  if (a === 'del') { if (confirm('Delete this record? The full record is kept in the audit log.')) { const rows = T.rows(); rows.splice(rows.indexOf(dtFind(x)), 1); dtLog('Deleted ' + T.label + ' #' + x); $('#mod').hidden = true; st.cell = null; toast('Deleted and logged.'); dtRefresh(); } return; }
+}
+
+// ---------- stories ----------
+const sqState = () => (tab.sq = tab.sq || {q: '', st: ''});
+PAGES._stories = () => {
+  const f = sqState();
+  const list = stories.filter((x) => words(f.q, [x.title, x.project, x.teller, x.text].join(' ')) && (!f.st || sstatus(x) === f.st));
+  let h = head('Stories', 'Stories that show the people SR&C works with and what changed. A story goes public only after consent is on file and an editor approves it.', can(2) ? '<button class="btn" data-act="newstory">Write a story</button>' : '') + ro();
+  const c = counts().stories;
+  if (c) h += '<div class="notice">' + c + ' stories have consent and are ready to approve.</div>';
+  h += '<div class="filters"><input type="search" data-sf="q" value="' + esc(f.q) + '" placeholder="Search stories (press Enter)" style="min-width:240px"><select data-sf="st" aria-label="Any status"><option value="">Any status</option>' + ['Draft', 'Needs consent', 'Ready to approve', 'Published', 'Withdrawn'].map((o) => '<option' + (f.st === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div>';
+  h += '<table class="fx"><tr><th class="c">Consent</th><th>Title</th><th>Project</th><th>Status</th></tr>' + (list.map((x) => '<tr class="click" tabindex="0" data-sid="' + x.id + '"><td class="c"><input type="checkbox" class="cb" aria-label="Consent given for ' + esc(x.title || 'this story') + '" data-act="storyconsent" data-id="' + x.id + '"' + (x.consent ? ' checked' : '') + (can(2) || x.consent ? '' : ' disabled') + '></td><td><b>' + esc(x.title || 'Untitled story') + '</b><div class="sub">' + x.src + (x.teller ? ' · told by ' + esc(x.teller) : '') + '</div></td><td>' + (x.project || '-') + '</td><td>' + stag(sstatus(x)) + '</td></tr>').join('') || '<tr><td colspan="4" class="empty">No stories match.</td></tr>') + '</table>';
+  return h;
+};
+PAGES.media = () => {
+  const cur = tab.md || 'photos';
+  const inner = (cur === 'stories' ? PAGES._stories : PAGES._photos)().replace(/^<h1>.*?<\/h1>/, '');
+  const tb = (k, label) => '<button class="tab" role="tab" aria-selected="' + (cur === k) + '" data-tab="md|' + k + '">' + label + '</button>';
+  return '<h1>Media</h1>' + '<div class="tabs" role="tablist" style="margin-top:14px">' + tb('photos', 'Photos and videos (' + media.length + ')') + tb('stories', 'Stories (' + stories.length + ')' + (counts().stories ? ' <span class="cnt">' + counts().stories + '</span>' : '')) + '</div>' + inner;
+};
+const smOpts = (x, q) => media.filter((m) => !x.media.includes(m.id) && (!q || (m.file + ' ' + m.kind).toLowerCase().includes(q.toLowerCase())));
+function smSelect(x, q) {
+  const l = smOpts(x, q);
+  return '<option value="">' + (l.length ? 'Choose a photo or video (' + l.length + ')' : 'No matches') + '</option>' + l.map((m) => { const ok = !m.people || m.consent; return '<option value="' + m.id + '"' + (ok ? '' : ' disabled') + '>' + esc(m.file) + ' (' + m.kind + ')' + (ok ? '' : ' - needs consent first') + '</option>'; }).join('');
+}
+function smBox(x) {
+  const chips = x.media.map((id) => media.find((m) => m.id === id)).filter(Boolean).map((m) => '<span class="tag ok" style="display:inline-flex;gap:6px;align-items:center;margin:0 6px 6px 0">' + esc(m.file) + (can(2) ? '<button class="link" data-act="smrm" data-n="' + m.id + '" aria-label="Remove ' + esc(m.file) + '">×</button>' : '') + '</span>').join('');
+  return '<div>' + (chips || '<span class="sub">None added</span>') + '</div>' + (can(2) ? '<input class="in" id="sm-q" placeholder="Search photos and videos" autocomplete="off" style="margin-top:6px"><select class="in" id="sm-pick" style="margin-top:6px">' + smSelect(x, '') + '</select>' : '');
+}
+function openStory(id) {
+  const x = stories.find((q) => q.id === id); if (!x) return;
+  modalId = id; ctype = 'story';
+  const st = sstatus(x), dis = can(2) ? '' : ' disabled', c = x.consent;
+  const sel = (idv, opts, cur) => '<select class="in" id="' + idv + '"' + dis + '>' + (idv === 'st-project' ? '<option value="">Choose a project</option>' : '') + opts.map((o) => '<option' + (cur === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>';
+  let h = '<h2 id="mt">' + esc(x.title || 'New story') + '</h2><p style="margin:0 0 10px">' + stag(st) + ' <span class="sub">' + x.src + '</span></p>';
+  h += '<label class="f" for="st-title">Title</label><input class="in" id="st-title" value="' + esc(x.title) + '"' + dis + '>';
+  h += '<div class="row" style="gap:14px"><div style="flex:1;min-width:190px"><label class="f" for="st-project">Project</label>' + sel('st-project', PROJECTS, x.project) + '</div><div style="flex:1;min-width:170px"><label class="f" for="st-pillar">Pillar</label>' + sel('st-pillar', ['Education', 'Basic Human Needs', 'Job Creation'], x.pillar) + '</div></div>';
+  h += '<label class="f" for="st-teller">Who told it</label><input class="in" id="st-teller" value="' + esc(x.teller) + '" placeholder="The person or group in the story"' + dis + '>';
+  h += '<label class="f" for="st-text">The story</label><textarea id="st-text" style="min-height:130px"' + dis + '>' + esc(x.text) + '</textarea>';
+  if (x.orig && x.orig !== x.text) h += '<details style="margin-top:6px"><summary class="sub" style="cursor:pointer">Original wording from the field app (kept in history)</summary><p class="note">' + esc(x.orig) + '</p></details>';
+  h += '<label class="f">Photos and videos in this story</label><div id="sm-box">' + smBox(x) + '</div>';
+  h += '<label class="f">Consent</label><p style="margin:0">' + (c ? '<span class="tag ok">On file</span> ' + esc(c.by) + ', ' + c.date + (c.minor ? '<br><span class="sub">Guardian: ' + esc(c.g) + ' (' + c.rel + '), approved ' + c.gdate + '</span>' : '') : '<span class="tag late">Needed</span>') + ' <button class="link" data-act="storyconsent" data-id="' + x.id + '">' + (c ? 'View record' : can(2) ? 'Record consent' : '') + '</button></p>';
+  h += '<p class="sub" style="margin-top:10px">A story goes public only with consent on file, and a story involving a minor needs the guardian’s approval. Changing the wording of a published story means it needs approval again.</p>';
+  h += '<div class="row" style="margin-top:14px;justify-content:space-between"><div class="row">' + (can(2) ? '<button class="btn alt" data-act="storysave" data-id="' + x.id + '">Save changes</button>' : '')
+    + (can(2) && st === 'Ready to approve' ? '<button class="btn" data-act="storyapprove" data-id="' + x.id + '">Approve and publish</button>' : '') + (can(2) && st === 'Withdrawn' ? '<button class="btn" data-act="storyreopen" data-id="' + x.id + '">Back to review</button>' : '') + '<button class="btn alt" data-act="closemod">Close</button></div><div class="row">'
+    + (can(2) && st === 'Published' ? '<button class="btn warn" data-act="storywithdraw" data-id="' + x.id + '">Withdraw</button>' : '') + (can(2) && st !== 'Published' ? '<button class="btn warn" data-act="storydelete" data-id="' + x.id + '">Delete</button>' : '') + '</div></div>';
+  $('#modbox').innerHTML = h;
+  $('#mod').hidden = false;
+}
+
+// ---------- media consent form ----------
+let modalId = 0, ctype = 'media';
+const ctarget = (id) => (ctype === 'story' ? stories : media).find((x) => x.id === id);
+const today = () => new Date().toISOString().slice(0, 10);
+function metaText(m, v) {
+  return JSON.stringify({[ctype === 'story' ? 'story_id' : 'media_id']: m.id, [ctype === 'story' ? 'title' : 'file']: m.file, consent_given: true, consent_given_by: v.by, consent_date: v.date, how_obtained: v.how, recorded_by_staff: v.rec, is_minor: v.minor, guardian_name: v.minor ? v.g : null, guardian_relationship: v.minor ? v.rel : null, guardian_consent_date: v.minor ? v.gdate : null}, null, 2);
+}
+function formValues() {
+  const g = (id) => ($('#' + id) ? $('#' + id).value.trim() : '');
+  return {by: g('cf-by'), date: g('cf-date'), how: g('cf-how'), minor: $('#cf-minor').value === 'yes', g: g('cf-g'), rel: g('cf-rel'), gdate: g('cf-gdate'), rec: 'You'};
+}
+function openConsent(id, type) {
+  ctype = type || 'media'; modalId = id;
+  const noun = ctype === 'story' ? 'story' : 'photo';
+  const m = ctarget(id), c = m.consent || null;
+  const v = c || {by: '', date: today(), how: 'Signed paper form, scanned', minor: false, g: '', rel: 'Parent', gdate: today(), rec: 'You'};
+  const dis = can(2) ? '' : ' disabled';
+  let h = '<h2 id="mt">' + (c ? 'Consent on file' : 'Record consent') + ': ' + m.file + '</h2><p class="lead" style="margin-bottom:6px">' + (ctype === 'story' ? 'Told by: ' : 'Shows: ') + m.who + '. This record is saved on the ' + noun + ' and cannot be separated from it.</p>';
+  h += '<label class="f" for="cf-by">Who gave consent <span class="req">*</span></label><input class="in" id="cf-by" value="' + esc(v.by) + '" placeholder="Full name of the person (or group) shown"' + dis + '>';
+  h += '<div class="row" style="gap:14px"><div style="flex:1;min-width:150px"><label class="f" for="cf-date">Date consent was given <span class="req">*</span></label><input class="in" type="date" id="cf-date" value="' + v.date + '"' + dis + '></div><div style="flex:1;min-width:190px"><label class="f" for="cf-how">How it was recorded</label><select class="in" id="cf-how"' + dis + '>' + ['Signed paper form, scanned', 'Verbal, recorded on the field app', 'Signed on screen'].map((o) => '<option' + (v.how === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div></div>';
+  h += '<label class="f" for="cf-minor">' + (ctype === 'story' ? 'Is anyone under 18 involved?' : 'Is anyone shown under 18?') + '</label><select class="in" id="cf-minor" data-minor="1"' + dis + '><option value="no"' + (v.minor ? '' : ' selected') + '>No, everyone is an adult</option><option value="yes"' + (v.minor ? ' selected' : '') + '>Yes, at least one minor</option></select>';
+  h += '<div id="gbox" style="' + (v.minor ? '' : 'display:none') + '"><div class="notice" style="margin-top:12px">A legal guardian must approve the use of a minor\'s ' + noun + '.</div>'
+    + '<label class="f" for="cf-g">Legal guardian\'s full name <span class="req">*</span></label><input class="in" id="cf-g" value="' + esc(v.g || '') + '"' + dis + '>'
+    + '<div class="row" style="gap:14px"><div style="flex:1;min-width:150px"><label class="f" for="cf-rel">Relationship to the child</label><select class="in" id="cf-rel"' + dis + '>' + ['Parent', 'Grandparent', 'Legal guardian', 'Other'].map((o) => '<option' + (v.rel === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div><div style="flex:1;min-width:150px"><label class="f" for="cf-gdate">Date the guardian approved <span class="req">*</span></label><input class="in" type="date" id="cf-gdate" value="' + (v.gdate || today()) + '"' + dis + '></div></div></div>';
+  h += '<label class="f">What gets stored on the ' + noun + '\'s database record</label><div class="meta" id="cf-meta">' + esc(metaText(m, v)) + '</div>';
+  h += '<p class="sub" id="cf-err" style="color:var(--err);min-height:20px;margin:8px 0 0"></p>';
+  h += '<div class="row" style="margin-top:6px;justify-content:space-between"><div class="row">' + (can(2) ? '<button class="btn" data-act="saveconsent">' + (c ? 'Save changes' : 'Save consent') + '</button>' : '') + '<button class="btn alt" data-act="closemod">' + (can(2) ? 'Cancel' : 'Close') + '</button></div>' + (c && can(2) ? '<button class="btn warn" data-act="withdrawmedia">Withdraw consent</button>' : '') + '</div>';
+  $('#modbox').innerHTML = h;
+  $('#mod').hidden = false;
+}
+function saveConsent() {
+  const m = ctarget(modalId), v = formValues();
+  const err = (t) => { $('#cf-err').textContent = t; };
+  if (!v.by) return err('Enter who gave consent.');
+  if (!v.date) return err('Enter the date consent was given.');
+  if (v.minor && !v.g) return err('A minor is involved, so enter the legal guardian\'s name.');
+  if (v.minor && !v.gdate) return err('Enter the date the guardian approved.');
+  m.consent = v;
+  audit.unshift(['Just now', 'You', 'Recorded photo consent: ' + m.file]);
+  if (ctype === 'story') openStory(modalId); else $('#mod').hidden = true;
+  toast(ctype === 'story' ? 'Consent saved on the story.' : 'Consent saved on the photo. It can now be used on the public site.');
+  render();
+}
+
+// ---------- render ----------
+function render() {
+  const [name, arg] = page.split(':');
+  const key = name === 'inquiry' || name === 'contact' || name === 'search' ? name : name;
+  const sec = PAGES[key] ? key : 'today';
+  // a role change can leave the page forbidden: send back to Today
+  if (!vis(sec) && sec !== 'account') { page = landing(); return render(); }
+  side();
+  $('#side').classList.remove('open');
+  $('#page').innerHTML = PAGES[sec](arg);
+  window.scrollTo(0, 0);
+}
+const go = (p) => { if (p === 'stories') { tab.md = 'stories'; p = 'media'; } if (p === 'security') { tab.as = 'security'; p = 'audit'; } if (p === 'today' && role === 2) p = 'pages'; page = p; render(); };
+
+document.addEventListener('click', (e) => {
+  const dtEl = e.target.closest('[data-dt]');
+  if (dtEl) { if (dtEl.tagName === 'INPUT' && dtEl.type === 'checkbox') { /* let the box tick, then refresh */ } return dtClick(dtEl); }
+  if (!e.target.closest('.dt-pop,.dt-bar') && page === 'data' && dst().pop) { dst().pop = ''; dtRefresh(); }
+  const row = e.target.closest('tr[data-mid],tr[data-sid]');
+  if (row && !e.target.closest('input,button')) return row.dataset.sid ? openStory(+row.dataset.sid) : openMedia(+row.dataset.mid);
+  const t = e.target.closest('[data-go],[data-tab],[data-act],[data-sort]');
+  if (!t) return;
+  if (t.dataset.sort) { const f = mqState(); f.dir = f.sort === t.dataset.sort ? -f.dir : 1; f.sort = t.dataset.sort; return render(); }
+  if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.tab) { const [k, v] = t.dataset.tab.split('|'); tab[k] = v; return render(); }
+  const id = +t.dataset.id, a = t.dataset.act;
+  if (a === 'send') { const b = $('#rb').value.trim(); if (!b) return toast('Write a reply first.'); const i = inquiries.find((x) => x.id === id); i.notes.push({by: 'You', t: 'Emailed a reply: ' + b.slice(0, 80)}); if (i.status === 'New') i.status = 'Contacted'; emails.unshift({id: Date.now(), when: 'Just now', kind: 'Reply', to: i.name, st: 'Sent'}); toast('Reply sent. Saved on the record and the inquiry moved to Contacted.'); return render(); }
+  if (a === 'note') { const b = $('#nb').value.trim(); if (!b) return; inquiries.find((x) => x.id === id).notes.push({by: 'You', t: b}); toast('Note added.'); return render(); }
+  if (a === 'approve') { entries.find((x) => x.id === id).status = 'Approved'; toast('Approved. It now counts toward public results.'); return render(); }
+  if (a === 'return') { entries.find((x) => x.id === id).status = 'Returned'; toast('Sent back to the field staff member with your note.'); return render(); }
+  if (a === 'withdrawphoto') { if (confirm('Remove this photo from the public site? This is recorded in the audit log.')) { const m = media.find((x) => x.id === id); m.consent = null; m.on = false; audit.unshift(['Just now', 'You', 'Withdrew photo consent: ' + m.file]); toast('Withdrawn. The photo is no longer public.'); render(); } return; }
+  if (a === 'openstory') { go('stories'); return openStory(id); }
+  if (a === 'newstory') { const n = {id: Date.now(), title: '', text: '', project: '', pillar: 'Education', teller: '', src: 'Written by staff', orig: '', consent: null, approved: false, withdrawn: false, media: []}; stories.unshift(S(n)); render(); return openStory(n.id); }
+  if (a === 'storyconsent') { if (t.type === 'checkbox') e.preventDefault(); return openConsent(id, 'story'); }
+  if (a === 'storysave') { const x = stories.find((q) => q.id === id), v = (k) => $('#' + k).value.trim(), old = x.text; x.title = v('st-title'); x.project = v('st-project'); x.pillar = $('#st-pillar').value; x.teller = v('st-teller'); x.text = v('st-text'); audit.unshift(['Just now', 'You', 'Edited story: ' + (x.title || 'untitled')]); if (x.approved && old !== x.text) { x.approved = false; toast('Saved. The wording changed, so it needs approval again before it is public.'); } else toast('Saved.'); render(); return openStory(id); }
+  if (a === 'storyapprove') { const x = stories.find((q) => q.id === id); if (sstatus(x) !== 'Ready to approve') return toast('It needs a title, text and consent first.'); x.approved = true; audit.unshift(['Just now', 'You', 'Approved and published story: ' + x.title]); toast('Approved. The story is now on the public site.'); render(); return openStory(id); }
+  if (a === 'storywithdraw') { if (confirm('Take this story off the public site? This is recorded in the audit log.')) { const x = stories.find((q) => q.id === id); x.approved = false; x.withdrawn = true; audit.unshift(['Just now', 'You', 'Withdrew story: ' + x.title]); toast('Withdrawn. It is no longer public.'); render(); openStory(id); } return; }
+  if (a === 'storyreopen') { const x = stories.find((q) => q.id === id); x.withdrawn = false; toast('Back in review.'); render(); return openStory(id); }
+  if (a === 'storydelete') { if (confirm('Delete this story? This cannot be undone.')) { stories.splice(stories.indexOf(stories.find((q) => q.id === id)), 1); $('#mod').hidden = true; toast('Deleted.'); render(); } return; }
+  if (a === 'clearcq') { (tab.cq = tab.cq || {})[tab.cons || 'photos'] = ''; return render(); }
+  if (a === 'minfo') { return openMedia(id); }
+  if (a === 'mdesc') { media.find((x) => x.id === id).desc = $('#md-desc').value.trim(); return toast('Description saved.'); }
+  if (a === 'mdelete') { const m = media.find((x) => x.id === id); if (m.used.length) return toast('A page uses this, so it cannot be deleted.'); if (confirm('Delete ' + m.file + '? This cannot be undone.')) { media.splice(media.indexOf(m), 1); $('#mod').hidden = true; toast('Deleted.'); render(); } return; }
+  if (a === 'upload') { const n = media.length + 1; media.unshift({id: Date.now(), file: 'new-upload-' + n + '.jpg', kind: 'Photo', bytes: 320, dims: '2000 x 1333', added: 'Today', ts: 1202, by: 'You', desc: '', people: false, who: 'No people', src: 'Uploaded', on: true, keep: false, used: [], hue: '#177A70', consent: null}); toast('Uploaded. It starts switched on. Mark it as showing people if it does.'); return render(); }
+  if (a === 'mswitch') {
+    e.preventDefault();
+    const m = media.find((x) => x.id === id);
+    if (!can(2)) return;
+    if (t.dataset.f === 'on') {
+      if (!m.on) { if (m.people && !m.consent) { toast('This shows people, so record consent first.'); return openConsent(id); } m.on = true; toast('On. Pages can use it.'); }
+      else { m.on = false; toast(m.used.length && m.keep ? 'Off. It stays on the pages that use it today, but cannot be added to new ones.' : m.used.length ? 'Off. It is now hidden on the public site.' : 'Off.'); }
+    } else {
+      if (m.people && !can(3)) return toast('Only admins can unmark an item as showing people.');
+      m.people = !m.people;
+      if (m.people && m.on && !m.consent) { m.on = false; toast('Marked as showing people. It is switched off until consent is recorded.'); } else toast(m.people ? 'Marked as showing people.' : 'Unmarked.');
+    }
+    return reopen(id);
+  }
+  if (a === 'decide') { const ap = apps.find((x) => x.id === id); ap.status = 'Approved'; toast('Team approved. Add their funding milestones next.'); return render(); }
+  if (a === 'release') { if (confirm('Record that this payment was released? This is logged. The site does not move money.')) { miles.find((x) => x.id === id).st = 'Released'; audit.unshift(['Just now', 'You', 'Recorded milestone release']); toast('Release recorded.'); render(); } return; }
+  if (a === 'consent') { if (t.type === 'checkbox') e.preventDefault(); return openConsent(id); }
+  if (a === 'resetpw') { const u = users[+t.dataset.i]; $('#modbox').innerHTML = '<h2 id="mt">Reset password</h2><p>Email a reset link to <b>' + esc(u.n) + '</b> (' + esc(u.e) + ')?</p><div class="row" style="margin-top:14px"><button class="btn" data-act="sendreset" data-i="' + t.dataset.i + '">Send link</button><button class="btn alt" data-act="closemod">Cancel</button></div>'; $('#mod').hidden = false; return; }
+  if (a === 'sendreset') { const u = users[+t.dataset.i]; audit.unshift(['Just now', 'You', 'Sent password reset link to ' + u.e]); $('#mod').hidden = true; toast('Reset link sent to ' + u.e); return render(); }
+  if (a === 'smrm') { const x = stories.find((q) => q.id === modalId); x.media = x.media.filter((v) => v !== +t.dataset.n); $('#sm-box').innerHTML = smBox(x); return; }
+  if (a === 'closemod') { $('#mod').hidden = true; return render(); }
+  if (a === 'withdrawmedia') { if (confirm('Withdraw consent? It is removed from the public site and this is logged.')) { const m = ctarget(modalId); m.consent = null; m.on = false; m.approved = false; audit.unshift(['Just now', 'You', 'Withdrew consent: ' + m.file]); $('#mod').hidden = true; toast('Consent withdrawn. It is no longer public.'); render(); } return; }
+  if (a === 'saveconsent') { return saveConsent(); }
+  if (a === 'retry') { emails.find((x) => x.id === id).st = 'Sent'; toast('Sent.'); return render(); }
+  toast({csv: 'Prototype: the CSV would download and the export would be logged.', gen: 'Prototype: a one-page summary would be created.', savetpl: 'Wording saved.'}[a] || 'Prototype: this button would open its form.');
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.ur) { const u = users[+t.dataset.ur]; u.r = t.value; audit.unshift(['Just now', 'You', 'Changed role of ' + u.n + ' to ' + t.value]); toast(t.value === 'Employee' ? u.n + ' can now sign in to the field app only.' : 'Role changed to ' + t.value + '.'); return render(); }
+  if (t.id === 'dt-edit' && t.tagName === 'SELECT') return dtCommit();
+  if (t.dataset && t.dataset.dtin) {
+    const st = dst(), k = t.dataset.dtin;
+    if (k === 'q') st.q = t.value;
+    else if (k === 'ff') st.filter = {c: t.value, v: st.filter ? st.filter.v : ''};
+    else if (k === 'fv') st.filter = {c: st.filter ? st.filter.c : '', v: t.value};
+    else if (k === 'sf') st.sort = t.value ? {c: t.value, d: st.sort ? st.sort.d : 1} : null;
+    else if (k === 'sd') st.sort = st.sort ? {c: st.sort.c, d: +t.value} : null;
+    return dtRefresh();
+  }
+  if (t.dataset && t.dataset.sf) { sqState()[t.dataset.sf] = t.value; return render(); }
+  if (t.dataset && t.dataset.mf) { mqState()[t.dataset.mf] = t.value; return render(); }
+  if (t.dataset && t.dataset.cq) { (tab.cq = tab.cq || {})[tab.cons || 'photos'] = t.value; return render(); }
+  if (t.id === 'sm-pick') { if (t.value) { const x = stories.find((q) => q.id === modalId); x.media = [...new Set([...x.media, +t.value])]; $('#sm-box').innerHTML = smBox(x); } return; }
+  if (t.closest && t.closest('#mod')) {
+    if (t.id === 'cf-minor') $('#gbox').style.display = t.value === 'yes' ? '' : 'none';
+    if (t.dataset.sm) { const x = stories.find((q) => q.id === modalId), n = +t.dataset.sm; x.media = t.checked ? [...new Set([...x.media, n])] : x.media.filter((v) => v !== n); return; }
+    const m = ctarget(modalId); if (m && $('#cf-meta')) $('#cf-meta').textContent = metaText(m, formValues());
+    return;
+  }
+  if (t.dataset.f) { const f = tab.inqf = tab.inqf || {}; f[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value; return render(); }
+  if (t.dataset.ef) { tab.ef = t.value; return render(); }
+  if (t.dataset.et) { tab.et = t.value; return render(); }
+  if (t.dataset.set) { const [k, id] = t.dataset.set.split('|'), i = inquiries.find((x) => x.id == id); i[k] = t.value; toast(k === 'owner' && t.value ? 'Assigned. ' + t.value + ' gets an email with a link.' : 'Saved.'); return render(); }
+  if (t.dataset.score) { const [id, k] = t.dataset.score.split('|'); apps.find((x) => x.id == id).scores[k] = +t.value; return render(); }
+});
+$('#menu').addEventListener('click', () => { const o = $('#side').classList.toggle('open'); $('#menu').setAttribute('aria-expanded', o); });
+document.addEventListener('click', (e) => { if ($('#side').classList.contains('open') && !e.target.closest('#side,#menu')) $('#side').classList.remove('open'); });
+$('#me').addEventListener('click', () => go('account'));
+$('#role').addEventListener('change', (e) => { role = +e.target.value; render(); });
+$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.value.trim()) go('search:' + e.target.value.trim()); });
+$('#mod').addEventListener('input', (e) => { if (e.target.id === 'sm-q') { $('#sm-pick').innerHTML = smSelect(stories.find((q) => q.id === modalId), e.target.value); return; } const m = ctarget(modalId); if (m && $('#cf-meta')) $('#cf-meta').textContent = metaText(m, formValues()); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#mod').hidden = true; });
+document.addEventListener('keydown', (e) => { const el = document.activeElement; if (e.key === 'Enter' && el && el.dataset && (el.dataset.mid || el.dataset.sid)) { if (el.dataset.sid) openStory(+el.dataset.sid); else openMedia(+el.dataset.mid); } });
+document.addEventListener('dblclick', (e) => {
+  const td = e.target.closest('td[data-dt^="cell|"]');
+  if (td && page === 'data') { const p = td.dataset.dt.split('|'), st = dst(); if (st.edit) dtCommit(); st.cell = [p[1], p[2]]; dtStart(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (page !== 'data' || !$('#dtroot') || !$('#mod').hidden) return;
+  const st = dst();
+  if (st.edit) {
+    if (e.key === 'Enter' && !(e.target.tagName === 'TEXTAREA' && e.shiftKey)) { e.preventDefault(); dtCommit(); dtMove(1, 0); }
+    else if (e.key === 'Escape') { st.edit = false; dtRefresh(); }
+    else if (e.key === 'Tab') { e.preventDefault(); dtCommit(); dtMove(0, e.shiftKey ? -1 : 1); }
+    return;
+  }
+  if (!st.cell || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return;
+  const mv = {ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1]}[e.key];
+  if (mv) { e.preventDefault(); dtMove(mv[0], mv[1]); } else if (e.key === 'Enter') { e.preventDefault(); dtStart(); }
+});
+$('#gx').addEventListener('click', () => $('#guide').remove());
+render();
+</script>
+</body>
+</html>
